@@ -1,0 +1,1 @@
+Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Visibility history belongs to Assembly.

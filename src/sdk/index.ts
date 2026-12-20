@@ -1,0 +1,158 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import WorkerClass from './worker?worker&inline'
+import type { Part } from './document'
+export { Assembly, type Part } from './document'
+export { sample } from './sample'
+export interface Renderer {
+  load(parts: Part[]): void
+  sync(hidden: Set<string>, id: string, dark: boolean, lift: number): void
+  fit(view?: string): void
+  size(id: string): number[]
+  dispose(): void
+}
+/** Parse a local mesh with a cancellable worker. */
+export async function read(file: File, scale: number, signal: AbortSignal): Promise<Part[]> {
+  if (file.size > 25 * 1024 * 1024) throw Error('Prototype input limit is 25 MiB')
+  const format = file.name.split('.').pop()?.toLowerCase()
+  if (!['glb', 'stl'].includes(format ?? '')) throw Error('Choose STL or GLB')
+  const bytes = await file.arrayBuffer()
+  signal.throwIfAborted()
+  const worker = new WorkerClass()
+  return new Promise<Part[]>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(Error('Cancelled')), { once: true })
+    worker.onmessage = ({ data }) => (data.parts ? resolve(data.parts) : reject(Error(data.error)))
+    worker.onerror = (e) => reject(Error(e.message || 'Worker unavailable'))
+    worker.postMessage({ bytes, format, name: file.name, scale }, [bytes])
+  }).finally(() => worker.terminate())
+}
+function geometry(p: Part) {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.BufferAttribute(p.positions, 3))
+  if (p.normals) g.setAttribute('normal', new T.BufferAttribute(p.normals, 3))
+  else g.computeVertexNormals()
+  return g
+}
+/** Attach a demand-rendered Three.js adapter to the host. */
+export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => void): Renderer {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera()
+  const controls = new OrbitControls(camera, canvas)
+  const meshes: T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>[] = []
+  const key = new T.DirectionalLight(0xffffff, 2.25)
+  key.position.set(4, 7, 2)
+  const rim = new T.DirectionalLight(0xffffff, 1.7)
+  rim.position.set(-3, 2, -4)
+  scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x888888, 1.25))
+  let span = 1,
+    frame = 0
+  function draw() {
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        renderer.render(scene, camera)
+      })
+  }
+  controls.addEventListener('change', draw)
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    renderer.setSize(w, h, false)
+    camera.right = span * Math.max(1, w / h)
+    camera.top = span * Math.max(1, h / w)
+    camera.left = -camera.right
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
+    draw()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  function fit(view = 'iso') {
+    const bounds = new T.Box3()
+    meshes.filter((m) => m.visible).forEach((m) => bounds.expandByObject(m, true))
+    if (bounds.isEmpty()) return
+    const center = bounds.getCenter(new T.Vector3())
+    const extent = bounds.getSize(new T.Vector3())
+    span = Math.max(0.000001, extent.x, extent.y, extent.z) * 0.67
+    const direction = view === 'top' ? [0, 1, 0.00001] : view === 'front' ? [0, 0, 1] : [1, 0.89, 1.38]
+    camera.position
+      .fromArray(direction)
+      .normalize()
+      .multiplyScalar(6 * span)
+      .add(center)
+    camera.near = 0.001 * span
+    camera.far = 20 * span
+    camera.zoom = 1
+    controls.target.copy(center)
+    controls.update()
+    resize()
+  }
+  let start = [0, 0]
+  canvas.onpointerdown = (e) => {
+    start = [e.clientX, e.clientY]
+  }
+  canvas.onclick = (e) => {
+    if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return
+    const r = canvas.getBoundingClientRect(),
+      ray = new T.Raycaster()
+    ray.setFromCamera(
+      new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
+      camera,
+    )
+    pick(ray.intersectObjects(meshes.filter((m) => m.visible))[0]?.object.name ?? '')
+  }
+  function clear() {
+    for (const m of meshes) {
+      scene.remove(m)
+      m.geometry.dispose()
+      m.material.dispose()
+    }
+    meshes.length = 0
+  }
+  return {
+    load(parts) {
+      clear()
+      for (const p of parts) {
+        const m = new T.Mesh(
+          geometry(p),
+          new T.MeshPhongMaterial({
+            color: p.shade,
+            side: T.DoubleSide,
+            specular: 0x555555,
+            shininess: 38,
+          }),
+        )
+        m.name = p.id
+        m.userData = p
+        meshes.push(m)
+        scene.add(m)
+      }
+      fit()
+    },
+    sync(hidden, id, dark, lift) {
+      for (const m of meshes) {
+        m.visible = !hidden.has(m.name)
+        m.position.y = m.userData.lift * lift
+        m.material.color.setHex(m.name === id ? (dark ? 0xffffff : 0x282828) : m.userData.shade)
+        m.material.wireframe = false
+      }
+      draw()
+    },
+    fit,
+    size(id) {
+      const box = new T.Box3()
+      for (const m of meshes) if (id ? m.name === id : m.visible) box.expandByObject(m, true)
+      return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
+    },
+    dispose() {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      controls.dispose()
+      clear()
+      renderer.dispose()
+    },
+  }
+}
