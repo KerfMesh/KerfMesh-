@@ -52,7 +52,7 @@ small,
 footer,
 output,
 .details .row {
-  font: 11px monospace;
+  font: 12px monospace;
   color: var(--muted);
 }
 small,
@@ -74,7 +74,7 @@ select {
   background: var(--bg);
   border: 0;
   border-radius: 7px;
-  font: 500 13px Arial;
+  font: 500 14px Arial;
   padding: 10px;
   justify-content: center;
 }
@@ -101,7 +101,7 @@ section {
   flex: 1;
 }
 aside {
-  width: 270px;
+  width: 288px;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -112,7 +112,7 @@ aside {
   width: 55px;
   padding: 14px 8px;
 }
-.collapsed small {
+.collapsed aside small {
   display: none;
 }
 h2 {
@@ -164,6 +164,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 article {
+  container-type: size;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -299,7 +300,7 @@ footer {
     padding: 0;
     overflow: auto;
   }
-  .details p {
+  .details .summary {
     display: none;
   }
   .details .row {
@@ -383,4 +384,67 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   .details { display: none; }
   .part-search { margin-bottom: 4px; }
   .actions button { padding: 7px 4px; }
+}
+
+.summary p { font-size: 16px; font-weight: 600; margin: 12px 0; }
+.stat { color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 20px; }
+.stat b { font: 13px monospace; color: var(--fg); }
+.details .row { margin-top: 8px; flex-wrap: wrap; }
+.details .row div { overflow-wrap: anywhere; min-width: 0; }
+.details .row small { letter-spacing: 0; }
+.tree button:focus-visible { outline-offset: -2px; }
+select {
+  appearance: none;
+  padding-right: 30px;
+  background:
+    linear-gradient(45deg, transparent 49%, currentColor 50% 68%, transparent 69%) right 16px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 49%, currentColor 50% 68%, transparent 69%) right 11px center / 6px 6px no-repeat;
+}
+select:enabled:hover { background-color: var(--canvas); }
+@media (max-width: 760px) {
+  .details { padding-left: 10px; border-left: 1px solid var(--line); }
+  .details .row { margin-top: 3px; }
+  .details small { letter-spacing: 0; }
+  .details .row div { max-width: 108px; }
+  .actions button { padding: 9px 6px; }
+  aside > h2 { white-space: nowrap; text-overflow: ellipsis; }
+  .primary { padding: 10px; }
+  footer { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  header strong svg, header .primary svg { display: none; }
+  header button { padding-inline: 6px; }
+}
+@media (max-height: 480px) and (max-width: 760px) {
+  aside > .row, .part-search, .actions, aside > h2 { flex-shrink: 0; }
+  .tree { flex: 1 0 52px; }
+}
+@container (max-width: 300px) {
+  nav { gap: 0; }
+  nav button { padding: 6px; }
+  select { width: 77px; }
+}
+
+@media (max-width: 1000px) {
+  .hint { display: none; }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  header { height: 52px; }
+  footer { padding: 6px 14px; }
+  aside { width: 244px; padding: 4px 10px; }
+  aside > .row { display: contents; }
+  aside > .row small, aside > .row .spacer { display: none; }
+  aside { position: relative; }
+  aside > .row button { position: absolute; top: 2px; right: 7px; }
+  h2 { font-size: 16px; margin: 8px 36px 10px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+  .part-search { margin: 0 0 4px; }
+  .tree { min-height: 46px; }
+  .tree button { padding: 8px; }
+  .actions { padding: 5px 0; }
+  .actions button { padding: 8px 4px; }
+  .details { padding: 5px 0; }
+  .details .summary { display: none; }
+  .details .row { margin-top: 4px; }
+  label { bottom: 6px; padding: 7px 12px; }
+  nav { top: 6px; }
 }

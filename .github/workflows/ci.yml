@@ -20,6 +20,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check standalone desktop and phone viewer
+        if: matrix.node == 24
+        run: |
+          node --import tsx examples/export.ts
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python tests/browser_smoke.py
       - uses: actions/upload-artifact@v4
         with:
           name: kerfmesh-node-${{ matrix.node }}

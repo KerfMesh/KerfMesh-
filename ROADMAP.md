@@ -7,8 +7,8 @@ Existing viewer: static GLB/STL import, selection, isolation, visibility history
 - [x] CI build and test matrix
 - [x] Vercel build configuration
 - [ ] Connect hosting project and verify automatic deployments
-- [ ] Responsive monochrome viewer, accessible controls and import errors
-- [ ] Browser smoke tests and documented supported input limits
+- [x] Responsive monochrome viewer, accessible controls and import errors
+- [x] Browser smoke tests and documented supported input limits
 
 Gate: reproducible build, verified hosted URL, desktop/mobile inspection smoke tests.
 

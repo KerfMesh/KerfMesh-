@@ -1,13 +1,19 @@
 import * as T from 'three'
+import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import WorkerClass from './worker?worker&inline'
+import { cubeFaces, direction, type View, type CubeFace } from './camera'
+export type { View, CubeFace } from './camera'
 import type { Part } from './document'
 export { Assembly, type Part } from './document'
 export { sample } from './sample'
 export interface Renderer {
+  /** Graphics backend currently attached to the viewport. */
+  readonly backend: 'WebGL' | 'CPU'
   load(parts: Part[]): void
   sync(hidden: Set<string>, id: string, dark: boolean, lift: number): void
-  fit(view?: string): void
+  /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
+  fit(view?: View): void
   size(id: string): number[]
   dispose(): void
 }
@@ -34,9 +40,16 @@ function geometry(p: Part) {
   return g
 }
 /** Attach a demand-rendered Three.js adapter to the host. */
-export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => void): Renderer {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+export function createViewer(
+  canvas: HTMLCanvasElement,
+  pick: (id: string) => void,
+  orient?: (faces: CubeFace[]) => void,
+): Renderer {
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  const renderer = context
+    ? new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
+    : softwareRenderer(canvas)
+  if (renderer instanceof T.WebGLRenderer) renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
@@ -53,6 +66,7 @@ export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => vo
       frame = requestAnimationFrame(() => {
         frame = 0
         renderer.render(scene, camera)
+        orient?.(cubeFaces(camera.quaternion))
       })
   }
   controls.addEventListener('change', draw)
@@ -70,24 +84,23 @@ export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => vo
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
-  function fit(view = 'iso') {
+  function fit(view?: View) {
     const bounds = new T.Box3()
     meshes.filter((m) => m.visible).forEach((m) => bounds.expandByObject(m, true))
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
-    const extent = bounds.getSize(new T.Vector3())
-    span = Math.max(0.000001, extent.x, extent.y, extent.z) * 0.67
-    const direction = view === 'top' ? [0, 1, 0.00001] : view === 'front' ? [0, 0, 1] : [1, 0.89, 1.38]
-    camera.position
-      .fromArray(direction)
-      .normalize()
-      .multiplyScalar(6 * span)
-      .add(center)
-    camera.near = 0.001 * span
-    camera.far = 20 * span
+    const radius = Math.max(1e-6, bounds.getSize(new T.Vector3()).length() / 2)
+    const axis = view ? direction(view) : camera.position.clone().sub(controls.target).normalize()
+    camera.position.copy(axis).multiplyScalar(6 * radius).add(center)
+    camera.near = 0.001 * radius
+    camera.far = 20 * radius
     camera.zoom = 1
     controls.target.copy(center)
     controls.update()
+    // Project the bounding box so long diagonal parts also fit the viewport.
+    const rotation = new T.Matrix4().makeRotationFromQuaternion(camera.quaternion).transpose()
+    const size = bounds.translate(center.negate()).applyMatrix4(rotation).getSize(new T.Vector3())
+    span = Math.max(1e-6, size.x, size.y) * 0.62
     resize()
   }
   let start = [0, 0]
@@ -113,6 +126,7 @@ export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => vo
     meshes.length = 0
   }
   return {
+    backend: context ? 'WebGL' : 'CPU',
     load(parts) {
       clear()
       for (const p of parts) {
@@ -130,7 +144,7 @@ export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => vo
         meshes.push(m)
         scene.add(m)
       }
-      fit()
+      fit('iso')
     },
     sync(hidden, id, dark, lift) {
       for (const m of meshes) {
@@ -148,6 +162,7 @@ export function createViewer(canvas: HTMLCanvasElement, pick: (id: string) => vo
       return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
     },
     dispose() {
+      canvas.onpointerdown = canvas.onclick = null
       cancelAnimationFrame(frame)
       observer.disconnect()
       controls.dispose()

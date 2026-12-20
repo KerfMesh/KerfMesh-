@@ -1,0 +1,77 @@
+"""Exercise the standalone build in Chromium with and without WebGL."""
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check(browser, backend, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width < 900)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto((ROOT / "dist" / "index.html").as_uri())
+    page.set_default_timeout(10000)
+
+    def button(label):
+        return page.get_by_role("button", name=label, exact=True)
+
+    footer = page.locator("footer")
+    expect(footer).to_contain_text("Local · " + backend)
+    expect(footer).to_contain_text("65,312 triangles")
+    assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
+    search = page.get_by_role("searchbox")
+    search.fill("gear")
+    expect(page.locator(".tree button")).to_have_count(1)
+    button("Spur gear · 32T").click()
+    button("Isolate").click()
+    expect(footer).to_contain_text("1 / 6 parts")
+    button("Undo").click()
+    expect(footer).to_contain_text("6 / 6 parts")
+    button("Redo").click()
+    button("Show all").click()
+    search.fill("")
+    button("Toggle parts").click()
+    expect(search).to_have_count(0)
+    button("Toggle parts").click()
+    if height > 500:
+        button("View top").click()
+        expect(button("View front")).to_have_count(0)
+        button("Fit").click()
+        expect(button("View top")).to_be_visible()
+    page.get_by_label("Camera view").select_option("iso")
+    files = page.locator('input[type=file]')
+    files.set_input_files({"name": "bad.glb", "mimeType": "model/gltf-binary", "buffer": b"broken"})
+    expect(page.get_by_role("alert")).to_contain_text("bad.glb")
+    expect(footer).to_contain_text("6 / 6 parts")
+    button("Dismiss error").click()
+    stl = b"""solid test
+facet normal 0 0 1
+outer loop
+vertex 0 0 0
+vertex 100 0 0
+vertex 0 60 0
+endloop
+endfacet
+endsolid test
+"""
+    files.set_input_files({"name": "fixture.stl", "mimeType": "model/stl", "buffer": stl})
+    button("mm").click()
+    expect(footer).to_contain_text("1 / 1 parts")
+    expect(page.locator(".details .row")).to_contain_text("100.00")
+    files.set_input_files(str(ROOT / "examples" / "Drive.glb"))
+    expect(page.get_by_role("heading", name="Drive.glb")).to_be_visible()
+    expect(footer).to_contain_text("65,312 triangles")
+    button("Sample").click()
+    expect(page.get_by_role("heading", name="Drive assembly")).to_be_visible()
+    assert not errors, errors
+    page.close()
+    print(f"Passed {backend} {width}x{height}")
+
+
+with sync_playwright() as pw:
+    for backend, args in [("WebGL", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+                          ("CPU", ["--disable-webgl"])]:
+        browser = pw.chromium.launch(args=args)
+        for size in [(1280, 800), (390, 844), (820, 390)]:
+            check(browser, backend, *size)
+        browser.close()

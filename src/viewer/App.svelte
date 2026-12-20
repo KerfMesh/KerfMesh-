@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Assembly, createViewer, sample, read, type Renderer, type Part } from '../sdk'
+  import { Assembly, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace } from '../sdk'
+  import Orientation from './Orientation.svelte'
   import './style.css'
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
   let doc = $state(new Assembly(sample())),
@@ -14,7 +15,8 @@
     pending: File | undefined = $state(),
     busy = $state(false),
     abort: AbortController
-  let view = $state('iso'),
+  let faces = $state.raw<CubeFace[]>([]),
+    backend = $state(''),
     collapsed = $state(false),
     query = $state(''),
     ready = $state(false)
@@ -26,12 +28,13 @@
       viewer = createViewer(canvas, (x) => {
         id = x
         sync()
-      })
+      }, (next) => (faces = next))
       viewer.load(doc.parts)
+      backend = viewer.backend
       ready = true
       sync()
     } catch {
-      error = 'WebGL 2 is unavailable. Open in a browser with hardware acceleration.'
+      error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
     return () => {
       viewer?.dispose()
@@ -50,8 +53,7 @@
     } catch {}
     sync()
   }
-  function fit(v = 'iso') {
-    view = v
+  function fit(v?: View) {
     viewer?.fit(v)
   }
   function load(parts: Part[], name: string, isDemo = false) {
@@ -63,7 +65,6 @@
     demo = isDemo
     model = name
     lift = 0
-    view = 'iso'
     error = ''
     sync()
   }
@@ -75,7 +76,10 @@
     try {
       load(await read(file, scale, abort.signal), file.name)
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Cannot read model'
+      if (!abort.signal.aborted) {
+        const reason = e instanceof Error ? e.message : 'Cannot read model'
+        error = file.name + ' · ' + reason
+      }
     } finally {
       busy = false
     }
@@ -89,6 +93,8 @@
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
   let filtered = $derived(doc.parts.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())))
+  let inspectCount = $derived(selected ? selected.positions.length / 9 :
+    doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
 </script>
 
@@ -105,14 +111,20 @@
     aria-hidden="true"><path {d} /></svg
   >
 {/snippet}
+<svelte:window onkeydown={(e) => {
+  if (e.key !== 'Escape') return
+  if (busy) abort.abort()
+  else if (pending) pending = undefined
+  else error = ''
+}} />
 <main class={{ dark }}>
-  <header>
+  <header inert={!!pending || busy}>
     <strong
       ><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"
         ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
       >KerfMesh</strong
     >
-    <span class="tag">VIEWER &nbsp; 0.1</span>
+    <span class="tag">VIEWER &nbsp; 0.2 PILOT</span>
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
@@ -123,7 +135,7 @@
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}Open file</button
     >
   </header>
-  <section class={{ collapsed }}>
+  <section class={{ collapsed }} inert={!!pending || busy}>
     <aside>
       <div class="row">
         <small>STRUCTURE</small><span class="spacer"></span><button
@@ -183,9 +195,13 @@
             }}>Show all</button
           >
         </div>
-        <div class="details">
-          <small>BOUNDS &nbsp; / &nbsp; MM</small>
-          <p>{selected?.name ?? 'Visible assembly'}</p>
+        <div class="details" aria-label="Properties" role="region" aria-live="polite">
+          <div class="summary">
+            <small>PROPERTIES</small>
+            <p>{selected?.name ?? 'Visible assembly'}</p>
+            <div class="stat">Triangles <b>{inspectCount.toLocaleString('en-US')}</b></div>
+          </div>
+          <small>BOUNDS · MM</small>
           <div class="row">
             {#each dimensions as n, i}<div><small>{'XYZ'[i]}</small> {n.toFixed(2)}</div>{/each}
           </div>
@@ -194,7 +210,8 @@
     </aside>
     <article>
       <canvas aria-label="3D model viewport" bind:this={canvas}></canvas>
-      <nav>
+      {#if ready}<Orientation {faces} onview={fit} />{/if}
+      <nav aria-label="Viewport tools">
         <button
           title="Undo"
           aria-label="Undo"
@@ -216,14 +233,22 @@
           }}>{@render icon('M15 4l6 6-6 6m6-6H10q-7 0-7 9')}</button
         >
         <i></i>
-        <button disabled={!ready} onclick={() => fit(view)}
+        <button disabled={!ready || doc.hidden.size === doc.parts.length} onclick={() => fit()}
           >{@render icon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6')}Fit</button
         >
-        <select disabled={!ready} aria-label="Camera view" bind:value={view} onchange={(e) => fit(e.currentTarget.value)}
-          ><option value="iso">Isometric</option><option value="top">Top</option><option value="front"
-            >Front</option
-          ></select
-        >
+        <select disabled={!ready} aria-label="Camera view" onchange={(e) => {
+          fit(e.currentTarget.value as View)
+          e.currentTarget.value = ''
+        }}>
+          <option value="" disabled selected>Views</option>
+          <option value="iso">Isometric</option>
+          <option value="front">Front</option>
+          <option value="back">Back</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+        </select>
       </nav>
       {#if demo}<label
           >Explode <input
@@ -235,7 +260,7 @@
             oninput={(e) => {
               lift = +e.currentTarget.value
               sync()
-              fit(view)
+              fit()
             }}
           /><output>{Math.round(lift * 100)}%</output></label
         >{/if}
@@ -243,7 +268,7 @@
     </article>
   </section>
   <footer>
-    <span>{ready ? "● Local" : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
+    <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} triangles</span>
     <div class="spacer"></div>
     <span class="hint"
@@ -252,7 +277,7 @@
   </footer>
   {#if pending || busy}
     <div class="overlay">
-      <div class="dialog">
+      <div class="dialog" role="dialog" aria-modal="true" aria-label={pending ? "Choose STL units" : "Opening model"}>
         {#if pending}
           <h2>Choose STL units</h2>
           <p>Which units did the source model use?</p>

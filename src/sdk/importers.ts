@@ -7,6 +7,10 @@ function checked(a: Float32Array) {
   return a
 }
 const stl: Importer = async (bytes, name, scale) => {
+  if (bytes.byteLength < 84) throw Error('Incomplete STL file')
+  const faces = new DataView(bytes).getUint32(80, true)
+  if (84 + faces * 50 !== bytes.byteLength && !new TextDecoder().decode(bytes.slice(0, 9)).includes('solid'))
+    throw Error('Invalid STL length or triangle count')
   const g = new STLLoader().parse(bytes).scale(scale, scale, scale)
   return [
     {
@@ -20,8 +24,11 @@ const stl: Importer = async (bytes, name, scale) => {
 }
 const glb: Importer = async (bytes) => {
   const h = new DataView(bytes)
-  if (h.getUint32(0, true) !== 0x46546c67 || h.getUint32(4, true) !== 2) throw Error('Expected GLB 2.0')
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, h.getUint32(12, true))))
+  if (bytes.byteLength < 20 || h.getUint32(0, true) !== 0x46546c67 || h.getUint32(4, true) !== 2) throw Error('Expected GLB 2.0')
+  const size = h.getUint32(12, true)
+  if (h.getUint32(8, true) !== bytes.byteLength || h.getUint32(16, true) !== 0x4e4f534a ||
+      size > bytes.byteLength - 20) throw Error('Incomplete or invalid GLB file')
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)))
   if (
     json.images?.length ||
     json.skins?.length ||
