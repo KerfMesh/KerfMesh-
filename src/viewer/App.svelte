@@ -15,7 +15,9 @@
     busy = $state(false),
     abort: AbortController
   let view = $state('iso'),
-    collapsed = $state(false)
+    collapsed = $state(false),
+    query = $state(''),
+    ready = $state(false)
   onMount(() => {
     try {
       dark = localStorage.getItem('km') === 'dark'
@@ -26,6 +28,7 @@
         sync()
       })
       viewer.load(doc.parts)
+      ready = true
       sync()
     } catch {
       error = 'WebGL 2 is unavailable. Open in a browser with hardware acceleration.'
@@ -49,10 +52,12 @@
   }
   function fit(v = 'iso') {
     view = v
-    viewer.fit(v)
+    viewer?.fit(v)
   }
   function load(parts: Part[], name: string, isDemo = false) {
+    if (!ready) return
     viewer.load(parts)
+    query = ''
     doc = new Assembly(parts)
     id = ''
     demo = isDemo
@@ -83,6 +88,7 @@
     else open(file, 1)
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
+  let filtered = $derived(doc.parts.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
 </script>
 
@@ -108,12 +114,12 @@
     >
     <span class="tag">VIEWER &nbsp; 0.1</span>
     <div class="spacer"></div>
-    {#if !demo}<button onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
+    {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
       >{@render icon('M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2v20M15 3v18M18 4v16M20 6v12')}</button
     >
     <input hidden type="file" accept=".glb,.stl" bind:this={input} onchange={choose} />
-    <button class="primary" onclick={() => input.click()}
+    <button class="primary" disabled={!ready || busy} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}Open file</button
     >
   </header>
@@ -121,17 +127,23 @@
     <aside>
       <div class="row">
         <small>STRUCTURE</small><span class="spacer"></span><button
-          aria-label="Toggle parts"
+          aria-label="Toggle parts" aria-expanded={!collapsed}
           onclick={() => (collapsed = !collapsed)}
           >{@render icon(collapsed ? 'M8 5l7 7-7 7' : 'M16 5l-7 7 7 7')}</button
         >
       </div>
       {#if !collapsed}
         <h2 title={model}>{model}</h2>
+        <div class="part-search">
+          <input type="search" aria-label="Search parts" placeholder="Search parts…" bind:value={query} />
+          <small>{filtered.length} / {doc.parts.length}</small>
+        </div>
         <div class="tree">
-          {#each doc.parts as part}
+          {#each filtered as part (part.id)}
             <button
               class={{ active: id === part.id, off: doc.hidden.has(part.id) }}
+              aria-pressed={id === part.id}
+              title={part.name + (doc.hidden.has(part.id) ? " (hidden)" : "")}
               onclick={() => {
                 id = id === part.id ? '' : part.id
                 sync()
@@ -140,6 +152,8 @@
               {@render icon('M12 2l9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10')}
               <span>{part.name}</span>
             </button>
+          {:else}
+            <p class="empty">No matching parts.</p>
           {/each}
         </div>
         <div class="actions">
@@ -202,10 +216,10 @@
           }}>{@render icon('M15 4l6 6-6 6m6-6H10q-7 0-7 9')}</button
         >
         <i></i>
-        <button onclick={() => fit(view)}
+        <button disabled={!ready} onclick={() => fit(view)}
           >{@render icon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6')}Fit</button
         >
-        <select aria-label="Camera view" bind:value={view} onchange={(e) => fit(e.currentTarget.value)}
+        <select disabled={!ready} aria-label="Camera view" bind:value={view} onchange={(e) => fit(e.currentTarget.value)}
           ><option value="iso">Isometric</option><option value="top">Top</option><option value="front"
             >Front</option
           ></select
@@ -225,11 +239,11 @@
             }}
           /><output>{Math.round(lift * 100)}%</output></label
         >{/if}
-      {#if error}<button class="error" onclick={() => (error = '')}>{error} ×</button>{/if}
+      {#if error}<div class="error" role="alert"><span>{error}</span>{#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
   <footer>
-    <span>● &nbsp; Local</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
+    <span>{ready ? "● Local" : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} triangles</span>
     <div class="spacer"></div>
     <span class="hint"
