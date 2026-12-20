@@ -322,3 +322,65 @@ footer {
     padding: 8px;
   }
 }
+
+/* Pilot workspace: monochrome, compact controls, accessible focus. */
+html, body, #app { margin: 0; width: 100%; height: 100%; }
+header, footer { flex-shrink: 0; }
+aside { flex-shrink: 0; min-width: 0; }
+article { min-height: 0; overflow: hidden; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.part-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.part-search input {
+  width: 100%;
+  min-width: 0;
+  color: var(--fg);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px;
+  font: inherit;
+  cursor: text;
+}
+.part-search small { white-space: nowrap; letter-spacing: 0; }
+.empty { color: var(--muted); padding: 8px; font-size: 12px; }
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 12px;
+  overflow-wrap: anywhere;
+  z-index: 2;
+}
+.dialog { max-width: calc(100% - 24px); }
+.overlay { z-index: 5; }
+@media (max-width: 760px) {
+  aside { grid-template-columns: minmax(0, 1fr) minmax(82px, auto); grid-template-rows: 34px auto minmax(0, 1fr) auto; min-height: 208px; height: 38%; }
+  aside > .part-search { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .tree { grid-column: 1; grid-row: 3; }
+  .details { grid-column: 2; grid-row: 3; }
+  .actions { grid-row: 4; }
+  .collapsed aside { grid-template-rows: 34px; min-height: 42px; height: 42px; }
+  footer { flex-wrap: wrap; gap: 5px 10px; }
+  nav { max-width: calc(100% - 12px); }
+  label { max-width: calc(100% - 12px); }
+  label input { min-width: 0; width: min(120px, 32vw); }
+}
+@media (max-width: 760px) and (max-height: 480px) {
+  section { flex-direction: row; }
+  aside, .collapsed aside { height: auto; min-height: 0; width: 230px; display: flex; padding: 5px 8px; }
+  .collapsed aside { width: 44px; }
+  aside > .row button { transform: none; }
+  .details { display: none; }
+  .part-search { margin-bottom: 4px; }
+  .actions button { padding: 7px 4px; }
+}
