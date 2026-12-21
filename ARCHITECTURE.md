@@ -43,6 +43,12 @@ A shared selection/document state drives interchangeable table/card/tree views, 
 
 ## Geometry authority
 
+The SDK exposes the initial `BRepKernel` contract and `BRepSession` from `src/sdk/kernel.ts` and the SDK facade. The standalone entry point has no runtime dependency on Three.js, browser workers or Svelte. An adapter advertises formats, accepts an abortable import and returns an owned, immutable model revision. Each instance has a face table and one face index per rendered triangle. Validation runs once on import. A pick uses a constant-time lookup.
+
+Face references are local to a session and generation. The adapter receives the original instance and face IDs with the shape revision. A successful replacement invalidates old references and aborts old queries. Discarded candidates and replaced models release their resources. A finite face-distance query returns ordered world-space witnesses and numerical tolerance in metres, or a diagnostic. This tolerance describes the kernel calculation and carries no manufacturing guarantee.
+
+Only the test fixture implements this contract today. The Viewer still reads STL and GLB through the mesh worker. Its readings and JSON exports identify mesh approximation and leave the surface tolerance unknown.
+
 Open CASCADE (OCCT) WASM in a lazy worker is planned; evaluate distribution and license before adding it. It owns exact topology, analytic geometry and modeling operations. Three.js renders transferable tessellation buffers with triangle/edge/face-to-topology mapping. Do not infer exact surfaces from triangles. CAD references carry document/shape revision and topology identity; reject stale references and handle topology changes explicitly.
 
 Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.

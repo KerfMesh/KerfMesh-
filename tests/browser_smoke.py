@@ -1,4 +1,5 @@
 """Exercise the standalone build in Chromium with and without WebGL."""
+import json
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
@@ -195,6 +196,7 @@ endsolid test
     expect(status).to_contain_text("Pick second point")
     pick(70, 10)
     expect(status).to_contain_text("100.00 mm")
+    expect(status).to_contain_text("Mesh estimate")
     page.get_by_label("Camera view").select_option("iso")
     expect(status).to_contain_text("100.00 mm")
     page.get_by_label("Camera view").select_option("front")
@@ -225,6 +227,7 @@ endsolid test
     expect(status).to_contain_text("0.00 mm")
     button("Perpendicular from B to A").click()
     expect(status).to_contain_text("Edge line")
+    expect(status).to_contain_text("Mesh estimate")
     assert abs(float(status.locator("b").inner_text().split()[0]) - 25) < 1.1
     triangle = page.locator(".dimension .triangle")
     expect(triangle.locator("polygon")).to_have_count(1)
@@ -258,6 +261,12 @@ endsolid test
     page.locator(".inspect summary").click()
     page.get_by_label("Display units").select_option("in")
     expect(status).to_contain_text("1.97 in")
+    expect(status).to_contain_text("Mesh estimate")
+    with page.expect_download() as download:
+        button("Save JSON").click()
+    record = json.loads(download.value.path().read_text())
+    assert record["provenance"] == {"source": "mesh", "accuracy": "approximate", "toleranceMetres": None}
+    assert abs(record["distanceMM"] - 50) < 1e-4
     page.get_by_label("Display units").select_option("mm")
     page.locator(".inspect summary").click()
     kinds.select_option("face")

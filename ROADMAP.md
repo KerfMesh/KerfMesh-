@@ -50,6 +50,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] P5: audit dependency notices, source distributions and trademark/IP exposure; select explicit project license with owner approval.
 
 ## v0.6 — Exact CAD foundation (E5/E6/E18)
+- [x] E6 interface — define a kernel adapter, session ownership, triangle-to-face lookup, revision checks, cancellation and distance result validation. Exercise with an analytic fixture. Label mesh estimates in the Viewer and JSON.
 - [ ] Evaluate and pin a maintained, license-reviewed Open CASCADE WASM build; lazy worker startup, cancellation, disposal and reproducible artifacts.
 - [ ] STEP/IGES import with unit normalization, assemblies, names/colors, B-rep identity and tessellation mapping; prove topology survives rendering.
 - [ ] Exact finite distances, angles, projections, radii/diameters, axes, area, volume, mass properties and uncertainty/tolerance reporting. Keep existing approximate mesh measurements as a separately identified adapter.

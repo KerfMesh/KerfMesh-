@@ -1,4 +1,5 @@
 import type { Part } from './document'
+import type { MeasurementProvenance } from './kernel'
 export type { Part, Group, Action, TreeRow } from './document'
 
 export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
@@ -23,6 +24,8 @@ export type DimensionTriangle = {
 export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
 export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
 export type Reading = {
+  /** Absent on empty readings and legacy adapters. Decimal precision is independent. */
+  provenance?: MeasurementProvenance
   method?: Metric
   reference?: string
   common?: boolean

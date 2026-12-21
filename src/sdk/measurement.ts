@@ -64,7 +64,7 @@ export class Measurement {
   /** Reproject overlays without recomputing geometry. */
   project(): void {
     if (!this.picks.length || !this.report) return
-    const { markers, mm } = reading(this.picks,this.camera)
+    const { markers, mm, provenance } = reading(this.picks,this.camera)
     const outline = this.lines.map((v,i) => {
       const p = v.clone().project(this.camera)
       return (i % 2 ? 'L' : 'M') + (1 + p.x)*500 + ' ' + (1 - p.y)*500
@@ -76,7 +76,7 @@ export class Measurement {
     const triangle = this.triangle && { ...this.triangle, screen: project(this.triangle.base) }
     const guides = triangle && this.pair?.analysis.features.map((f,i) =>
       i === triangle.foot ? triangle.screen : project(f.anchor))
-    this.report({ ...this.status, markers, outline, guides, triangle, labels: this.picks.map(p => p.label),
+    this.report({ ...this.status, provenance, markers, outline, guides, triangle, labels: this.picks.map(p => p.label),
       mm: this.pair && !this.status.unavailable ? mm : undefined })
   }
 

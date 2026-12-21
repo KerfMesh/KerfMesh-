@@ -71,6 +71,32 @@ For **⊥ to A** the base runs from the foot to A’s anchor. **⊥ to B** uses 
 
 **Details** gives signed world offsets from the displayed endpoint A to B, original anchors, and applicable edge lengths, retained areas, radii, diameters and fit errors. Select millimetres or inches and one to five decimals. **Save JSON** exports a local record of this reading, including full precision distances in mm and feature data in metres and square metres. More decimals do not increase accuracy.
 
+**Mesh estimate** means the reading comes from triangles. The exported `provenance` field records `source: "mesh"`, `accuracy: "approximate"` and `toleranceMetres: null`. Null means the original surface error is unknown. Display units and rounding do not change this information.
+
+### B-Rep SDK preview
+
+The Viewer currently accepts STL and GLB. The SDK has an interface for an external CAD kernel. STEP and IGES require a future adapter. The example below assumes an application supplies a `BRepKernel` and a STEP buffer. See `tests/kernel.test.ts` for a runnable test fixture with a 25 mm gap.
+
+```ts
+import { BRepSession, type BRepKernel } from './src/sdk/kernel'
+
+async function measure(kernel: BRepKernel, bytes: ArrayBuffer, signal: AbortSignal) {
+  const session = new BRepSession(kernel)
+  try {
+    await session.open('step', bytes, signal)
+    const [first, second] = session.parts
+    if (!first || !second) return
+    const a = session.face(first.id, 0)
+    const b = session.face(second.id, 0)
+    if (a && b) return await session.minimum(a, b, signal)
+  } finally {
+    session.dispose()
+  }
+}
+```
+
+This measures the two faces under triangle zero of each instance. Use the renderer's actual hit indices for interactive selection. Check the result status before using the distance in metres.
+
 Mesh searches and fitting run locally in a cancellable worker. The geometry is tessellated. Curved surfaces may resolve to small flat facets and curved edges to individual segments. Gaps, mismatched seams and mesh quality affect which triangles form a face. Very large comparisons can use considerable memory. Use Clear or Cancel to start over.
 
 ## Development

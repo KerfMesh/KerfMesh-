@@ -1,4 +1,5 @@
 export type * from './contracts'
+export * from './kernel'
 export { Assembly, structure } from './document'
 export { sample } from './sample'
 export { read } from './mesh-reader'

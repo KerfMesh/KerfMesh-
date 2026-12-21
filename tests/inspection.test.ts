@@ -27,6 +27,8 @@ test('surface distance includes depth and remains invariant under camera rotatio
   const second = reading([a, b], camera)
   assert.ok(Math.abs(first.mm! - 50) < 1e-8)
   assert.equal(first.mm, second.mm)
+  assert.deepEqual(first.provenance, { source: 'mesh', accuracy: 'approximate', toleranceMetres: null })
+  assert.equal(first.provenance, second.provenance)
   assert.notDeepEqual(first.markers, second.markers)
 })
 

@@ -9,7 +9,7 @@
     const t = result.triangle
     const triangle = t && { foot:t.foot ? 'B' : 'A', baseMetres:t.base, facet:t.facet,
       perpendicularMM:mm, offsetMM:t.offsetMM, diagonalMM:t.diagonalMM }
-    const record = { labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
+    const record = { provenance: result.provenance, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
       angleDegrees:angle, featureUnits:'m, m²', features }
     const link = document.createElement('a')
     link.download = 'KerfMesh-measurement.json'
@@ -54,7 +54,12 @@
       {/if}
       <div>Anchor ({f.anchor.map(n => format(n*1000)).join(', ')}) {unit}</div>
     {/each}
-    <p>Mesh estimates depend on tessellation. ⊥ to A projects B’s anchor onto A. A tree pick uses the surface nearest the part’s box centre.</p>
+    {#if result.provenance?.source === 'brep'}
+      <p>{result.provenance.kernel} · Kernel tolerance {result.provenance.toleranceMetres} m</p>
+    {:else}
+      <p>Mesh accuracy depends on the triangles in the model. More decimal places only change the display.</p>
+    {/if}
+    <p>⊥ to A projects B’s anchor onto A. A tree pick uses the surface nearest the part’s box centre.</p>
   </div>
 </details>
 

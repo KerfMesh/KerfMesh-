@@ -1,6 +1,7 @@
 import { Plane, Vector3, type Box3, type Intersection, type Mesh, type Camera } from 'three'
 
 import type { Section, Reading } from './contracts'
+import { meshProvenance } from './kernel'
 export type { Section, Reading, Snap, Metric } from './contracts'
 export type Anchor = { part: string; position: Vector3 }
 
@@ -36,5 +37,5 @@ export function reading(points: Anchor[], camera: Camera): Reading {
     return { x: (1 + p.x) / 2, y: (1 - p.y) / 2 }
   })
   const mm = points.length === 2 ? points[0].position.distanceTo(points[1].position) * 1000 : undefined
-  return { markers, mm }
+  return { markers, mm, provenance: meshProvenance }
 }

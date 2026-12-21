@@ -28,7 +28,7 @@
   let t = $derived(result.triangle)
   let first = $derived(result.features?.[0])
   let subtitle = $derived(result.reference ?? (first?.radius ? 'Ø ' + format(first.radius*2000) + ' ' + unit :
-    first?.length ? 'Length ' + format(first.length*1000) + ' ' + unit : 'Mesh distance'))
+    first?.length ? 'Length ' + format(first.length*1000) + ' ' + unit : ''))
 </script>
 
 <div class="toolrow">
@@ -43,7 +43,7 @@
     <option value="part">Part</option>
   </select>
   <div class="reading" role="status">
-    <small>{subtitle}</small>
+    <small>{result.provenance?.source === 'brep' ? 'B-Rep' : 'Mesh estimate'}{subtitle ? ' · ' + subtitle : ''}</small>
     <b>{result.error ?? result.unavailable ?? (result.calculating ? 'Calculating…' : result.mm !== undefined ?
       format(result.mm) + ' ' + unit : prompt)}</b>
     {#if result.angle !== undefined && result.mm !== undefined}<span> · {result.angle.toFixed(digits)}°</span>{/if}
@@ -96,6 +96,7 @@
   .methods { display: flex; gap: 3px; border-block: 1px solid var(--line); padding-block: 4px; }
   .methods button { flex: 1; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
   .reading strong { display: block; margin: 2px 0 0; font: bold 12px Arial; }
+  .reading small { font: 11px/1.25 Arial, sans-serif; }
   .hintline { text-align: center; }
   .legs { display: grid; grid-template-columns: auto repeat(3,minmax(0,1fr)) auto;
     padding: 6px; gap: 4px; align-items: center; border-bottom: 1px solid var(--line);
