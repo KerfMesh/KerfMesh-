@@ -32,11 +32,17 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Saved annotations, multi-reading reports and tolerance checks
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
-## v0.5 — SDK beta
-Separate public SDK contracts from viewer and Three.js adapter; typed commands/events, import adapters, plugin lifecycle, API examples and compatibility tests. Evaluate STEP tessellation and licensing before committing to support.
+## v0.5 — Platform foundation
+Extract public SDK contracts incrementally; typed commands/events, application registry and lifecycle, independent 2D/3D/hybrid instances, shared workspace, extensible UI and compatibility tests. Preserve all inspection features.
+
+## v0.6 — B-Rep and inspection
+OCCT WASM worker proof of concept, STEP/IGES, topology mapping, exact geometry queries within kernel tolerances, persistent annotations and reports. Gate: license review, known geometry tests, memory and cancellation benchmarks.
+
+## v0.7–0.9 — Engineering applications
+Prioritize Duct Planner (generic routing, support statics, clash, airflow and reports), 2D drafting, sketch constraints, part modeling, parametric history, assemblies and manufacturing analysis. Sequence by dependencies and validated acceptance criteria. Advanced simulation and CAM remain later milestones.
 
 ## v1.0 — Production
-Versioned SDK, documented APIs, accessibility, security review, performance budgets, release notes, migration policy and deployment rollback. Define measurable acceptance criteria before release.
+Production platform baseline, not full SOLIDWORKS parity. Versioned SDK, documented APIs, accessibility, security review, performance budgets, release notes, migration policy and deployment rollback. Define measurable acceptance criteria before release.
 
 ## Design principles
 Black and white UI with accessible contrast; neutral model shading; browser-first processing; no mandatory backend for local inspection. Preserve existing functionality while evolving the SDK incrementally.
