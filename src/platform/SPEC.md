@@ -21,4 +21,4 @@ Invariants:
 
 Dependencies: platform contracts use TypeScript built-ins only. Browser bootstrap owns Svelte integration. Viewer retains existing behavior and existing SDK API.
 
-Acceptance: tests/platform.test.ts proves registration, ordering, concurrency, isolation and failure behavior. Existing browser smoke must continue to pass. App switcher UI, multi-view coordination, document persistence and package publishing are out of scope.
+Acceptance: tests/platform.test.ts proves registration, ordering, concurrency, isolation and failure behavior. Existing browser smoke must continue to pass. See WORKSPACE.md for foreground switching and tests/workspace.test.ts for retention, failure recovery and cleanup. Multi-view coordination, document persistence and package publishing remain out of scope.

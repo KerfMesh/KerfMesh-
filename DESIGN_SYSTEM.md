@@ -1,0 +1,10 @@
+# KerfMesh design system
+Original premium engineering workspace, not a clone. Black/white/neutral chrome; functional color only for selection, axes, warnings and analysis, with redundant labels/shapes.
+## Proposed tokens
+Light: canvas #F4F4F4, panel #FFFFFF, text #171717, border #D4D4D4. Dark: canvas #181818, panel #222222, text #F2F2F2, border #424242. Validate contrast before release. 4px spacing base, restrained radii, consistent original line icons, compact density with touch alternative.
+## Workspace
+Application launcher, document tabs, split viewports, dockable/resizable panels, contextual tool groups, feature explorer, property inspector, command palette, status/progress, timeline, preferences and saved layouts. App manifests contribute tools and panels rather than hardcoding shell logic. Support keyboard, focus, screen reader labels, reduced motion and responsive layouts.
+## Engineering display
+Thin normal edges; stronger emphasis only on selected geometry. Keep annotation text readable during orbit; show perpendicular, base, diagonal and right-angle symbol, units and extension warnings. Avoid obscuring model; support multiple readings and configurable precision. Distinguish approximate results. Analysis colors have legends.
+## Acceptance
+Original assets and provenance, desktop/tablet/phone smoke tests, light/dark contrast checks, keyboard workflows, screenshot regression and user review. Tokens and layout are proposals pending design validation.

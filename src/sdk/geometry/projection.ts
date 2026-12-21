@@ -1,13 +1,8 @@
 import { Line3, Plane, Triangle, Vector3 } from 'three'
 import type { Pick, Shape, XYZ } from './features'
 
-export type FeatureInfo = {
-  anchor: XYZ
-  length?: number
-  area?: number
-  radius?: number
-  residual?: number
-}
+import type { FeatureInfo } from '../contracts'
+export type { FeatureInfo } from '../contracts'
 export type Projection = {
   name: string
   ends?: [XYZ, XYZ]

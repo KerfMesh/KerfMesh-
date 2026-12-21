@@ -9,3 +9,5 @@ The type selector applies to the next pick. With one pick present it preserves t
 After the second pick, the reference controls switch the displayed dimension. The ⊥ to A action projects B onto A. Show extension warnings and missing projections explicitly. Details controls display units and precision and exports a single local JSON record. Display conversion leaves measurement data unchanged.
 
 Perpendicular readings render a solid normal, short-dashed offset and long-dashed diagonal. Show the three distances in the panel and label the sides when space permits. Avoid spurious right angles for collapsed or edge-on triangles. Screen positions stay out of the JSON export.
+
+Viewer obtains services from the browser composition root. A registered application bar permits foreground changes only while the header is interactive. Escape affects the foreground app exclusively. The Viewer remains mounted when the drawing is visible. Returning reveals the same camera, document, undo history and measurement state.

@@ -1,0 +1,78 @@
+import type { Part } from './document'
+export type { Part, Group, Action, TreeRow } from './document'
+
+export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
+export type XYZ = [number, number, number]
+
+export type FeatureInfo = {
+  anchor: XYZ
+  length?: number
+  area?: number
+  radius?: number
+  residual?: number
+}
+
+export type DimensionTriangle = {
+  foot: 0 | 1
+  base: XYZ
+  offsetMM: number
+  diagonalMM: number
+  facet: boolean
+}
+
+export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
+export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
+export type Reading = {
+  method?: Metric
+  reference?: string
+  common?: boolean
+  extended?: boolean
+  unavailable?: string
+  features?: FeatureInfo[]
+  deltaMM?: [number,number,number]
+  triangle?: DimensionTriangle & { screen: { x: number; y: number } }
+  guides?: { x: number; y: number }[]
+  markers: { x: number; y: number }[]
+  mm?: number
+  angle?: number
+  outline?: string
+  labels?: string[]
+  calculating?: boolean
+  error?: string
+}
+
+export type View = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom'
+export type CubeFace = { name: Exclude<View, 'iso'>; transform: string }
+
+export interface Renderer {
+  /** Graphics backend currently attached to the viewport. */
+  readonly backend: 'WebGL' | 'CPU'
+  /** Replace the assembled geometry in metres. */
+  load(parts: Part[]): void
+  /** Update visibility, selection, theme and sample explosion. */
+  sync(hidden: Set<string>, id: string, dark: boolean, lift: number): void
+  /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
+  fit(view?: View): void
+  /** Begin or reset a two-point reading, or return to selection with null. */
+  measure(mode: Snap | null, keepFirst?: boolean): void
+  /** Switch the dimension between minimum and perpendicular distances for the same pair. */
+  measureMethod(method: Metric): void
+  /** Select a visible part as a measurement target. */
+  measurePart(id: string): void
+  /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
+  section(cut: Section | null): number
+  /** World bounds in millimetres. */
+  size(id: string): number[]
+  /** Release listeners and rendering resources. */
+  dispose(): void
+}
+
+export interface ViewerServices<Target, Source> {
+  /** Attach a renderer to an application-owned surface. */
+  createViewer(target: Target, pick: (id: string) => void, orient?: (faces: CubeFace[]) => void,
+    report?: (reading: Reading) => void): Renderer
+  /** Parse local model data with explicit metres per source unit. */
+  read(source: Source, scale: number, signal: AbortSignal): Promise<Part[]>
+  /** Create a fresh sample assembly. */
+  sample(): Part[]
+}

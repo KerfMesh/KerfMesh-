@@ -1,27 +1,8 @@
 import { Plane, Vector3, type Box3, type Intersection, type Mesh, type Camera } from 'three'
 
-export type { Kind as Snap } from './geometry/features'
-export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
+import type { Section, Reading } from './contracts'
+export type { Section, Reading, Snap, Metric } from './contracts'
 export type Anchor = { part: string; position: Vector3 }
-export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
-export type Reading = {
-  method?: Metric
-  reference?: string
-  common?: boolean
-  extended?: boolean
-  unavailable?: string
-  features?: import('./geometry/projection').FeatureInfo[]
-  deltaMM?: [number,number,number]
-  triangle?: import('./geometry/dimension').DimensionTriangle & { screen: { x: number; y: number } }
-  guides?: { x: number; y: number }[]
-  markers: { x: number; y: number }[]
-  mm?: number
-  angle?: number
-  outline?: string
-  labels?: string[]
-  calculating?: boolean
-  error?: string
-}
 
 /** Position an axis-aligned cut within the assembled model. Keep the low side by default. */
 export function sectionPlane(box: Box3, cut: Section) {

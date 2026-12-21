@@ -4,7 +4,9 @@ Status: proposed implementation baseline following the original Architecture and
 
 ## Current baseline
 
-Single Vite/Svelte package. src/sdk contains document visibility history, local import worker, renderer and mesh geometry worker; src/viewer contains UI. Three.js is both rendering implementation and some geometry math. Measurements on tessellated surfaces are approximate. The existing viewer remains a regression baseline. The first platform increment introduces a trusted application registry and a lifecycle host; it does not claim a stable public SDK or exact CAD support.
+Single Vite/Svelte package. src/sdk contains document visibility history, local import worker, renderer and mesh geometry worker; src/viewer contains UI. Three.js is both rendering implementation and some geometry math. Measurements on tessellated surfaces are approximate. The existing viewer remains a regression baseline. The current pilot registers Viewer and Drawing against one trusted registry. Public measurement data, renderer types and service contracts live in `src/sdk/contracts.ts`. The browser entry point supplies the Three.js/CPU adapter, mesh reader and fixture factory to Viewer. The existing SDK entry point continues to export the original functions.
+
+`ApplicationWorkspace<T>` retains one independent host per visited application ID. Only the foreground panel is visible. Switching preserves model, inspection, zoom and selection state in memory. The browser shell derives its controls from registry metadata and guards global shortcuts. Drawing has its own SI fixture and SVG view. No shared geometry or persistence is implied by switching.
 
 ## Target dependency model (L0–L9)
 
@@ -19,11 +21,11 @@ Single Vite/Svelte package. src/sdk contains document visibility history, local 
 - L8 UI/platform shell: workspace/toolbar/panel/view registry, Web Components and original monochrome design tokens. Svelte may compose the shell; it is not required by core or reusable components.
 - L9 Apps: Viewer first, then Duct Planner and third-party apps. CNC and building-design are extension tests, not committed standalone products.
 
-Dependencies point toward stable lower-level contracts; never from engine to shell or app. Composition root wires adapters. Split into workspace packages as contracts stabilize; no big-bang rewrite. Renderer scenes are derived from canonical documents. Cross-layer imports use explicit public interfaces and CI rules, not deep imports. Current legacy SDK imports are migration debt, not a precedent.
+Dependencies point toward stable lower-level contracts; never from engine to shell or app. Composition root wires adapters. Extract core, document, geometry, mesh and OCCT kernels, import/export, 2D and Three.js renderers, selection, measurement, annotation, simulation, application SDK, workspace, design system and app packages as contracts stabilize. Renderer scenes are derived from canonical documents. Cross-layer imports use explicit public interfaces and CI rules, not deep imports. Current legacy SDK imports are migration debt, not a precedent.
 
 ## Application and UI model
 
-Registration declares ID, name and 2D/3D/hybrid mode. Host lifecycle mounts one app per host and awaits cleanup before switching; multiple hosts may be independent. Future registrations contribute workspaces, commands, panels, tools, shortcuts, importers, solver and catalog providers through typed registries. Start with trusted bundled applications; external code needs permission boundaries, isolation and resource limits before loading.
+Registration declares ID, name and 2D/3D/hybrid mode. The target manifest adds version, capabilities, permissions and lazy entry points. Scoped services should support independent instances, split viewports, cancellation and explicit document sharing. Host lifecycle mounts one app per host and awaits cleanup before switching; multiple hosts may be independent. Future registrations contribute workspaces, commands, panels, tools, shortcuts, importers, solver and catalog providers through typed registries. Start with trusted bundled applications; external code needs permission boundaries, isolation and resource limits before loading.
 
 A shared selection/document state drives interchangeable table/card/tree views, layers and object structure remain distinct, user layout customization is persisted. UI components use native Custom Elements, Shadow DOM and CSS custom properties, runnable HTML examples and accessible keyboard/touch input. Premium black and white identity, neutral model shading, semantic warnings where needed, fine measurement strokes and original iconography/layout. Use established CAD capabilities as functional reference only; no copied artwork, code, documentation or distinctive UI.
 
@@ -35,7 +37,7 @@ Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use S
 
 ## Execution and deployment
 
-Browser-local first, Node only for builds/tests. Render on demand. Parsing, geometry and simulation in workers; transferable buffers, cancellation and bounded memory. Measure frame time, startup, import, memory and mobile behavior on fixed fixtures. Keep standalone viewer working; future WASM assets may need normal static deployment with correct caching and cross-origin headers. Vercel configuration exists; automated deployment has not been confirmed. Optional Tauri and later Go gateway/Rust compute are separate adapters, not pilot requirements.
+Browser-local first, Node only for builds/tests. Target storage includes IndexedDB/OPFS and versioned ZIP projects. Consider OffscreenCanvas after profiling and cross-origin isolation for shared memory where required. Keep reactive UI state and allocations out of rendering loops. Render on demand. Parsing, geometry and simulation in workers; transferable buffers, cancellation and bounded memory. Measure frame time, startup, import, memory and mobile behavior on fixed fixtures. Keep standalone viewer working; future WASM assets may need normal static deployment with correct caching and cross-origin headers. Vercel configuration exists; automated deployment has not been confirmed. Optional Tauri and later Go gateway/Rust compute are separate adapters, not pilot requirements.
 
 ## Quality, IP and release
 

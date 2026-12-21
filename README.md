@@ -2,7 +2,13 @@
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. Everything needed for this demo is bundled. No server, account or network connection is required. If your phone opens a document preview, open the downloaded file in a browser that runs JavaScript.
 
-[Launch KerfMesh Viewer](https://kerfmesh.ideallily8192.chatgpt.site)
+[Existing hosted Viewer preview](https://kerfmesh.ideallily8192.chatgpt.site)
+
+## Switch workspaces in the review build
+
+Choose **2D Drawing** in the header (**2D** on a phone). Select the centres of A and C on the sample plate, or use the letter buttons. The distance is 134.16 mm with ΔX +120.00 and ΔY −60.00 mm. Switch to inches to see 5.282 in. A third selection starts another pair. Escape clears it. Toggle Dimensions for the outline and bore callouts. Zoom with the wheel or buttons, drag to pan while enlarged, and choose Fit to reset.
+
+**3D Viewer** returns to the open model with the camera and current reading intact. Both sessions stay in memory until reload. The 2D plate is a fixed sample, independent of the loaded model. File import, generated drawings and editing in 2D are future work. The hosted preview may run an earlier build.
 
 ## Try the inspection workflow
 

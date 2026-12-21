@@ -1,12 +1,5 @@
-# KerfMesh contributor rules
-
-Read ARCHITECTURE.md, ROADMAP.md, PROGRESS.md and the relevant SPEC.md/CLAUDE.md before editing. Original architecture/epics remain the requirements baseline. Never repeat completed work or silently claim a planned capability is shipped.
-
-- Use strict TypeScript and typed public boundaries. Core must not import Svelte, browser-specific renderer implementations or app code.
-- Keep document state canonical, SI internally, all document edits command-driven, renderer derived, heavy work in workers.
-- Extend with registered adapters and typed contributions rather than app-specific branches in core.
-- Keep original monochrome identity. CAD products are functional references, not source/UI assets to copy.
-- New dependencies require an ADR, version and license/distribution review. No project license change without owner approval.
-- Update module specs and focused tests in the same PR. Run npm ci, npm test, npm run build and existing browser smoke; benchmark hot-path changes.
-- Follow source size/complexity/parameter and layering targets in ARCHITECTURE.md; enforce through CI incrementally. Do not waive regressions silently.
-- Use a review branch, preserve main until checks pass, report unverified behavior. Update progress with commit and validation evidence.
+# KerfMesh agent instructions
+Read VISION.md, ARCHITECTURE.md, REQUIREMENTS.md, ROADMAP.md, DESIGN_SYSTEM.md, DEVELOPMENT_GUIDELINES.md, LICENSING.md and PROGRESS.md before implementing. Consult original architecture/epics document when available; do not silently discard its requirements.
+When user says Continue, inspect latest code and choose next unfinished dependency-ordered story. Do not duplicate completed work. Implement, test, document and report evidence; ask only when a material decision or permission is needed.
+Platform first: 2D/3D/hybrid host, framework-neutral SDK, original premium monochrome UI, B-Rep/mesh separation, professional engineering depth. Keep Duct Planner as original application goal. Never copy competitor IP. No new dependency without ADR and license review. No secrets, destructive changes or unsupported claims.
+Preserve working viewer, use small changes, explicit units, worker cancellation and disposal, public APIs, acceptance tests and performance budgets. Update PROGRESS.md and ROADMAP.md after work. State blockers, unverified tests and decisions in final handoff. Do not mark planned functionality complete.
