@@ -1,0 +1,1 @@
+Keep geometry independent of Svelte and browser rendering. Use metre coordinates internally. Register feature resolvers in features.ts. Preserve pick order and worker cancellation. Check tests/features.test.ts and tests/browser_smoke.py after edits.

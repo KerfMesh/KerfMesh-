@@ -3,3 +3,5 @@ The viewer consumes createViewer(canvas, pick) and Document commands. Geometry e
 The optional orientation callback emits projected cube faces. The renderer uses WebGL 2 when available and a Canvas 2D software depth buffer otherwise. Both paths use the same orthographic camera, orbit controls, ray picking and scene geometry. The software rendering path assumes unindexed, monochrome triangle meshes and caps the render target at approximately 1.5 million pixels.
 
 Measurement anchors store world positions in metres. The renderer reports normalized viewport coordinates and an optional Euclidean distance in millimetres. The first surviving ray intersection supplies the surface hit. Vertex mode chooses the closest corner of that triangle on the retained side. A cut uses the assembled world bounds of the whole file and clips rendering and picking without altering geometry. GLB group paths use session-local identifiers independent of display names.
+
+Measurement owns one worker per active feature request. It exposes minimum-distance endpoints, optional angle and projected outline through Reading. See geometry/SPEC.md for patch tolerances and clipping semantics.

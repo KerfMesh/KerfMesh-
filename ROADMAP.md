@@ -20,6 +20,13 @@ Gate: reproducible build, verified hosted URL, desktop/mobile inspection smoke t
 
 Mesh results depend on tessellation and point placement. Verify critical dimensions in CAD. The next validation step is a representative set of engineering assemblies with load time, peak memory and interaction measurements on phones and desktop browsers.
 
+## v0.4 — Mesh feature measurement
+- [x] Mixed surface, vertex, finite boundary segment, planar mesh patch and part selection
+- [x] Minimum distance on retained surfaces, nearest endpoints and acute edge or face angles
+- [x] Cancelable worker and bounding-box search with known-geometry tests
+- [ ] Further inspection work includes fitted circles and hole centres, saved annotations, reports and tolerance checks
+- [ ] Validate large industrial assemblies and memory use on physical mobile devices
+
 ## v0.5 — SDK beta
 Separate public SDK contracts from viewer and Three.js adapter; typed commands/events, import adapters, plugin lifecycle, API examples and compatibility tests. Evaluate STEP tessellation and licensing before committing to support.
 

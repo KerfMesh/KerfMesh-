@@ -1,4 +1,4 @@
-# KerfMesh Viewer · 0.3 inspection pilot
+# KerfMesh Viewer · 0.4 inspection pilot
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. Everything needed for this demo is bundled. No server, account or network connection is required. If your phone opens a document preview, open the downloaded file in a browser that runs JavaScript.
 
@@ -15,9 +15,14 @@ After building, open dist/index.html in a modern browser. WebGL 2 is preferred. 
 
 - Choose **Measure** (ruler icon on phones), then tap two visible surfaces. The result is the straight-line distance through 3D space in millimetres. Orbit, pan or zoom to place the second point. The next tap begins a fresh pair. Clear removes the reading.
 - **Surface** uses the ray hit. **Vertex** selects the nearest retained corner of the specific triangle hit, by 3D distance. A large triangle can snap far from your pointer. The displayed precision is two decimal places. Accuracy depends on the mesh, the chosen STL units and point placement. Validate manufacturing dimensions in the source CAD system.
+- **Face** selects the connected, nearly coplanar triangles containing your pick. **Edge** picks the nearest boundary segment of that patch. Tap near the intended edge. Dashed outlines identify the selected geometry. Internal triangulation diagonals are excluded on a joined flat patch.
+- **Part** lets you select two different visible parts on the canvas or in Structure. Try the sample spur gear and drive sleeve for a gap of about 8.29 mm. The result is the minimum between mesh surfaces. Intersecting surfaces give zero. Enclosure can still give a positive gap, so this tool cannot determine interference or penetration depth.
+- You can change the selector between picks, for example from Vertex to Face. The solid dimension line connects the closest locations on the finite features. Two edges or two faces also show the smaller unsigned angle (0–90°) between directions or normals. A zero angle can describe parallel or antiparallel features.
 - Use **Section** to move a single X, Y or Z plane through the assembled model. The slider shows its world coordinate in millimetres. Flip reverses the visible side. You can measure through the opening. The cut is uncapped and leaves the source geometry, bounds and triangle counts unchanged.
-- Either inspection tool returns the sample to its assembled position. Changing the cut or snap mode, hiding a measured part or loading a new file clears the reading. Toggle a tool again to close it. Escape closes Measure first.
+- Either inspection tool returns the sample to its assembled position. Changing the cut, hiding a measured part or loading a new file clears the reading. Toggle a tool again to close it. Escape closes Measure first.
 - Expand or collapse GLB groups in Structure. Search reveals matching paths and restores the prior fold state when cleared. The sample contains Transmission, Hub and Mounting groups.
+
+Feature calculations run locally in a cancellable worker. The geometry is tessellated. Curved surfaces may resolve to small flat facets and curved edges to individual segments. Gaps, mismatched seams and mesh quality affect which triangles form a face. Results are rounded to 0.01 mm and 0.01°. Very large comparisons can use considerable memory. Use Clear or Cancel to start over.
 
 ## Development
 

@@ -1,9 +1,17 @@
 import { Plane, Vector3, type Box3, type Intersection, type Mesh, type Camera } from 'three'
 
-export type Snap = 'surface' | 'vertex'
+export type { Kind as Snap } from './geometry/features'
 export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
 export type Anchor = { part: string; position: Vector3 }
-export type Reading = { markers: { x: number; y: number }[]; mm?: number }
+export type Reading = {
+  markers: { x: number; y: number }[]
+  mm?: number
+  angle?: number
+  outline?: string
+  labels?: string[]
+  calculating?: boolean
+  error?: string
+}
 
 /** Position an axis-aligned cut within the assembled model. Keep the low side by default. */
 export function sectionPlane(box: Box3, cut: Section) {
@@ -15,7 +23,7 @@ export function sectionPlane(box: Box3, cut: Section) {
 }
 
 /** Resolve a visible hit to its surface or the nearest retained corner of its triangle. */
-export function anchorAt(hit: Intersection<Mesh>, snap: Snap, plane?: Plane): Anchor | undefined {
+export function anchorAt(hit: Intersection<Mesh>, snap: 'surface' | 'vertex', plane?: Plane): Anchor | undefined {
   const { point, object, face } = hit
   if (plane && plane.distanceToPoint(point) < 0) return
   if (snap === 'surface') return { part: object.name, position: point.clone() }

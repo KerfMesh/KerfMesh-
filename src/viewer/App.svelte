@@ -1,8 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Assembly, structure, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
+  import { Assembly, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
   import Orientation from './Orientation.svelte'
+  import PartTree from './PartTree.svelte'
+  import ViewportTools from './ViewportTools.svelte'
+  import MeasurePanel from './MeasurePanel.svelte'
+  import Dimension from './Dimension.svelte'
   import './style.css'
+  import './layout.css'
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
   let doc = $state(new Assembly(sample())),
     id = $state(''),
@@ -18,15 +23,22 @@
   let faces = $state.raw<CubeFace[]>([]),
     backend = $state(''),
     collapsed = $state(false),
-    query = $state(''),
     ready = $state(false)
-  let folded = $state.raw(new Set<string>())
   let measuring = $state(false), cutting = $state(false)
   let snap = $state<Snap>('surface')
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
 
+  function selectPart(partId: string) {
+    if (measuring && snap === 'part') return viewer.measurePart(partId)
+    id = id === partId ? '' : partId
+    sync()
+  }
+  function chooseKind(kind: Snap) {
+    snap = kind
+    viewer.measure(kind, true)
+  }
   function assemble() {
     if (!lift) return
     lift = 0
@@ -85,11 +97,10 @@
   function load(parts: Part[], name: string, isDemo = false) {
     if (!ready) return
     viewer.load(parts)
+    snap = 'surface'
     measuring = cutting = flipped = false
     axis = 'x'
     percent = 50
-    folded = new Set()
-    query = ''
     doc = new Assembly(parts)
     id = ''
     demo = isDemo
@@ -122,7 +133,6 @@
     else open(file, 1)
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
-  let tree = $derived(structure(doc.parts, query, folded))
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
     doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
@@ -156,7 +166,7 @@
         ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
       >KerfMesh</strong
     >
-    <span class="tag">VIEWER &nbsp; 0.3 PILOT</span>
+    <span class="tag">VIEWER &nbsp; 0.4 PILOT</span>
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
@@ -178,42 +188,7 @@
       </div>
       {#if !collapsed}
         <h2 title={model}>{model}</h2>
-        <div class="part-search">
-          <input type="search" aria-label="Search parts" placeholder="Search parts…" bind:value={query} />
-          <small>{tree.count} / {doc.parts.length}</small>
-        </div>
-        <div class="tree">
-          {#each tree.rows as row ('part' in row ? 'p' + row.part.id : row.group.id)}
-            {#if 'group' in row}
-              <button class="branch" style:padding-left={Math.min(row.depth, 6) * 12 + 8 + 'px'} aria-expanded={row.expanded}
-                disabled={!!query.trim()} onclick={() => {
-                  const next = new Set(folded)
-                  if (row.expanded) next.add(row.group.id)
-                  else next.delete(row.group.id)
-                  folded = next
-                }}>
-                {@render icon(row.expanded ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6')}
-                <span>{row.group.name}</span>
-              </button>
-            {:else}
-              <button
-                style:padding-left={Math.min(row.depth, 6) * 12 + 8 + 'px'}
-                class={{ active: id === row.part.id, off: doc.hidden.has(row.part.id) }}
-                aria-pressed={id === row.part.id}
-                title={row.part.name + (doc.hidden.has(row.part.id) ? " (hidden)" : "")}
-                onclick={() => {
-                  id = id === row.part.id ? '' : row.part.id
-                  sync()
-                }}
-              >
-                {@render icon('M12 2l9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10')}
-                <span>{row.part.name}</span>
-              </button>
-            {/if}
-          {:else}
-            <p class="empty">No matching parts.</p>
-          {/each}
-        </div>
+        {#key doc.parts}<PartTree {doc} {id} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
         <div class="actions">
           <button
             disabled={!id || doc.hidden.has(id)}
@@ -256,89 +231,13 @@
     </aside>
     <article>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
-      {#if result.markers.length}
-        <svg class="dimension" aria-hidden="true">
-          {#if result.markers.length === 2}
-            {#each [5, 2] as stroke}
-              <line x1={result.markers[0].x*100 + '%'} y1={result.markers[0].y*100 + '%'} x2={result.markers[1].x*100 + '%'} y2={result.markers[1].y*100 + '%'}
-                stroke-width={stroke} stroke={stroke === 5 ? 'white' : 'black'} />
-            {/each}
-          {/if}
-          {#each result.markers as point}
-            <circle cx={point.x*100 + '%'} cy={point.y*100 + '%'} r="5" stroke="white" stroke-width="2" fill="black" />
-          {/each}
-        </svg>
-      {/if}
+      <Dimension {result} />
       {#if ready}<Orientation {faces} onview={fit} />{/if}
-      <nav aria-label="Viewport tools">
-        <button
-          title="Undo"
-          aria-label="Undo"
-          disabled={!doc.past.length}
-          onclick={() => {
-            doc.undo()
-            sync()
-            fit()
-          }}>{@render icon('M9 4L3 10l6 6M3 10h11q7 0 7 9')}</button
-        >
-        <button
-          title="Redo"
-          aria-label="Redo"
-          disabled={!doc.future.length}
-          onclick={() => {
-            doc.redo()
-            sync()
-            fit()
-          }}>{@render icon('M15 4l6 6-6 6m6-6H10q-7 0-7 9')}</button
-        >
-        <i></i>
-        <button disabled={!ready || doc.hidden.size === doc.parts.length} onclick={() => fit()}
-          >{@render icon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6')}Fit</button
-        >
-        <select disabled={!ready} aria-label="Camera view" onchange={(e) => {
-          fit(e.currentTarget.value as View)
-          e.currentTarget.value = ''
-        }}>
-          <option value="" disabled selected>Views</option>
-          <option value="iso">Isometric</option>
-          <option value="front">Front</option>
-          <option value="back">Back</option>
-          <option value="left">Left</option>
-          <option value="right">Right</option>
-          <option value="top">Top</option>
-          <option value="bottom">Bottom</option>
-        </select>
-        <i></i>
-        <button title="Measure mesh distance" aria-label="Measure" aria-pressed={measuring}
-          class={{ active: measuring }} disabled={!ready} onclick={toggleMeasure}>
-          {@render icon('M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3')}
-          <span>Measure</span>
-        </button>
-        <button title="Section plane" aria-label="Section" aria-pressed={cutting}
-          class={{ active: cutting }} disabled={!ready} onclick={toggleCut}>
-          {@render icon('M4 8V4h16v4M4 16v4h16v-4M2 12h20M8 20l4-4m2 4 4-4')}
-          <span>Section</span>
-        </button>
-      </nav>
+      <ViewportTools {doc} {ready} {measuring} {cutting} {toggleMeasure} {toggleCut} {fit} {sync} {icon} />
       {#if measuring || cutting}
         <div class="inspect">
           {#if measuring}
-            <div class="toolrow">
-              <select aria-label="Snap to" title="Surface hit or nearest vertex of the hit triangle"
-                value={snap} onchange={(e) => {
-                  snap = e.currentTarget.value as Snap
-                  viewer.measure(snap)
-                }}>
-                <option value="surface">Surface</option>
-                <option value="vertex">Vertex</option>
-              </select>
-              <div class="reading" role="status">
-                <small>Mesh distance</small>
-                <b>{result.mm !== undefined ? result.mm.toFixed(2) + ' mm' :
-                   result.markers.length ? 'Pick second point' : 'Pick first point'}</b>
-              </div>
-              <button disabled={!result.markers.length} onclick={() => viewer.measure(snap)}>Clear</button>
-            </div>
+            <MeasurePanel {snap} {result} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

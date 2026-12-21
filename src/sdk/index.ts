@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { anchorAt, sectionPlane, reading, type Anchor, type Snap, type Section, type Reading } from './inspection'
+import { sectionPlane, type Snap, type Section, type Reading } from './inspection'
+import { Measurement } from './measurement'
 export type { Snap, Section, Reading } from './inspection'
 import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -17,7 +18,9 @@ export interface Renderer {
   /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
   fit(view?: View): void
   /** Begin or reset a two-point reading, or return to selection with null. */
-  measure(mode: Snap | null): void
+  measure(mode: Snap | null, keepFirst?: boolean): void
+  /** Select a visible part as a measurement target. */
+  measurePart(id: string): void
   /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
   section(cut: Section | null): number
   size(id: string): number[]
@@ -66,14 +69,9 @@ export function createViewer(
   const rim = new T.DirectionalLight(0xffffff, 1.7)
   rim.position.set(-3, 2, -4)
   scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x888888, 1.25))
-  let mode: Snap | null = null
-  let points: Anchor[] = []
+  const measurement = new Measurement(camera, report)
   let plane: T.Plane | undefined
   const assembled = new T.Box3()
-  function resetPoints() {
-    points = []
-    report?.({ markers: [] })
-  }
   let span = 1,
     frame = 0
   function draw() {
@@ -82,7 +80,7 @@ export function createViewer(
         frame = 0
         renderer.render(scene, camera)
         orient?.(cubeFaces(camera.quaternion))
-        if (points.length) report?.(reading(points, camera))
+        measurement.project()
       })
   }
   controls.addEventListener('change', draw)
@@ -140,12 +138,8 @@ export function createViewer(
     )
     const hit = ray.intersectObjects<T.Mesh>(meshes.filter((m) => m.visible))
       .find(h => !plane || plane.distanceToPoint(h.point) >= 0)
-    if (!mode) return pick(hit?.object.name ?? '')
-    if (!hit) return
-    const anchor = anchorAt(hit, mode, plane)
-    if (!anchor) return
-    points = points.length === 1 ? [points[0], anchor] : [anchor]
-    draw()
+    if (!measurement.mode) return pick(hit?.object.name ?? '')
+    if (hit) measurement.hit(hit,plane)
   }
   function clear() {
     for (const m of meshes) {
@@ -157,24 +151,26 @@ export function createViewer(
   }
   return {
     backend: context ? 'WebGL' : 'CPU',
-    measure(next) {
-      mode = next
-      resetPoints()
+    measure(next, keepFirst = false) {
+      measurement.choose(next,keepFirst)
+    },
+    measurePart(id) {
+      const mesh = meshes.find(m => m.name === id)
+      if (mesh) measurement.part(mesh,plane)
     },
     section(cut) {
       plane = cut ? sectionPlane(assembled, cut) : undefined
       renderer.clippingPlanes = plane ? [plane] : []
-      resetPoints()
+      measurement.reset()
       draw()
       return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
     },
     load(parts) {
       clear()
-      mode = null
+      measurement.choose(null,false)
       plane = undefined
       renderer.clippingPlanes = []
       assembled.makeEmpty()
-      resetPoints()
       for (const p of parts) {
         const m = new T.Mesh(
           geometry(p),
@@ -194,7 +190,7 @@ export function createViewer(
       fit('iso')
     },
     sync(hidden, id, dark, lift) {
-      if (points.some(p => hidden.has(p.part)) || (points.length && lift !== 0)) resetPoints()
+      measurement.sync(hidden,lift)
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
         m.position.y = m.userData.lift * lift
@@ -210,6 +206,7 @@ export function createViewer(
       return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
     },
     dispose() {
+      measurement.reset()
       canvas.onpointerdown = canvas.onpointermove = canvas.onpointercancel = canvas.onclick = null
       cancelAnimationFrame(frame)
       observer.disconnect()
