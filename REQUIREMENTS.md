@@ -1,0 +1,22 @@
+# Functional requirements
+Target backlog; implementation status lives in PROGRESS.md. Original E0–E20 epics remain applicable, including Duct Planner.
+| ID | Scope and acceptance |
+|---|---|
+| HOST-01 | Register and launch independent 2D, 3D, hybrid apps; multiple instances, tabs, split views, disposal and isolation tested. |
+| SDK-01 | Framework-neutral typed APIs, commands/events, plugins, examples and versioning; apps cannot import private internals. |
+| DOC-01 | Versioned document, SI units, transforms, stable IDs, undo/redo, save/load, migration and crash recovery. |
+| IO-01 | STL/OBJ/GLB, STEP/IGES, DXF/SVG via adapters; progress, cancellation, errors, units and export; native proprietary formats only via licensed translators. |
+| VIEW-01 | Camera, standard views, thin edges, shaded/wireframe/hidden lines, transparency, hierarchy, hide/isolate, explode, layers, section planes/caps, screenshots. |
+| SEL-01 | Vertex, midpoint, edge, face, body, part, assembly, circle/axis, mixed and multiple picks, snapping and filters; topology-aware when available. |
+| MEAS-01 | Point/feature/part distances, min/max, perpendicular both directions/common normal, angles, radius/diameter, length/area, XYZ offsets, units, precision, extension warnings, right triangle with all sides and right-angle mark. Test finite vs infinite references, degeneracies and transforms. |
+| MEAS-02 | Persistent editable annotations, multiple readings, tolerances, reports; explicit mesh approximation vs kernel tolerance. |
+| CAD-01 | Sketch lines/arcs/splines, dimensions, constraints; extrude/cut, revolve, sweep, loft, booleans, fillet/chamfer, shell, offset, patterns, surfaces. |
+| CAD-02 | Feature graph, editable parameters, regeneration, topology naming, error recovery, transactions. |
+| ASM-01 | Instances, mates, configurations, BOM, collision/clearance, motion. |
+| ENG-01 | Mass, centroid, inertia, curvature, thickness, draft, undercut, comparison and manufacturing analysis. |
+| DRAFT-01 | 2D layers, dimensions, orthographic/section views, sheet layouts, sheet metal and flat patterns. |
+| DUCT-01 | Generic routing and profile catalog, fittings, support placement/suggestions, beam statics, clash, airflow/pressure loss, rule packs, BOM/cut list/support report. Validate against hand calculations and applicable standards. |
+| SIM-01 | Solver plugins, rigid bodies, result layers, timeline; FEA/CFD/CAM later with independent validation. |
+| UI-01 | Original premium monochrome design, docking, command palette, context tools, inspector, shortcuts, accessibility and touch. |
+| PERF-01 | Measure first load, memory, frame times on 100k/1M/10M triangle scenes and 500-part assembly; set hardware-specific budgets before release. |
+| SEC-01 | Untrusted file limits, plugin permissions, local-first privacy, dependency and license review. |
