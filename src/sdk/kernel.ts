@@ -37,6 +37,8 @@ export type BRepDistance = Extract<KernelDistance, {status: 'unavailable'}> |
 
 /** Worker proxy for one immutable revision. Native objects remain behind the proxy. */
 export interface BRepModel {
+  /** Nonempty when parts of the display are missing or drawn at reduced detail. */
+  readonly previewWarning?: string
   readonly shapeRevision: number
   readonly parts: readonly TessellatedPart[]
   /** Minimum over the bounded faces. Return world-space witnesses in A/B order. */

@@ -1,6 +1,6 @@
 import { BRepSession, type BRepKernel, type KernelDistance, type TessellatedPart } from './kernel'
 
-type Reply = { id: number; error?: string; fatal?: boolean; parts?: TessellatedPart[]; result?: KernelDistance; linearBytes?: number }
+type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; parts?: TessellatedPart[]; result?: KernelDistance; linearBytes?: number }
 type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
 
 function connect() {
@@ -50,11 +50,11 @@ const reader: BRepKernel = {
   async open(_format, step, signal) {
     const { stop, request } = connect()
     try {
-      const { parts, linearBytes } = await request({ step }, signal, [step])
+      const { parts, linearBytes, previewWarning } = await request({ step }, signal, [step])
       if (!linearBytes || linearBytes > 512 * 1024 * 1024) throw Error('STEP memory limit exceeded')
       if (!parts?.length || parts.length > 1000) throw Error('No STEP geometry')
       return {
-        shapeRevision: 1, parts, dispose: stop,
+        shapeRevision: 1, parts, previewWarning, dispose: stop,
         async minimum(a, b, requestSignal) {
           const response = await request({ a: a.faceId, b: b.faceId }, requestSignal)
           if (!response.result) throw Error('No STEP measurement')

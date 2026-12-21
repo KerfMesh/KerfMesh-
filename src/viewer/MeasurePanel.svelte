@@ -2,7 +2,8 @@
   import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
   import { formatLength, type Unit } from './dimensions'
-  let { snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+  let { previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+    previewWarning?: string
     cad: boolean
     unit: Unit; digits: number
     snap: Snap; result: Reading; choose: (kind: Snap) => void; clear: () => void
@@ -87,7 +88,7 @@
   </div>
 {/if}
 {#if first && !result.error}
-  <MeasureDetails {result} {format} bind:unit bind:digits />
+  <MeasureDetails {previewWarning} {result} {format} bind:unit bind:digits />
 {:else if !result.markers.length && snap !== 'cad'}
   <div class="hintline">Pick A and B for minimum or perpendicular distance</div>
 {/if}

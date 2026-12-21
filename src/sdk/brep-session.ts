@@ -74,6 +74,8 @@ export class BRepSession {
     if (!kernel.name.trim()) throw Error('Missing kernel identity')
   }
 
+  get previewWarning() { return this.active?.model.previewWarning }
+
   /** Borrowed read-only geometry for the renderer. */
   get parts(): readonly TessellatedPart[] { return this.active?.model.parts ?? [] }
 

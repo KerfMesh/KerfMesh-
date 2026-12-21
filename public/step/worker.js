@@ -6,8 +6,8 @@ self.onmessage = async ({ data }) => {
   try {
     if (step) {
       const { oc, memory } = await engine()
-      const parts = importModel(oc, step)
-      self.postMessage({ id, parts, linearBytes: memory.buffer.byteLength },
+      const { parts, previewWarning } = importModel(oc, step)
+      self.postMessage({ id, parts, previewWarning, linearBytes: memory.buffer.byteLength },
         parts.flatMap(part => [part.positions.buffer, part.triangleFaces.buffer]))
     } else {
       self.postMessage({ id, result: minimum(a, b) })

@@ -95,6 +95,12 @@ read-only and instance IDs are local to the loaded document.
 Use the Playwright setup from README. Run `python tests/step_smoke.py --remote`
 for the public download path, `--system-fetch` for a configured system proxy,
 or `--assets "$work/package/dist"` for local copies of the pinned upstream files.
+Use `--detail --webgl --width 1280` to run a separate test with 170 placed
+pairs of metre-scale cylinders. Verify that all 340 parts remain available and
+the reduced-detail notice clears on replacement. The display mesher tries
+linear deflections of 0.1, 0.5 and 2 mm, with angular settings of 0.5, 0.85 and
+1.2 radians respectively. These are display settings, not measurement tolerances.
+
 Add `--memory` to generate 360 copies of the two-cylinder fixture, each with
 distinct entities, and load them as one 720-part STEP model. It exercises
 translation and the tree above 128 MiB. The copies intentionally share the same

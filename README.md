@@ -12,7 +12,12 @@ to the original assembly. Use **Open file** for a trusted .step or .stp file.
 
 The optional preview downloads a verified reader from GitHub or UNPKG (about
 23 MB) after confirmation. Your model stays local. Up to 25 MiB, 10,000 faces
-and 200,000 triangles are supported subject to the memory and time limits.
+and 1,000,000 display triangles are supported subject to memory and time limits.
+**Reduced display detail** means the viewer retried with a coarser mesh.
+**Incomplete STEP** reports how many faces could not be drawn after retrying.
+These faces cannot be picked. Completely undrawn parts are omitted from the tree.
+Do not rely on an incomplete preview for clearance or manufacturing decisions.
+Both warnings are included in measurement JSON exports.
 The STEP reader starts with 32 MiB of WASM memory and can grow to 512 MiB.
 Complex files can exhaust memory even below 25 MiB, particularly on phones.
 If a CAD memory error appears, try exporting just the parts you need or use a desktop browser.

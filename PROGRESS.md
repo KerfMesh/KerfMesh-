@@ -2,6 +2,19 @@
 
 ## Main branch
 
+The STEP preview now counts triangles before allocating typed buffers, retries
+at reduced display detail above one million triangles and retries faces without
+triangulation. Missing faces and omitted parts are reported in the Viewer and
+measurement JSON. Completely undrawable models leave the existing document intact.
+
+An 80-pair fixture reproduced the former combined error under the 200k limit.
+The updated worker returned 490,560 triangles, 160 parts and a 25 m kernel gap.
+A second WebGL case retained all 340 parts at 465,800 triangles using lower
+detail. Local Node 24 passed 69 tests and the build. The reported rotor file
+and physical Android device were unavailable for direct verification.
+
+## STEP memory recovery
+
 The STEP reader now grows from 32 to 512 MiB of WASM linear memory per
 worker, releases its temporary file after parsing and retires workers on
 native memory traps. The 25 MiB file limit and geometry budgets are unchanged.

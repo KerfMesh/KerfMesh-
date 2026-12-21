@@ -20,6 +20,7 @@
   } = $props()
   const { createViewer, sample, read, openStep } = untrack(() => services)
   let stepDialog: ReturnType<typeof StepPreview>
+  let previewWarning = $state<string>()
   let cad = $state(false), openingStep = $state(false)
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
   const initial = (): MeshDocument => ({ name: 'Drive assembly', parts: sample(), sample: true })
@@ -153,6 +154,7 @@
         return file ? { name: file.name, parts: await read(file, scale, signal), sample: false } : initial()
       }, parts => {
         viewer.load(parts, candidate)
+        previewWarning = candidate?.previewWarning
         cad = !!candidate
         candidate = undefined
       })
@@ -243,13 +245,14 @@
     </aside>
     <article>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
+      {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} onview={view => commands.execute(`view.${view}`)} />{/if}
       <ViewportTools {commands} {ready} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
-            <MeasurePanel bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel {previewWarning} bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

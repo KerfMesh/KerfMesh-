@@ -11,7 +11,7 @@ SITE = "https://kerfmesh.test/"
 REMOTE = "https://raw.githubusercontent.com/sgenoud/replicad/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs/dist/"
 
 
-def repeated(source):
+def repeated(source, copies=2):
     """Reuse the entire pair twice, 80 mm apart, with non-sequential STEP labels."""
     records = """
 #901 = PRODUCT('Frame','Frame','',(#8));
@@ -25,7 +25,15 @@ def repeated(source):
 #909 = CARTESIAN_POINT('',(80.,0.,0.));
 #910 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#901));
 """
-    for base, placement, name in [(920, 907, "Left pair"), (940, 908, "Right pair")]:
+    placements = [(920, 907, "Left pair"), (940, 908, "Right pair")]
+    for i in range(2, copies):
+        base = 1000 + 10*i
+        records += f"#{base+5} = CARTESIAN_POINT('',({80*i}.,0.,0.));\n"
+        records += f"#{base+6} = AXIS2_PLACEMENT_3D('',#{base+5},#13,#14);\n"
+        placements.append((base, base+6, f"Pair {i+1}"))
+    axes = ",".join(f"#{item[1]}" for item in placements)
+    records = records.replace("#907,#908", axes)
+    for base, placement, name in placements:
         records += f"""
 #{base} = NEXT_ASSEMBLY_USAGE_OCCURRENCE('{base}','{name}','',#903,#5,$);
 #{base+1} = PRODUCT_DEFINITION_SHAPE('Placement','',#{base});
@@ -57,7 +65,7 @@ def check(browser, args):
         if url.startswith(SITE):
             name = url.removeprefix(SITE) or "index.html"
             if name in ("index.html", "step/spacing.step", "step/runtime.js", "step/geometry.js", "step/worker.js",
-                        "step/assembly.js", "step/products.js",
+                        "step/assembly.js", "step/products.js", "step/meshing.js",
                         "step/replicad_single.js", "step/reader.wasm.gz"):
                 return route.fulfill(path=(args.local or ROOT / "dist") / name)
         if url in [prefix + "replicad_single." + ext for ext in ("js", "wasm")
@@ -92,6 +100,24 @@ def check(browser, args):
 
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
+
+    if args.detail:
+        # Metre-scale cylinders generate over a million display triangles at the default detail.
+        original = (ROOT / "public/step/spacing.step").read_text()
+        fixture = repeated(original.replace("SI_UNIT(.MILLI.,.METRE.)", "SI_UNIT($,.METRE.)"), 170)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "detail.step", "mimeType": "application/step", "buffer": fixture.encode()})
+        button("Open STEP").click()
+        page.locator(".reading, .error").first.wait_for(timeout=100000)
+        print(page.locator(".reading, .error").first.inner_text(), flush=True)
+        expect(page.get_by_role("alert")).to_have_text("Reduced display detail")
+        expect(page.locator("footer")).to_contain_text("340 / 340 parts")
+        print("Adaptive detail passed", page.locator("footer").inner_text(), flush=True)
+        button("Sample").click()
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert not errors, errors
+        context.close()
+        return
 
     button("STEP").click()
     button("Cancel").click()
@@ -208,6 +234,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--local", type=Path)
+    parser.add_argument("--detail", action="store_true", help="run the adaptive display regression only")
     parser.add_argument("--memory", action="store_true", help="also load the 720-part memory regression")
     parser.add_argument("--remote", action="store_true")
     parser.add_argument("--system-fetch", action="store_true")

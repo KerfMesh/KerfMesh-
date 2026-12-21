@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Reading } from '../sdk'
-  let { result, format, unit = $bindable(), digits = $bindable() }: {
+  let { previewWarning, result, format, unit = $bindable(), digits = $bindable() }: {
+    previewWarning?: string
     result: Reading; format: (mm: number) => string; unit: 'mm' | 'in'; digits: number
   } = $props()
   let factor = $derived(unit === 'mm' ? 1000 : 1000/25.4)
@@ -9,7 +10,7 @@
     const t = result.triangle
     const triangle = t && { foot:t.foot ? 'B' : 'A', baseMetres:t.base, facet:t.facet,
       perpendicularMM:mm, offsetMM:t.offsetMM, diagonalMM:t.diagonalMM }
-    const record = { provenance: result.provenance, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
+    const record = { previewWarning, provenance: result.provenance, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
       angleDegrees:angle, featureUnits:'m, m²', features }
     const link = document.createElement('a')
     link.download = 'KerfMesh-measurement.json'
