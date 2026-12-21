@@ -32,11 +32,42 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Saved annotations, multi-reading reports and tolerance checks
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
-## v0.5 — SDK beta
-Separate public SDK contracts from viewer and Three.js adapter; typed commands/events, import adapters, plugin lifecycle, API examples and compatibility tests. Evaluate STEP tessellation and licensing before committing to support.
+## v0.4.2 — Dimension annotations
+- [x] Perpendicular triangle, normal/offset/diagonal labels, right-angle marker and thin outlines.
+- [x] Preserve units/precision and export triangle measurements.
+- [x] Existing main-branch CI passed (run 50715771691).
+
+## v0.5 — Platform foundation (E0/E1/E15/E16)
+- [ ] P0: application manifest, registration and lifecycle host; migrate Viewer bootstrap and test 2D/3D/hybrid registration (this PR, not complete until CI passes and merged).
+- [ ] P1: extract public SDK contracts from renderer and worker implementation; introduce typed command/event bus, adapter registries and per-document lifecycle.
+- [ ] P2: workspace/tool/panel/toolbar and data-view contribution APIs; isolated framework-neutral Web Components with table/card/tree samples.
+- [ ] P3: introduce versioned 2D/hybrid document and viewport contracts; ship a small real 2D validation workspace and a hybrid example before claiming multi-app UI support.
+- [ ] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.
+- [ ] P5: audit dependency notices, source distributions and trademark/IP exposure; select explicit project license with owner approval.
+
+## v0.6 — Exact CAD foundation (E5/E6/E18)
+- [ ] Evaluate and pin a maintained, license-reviewed Open CASCADE WASM build; lazy worker startup, cancellation, disposal and reproducible artifacts.
+- [ ] STEP/IGES import with unit normalization, assemblies, names/colors, B-rep identity and tessellation mapping; prove topology survives rendering.
+- [ ] Exact finite distances, angles, projections, radii/diameters, axes, area, volume, mass properties and uncertainty/tolerance reporting. Keep existing approximate mesh measurements as a separately identified adapter.
+- [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
+
+## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)
+- [ ] Command-driven sketch geometry and constraints; dimensions, snapping, profiles, planes and parametric feature history with undo/redo.
+- [ ] Primitives, extrude, revolve, booleans, fillets/chamfers, shells, patterns; stable topology references and explicit invalidation.
+- [ ] 2D drawings, section/detail views, saved dimensions and annotations, tolerance/GD&T groundwork and neutral exports.
+
+## v0.8 — Assembly and engineering (E8–E14/E25)
+- [ ] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
+- [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
+- [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
+
+## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)
+- [ ] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.
+- [ ] Agent-facing document schema and command validation; optional backend behind adapters, later Go gateway/Rust compute where needed.
+- [ ] Accessibility, performance budgets, security review, licensing evidence, validated golden scenarios, upgrade/rollback procedure.
 
 ## v1.0 — Production
-Versioned SDK, documented APIs, accessibility, security review, performance budgets, release notes, migration policy and deployment rollback. Define measurable acceptance criteria before release.
+Release only after the scoped Viewer and SDK acceptance gates pass. Advanced CAD, drawing, assembly, simulation and Duct Planner releases have independent validation gates; feature parity with established CAD products is a long-term program, not a v1 promise. Publish known limitations, API/version policy, license notices, test evidence and deployment rollback.
 
 ## Design principles
 Black and white UI with accessible contrast; neutral model shading; browser-first processing; no mandatory backend for local inspection. Preserve existing functionality while evolving the SDK incrementally.
