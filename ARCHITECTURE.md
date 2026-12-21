@@ -1,12 +1,48 @@
-# Target architecture
-Status: proposed target, not a claim of implementation. Original source: 3D Platform SDK Architecture and Epics (18 Dec 2026); retain its epics and ADRs.
-## Layers (downward dependencies only)
-L0 host (browser/Tauri); L1 core (SI units, IDs, commands, events, workers, logging); L2 document (parts, assemblies, instances, 2D entities, layers, annotations, history, persistence); L3 geometry (mesh and OCCT adapters, topology, BVH); L4 import/export (common intermediate representation); L5 simulation (solver interfaces); L6 rendering (Three.js and 2D adapters); L7 interaction (selection, tools, camera); L8 UI and application host; L9 apps using public SDK only. Cross-layer orchestration uses interfaces/events, not reverse imports.
-## Application host
-Versioned manifests declare id, version, 2d/3d/hybrid, capabilities, permissions and lazy entry point. Registry creates independent instances with activate/mount/deactivate/dispose lifecycle. Scoped services, commands, panels, viewports, document access and cancellation. Multiple tabs and split views; explicit shared document references. Trusted extensions first; untrusted apps require isolated origins/sandbox and validated message contracts.
-## Geometry
-Document is authoritative; rendering is derived. Kernel interface exposes capabilities, import, tessellation, query, modeling and disposal. OCCT WASM lazy-loaded in dedicated worker; opaque handles, explicit ownership, cancellation/stale result rejection, typed transferable buffers. Map triangles to B-Rep faces and edges, preserve instance transforms and units; topology history/persistent naming for edits. Mesh fallback labels approximation; no invented B-Rep for STL. Validate tolerances, STEP assemblies, memory and licensing before adoption.
-## Runtime
-TypeScript strict; Svelte 5/Vite shell only, framework-neutral engine, Three.js adapter, optional Web Components. Node build-time only. Rust/WASM when profiling justifies it; Rapier candidate for rigid bodies, separate beam statics and constraint solvers. On-demand rendering, workers for heavy jobs, no reactive state or allocations in hot loop; OffscreenCanvas optional, COOP/COEP if shared memory required. Local IndexedDB/OPFS, versioned ZIP project format; optional Tauri 2 and server adapters later.
-## Package evolution
-Incrementally extract core, document, geometry-core, kernel-mesh, kernel-occt, import-export, renderer-2d/three, selection, measurement, annotation, simulation, application-sdk, workspace, design-system and apps. Keep current viewer working. Avoid speculative empty packages. Public API semantic versioning and compatibility tests.
+# KerfMesh architecture — platform evolution
+
+Status: proposed implementation baseline following the original Architecture and Epics draft (18 Dec 2026) and the v0.4.2 inspection pilot. This is a repository-facing summary, not a replacement for the original epic backlog. No proprietary design or code is copied.
+
+## Current baseline
+
+Single Vite/Svelte package. src/sdk contains document visibility history, local import worker, renderer and mesh geometry worker; src/viewer contains UI. Three.js is both rendering implementation and some geometry math. Measurements on tessellated surfaces are approximate. The existing viewer remains a regression baseline. The current pilot registers Viewer and Drawing against one trusted registry. Public measurement data, renderer types and service contracts live in `src/sdk/contracts.ts`. The browser entry point supplies the Three.js/CPU adapter, mesh reader and fixture factory to Viewer. The existing SDK entry point continues to export the original functions.
+
+`ApplicationWorkspace<T>` retains one independent host per visited application ID. Only the foreground panel is visible. Switching preserves model, inspection, zoom and selection state in memory. The browser shell derives its controls from registry metadata and guards global shortcuts. Drawing has its own SI fixture and SVG view. No shared geometry or persistence is implied by switching.
+
+## Target dependency model (L0–L9)
+
+- L0 Host: browser/Tauri adapters, storage, worker, GPU and file capabilities.
+- L1 Core: units in SI, IDs, commands/events, registries, jobs, errors and flags.
+- L2 Document: canonical 2D/3D entities, assemblies, instances, sketches, layers, materials, annotations, versioned transactions and persistence.
+- L3 Geometry: kernel contracts and mesh/B-rep adapters, spatial queries, parametric operations and tessellation.
+- L4 Interchange: format plugins produce the common document/geometry representation; no renderer-specific types in public contracts.
+- L5 Simulation: generic solver contracts, worker execution, provenance and result layers.
+- L6 Render: replaceable Three.js 3D adapter, 2D adapter and hybrid viewport coordination.
+- L7 Interaction: selection, cameras, snapping, command-backed tools, tool state machine.
+- L8 UI/platform shell: workspace/toolbar/panel/view registry, Web Components and original monochrome design tokens. Svelte may compose the shell; it is not required by core or reusable components.
+- L9 Apps: Viewer first, then Duct Planner and third-party apps. CNC and building-design are extension tests, not committed standalone products.
+
+Dependencies point toward stable lower-level contracts; never from engine to shell or app. Composition root wires adapters. Extract core, document, geometry, mesh and OCCT kernels, import/export, 2D and Three.js renderers, selection, measurement, annotation, simulation, application SDK, workspace, design system and app packages as contracts stabilize. Renderer scenes are derived from canonical documents. Cross-layer imports use explicit public interfaces and CI rules, not deep imports. Current legacy SDK imports are migration debt, not a precedent.
+
+## Application and UI model
+
+Registration declares ID, name and 2D/3D/hybrid mode. The target manifest adds version, capabilities, permissions and lazy entry points. Scoped services should support independent instances, split viewports, cancellation and explicit document sharing. Host lifecycle mounts one app per host and awaits cleanup before switching; multiple hosts may be independent. Future registrations contribute workspaces, commands, panels, tools, shortcuts, importers, solver and catalog providers through typed registries. Start with trusted bundled applications; external code needs permission boundaries, isolation and resource limits before loading.
+
+A shared selection/document state drives interchangeable table/card/tree views, layers and object structure remain distinct, user layout customization is persisted. UI components use native Custom Elements, Shadow DOM and CSS custom properties, runnable HTML examples and accessible keyboard/touch input. Premium black and white identity, neutral model shading, semantic warnings where needed, fine measurement strokes and original iconography/layout. Use established CAD capabilities as functional reference only; no copied artwork, code, documentation or distinctive UI.
+
+## Geometry authority
+
+Open CASCADE (OCCT) WASM in a lazy worker is planned; evaluate distribution and license before adding it. It owns exact topology, analytic geometry and modeling operations. Three.js renders transferable tessellation buffers with triangle/edge/face-to-topology mapping. Do not infer exact surfaces from triangles. CAD references carry document/shape revision and topology identity; reject stale references and handle topology changes explicitly.
+
+Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.
+
+## Execution and deployment
+
+Browser-local first, Node only for builds/tests. Target storage includes IndexedDB/OPFS and versioned ZIP projects. Consider OffscreenCanvas after profiling and cross-origin isolation for shared memory where required. Keep reactive UI state and allocations out of rendering loops. Render on demand. Parsing, geometry and simulation in workers; transferable buffers, cancellation and bounded memory. Measure frame time, startup, import, memory and mobile behavior on fixed fixtures. Keep standalone viewer working; future WASM assets may need normal static deployment with correct caching and cross-origin headers. Vercel configuration exists; automated deployment has not been confirmed. Optional Tauri and later Go gateway/Rust compute are separate adapters, not pilot requirements.
+
+## Quality, IP and release
+
+Use original implementation and permissibly licensed dependencies/fixtures. Record version, source, SPDX expression, notices and distribution obligations; evaluate OCCT wrapper and WASM redistribution separately. Public repository visibility is not an explicit source-code license. The owner must approve the project license and trademark review before publication claims. Do not relicense code or add proprietary translators without approval. Engineering/solver outputs need independent validation and stated limits.
+
+Every story specifies contract, touched layers, invariants, acceptance tests and performance implications before coding. Keep SPEC.md and module guidance updated. Prefer ~300 source lines/file, ~40 lines/function, complexity <=10 and <=4 parameters; enforce progressively in CI with documented exceptions for existing debt. Preserve strict TypeScript, no untyped public escapes, composition over inheritance. Add unit/golden tests and browser compatibility checks. Review dependency licenses and security before introducing packages. No production release on unverified changes.
+
+See ROADMAP.md and PROGRESS.md for stage status. Preserve E0–E20, E22–E25 from the original backlog including content library, AI command/schema API, spec-and-test pipeline and engineering metadata. E21 remains an extensibility test.

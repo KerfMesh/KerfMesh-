@@ -3,8 +3,8 @@ import { closest, type Primitive } from './closest'
 import { analyze, describe, type Analysis } from './projection'
 import { circleAt } from './circle'
 
-export type Kind = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
-export type XYZ = [number, number, number]
+import type { Snap as Kind, XYZ } from '../contracts'
+export type { Snap as Kind, XYZ } from '../contracts'
 export type Pick = { kind: Kind; point: XYZ; index: number; positions?: Float32Array; normal?: XYZ; triangle?: XYZ[] }
 export type Request = { a: Pick; b: Pick; cut?: { normal: XYZ; constant: number } }
 export type Result = { ends: [XYZ, XYZ]; angle?: number; lines: XYZ[]; analysis: Analysis } | { error: string }

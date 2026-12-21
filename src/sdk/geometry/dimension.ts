@@ -2,14 +2,8 @@ import { Vector3 } from 'three'
 import type { XYZ } from './features'
 import type { Analysis } from './projection'
 
-export type DimensionTriangle = {
-  foot: 0 | 1
-  base: XYZ
-  offsetMM: number
-  diagonalMM: number
-  facet: boolean
-}
-
+import type { DimensionTriangle } from '../contracts'
+export type { DimensionTriangle } from '../contracts'
 /** The normal spans the two existing endpoints. Choose the third corner on the reference. */
 export function dimensionTriangle(analysis: Analysis, method: 'toA' | 'toB' | 'common'): DimensionTriangle | undefined {
   const projection = analysis[method]

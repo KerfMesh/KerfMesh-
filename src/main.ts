@@ -1,3 +1,28 @@
-import { mount } from 'svelte'
-import App from './viewer/App.svelte'
-mount(App, { target: document.getElementById('app')! })
+import { mount, unmount } from 'svelte'
+import Viewer from './viewer/App.svelte'
+import Drawing from './drawing/Drawing.svelte'
+import { ApplicationRegistry } from './platform'
+import { createViewer, read, sample } from './sdk'
+import { startWorkspace, type BrowserTarget } from './workspace/browser'
+import './viewer/style.css'
+import './viewer/layout.css'
+
+const apps = new ApplicationRegistry<BrowserTarget>()
+apps.register({
+  id: 'kerfmesh.viewer', name: 'Viewer', mode: '3d',
+  mount({ target, navigation }) {
+    const instance = mount(Viewer, { target, props: { navigation, services: { createViewer, read, sample } } })
+    return () => unmount(instance)
+  },
+})
+apps.register({
+  id: 'kerfmesh.drawing', name: 'Drawing', mode: '2d',
+  mount({ target, navigation }) {
+    const instance = mount(Drawing, { target, props: { navigation } })
+    return () => unmount(instance)
+  },
+})
+
+const workspace = startWorkspace(document.getElementById('app')!, apps)
+void workspace.show('kerfmesh.viewer')
+if (import.meta.hot) import.meta.hot.dispose(() => workspace.dispose())

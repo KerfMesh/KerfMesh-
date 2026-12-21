@@ -1,17 +1,23 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
-  import { Assembly, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
+  import { onMount, untrack } from 'svelte'
+  import { Assembly, type ViewerServices, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
   import Orientation from './Orientation.svelte'
   import PartTree from './PartTree.svelte'
   import ViewportTools from './ViewportTools.svelte'
   import MeasurePanel from './MeasurePanel.svelte'
   import Dimension from './Dimension.svelte'
-  import './style.css'
-  import './layout.css'
+  import ThemeButton from '../workspace/ThemeButton.svelte'
+  import AppBar from '../workspace/AppBar.svelte'
+  import type { Navigation } from '../workspace/navigation'
+  let { navigation, services }: {
+    navigation: Navigation
+    services: ViewerServices<HTMLCanvasElement, File>
+  } = $props()
+  const { createViewer, sample, read } = untrack(() => services)
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
   let doc = $state(new Assembly(sample())),
     id = $state(''),
-    dark = $state(false),
+    dark = $derived(navigation.theme.dark),
     lift = $state(0),
     model = $state('Drive assembly'),
     demo = $state(true)
@@ -61,9 +67,6 @@
   }
   onMount(() => {
     try {
-      dark = localStorage.getItem('km') === 'dark'
-    } catch {}
-    try {
       viewer = createViewer(canvas, (x) => {
         id = x
         sync()
@@ -85,13 +88,10 @@
     viewer?.sync(doc.hidden, id, dark, lift)
     dimensions = viewer?.size(id) ?? []
   }
-  function theme() {
-    dark = !dark
-    try {
-      localStorage.setItem('km', dark ? 'dark' : 'light')
-    } catch {}
-    sync()
-  }
+  $effect(() => {
+    const mode = dark
+    untrack(() => viewer?.sync(doc.hidden, id, mode, lift))
+  })
   function fit(v?: View) {
     viewer?.fit(v)
   }
@@ -153,7 +153,7 @@
   >
 {/snippet}
 <svelte:window onkeydown={(e) => {
-  if (e.key !== 'Escape') return
+  if (!navigation.active || e.key !== 'Escape') return
   if (busy) abort.abort()
   else if (pending) pending = undefined
   else if (error) error = ''
@@ -162,17 +162,10 @@
 }} />
 <main class={{ dark }}>
   <header inert={!!pending || busy}>
-    <strong
-      ><svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor"
-        ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
-      >KerfMesh</strong
-    >
-    <span class="tag">VIEWER &nbsp; 0.4.2 PILOT</span>
+    <AppBar {navigation} />
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
-    <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
-      >{@render icon('M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2v20M15 3v18M18 4v16M20 6v12')}</button
-    >
+    <ThemeButton {navigation} />
     <input hidden type="file" accept=".glb,.stl" bind:this={input} onchange={choose} />
     <button class="primary" disabled={!ready || busy} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}Open file</button

@@ -9,7 +9,8 @@ const directions = {
   top: [0, 1, 0],
   bottom: [0, -1, 0],
 }
-export type View = keyof typeof directions
+import type { View, CubeFace } from './contracts'
+export type { View, CubeFace } from './contracts'
 
 /** Unit vector from the orbit target to a named camera position. */
 export function direction(view: View) {
@@ -24,8 +25,6 @@ const turns = {
   top: new Matrix4().makeRotationX(-Math.PI / 2),
   bottom: new Matrix4().makeRotationX(Math.PI / 2),
 }
-
-export type CubeFace = { name: keyof typeof turns; transform: string }
 
 /** Project only visible faces into CSS so hit testing uses the same 2D geometry as the labels. */
 export function cubeFaces(rotation: Quaternion): CubeFace[] {
