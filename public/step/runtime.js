@@ -20,7 +20,8 @@ export async function compact(bytes) {
   if (!memory.every((n,i) => n === [5, 7, 1, 1, 192, 12, 128, 128, 4][i]))
     throw Error('Unexpected memory declaration')
   // LEB128 limits in 64 KiB pages. Keep the original field widths.
-  memory.set([128, 4, 128, 144, 0], 4)
+  // 512 pages initially (32 MiB), grow on demand to 8192 pages (512 MiB).
+  memory.set([128, 4, 128, 192, 0], 4)
   if (!WebAssembly.validate(bytes)) throw Error('Browser cannot load the compact engine')
   return bytes
 }

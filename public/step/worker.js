@@ -14,6 +14,11 @@ self.onmessage = async ({ data }) => {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 140) : 'STEP operation failed'
-    self.postMessage({ id, error: message })
+    const memoryFault = /memory access out of bounds|out of memory|memory allocation failed|cannot enlarge memory/i
+    if (memoryFault.test(message)) {
+      const action = step ? 'open this file' : 'finish the measurement'
+      self.postMessage({ id, error: 'CAD memory error. Could not ' + action +
+        '. Try a smaller STEP export or a desktop browser.', fatal: true })
+    } else self.postMessage({ id, error: message })
   }
 }

@@ -10,16 +10,19 @@ export function importModel(kernel, bytes) {
 
   const path = '/fixture.step'
   const reader = new oc.STEPControl_Reader()
-  oc.FS.writeFile(path, new Uint8Array(bytes))
   try {
-    if (reader.ReadFile(path) !== oc.IFSelect_ReturnStatus.IFSelect_RetDone || reader.TransferRoots() < 1)
-      throw Error('Cannot translate STEP roots')
+    oc.FS.writeFile(path, new Uint8Array(bytes))
+    // Release the virtual file before translation and meshing reach their peak.
+    try {
+      if (reader.ReadFile(path) !== oc.IFSelect_ReturnStatus.IFSelect_RetDone)
+        throw Error('Cannot read STEP data')
+    } finally { oc.FS.unlink(path) }
+    if (reader.TransferRoots() < 1) throw Error('Cannot translate STEP roots')
     const root = reader.OneShape()
     try { return tessellate(root, assembly(oc, reader, root, bytes)) }
     finally { root.delete() }
   } finally {
     reader.delete()
-    oc.FS.unlink(path)
   }
 }
 

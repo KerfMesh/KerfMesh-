@@ -2,7 +2,15 @@
 
 ## Main branch
 
-STEP input now accepts up to 25 MiB. The existing geometry, memory and time limits still apply.
+The STEP reader now grows from 32 to 512 MiB of WASM linear memory per
+worker, releases its temporary file after parsing and retires workers on
+native memory traps. The 25 MiB file limit and geometry budgets are unchanged.
+A generated 4,979,766-byte, 720-part case reproduced the out-of-bounds
+trap at the old 128 MiB cap. The new reader returned all 73,440 triangles
+and a 25 mm B-Rep gap with 200,081,408 bytes of linear memory after import.
+A second parser stress case (20,941,512 bytes with 450,000 extra point records)
+also loaded in Node 24. All 65 unit tests and the production build passed.
+The reported user file and physical phone have not been tested.
 
 The assembly preview builds on b166c84 (Actions 50819099291). Named STEP
 occurrences and nested groups now use the existing Structure tree, part

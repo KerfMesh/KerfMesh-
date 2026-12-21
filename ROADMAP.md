@@ -54,6 +54,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E6 evaluation — compare three WASM packages, import generated STEP in an isolated Chromium worker and verify mapped planar and curved distances through the SDK. See [the decision record](experiments/occt/ADR.md).
 - [x] E6 preview — opt-in STEP translation, 32 MiB initial WASM memory, reproducible local packaging, mapped CAD face minimum distance and JSON witnesses.
 - [x] E6 assembly preview — map named STEP occurrences to placed native faces, inspect nested parts independently, and measure across repeated subassemblies. Generic geometry fallback for incomplete matches.
+- [x] Allow the STEP reader to grow beyond 128 MiB on demand. Cover the former memory trap with a 720-part regression fixture.
 - [x] Raise the STEP file size check to 25 MiB and test the boundary.
 - [ ] Rebuild a minimal worker from pinned source, audit embedded components and notices, verify replacement, bound memory and approve a distributable build.
 - [ ] Broaden STEP assembly coverage across exporters, verify units, preserve names and colors with a full document reader, and add IGES. Verify topology and placement with independent fixtures.

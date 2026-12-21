@@ -1,6 +1,7 @@
 """Browser acceptance for the opt-in STEP path with pinned, locally supplied upstream assets."""
 import argparse
 import json
+import re
 from urllib.request import urlopen
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -35,6 +36,15 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #{base+4} = CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{base+3},#{base+1});
 """
     return source.replace("END-ISO-10303-21;", "").rsplit("ENDSEC;", 1)[0] + records + "ENDSEC;\nEND-ISO-10303-21;\n"
+
+
+def memory_fixture():
+    """360 independent root pairs with distinct Part 21 entity numbers."""
+    source = (ROOT / "public/step/spacing.step").read_text()
+    header, data = source.split("DATA;")
+    body = data.split("ENDSEC;")[0]
+    copies = (re.sub(r"#(\d+)", lambda m: "#" + str(i * 262 + int(m[1])), body) for i in range(360))
+    return (header + "DATA;" + "".join(copies) + "ENDSEC;\nEND-ISO-10303-21;\n").encode()
 
 
 def check(browser, args):
@@ -180,6 +190,15 @@ def check(browser, args):
     expect(button("Solid 1")).to_be_visible(timeout=90000)
     expect(button("Solid 2")).to_be_visible()
     expect(footer).to_contain_text("2 / 2 parts")
+    if args.memory:
+        data = memory_fixture()
+        picker.set_input_files({"name": "many.step", "mimeType": "application/step", "buffer": data})
+        button("Open STEP").click()
+        expect(footer).to_contain_text("720 / 720 parts", timeout=95000)
+        expect(footer).to_contain_text("73,440")
+        peak = page.evaluate("window.readerBytes")
+        assert 128 * 1024**2 < peak <= 512 * 1024**2
+        print("Large assembly passed", len(data), "input bytes,", peak, "linear bytes after import", flush=True)
     assert not errors, errors
     context.close()
     print("STEP preview passed", args.width, flush=True)
@@ -189,6 +208,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--local", type=Path)
+    parser.add_argument("--memory", action="store_true", help="also load the 720-part memory regression")
     parser.add_argument("--remote", action="store_true")
     parser.add_argument("--system-fetch", action="store_true")
     parser.add_argument("--chromium")

@@ -1,6 +1,6 @@
 import { BRepSession, type BRepKernel, type KernelDistance, type TessellatedPart } from './kernel'
 
-type Reply = { id: number; error?: string; parts?: TessellatedPart[]; result?: KernelDistance; linearBytes?: number }
+type Reply = { id: number; error?: string; fatal?: boolean; parts?: TessellatedPart[]; result?: KernelDistance; linearBytes?: number }
 type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
 
 function connect() {
@@ -17,6 +17,8 @@ function connect() {
   }
   worker.onerror = worker.onmessageerror = () => stop(Error('Cannot load STEP worker. Reopen the model.'))
   worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+    // A trapped native reader cannot safely answer further geometry queries.
+    if (data.fatal) return stop(Error(data.error ?? 'Reopen the STEP model'))
     const waiter = active.get(data.id)
     if (data.error) waiter?.reject(Error(data.error))
     else waiter?.resolve(data)
@@ -49,7 +51,7 @@ const reader: BRepKernel = {
     const { stop, request } = connect()
     try {
       const { parts, linearBytes } = await request({ step }, signal, [step])
-      if (!linearBytes || linearBytes > 128 * 1024 * 1024) throw Error('STEP memory limit exceeded')
+      if (!linearBytes || linearBytes > 512 * 1024 * 1024) throw Error('STEP memory limit exceeded')
       if (!parts?.length || parts.length > 1000) throw Error('No STEP geometry')
       return {
         shapeRevision: 1, parts, dispose: stop,

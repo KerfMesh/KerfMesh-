@@ -15,7 +15,7 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 if (!mode) {
   await verify(js, 'js')
   await compact(bytes)
-  if (digest(Buffer.from(bytes)) !== '2de491355463695b3a18a4cd1fa945e21fdb04513a3e4a4110f10b9f938aefce')
+  if (digest(Buffer.from(bytes)) !== '5b7f9ef3491b0d3f418148d238304488f8041cbdf4c7876773fc4f1c7a391407')
     throw Error('Unexpected compact build')
 }
 if (!WebAssembly.validate(bytes)) throw Error('Invalid module')
