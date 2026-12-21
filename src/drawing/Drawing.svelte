@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
+  import { CommandScope } from '../platform/commands'
+  import CommandPalette from '../workspace/CommandPalette.svelte'
+  import ToolGroup from '../workspace/ToolGroup.svelte'
   import ThemeButton from '../workspace/ThemeButton.svelte'
   import AppBar from '../workspace/AppBar.svelte'
   import type { Navigation } from '../workspace/navigation'
@@ -15,6 +19,29 @@
   let reading = $derived(holes.length === 2 ? spacing(holes[0], holes[1]) : undefined)
   const length = (value: number) => format(value, unit)
   const choose = (hole: Hole) => { holes = pick(holes, hole) }
+
+  let inspector = $state(true)
+  const active = () => navigation.active
+  const commands = new CommandScope([
+    { id: 'dimensions', label: 'Dimensions', group: 'Display', shortcut: 'Shift+D',
+      pressed: () => dimensions, run: () => { dimensions = !dimensions } },
+    { id: 'inspector', label: 'Hole inspector', group: 'Panels', shortcut: 'Shift+P',
+      pressed: () => inspector, run: () => { inspector = !inspector } },
+    { id: 'clear', label: 'Clear selection', group: 'Inspect', keywords: 'holes centres',
+      disabled: () => holes.length ? undefined : 'Select a hole', run: () => { holes = [] } },
+    { id: 'reverse', label: 'Reverse hole order', group: 'Inspect', keywords: 'swap offsets',
+      disabled: () => holes.length === 2 ? undefined : 'Select two holes',
+      run: () => { holes = [holes[1], holes[0]] } },
+    { id: 'out', label: 'Zoom out', group: 'View', tool: { slot: 'zoom', caption: '−' },
+      disabled: () => view.scale <= 1 ? 'Already at fit' : undefined, run: () => { view = zoom(view, 0.8) } },
+    { id: 'fit', label: 'Fit drawing', group: 'View', shortcut: 'Shift+F', tool: { slot: 'zoom', caption: 'Fit' },
+      run: () => { view = home } },
+    { id: 'in', label: 'Zoom in', group: 'View', tool: { slot: 'zoom', caption: '+' },
+      disabled: () => view.scale >= 6 ? 'Maximum zoom' : undefined, run: () => { view = zoom(view, 1.25) } },
+    { id: 'units', label: 'Switch units', group: 'Display', keywords: 'mm inches millimetres',
+      run: () => { unit = unit === 'mm' ? 'in' : 'mm' } },
+  ] as const, active)
+  onDestroy(() => commands.dispose())
 
   function begin(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (!event.isPrimary || event.button !== 0 || view.scale === 1) return
@@ -36,14 +63,15 @@
 </script>
 
 <svelte:window onkeydown={(event) => {
-  if (navigation.active && event.key === 'Escape') holes = []
+  if (navigation.active && event.key === 'Escape' && !document.querySelector('dialog[open]')) commands.execute('clear')
 }} />
 <main class={["drawing", { dark: navigation.theme.dark }]}>
   <header>
     <AppBar {navigation} />
     <div class="spacer"></div>
+    <CommandPalette scope={commands} {active} title="2D Drawing" />
     <ThemeButton {navigation} />
-    <button class="dims" aria-pressed={dimensions} onclick={() => dimensions = !dimensions}>
+    <button class="dims" aria-pressed={dimensions} onclick={() => commands.execute('dimensions')}>
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M2 3v14M18 3v14M3 10h14M7 6l-4 4 4 4m6-8 4 4-4 4"/>
       </svg>Dimensions
@@ -52,7 +80,7 @@
       <option>mm</option><option>in</option>
     </select>
   </header>
-  <div class="work">
+  <div class={["work", { expanded: !inspector }]}>
     <div class={["sheet", { zoomed: view.scale > 1 }]} role="region" aria-label="Plate drawing"
       onpointerdown={begin} onpointermove={move} onlostpointercapture={() => drag = undefined}
       onwheel={wheel}>
@@ -60,6 +88,7 @@
         <Plate {holes} {dimensions} {unit} {choose} />
       </div>
     </div>
+    {#if inspector}
     <div class="inspectors">
       <small>DRAWING &nbsp;/&nbsp; 01</small>
       <h2>Mounting plate</h2>
@@ -85,12 +114,13 @@
           <div>Corner R {length(plate.radius)} {unit}</div>
         {/if}
       </div>
-      <button class="clear" disabled={!holes.length} onclick={() => holes = []}>Clear selection</button>
+      <button class="clear" disabled={!holes.length} onclick={() => commands.execute('clear')}>Clear selection</button>
     </div>
+    {:else}
+      <button class="restore" onclick={() => commands.execute('inspector')}>Show inspector</button>
+    {/if}
     <div class="zoom" role="group" aria-label="Drawing view">
-      <button aria-label="Zoom out" disabled={view.scale <= 1} onclick={() => view = zoom(view, 0.8)}>−</button>
-      <button aria-label="Fit drawing" onclick={() => view = home}>Fit</button>
-      <button aria-label="Zoom in" disabled={view.scale >= 6} onclick={() => view = zoom(view, 1.25)}>+</button>
+      <ToolGroup scope={commands} slotName="zoom" />
     </div>
   </div>
   <footer>Sample · Front view <span>{unit}</span><div class="spacer"></div>
@@ -118,7 +148,7 @@
     z-index: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
     box-shadow: 0 3px 15px #0001;
   }
-  .zoom button { width: 42px; font-weight: 600; }
+  .zoom :global(button) { width: 42px; font-weight: 600; }
   .inspectors { padding: 24px 18px; border-right: 1px solid var(--line); overflow: auto; }
   h2 { margin: 8px 0 24px; font-size: 22px; }
   .caption { font-size: 14px; margin-bottom: 12px; }
@@ -158,5 +188,12 @@
     .reading2d { margin: 9px 0; padding-top: 7px; }
     .reading2d b { font-size: 19px; }
     .zoom { place-self: end start; }
+  }
+  .work.expanded { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .expanded .sheet, .expanded .zoom, .restore { grid-area: 1 / 1; }
+  .restore { place-self: start end; z-index: 1; margin: 8px; border: 1px solid var(--line); }
+  @media (max-width: 400px) {
+    .dims { font-size: 12px; padding-inline: 5px; }
+    select { width: 55px; padding-inline: 5px 18px; }
   }
 </style>

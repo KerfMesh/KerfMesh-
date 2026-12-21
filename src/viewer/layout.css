@@ -274,3 +274,12 @@ canvas.measuring { cursor: crosshair; }
   padding: 12px;
   font: 14px Arial;
 }
+
+@media (max-width: 430px) {
+  header .primary span { display: none; }
+  header .primary svg { display: block; }
+  header button { padding-inline: 7px; }
+}
+@media (max-width: 380px) {
+  header { gap: 2px; padding-inline: 6px; }
+}

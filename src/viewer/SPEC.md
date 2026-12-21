@@ -11,3 +11,5 @@ After the second pick, the reference controls switch the displayed dimension. Th
 Perpendicular readings render a solid normal, short-dashed offset and long-dashed diagonal. Show the three distances in the panel and label the sides when space permits. Avoid spurious right angles for collapsed or edge-on triangles. Screen positions stay out of the JSON export.
 
 Viewer obtains services from the browser composition root. A registered application bar permits foreground changes only while the header is interactive. Escape affects the foreground app exclusively. The Viewer remains mounted when the drawing is visible. Returning reveals the same camera, document, undo history and measurement state.
+
+The Viewer registers inspection actions, camera presets, visibility operations, visibility history and a structure toggle with its local command scope. The camera selector and orientation cube target the same presets. Toolbar slots consume live command metadata. A pending import or STL unit prompt blocks the palette and application shortcuts. Escape dismisses the command dialog before it can change an inspection tool.

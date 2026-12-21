@@ -5,6 +5,73 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_commands(page, width):
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    palette = page.get_by_role("dialog", name="3D Viewer commands")
+    query = page.get_by_role("combobox", name="Find a command")
+    search = page.get_by_role("searchbox")
+    search.focus()
+    page.keyboard.press("Shift+m")
+    expect(button("Measure")).to_have_attribute("aria-pressed", "false")
+    search.fill("")
+    button("Commands").click()
+    expect(query).to_be_focused()
+    query.fill("isolate")
+    expect(palette.get_by_role("option")).to_be_disabled()
+    query.fill("not-an-action")
+    expect(palette).to_contain_text("No matching commands")
+    query.fill("inspect")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(button("Section")).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Control+k")
+    expect(query).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(palette).to_be_hidden()
+    expect(button("Section")).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Shift+s")
+    expect(button("Section")).to_have_attribute("aria-pressed", "false")
+    page.keyboard.press("Shift+m")
+    expect(button("Measure")).to_have_attribute("aria-pressed", "true")
+    if width < 900:
+        button("Commands").tap()
+    else:
+        button("Commands").click()
+    query.fill("ruler")
+    palette.get_by_role("option").click()
+    expect(button("Measure")).to_have_attribute("aria-pressed", "false")
+    expect(palette).to_be_hidden()
+    button("Spur gear · 32T").click()
+    page.keyboard.press("Shift+i")
+    expect(page.locator("footer")).to_contain_text("1 / 6 parts")
+    page.keyboard.press("Control+z")
+    expect(page.locator("footer")).to_contain_text("6 / 6 parts")
+    button("Spur gear · 32T").click()
+
+
+def check_drawing_commands(page):
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    button("Commands").click()
+    palette = page.get_by_role("dialog", name="2D Drawing commands")
+    expect(palette).to_be_visible()
+    expect(palette).not_to_contain_text("Section")
+    page.get_by_role("combobox", name="Find a command").fill("swap")
+    page.keyboard.press("Enter")
+    expect(page.locator(".reading2d")).to_contain_text("ΔY 60.00")
+    page.keyboard.press("Shift+p")
+    expect(button("Hole A")).to_have_count(0)
+    button("Show inspector").click()
+    expect(page.locator(".reading2d")).to_contain_text("134.16 mm")
+    page.keyboard.press("Shift+m")
+    button("Commands").click()
+    page.keyboard.press("Escape")
+    expect(page.locator(".reading2d")).to_contain_text("134.16 mm")
+
+
 def check(browser, backend, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width < 900)
     errors = []
@@ -19,6 +86,7 @@ def check(browser, backend, width, height):
     expect(footer).to_contain_text("Local · " + backend)
     expect(footer).to_contain_text("65,312 triangles")
     assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
+    check_commands(page, width)
     search = page.get_by_role("searchbox")
     button("Transmission").click()
     expect(button("Spur gear · 32T")).to_have_count(0)
@@ -203,6 +271,7 @@ endsolid test
             button(label).click()
     expect(reading).to_contain_text("134.16 mm")
     expect(reading).to_contain_text("ΔY -60.00")
+    check_drawing_commands(page)
     page.get_by_label("Drawing units").select_option("in")
     expect(reading).to_contain_text("5.282 in")
     page.keyboard.press("Escape")

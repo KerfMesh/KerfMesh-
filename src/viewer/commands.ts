@@ -1,0 +1,84 @@
+import { CommandScope } from '../platform/commands'
+import type { Action, Assembly, View } from '../sdk'
+
+interface ViewerActions {
+  available(): boolean
+  document(): Assembly
+  selected(): string
+  measuring(): boolean
+  cutting(): boolean
+  expanded(): boolean
+  toggleParts(): void
+  toggleMeasure(): void
+  toggleCut(): void
+  visibility(action: Action): void
+  history(action: 'undo' | 'redo'): void
+  fit(view?: View): void
+}
+
+export const views = {
+  iso: 'Isometric', front: 'Front', back: 'Back', left: 'Left',
+  right: 'Right', top: 'Top', bottom: 'Bottom',
+} satisfies Record<View, string>
+
+const history = (app: ViewerActions) => [
+  {
+    id: 'undo', label: 'Undo', group: 'History', shortcut: 'Mod+Z',
+    tool: { slot: 'history', icon: 'M9 4L3 10l6 6M3 10h11q7 0 7 9' },
+    disabled: () => app.document().past.length ? undefined : 'No changes to undo',
+    run: () => app.history('undo'),
+  },
+  {
+    id: 'redo', label: 'Redo', group: 'History', shortcut: 'Mod+Shift+Z',
+    tool: { slot: 'history', icon: 'M15 4l6 6-6 6m6-6H10q-7 0-7 9' },
+    disabled: () => app.document().future.length ? undefined : 'No changes to redo',
+    run: () => app.history('redo'),
+  },
+] as const
+
+const visibility = (app: ViewerActions) => [
+  {
+    id: 'hide', label: 'Hide', group: 'Parts', shortcut: 'Shift+H', tool: { slot: 'parts', caption: 'Hide' },
+    disabled: () => !app.selected() || app.document().hidden.has(app.selected()) ? 'Select a visible part' : undefined,
+    run: () => app.visibility('hide'),
+  },
+  {
+    id: 'isolate', label: 'Isolate', group: 'Parts', shortcut: 'Shift+I', tool: { slot: 'parts', caption: 'Isolate' },
+    disabled: () => app.selected() ? undefined : 'Select a part',
+    run: () => app.visibility('isolate'),
+  },
+  {
+    id: 'show', label: 'Show all', group: 'Parts', shortcut: 'Shift+A', tool: { slot: 'parts', caption: 'Show all' },
+    disabled: () => app.document().hidden.size ? undefined : 'All parts are visible',
+    run: () => app.visibility('show'),
+  },
+] as const
+
+/** Contribute inspection tools, camera presets, visibility history and the structure panel. */
+export function viewerCommands(app: ViewerActions) {
+  const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
+  return new CommandScope([
+    {
+      id: 'measure', label: 'Measure', group: 'Inspect', shortcut: 'Shift+M', keywords: 'distance angle ruler',
+      tool: { slot: 'inspect', caption: 'Measure', icon: 'M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3' },
+      pressed: app.measuring, run: app.toggleMeasure,
+    },
+    {
+      id: 'section', label: 'Section', group: 'Inspect', shortcut: 'Shift+S', keywords: 'cut clipping plane',
+      tool: { slot: 'inspect', caption: 'Section', icon: 'M4 8V4h16v4M4 16v4h16v-4M2 12h20M8 20l4-4m2 4 4-4' },
+      pressed: app.cutting, run: app.toggleCut,
+    },
+    {
+      id: 'fit', label: 'Fit', group: 'Camera', shortcut: 'Shift+F', keywords: 'zoom extents',
+      tool: { slot: 'fit', caption: 'Fit', icon: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6' },
+      disabled: empty, run: () => app.fit(),
+    },
+    { id: 'structure', label: 'Structure panel', group: 'Panels', shortcut: 'Shift+P',
+      keywords: 'parts tree explorer', pressed: app.expanded, run: app.toggleParts },
+    ...visibility(app), ...history(app),
+    ...(Object.keys(views) as View[]).map(view => ({
+      id: `view.${view}` as const, label: views[view] + ' view', group: 'Camera',
+      disabled: empty, run: () => app.fit(view),
+    })),
+  ] as const, app.available)
+}

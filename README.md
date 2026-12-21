@@ -4,11 +4,26 @@ After building, open dist/index.html in a modern browser. WebGL 2 is preferred. 
 
 [Existing hosted Viewer preview](https://kerfmesh.ideallily8192.chatgpt.site)
 
-## Switch workspaces in the review build
+## Switch workspaces
 
 Choose **2D Drawing** in the header (**2D** on a phone). Select the centres of A and C on the sample plate, or use the letter buttons. The distance is 134.16 mm with ΔX +120.00 and ΔY −60.00 mm. Switch to inches to see 5.282 in. A third selection starts another pair. Escape clears it. Toggle Dimensions for the outline and bore callouts. Zoom with the wheel or buttons, drag to pan while enlarged, and choose Fit to reset.
 
 **3D Viewer** returns to the open model with the camera and current reading intact. Both sessions stay in memory until reload. The 2D plate is a fixed sample, independent of the loaded model. File import, generated drawings and editing in 2D are future work. The hosted preview may run an earlier build.
+
+## Find a command
+
+Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K** outside a text field. Search by name, group or keyword. For example, try “ruler” or “clipping”. Arrow keys skip unavailable actions. Enter runs the highlighted command. Escape closes the palette without changing the active tool. Disabled rows explain what is missing.
+
+| Shortcut | 3D Viewer | 2D Drawing |
+| --- | --- | --- |
+| Shift+F | Fit visible geometry | Fit drawing |
+| Shift+P | Toggle structure | Toggle hole inspector |
+| Shift+M / Shift+S | Measure / Section | — |
+| Shift+H / Shift+I / Shift+A | Hide / Isolate / Show all | — |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo visibility | — |
+| Shift+D | — | Toggle dimensions |
+
+On macOS, use Command in place of Ctrl. Shortcuts leave inputs, selectors, text editing and modal dialogs alone. In Drawing, select two holes and search for **Reverse hole order**. Swapping A and C reverses the signed offsets and preserves the 134.16 mm centre distance.
 
 ## Try the inspection workflow
 

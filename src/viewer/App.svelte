@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { Assembly, type ViewerServices, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
+  import CommandPalette from '../workspace/CommandPalette.svelte'
+  import ToolGroup from '../workspace/ToolGroup.svelte'
+  import { viewerCommands } from './commands'
   import Orientation from './Orientation.svelte'
   import PartTree from './PartTree.svelte'
   import ViewportTools from './ViewportTools.svelte'
@@ -36,6 +39,24 @@
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
+
+  const available = () => navigation.active && ready && !busy && !pending
+  const commands = viewerCommands({
+    available, document: () => doc, selected: () => id,
+    measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
+    toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    history(action) {
+      doc[action]()
+      sync()
+      fit()
+    },
+    visibility(action) {
+      doc.apply(action, id)
+      if (action !== 'isolate') id = ''
+      sync()
+      if (action !== 'hide') fit()
+    },
+  })
 
   function selectPart(partId: string) {
     if (measuring && snap === 'part') return viewer.measurePart(partId)
@@ -79,6 +100,7 @@
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
     return () => {
+      commands.dispose()
       viewer?.dispose()
       abort?.abort()
     }
@@ -153,7 +175,7 @@
   >
 {/snippet}
 <svelte:window onkeydown={(e) => {
-  if (!navigation.active || e.key !== 'Escape') return
+  if (!navigation.active || e.key !== 'Escape' || document.querySelector('dialog[open]')) return
   if (busy) abort.abort()
   else if (pending) pending = undefined
   else if (error) error = ''
@@ -164,11 +186,12 @@
   <header inert={!!pending || busy}>
     <AppBar {navigation} />
     <div class="spacer"></div>
+    <CommandPalette scope={commands} active={available} title="3D Viewer" />
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <ThemeButton {navigation} />
     <input hidden type="file" accept=".glb,.stl" bind:this={input} onchange={choose} />
-    <button class="primary" disabled={!ready || busy} onclick={() => input.click()}
-      >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}Open file</button
+    <button class="primary" aria-label="Open file" disabled={!ready || busy} onclick={() => input.click()}
+      >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
   <section class={{ collapsed }} inert={!!pending || busy}>
@@ -176,7 +199,7 @@
       <div class="row">
         <small>STRUCTURE</small><span class="spacer"></span><button
           aria-label="Toggle parts" aria-expanded={!collapsed}
-          onclick={() => (collapsed = !collapsed)}
+          onclick={() => commands.execute('structure')}
           >{@render icon(collapsed ? 'M8 5l7 7-7 7' : 'M16 5l-7 7 7 7')}</button
         >
       </div>
@@ -184,31 +207,7 @@
         <h2 title={model}>{model}</h2>
         {#key doc.parts}<PartTree {doc} {id} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
         <div class="actions">
-          <button
-            disabled={!id || doc.hidden.has(id)}
-            onclick={() => {
-              doc.apply('hide', id)
-              id = ''
-              sync()
-            }}>Hide</button
-          >
-          <button
-            disabled={!id}
-            onclick={() => {
-              doc.apply('isolate', id)
-              sync()
-              fit()
-            }}>Isolate</button
-          >
-          <button
-            disabled={!doc.hidden.size}
-            onclick={() => {
-              doc.apply('show', '')
-              id = ''
-              sync()
-              fit()
-            }}>Show all</button
-          >
+          <ToolGroup scope={commands} slotName="parts" />
         </div>
         <div class="details" aria-label="Properties" role="region" aria-live="polite">
           <div class="summary">
@@ -226,8 +225,8 @@
     <article>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       <Dimension {result} {unit} {digits} {tray} />
-      {#if ready}<Orientation {faces} onview={fit} />{/if}
-      <ViewportTools {doc} {ready} {measuring} {cutting} {toggleMeasure} {toggleCut} {fit} {sync} {icon} />
+      {#if ready}<Orientation {faces} onview={view => commands.execute(`view.${view}`)} />{/if}
+      <ViewportTools {commands} {ready} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}

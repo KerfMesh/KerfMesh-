@@ -8,6 +8,12 @@ Single Vite/Svelte package. src/sdk contains document visibility history, local 
 
 `ApplicationWorkspace<T>` retains one independent host per visited application ID. Only the foreground panel is visible. Switching preserves model, inspection, zoom and selection state in memory. The browser shell derives its controls from registry metadata and guards global shortcuts. Drawing has its own SI fixture and SVG view. No shared geometry or persistence is implied by switching.
 
+## Command flow
+
+Each bundled app creates a framework-independent `CommandScope` per mounted instance. Its definitions provide typed IDs, optional shortcut and tool placement, live availability and toggle state, and an action. The shell reads immutable metadata. A browser adapter maps unmodified editing contexts and application shortcuts separately. The palette and toolbar both dispatch through the scope, which checks foreground status and command availability again at execution time.
+
+A started action receives an AbortSignal. Subscribers receive completion, cancellation or failure events. Disposal signals all pending actions and releases listeners. Handlers own rollback and must check cancellation before committing asynchronous results. Model undo/redo remains in Assembly. Command lifecycle events describe execution and do not create document history.
+
 ## Target dependency model (L0–L9)
 
 - L0 Host: browser/Tauri adapters, storage, worker, GPU and file capabilities.

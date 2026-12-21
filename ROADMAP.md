@@ -38,11 +38,12 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Existing main-branch CI passed (run 50715771691).
 
 ## v0.5 — Platform foundation (E0/E1/E15/E16)
-- [x] P0 implementation in review — trusted registry, lifecycle and independent hosts. Tests exercise 2D, 3D and hybrid registrations.
-- [x] Pilot in review — extract Viewer service and data contracts, register Drawing and Viewer, and preserve the two sessions when switching. See PROGRESS.md for validation.
-- [ ] Verify review-branch CI and merge before promoting the platform baseline.
-- [ ] P1: add typed commands and events, adapter registration, cancellation and per-document lifecycle to the extracted contracts.
-- [ ] P2: workspace/tool/panel/toolbar and data-view contribution APIs; isolated framework-neutral Web Components with table/card/tree samples.
+- [x] P0 — trusted registry, lifecycle and independent hosts. Tests exercise 2D, 3D and hybrid registrations.
+- [x] Pilot — extract Viewer service and data contracts, register Drawing and Viewer, and preserve the two sessions when switching. See PROGRESS.md for validation.
+- [x] P1 command scope — typed action IDs and lifecycle events, guarded dispatch, execution cancellation and disposal per app instance.
+- [x] P2 initial UI — searchable palette, keyboard shortcuts, shared toolbar slots and commands to toggle existing panels.
+- [ ] P1 document services — adapter registration, document revisions, transactions, cancellation of obsolete jobs and explicit ownership across views.
+- [ ] P2 extensions — third-party contribution contracts, dockable panel registration, customizable toolbars and isolated framework-neutral Web Components with table/card/tree samples.
 - [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
 - [ ] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.
 - [ ] P5: audit dependency notices, source distributions and trademark/IP exposure; select explicit project license with owner approval.

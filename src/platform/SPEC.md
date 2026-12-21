@@ -22,3 +22,11 @@ Invariants:
 Dependencies: platform contracts use TypeScript built-ins only. Browser bootstrap owns Svelte integration. Viewer retains existing behavior and existing SDK API.
 
 Acceptance: tests/platform.test.ts proves registration, ordering, concurrency, isolation and failure behavior. Existing browser smoke must continue to pass. See WORKSPACE.md for foreground switching and tests/workspace.test.ts for retention, failure recovery and cleanup. Multi-view coordination, document persistence and package publishing remain out of scope.
+
+## Scoped commands · E1, E15, E16
+
+Each app instance owns a command scope. Registration binds typed local IDs to labels, groups, optional shortcuts, tool placement, availability, toggle state and a handler. Neither handlers nor renderers belong in the exposed menu metadata. Toolbar, palette and hotkeys use the same dispatch path. A disabled command must be unavailable through every path.
+
+Emit typed start and terminal events. Cancel outstanding work on disposal and allow individual cancellation. Async handlers must check the signal before publishing results. Reject duplicate IDs and key collisions, prevent duplicate execution, isolate observers and report failures. Scopes are independent even when IDs match. The shell gates input on foreground and modal state.
+
+Budget for the command palette and contributions is 25 KiB additional uncompressed HTML. No dependencies or idle work. Verify keyboard, touch, focus, filtering, cleanup, scope isolation and the existing viewer suite. General document transactions and arbitrary dockable panels remain separate work.
