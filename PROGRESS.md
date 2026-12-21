@@ -2,6 +2,8 @@
 
 ## Main branch
 
+STEP input now accepts up to 25 MiB. The existing geometry, memory and time limits still apply.
+
 The assembly preview builds on b166c84 (Actions 50819099291). Named STEP
 occurrences and nested groups now use the existing Structure tree, part
 selection, visibility history and properties. Measurements export the part

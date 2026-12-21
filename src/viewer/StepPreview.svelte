@@ -18,7 +18,7 @@
   <small>STEP · PREVIEW</small>
   <h2 id="step-title">{source?.name ?? 'Measure a 25 mm gap'}</h2>
   {#if source}
-    <p>Open a trusted STEP file up to 5 MiB. Explore parts in Structure or select two CAD faces to measure their gap. Files without a verified assembly tree use generic solid labels.</p>
+    <p>Open a trusted STEP file up to 25 MiB. Explore parts in Structure or select two CAD faces to measure their gap. Files without a verified assembly tree use generic solid labels.</p>
   {:else}
     <svg viewBox="0 0 320 96" role="img" aria-label="Two cylinders with a 25 mm gap">
       <g stroke="currentColor" fill="var(--bg)" stroke-width="1.4">

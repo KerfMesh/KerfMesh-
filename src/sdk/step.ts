@@ -68,7 +68,7 @@ const reader: BRepKernel = {
 
 /** Load a trusted local STEP file or the bundled two-cylinder example on explicit opt-in. */
 export async function openStep(file: File | undefined, signal: AbortSignal) {
-  if (file && file.size > 5 * 1024 * 1024) throw Error('STEP preview limit is 5 MiB')
+  if (file && file.size > 25 * 1024 * 1024) throw Error('STEP preview limit is 25 MiB')
   signal.throwIfAborted()
   const source = file ?? await fetch(new URL('step/spacing.step', document.baseURI), { signal })
   const bytes = await source.arrayBuffer()

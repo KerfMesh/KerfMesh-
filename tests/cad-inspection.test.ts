@@ -65,5 +65,8 @@ test('clearing a pending CAD measurement suppresses a late worker reply', async 
 test('oversized and invalid STEP inputs fail before worker startup', async () => {
   const { signal } = new AbortController()
   await assert.rejects(openStep(new File(['bad'], 'bad.stp'), signal), /Part 21/)
-  await assert.rejects(openStep(new File([new ArrayBuffer(5242881)], 'big.step'), signal), /5 MiB/)
+  const limit = 25 * 1024 * 1024
+  const atLimit = new File([new ArrayBuffer(limit)], 'limit.step')
+  await assert.rejects(openStep(atLimit, signal), /Part 21/)
+  await assert.rejects(openStep(new File([atLimit, 'x'], 'big.step'), signal), /25 MiB/)
 })

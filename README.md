@@ -11,7 +11,7 @@ the full precision result, endpoints and kernel tolerance. **Sample** returns
 to the original assembly. Use **Open file** for a trusted .step or .stp file.
 
 The optional preview downloads a verified reader from GitHub or UNPKG (about
-23 MB) after confirmation. Your model stays local. Up to 5 MiB, 10,000 faces
+23 MB) after confirmation. Your model stays local. Up to 25 MiB, 10,000 faces
 and 200,000 triangles are supported subject to the memory and time limits.
 Only **CAD face** uses native faces. Other snaps and cut views show mesh estimates.
 IGES, colors, editing and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
