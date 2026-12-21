@@ -12,6 +12,7 @@ export type Reading = {
   unavailable?: string
   features?: import('./geometry/projection').FeatureInfo[]
   deltaMM?: [number,number,number]
+  triangle?: import('./geometry/dimension').DimensionTriangle & { screen: { x: number; y: number } }
   guides?: { x: number; y: number }[]
   markers: { x: number; y: number }[]
   mm?: number

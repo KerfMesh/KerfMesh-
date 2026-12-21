@@ -1,5 +1,6 @@
 import { Vector3, type Camera, type Intersection, type Mesh, type Plane } from 'three'
 import GeometryWorker from './geometry/worker?worker&inline'
+import { dimensionTriangle, type DimensionTriangle } from './geometry/dimension'
 import { analyze, type Projection } from './geometry/projection'
 import type { Pick, Result, preview } from './geometry/features'
 import { anchorAt, reading, type Anchor, type Metric, type Reading, type Snap } from './inspection'
@@ -15,7 +16,7 @@ export class Measurement {
   private worker?: Worker
   private lines: Vector3[] = []
   private pair?: Pair
-  private method: Metric = 'minimum'
+  private triangle?: DimensionTriangle
   private status: Partial<Reading> = {}
 
   constructor(private readonly camera: Camera, private readonly report?: (value: Reading) => void) {}
@@ -24,7 +25,7 @@ export class Measurement {
   reset(): void {
     this.stop()
     this.pair = undefined
-    this.method = 'minimum'
+    this.triangle = undefined
     this.picks = []
     this.lines = []
     this.status = {}
@@ -49,7 +50,7 @@ export class Measurement {
     const choice: Projection | undefined = method === 'minimum'
       ? { name: 'Minimum distance', ends } : analysis[method]
     if (!choice) return
-    this.method = method
+    this.triangle = method === 'minimum' ? undefined : dimensionTriangle(analysis,method)
     this.status = { angle, method, features: analysis.features, common: !!analysis.common,
       reference: choice.name, extended: choice.extended, unavailable: choice.explanation }
     this.picks.forEach((p,i) => p.position.fromArray(choice.ends?.[i] ?? analysis.features[i].anchor))
@@ -68,12 +69,14 @@ export class Measurement {
       const p = v.clone().project(this.camera)
       return (i % 2 ? 'L' : 'M') + (1 + p.x)*500 + ' ' + (1 - p.y)*500
     }).join(' ')
-    const guides = this.method !== 'minimum' && this.pair && !this.status.unavailable
-      ? reading(this.pair.analysis.features.map((f,i) => ({
-          position: this.picks[i].input.kind === 'part' ? this.picks[i].position : new Vector3(...f.anchor),
-          part: this.picks[i].part,
-        })),this.camera).markers : undefined
-    this.report({ ...this.status, markers, outline, guides, labels: this.picks.map(p => p.label),
+    const project = (xyz: [number,number,number]) => {
+      const p = new Vector3(...xyz).project(this.camera)
+      return { x: (1+p.x)/2, y: (1-p.y)/2 }
+    }
+    const triangle = this.triangle && { ...this.triangle, screen: project(this.triangle.base) }
+    const guides = triangle && this.pair?.analysis.features.map((f,i) =>
+      i === triangle.foot ? triangle.screen : project(f.anchor))
+    this.report({ ...this.status, markers, outline, guides, triangle, labels: this.picks.map(p => p.label),
       mm: this.pair && !this.status.unavailable ? mm : undefined })
   }
 

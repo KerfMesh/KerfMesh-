@@ -106,18 +106,36 @@ endsolid test
     kinds.select_option("edge")
     pick(35, 5)
     expect(page.locator(".dimension path")).to_have_count(2)
+    assert float(page.locator(".dimension path").first.get_attribute("stroke-width")) <= 1.5
     pick(5, 25)
     expect(status).to_contain_text("90.00°")
     expect(status).to_contain_text("0.00 mm")
     button("Perpendicular from B to A").click()
     expect(status).to_contain_text("Edge line")
     assert abs(float(status.locator("b").inner_text().split()[0]) - 25) < 1.1
+    triangle = page.locator(".dimension .triangle")
+    expect(triangle.locator("polygon")).to_have_count(1)
+    expect(triangle.locator("polyline")).to_have_count(2)
+    legs = page.locator(".legs > div")
+    def values():
+        return [float(el.inner_text().split()[-1]) for el in legs.all()]
+    normal, offset, diagonal = values()
+    assert abs(offset - 35) < 1.1
+    assert abs((normal**2 + offset**2)**0.5 - diagonal) < 0.02
+    if width >= 900:
+        expect(page.locator(".dimension text")).to_have_count(3)
+    page.get_by_label("Camera view").select_option("iso")
+    assert values() == [normal, offset, diagonal]
+    page.get_by_label("Camera view").select_option("front")
     button("Perpendicular from A to B").click()
+    assert values() == [offset, normal, diagonal]
     assert abs(float(status.locator("b").inner_text().split()[0]) - 35) < 1.1
     button("Common perpendicular to both lines").click()
     expect(status).to_contain_text("0.00 mm")
     button("Minimum distance").click()
     expect(status).to_contain_text("Minimum distance")
+    expect(triangle).to_have_count(0)
+    expect(legs).to_have_count(0)
     kinds.select_option("midpoint")
     pick(35, 5)
     expect(status).to_contain_text("Length 100.00 mm")
@@ -149,6 +167,11 @@ endsolid test
     button("Spur gear · 32T").click()
     button("Drive sleeve").click()
     expect(status).to_contain_text("8.29 mm", timeout=20000)
+    button("Perpendicular from B to A").click()
+    expect(triangle).to_have_count(1)
+    expect(page.locator(".legs")).to_contain_text("Plane offset")
+    normal, offset, diagonal = values()
+    assert abs((normal**2 + offset**2)**0.5 - diagonal) < 0.02
     button("Clear").click()
     button("Spur gear · 32T").click()
     button("Drive sleeve").click()

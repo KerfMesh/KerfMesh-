@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Metric, Reading, Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
-  let { snap, result, choose, clear, select }: {
+  import { formatLength, type Unit } from './dimensions'
+  let { snap, result, choose, clear, select, unit = $bindable(), digits = $bindable() }: {
+    unit: Unit; digits: number
     snap: Snap; result: Reading; choose: (kind: Snap) => void; clear: () => void
     select: (method: Metric) => void
   } = $props()
@@ -20,13 +22,10 @@
     ['toB','⊥ to B','Perpendicular from A to B'],
     ['common','⊥ both','Common perpendicular to both lines'],
   ] as const
-  let unit = $state<'mm' | 'in'>('mm')
-  let digits = $state(2)
-  function format(mm: number) {
-    return Number((mm / (unit === 'mm' ? 1 : 25.4)).toFixed(digits)).toFixed(digits)
-  }
+  const format = (mm: number) => formatLength(mm,unit,digits)
   let target = $derived(snap === 'surface' || snap === 'vertex' ? 'point' : snap)
   let prompt = $derived(result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
+  let t = $derived(result.triangle)
   let first = $derived(result.features?.[0])
   let subtitle = $derived(result.reference ?? (first?.radius ? 'Ø ' + format(first.radius*2000) + ' ' + unit :
     first?.length ? 'Length ' + format(first.length*1000) + ' ' + unit : 'Mesh distance'))
@@ -70,6 +69,20 @@
     {/each}
   </div>
 {/if}
+{#if t && result.mm !== undefined}
+  <div class="legs" role="group" aria-label="Right triangle distances in {unit}">
+    <svg width="32" height="25" viewBox="0 0 32 25" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d="M2 2V23" stroke-width="1.5" />
+      <path d="M2 23H30" stroke-dasharray="2 2" />
+      <path d="M2 2L30 23" stroke-dasharray="5 2" />
+      <path d="M2 18H7V23" />
+    </svg>
+    <div><span>Perp.</span>{format(result.mm)}</div>
+    <div><span>{t.facet ? 'Plane offset' : 'Offset ' + (t.foot ? 'B' : 'A')}</span>{format(t.offsetMM)}</div>
+    <div><span>Diagonal</span>{format(t.diagonalMM)}</div>
+    <span>{unit}</span>
+  </div>
+{/if}
 {#if first && !result.error}
   <MeasureDetails {result} {format} bind:unit bind:digits />
 {:else if !result.markers.length}
@@ -84,9 +97,18 @@
   .methods button { flex: 1; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
   .reading strong { display: block; margin: 2px 0 0; font: bold 12px Arial; }
   .hintline { text-align: center; }
+  .legs { display: grid; grid-template-columns: auto repeat(3,minmax(0,1fr)) auto;
+    padding: 6px; gap: 4px; align-items: center; border-bottom: 1px solid var(--line);
+    font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; }
+  .legs span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+  @container (max-width: 350px) {
+    .legs svg { display: none; }
+    .legs { grid-template-columns: repeat(3,minmax(0,1fr)) auto; }
+  }
   @container (max-height: 355px) {
     .targets, .hintline { display: none; }
     .methods button { padding-block: 5px; }
+    .legs { padding: 3px 0; font-size: 12px; }
     .reading small { display: block; font-size: 10px; }
   }
 </style>

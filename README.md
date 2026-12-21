@@ -1,4 +1,4 @@
-# KerfMesh Viewer · 0.4.1 inspection pilot
+# KerfMesh Viewer · 0.4.2 inspection pilot
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. Everything needed for this demo is bundled. No server, account or network connection is required. If your phone opens a document preview, open the downloaded file in a browser that runs JavaScript.
 
@@ -36,6 +36,10 @@ Select two features, then switch methods without picking again. **Minimum** conn
 | Part | Tap, or surface nearest the bounding box centre for tree picks | Closest perpendicular foot inside a retained triangle, if one exists |
 
 **⊥ both** connects two supporting edge lines at right angles, including skew lines. Parallel lines use the first anchor. Line-to-plane angles use 0° for parallel and 90° for perpendicular.
+
+A perpendicular reading draws a right triangle on the model. The solid side is the perpendicular, short dashes mark the base offset and long dashes mark the diagonal. The right-angle symbol follows the 3D plane during orbit. All three lengths remain visible in the panel if a side is too short or nearly edge-on for a label. With a zero leg the triangle collapses to a line.
+
+For **⊥ to A** the base runs from the foot to A’s anchor. **⊥ to B** uses B’s anchor. A whole part can span several planes, so its anchor is projected onto the plane of the receiving facet. **⊥ both** uses the larger of the two offsets along the edge lines. In these last two cases the diagonal can differ from the original pick-to-pick distance.
 
 **Details** gives signed world offsets from the displayed endpoint A to B, original anchors, and applicable edge lengths, retained areas, radii, diameters and fit errors. Select millimetres or inches and one to five decimals. **Save JSON** exports a local record of this reading, including full precision distances in mm and feature data in metres and square metres. More decimals do not increase accuracy.
 

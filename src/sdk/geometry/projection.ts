@@ -11,6 +11,7 @@ export type FeatureInfo = {
 export type Projection = {
   name: string
   ends?: [XYZ, XYZ]
+  facetBase?: XYZ
   extended?: boolean
   explanation?: string
 }
@@ -55,19 +56,22 @@ export function describe(pick: Pick, shape: Shape): FeatureInfo {
 }
 
 // For a part there is no global normal. Search only projections inside retained facets.
-function toPart(p: Vector3, shape: Shape): Vector3 | undefined {
+function toPart(p: Vector3, shape: Shape, origin: XYZ): Projection {
   const q = new Vector3(), plane = new Plane(), tri = new Triangle()
-  let best = Infinity, foot: Vector3 | undefined
+  let best = Infinity, selected: Plane | undefined
   for (const vertices of shape.pieces) {
     tri.set(vertices[0],vertices[1],vertices[2])
     tri.getPlane(plane).projectPoint(p,q)
     const d = q.distanceToSquared(p)
     if (d < best && tri.containsPoint(q)) {
       best = d
-      foot = q.clone()
+      selected = plane.clone()
     }
   }
-  return foot
+  const name = 'Nearest facet normal'
+  if (!selected) return { name, explanation: 'No perpendicular lands on the retained part.' }
+  return { name, ends: [p.toArray(), selected.projectPoint(p,q).toArray()],
+    facetBase: selected.projectPoint(point(origin),q).toArray() }
 }
 
 function planeName(ref: Pick): string {
@@ -78,11 +82,7 @@ function planeName(ref: Pick): string {
 }
 
 function project(p: Vector3, ref: Pick, shape: Shape, origin: XYZ, cut?: Plane): Projection {
-  if (ref.kind === 'part') {
-    const foot = toPart(p,shape)
-    return { name: 'Nearest facet normal', ends: foot ? [p.toArray(),foot.toArray()] : undefined,
-      explanation: foot ? undefined : 'No perpendicular lands on the retained part.' }
-  }
+  if (ref.kind === 'part') return toPart(p,shape,origin)
   if (ref.kind === 'edge' || ref.kind === 'midpoint') {
     const line = shape.outline![0]
     const t = line.closestPointToPointParameter(p,false)

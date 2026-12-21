@@ -26,6 +26,7 @@
     ready = $state(false)
   let measuring = $state(false), cutting = $state(false)
   let snap = $state<Snap>('surface')
+  let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
@@ -166,7 +167,7 @@
         ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
       >KerfMesh</strong
     >
-    <span class="tag">VIEWER &nbsp; 0.4.1 PILOT</span>
+    <span class="tag">VIEWER &nbsp; 0.4.2 PILOT</span>
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
@@ -231,13 +232,13 @@
     </aside>
     <article>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
-      <Dimension {result} />
+      <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} onview={fit} />{/if}
       <ViewportTools {doc} {ready} {measuring} {cutting} {toggleMeasure} {toggleCut} {fit} {sync} {icon} />
       {#if measuring || cutting}
-        <div class="inspect">
+        <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
-            <MeasurePanel {snap} {result} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel bind:unit bind:digits {snap} {result} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

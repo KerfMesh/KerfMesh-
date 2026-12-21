@@ -6,7 +6,10 @@
   let factor = $derived(unit === 'mm' ? 1000 : 1000/25.4)
   function save() {
     const { labels, method, reference, extended, unavailable, mm, deltaMM, angle, features } = result
-    const record = { labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM,
+    const t = result.triangle
+    const triangle = t && { foot:t.foot ? 'B' : 'A', baseMetres:t.base, facet:t.facet,
+      perpendicularMM:mm, offsetMM:t.offsetMM, diagonalMM:t.diagonalMM }
+    const record = { labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
       angleDegrees:angle, featureUnits:'m, m²', features }
     const link = document.createElement('a')
     link.download = 'KerfMesh-measurement.json'
@@ -35,6 +38,11 @@
       </select>
       <button onclick={save}>Save JSON</button>
     </div>
+    {#if result.triangle?.facet}
+      <p>The base is the part anchor projected onto the plane of the nearest qualifying facet.</p>
+    {:else if result.triangle && result.method === 'common'}
+      <p>The base uses the edge anchor farther from its perpendicular foot.</p>
+    {/if}
     {#if result.deltaMM}<p>Signed X, Y, Z from endpoint A to B in {unit}</p>{/if}
     {#each result.features ?? [] as f,i}
       <b>{i ? 'B' : 'A'} · {result.labels?.[i]}</b>
