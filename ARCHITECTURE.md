@@ -47,7 +47,7 @@ The SDK exposes the initial `BRepKernel` contract and `BRepSession` from `src/sd
 
 Face references are local to a session and generation. The adapter receives the original instance and face IDs with the shape revision. A successful replacement invalidates old references and aborts old queries. Discarded candidates and replaced models release their resources. A finite face-distance query returns ordered world-space witnesses and numerical tolerance in metres, or a diagnostic. This tolerance describes the kernel calculation and carries no manufacturing guarantee.
 
-Only the test fixture implements this contract today. The Viewer still reads STL and GLB through the mesh worker. Its readings and JSON exports identify mesh approximation and leave the surface tolerance unknown.
+The unit-test fixture and an isolated browser experiment implement this contract. The latter uses a real OCCT reader with generated STEP data and keeps native faces inside a dedicated worker. See [the evaluation decision](experiments/occt/ADR.md). The Viewer still reads STL and GLB through the mesh worker. Its readings and JSON exports identify mesh approximation and leave the surface tolerance unknown.
 
 Open CASCADE (OCCT) WASM in a lazy worker is planned; evaluate distribution and license before adding it. It owns exact topology, analytic geometry and modeling operations. Three.js renders transferable tessellation buffers with triangle/edge/face-to-topology mapping. Do not infer exact surfaces from triangles. CAD references carry document/shape revision and topology identity; reject stale references and handle topology changes explicitly.
 

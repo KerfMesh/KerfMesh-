@@ -2,6 +2,14 @@
 
 ## Main branch
 
+The E6 browser evaluation builds on 1eb0bcb, which passed Actions run 50800361282.
+The [optional experiment](experiments/occt/README.md) exchanges generated STEP
+between real OCCT builds. A 40 × 30 × 25 mm solid produced six faces and twelve
+triangles. Ordered witnesses matched a 25 mm gap in both directions. The curved
+case returned 25 mm between two cylinders while the projected mesh separation
+was at least 25.02086 mm. The reader allocated 100 MiB of linear memory.
+The public Viewer remains mesh-only. No vendor binaries are distributed.
+
 The E6 interface increment builds on 9d5eb36. The previous build passed Actions run 50751962369. The Viewer now displays Mesh estimate and includes measurement provenance in saved JSON.
 
 ## B-Rep interface
@@ -37,7 +45,7 @@ Local Node 24 passed all 58 unit tests. Svelte diagnostics were clean. The stand
 
 ## Next
 
-1. Evaluate OCCT WASM distributions and wrapper licensing. Verify build reproducibility, worker startup, memory, cancellation and topology access before selecting a dependency.
+1. Establish the exact source and toolchain for a minimal reproducible build. Audit the license inventory, demonstrate replacement and test memory on phones before Viewer integration. See experiments/occt/ADR.md.
 2. Add adapter registration and explicit document lifetime across multiple views. Define transaction boundaries for edits beyond visibility.
 3. Extend the toolbar slots to panel contributions and user layouts. Add multiple instances and a hybrid sample with explicit document sharing.
 4. Preserve the backlog for annotations, reports, Duct Planner, generic routing and engineering validation.

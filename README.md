@@ -75,7 +75,7 @@ For **⊥ to A** the base runs from the foot to A’s anchor. **⊥ to B** uses 
 
 ### B-Rep SDK preview
 
-The Viewer currently accepts STL and GLB. The SDK has an interface for an external CAD kernel. STEP and IGES require a future adapter. The example below assumes an application supplies a `BRepKernel` and a STEP buffer. See `tests/kernel.test.ts` for a runnable test fixture with a 25 mm gap.
+The Viewer currently accepts STL and GLB. The SDK has an interface for an external CAD kernel. The [optional OCCT experiment](experiments/occt/README.md) tests synthetic STEP solids in a separate browser worker. Public STEP and IGES imports remain pending. The example below assumes an application supplies a `BRepKernel` and a STEP buffer. See `tests/kernel.test.ts` for a runnable test fixture with a 25 mm gap.
 
 ```ts
 import { BRepSession, type BRepKernel } from './src/sdk/kernel'
