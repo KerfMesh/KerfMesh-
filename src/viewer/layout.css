@@ -241,7 +241,7 @@ canvas.measuring { cursor: crosshair; }
 .reading b, .cut span { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cut input { flex: 1; min-width: 32px; }
 .cut span { text-align: right; min-width: 76px; }
-@container (max-width: 765px) {
+@container (max-width: 850px) {
   nav button span { display: none; }
 }
 @container (max-width: 550px) {
@@ -299,4 +299,39 @@ footer .timeline {
   footer { padding-inline: 5px; gap: 4px; }
   footer .timeline { margin-left: auto; }
   footer .spacer, footer .suffix { display: none; }
+}
+
+section.right { flex-direction: row-reverse; }
+section.right aside { border-right: 0; border-left: 1px solid var(--line); }
+section.right aside > .row button { transform: rotate(180deg); }
+section.top { flex-direction: column; }
+section.top aside { border-top: 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) and (min-height: 481px) {
+  aside > .row button { transform: rotate(-90deg); }
+  section.top aside > .row button { transform: rotate(90deg); }
+}
+@media (max-width: 1000px) {
+  header .layout span { display: none; }
+}
+@media (max-width: 820px) {
+  header { padding-inline: 8px; gap: 3px; }
+}
+@media (max-width: 380px) {
+  header { padding-inline: 4px; gap: 1px; }
+  header button { padding-inline: 5px; }
+}
+nav { max-width: calc(100% - 12px); overflow-x: auto; scrollbar-width: thin; }
+nav > * { flex-shrink: 0; }
+nav.icons button span { display: none; }
+nav :focus-visible { outline-offset: -2px; }
+@container (max-width: 420px) {
+  nav i { display: none; }
+  nav { gap: 1px; }
+  nav button { padding-inline: 5px; }
+}
+@media (min-width: 761px) {
+  aside { container-type: inline-size; }
+}
+@container (max-width: 222px) {
+  .actions button { padding-inline: 4px; }
 }

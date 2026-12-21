@@ -2,6 +2,22 @@
 
 ## Main branch
 
+P2 Viewer layout adds an always-available layout entry in the ready 3D
+workspace. Users can dock and resize Structure, reorder or hide tools and pin
+Visibility & history. The Viewer stores preferences separately from documents
+and keeps independent sizes and edges for stacked and side-by-side layouts.
+General extension registration and additional dockable panels remain open.
+
+Node 24 passed 75 tests. The build reported zero Svelte errors and warnings.
+The standalone HTML grew by 14,322 bytes to 988,038 bytes, under the 15 KiB
+growth budget. Chromium passed layout checks at 1280×800, 820×390, 390×844
+and 320×640, including a pending measurement pick, rotation, history revision,
+toolbar shortcuts, cancellation, reload and reset. An emulated touch drag
+resized the panel from 283 to 333 px and survived reload. No physical Android
+device was used.
+
+## STEP properties
+
 ENG-01 adds CAD properties to the STEP toolbar and command palette. Shift+G
 opens a report for a picked face or placed part. Native area and volume use
 Open CASCADE integration in the worker. A uniform-density center of mass is

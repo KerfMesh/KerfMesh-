@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MediaQuery } from 'svelte/reactivity'
+  import Splitter from '../workspace/Splitter.svelte'
+  import LayoutDialog from './LayoutDialog.svelte'
+  import { loadLayout, saveLayout, panelBounds, type Layout } from './layout'
   import CadPropertiesPanel from './CadPropertiesPanel.svelte'
   import StepPreview from './StepPreview.svelte'
   import CommandPalette from '../workspace/CommandPalette.svelte'
@@ -20,6 +24,17 @@
     services: ViewerServices<HTMLCanvasElement, File>
   } = $props()
   const { createViewer, sample, read, openStep } = untrack(() => services)
+  let layoutDialog: ReturnType<typeof LayoutDialog>
+  let layout = $state.raw(loadLayout()), saved = $state(true)
+  let width = $state(0), height = $state(0)
+  const compact = new MediaQuery('(max-width: 760px) and (min-height: 481px)')
+  const stacked = $derived(compact.current)
+  const leading = $derived(stacked ? layout.stack === 'top' : layout.side === 'left')
+  const bounds = $derived(panelBounds(layout, stacked, width, height))
+  function applyLayout(next: Layout, commit = true) {
+    layout = next
+    if (commit) saved = saveLayout(next)
+  }
   let properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
   let stepDialog: ReturnType<typeof StepPreview>
@@ -54,6 +69,7 @@
     available, document: () => doc, selected: () => id,
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
     hasCad: () => !!model,
     properties: () => { if (model) properties.show(model, id, result.cadFaces) },
@@ -213,6 +229,10 @@
     <AppBar {navigation} />
     <div class="spacer"></div>
     <CommandPalette scope={commands} active={available} title="3D Viewer" />
+    <button class="layout" aria-label="Workspace layout" aria-haspopup="dialog" title="Workspace layout · Shift+L"
+      disabled={!ready} onclick={() => commands.execute('layout')}>
+      {@render icon('M3 4h18v16H3zM3 9h18M10 9v11')}<span>Layout</span>
+    </button>
     {#if !demo}<button disabled={!ready || busy} onclick={() => open()}>Sample</button>
     {:else if openStep}<button disabled={!ready} title="Try STEP preview" onclick={() => stepDialog.show()}>STEP</button>{/if}
     <ThemeButton {navigation} />
@@ -221,8 +241,10 @@
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
-  <section class={{ collapsed }} inert={!!pending || busy}>
-    <aside>
+  <section class={{ collapsed, right: !stacked && !leading, top: stacked && leading }}
+    bind:clientWidth={width} bind:clientHeight={height} inert={!!pending || busy}>
+    <aside style:width={!collapsed && !stacked ? bounds.value + 'px' : undefined}
+      style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
       <div class="row">
         <small>STRUCTURE</small><span class="spacer"></span><button
           aria-label="Toggle parts" aria-expanded={!collapsed}
@@ -249,12 +271,18 @@
         </div>
       {/if}
     </aside>
+    {#if !collapsed && bounds.max > bounds.min}
+      {#key stacked}
+        <Splitter name="Resize Structure" horizontal={stacked} {leading} {...bounds}
+          resize={(size, commit) => applyLayout({ ...layout, [stacked ? 'height' : 'width']: size }, commit)} />
+      {/key}
+    {/if}
     <article>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} onview={view => commands.execute(`view.${view}`)} />{/if}
-      <ViewportTools {commands} {ready} {cad} />
+      <ViewportTools {layout} {commands} {ready} {cad} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
@@ -295,6 +323,7 @@
       {#if error}<div class="error" role="alert"><span>{error}</span>{#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
+  <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
   <CadPropertiesPanel bind:this={properties} />
   <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />

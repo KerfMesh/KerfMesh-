@@ -34,7 +34,7 @@
     background: var(--canvas);
   }
   .orientation button:enabled:hover { background: var(--fg); color: var(--bg); }
-  @container (max-width: 540px) {
+  @container (max-width: 600px) {
     .orientation { --side: 38px; top: 84px; right: 20px; }
     button { font-size: 8px; }
   }

@@ -76,6 +76,7 @@ Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K
 | Shortcut | 3D Viewer | 2D Drawing |
 | --- | --- | --- |
 | Shift+F | Fit visible geometry | Fit drawing |
+| Shift+L | Workspace layout | — |
 | Shift+P | Toggle structure | Toggle hole inspector |
 | Shift+M / Shift+S | Measure / Section | — |
 | Shift+H / Shift+I / Shift+A | Hide / Isolate / Show all | — |
@@ -85,6 +86,12 @@ Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K
 | Shift+D | — | Toggle dimensions |
 
 On macOS, use Command in place of Ctrl. Shortcuts leave inputs, selectors, text editing and modal dialogs alone. In Drawing, select two holes and search for **Reverse hole order**. Swapping A and C reverses the signed offsets and preserves the 134.16 mm centre distance.
+
+## Arrange the 3D Viewer
+
+Open **Layout** next to Commands, or press **Shift+L**. On a phone, tap the split rectangle beside the magnifier. Choose a side for Structure, tick the tools you want and move them with the arrows. For example, enable **Visibility & history** to put the revision control on the toolbar. Choose **Apply** to keep the changes or **Cancel** to discard them. Hidden commands remain searchable. **CAD properties** only appears on the toolbar for STEP models.
+
+Drag the divider or focus it and use arrow keys. Home and End go to the smallest and largest allowed sizes. Double-click the divider to restore automatic sizing. Side-by-side and stacked workspaces remember their own panel edge and size. Preferences stay in this browser when local storage is available. **Reset defaults** followed by **Apply** restores both layouts and the toolbar.
 
 ## Change several parts together
 

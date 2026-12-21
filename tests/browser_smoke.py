@@ -6,6 +6,87 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_layout(browser, width, height):
+    phone = width <= 760 and height > 480
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=phone)
+    page.set_default_timeout(10000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto((ROOT / "dist" / "index.html").as_uri())
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def docked():
+        panel, view = (page.locator(selector).bounding_box() for selector in ("aside", "article"))
+        return panel["y"] < view["y"] if phone else panel["x"] > view["x"]
+
+    toolbar = page.get_by_role("navigation", name="Viewport tools")
+    grip = page.get_by_role("separator", name="Resize Structure")
+    modal = page.get_by_role("dialog", name="Workspace layout")
+    expect(grip).to_have_attribute("aria-orientation", "horizontal" if phone else "vertical")
+    original = int(grip.get_attribute("aria-valuenow"))
+    button("Measure").click()
+    page.get_by_label("Snap to").select_option("part")
+    button("Spur gear · 32T").click()
+    page.keyboard.press("Shift+l")
+    expect(modal).to_be_visible()
+    button("Top" if phone else "Right").click()
+    modal.get_by_role("checkbox", name="Measure").click()
+    button("Move Fit up").click()
+    modal.get_by_role("checkbox", name="Visibility & history").click()
+    button("Apply").click()
+    assert docked()
+    expect(page.locator(".inspect")).to_contain_text("Pick second part")
+    expect(button("Measure")).to_have_count(0)
+    expect(toolbar.get_by_role("button").nth(1)).to_have_attribute("aria-label", "Fit")
+    expect(toolbar.get_by_role("button", name="Visibility & history")).to_be_visible()
+    page.keyboard.press("Shift+m")
+    expect(page.locator(".inspect")).to_have_count(0)
+    grip.press("ArrowDown" if phone else "ArrowLeft")
+    expect(grip).to_have_attribute("aria-valuenow", str(original + 12))
+    rect = grip.bounding_box()
+    x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x if phone else x-24, y+24 if phone else y, steps=4)
+    page.mouse.up()
+    expect(grip).to_have_attribute("aria-valuenow", str(original + 36))
+    expect(page.locator("footer")).to_contain_text("R0")
+    button("Toggle parts").click()
+    expect(grip).to_have_count(0)
+    button("Toggle parts").click()
+    page.reload()
+    expect(grip).to_have_attribute("aria-valuenow", str(original + 36))
+    assert docked()
+    expect(button("Measure")).to_have_count(0)
+    assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
+    if width == 390:
+        page.set_viewport_size({"width": height, "height": width})
+        expect(grip).to_have_attribute("aria-orientation", "vertical")
+        expect(grip).to_have_attribute("aria-valuenow", "244")
+        assert page.locator("aside").bounding_box()["x"] == 0
+        page.set_viewport_size({"width": width, "height": height})
+        expect(grip).to_have_attribute("aria-valuenow", str(original + 36))
+        assert docked()
+    button("Commands").click()
+    page.get_by_role("combobox", name="Find a command").fill("customize")
+    page.keyboard.press("Enter")
+    button("Reset defaults").click()
+    page.keyboard.press("Escape")
+    assert docked()
+    expect(button("Measure")).to_have_count(0)
+    button("Workspace layout").click()
+    button("Reset defaults").click()
+    button("Apply").click()
+    expect(grip).to_have_attribute("aria-valuenow", str(original))
+    assert not docked()
+    expect(button("Measure")).to_be_visible()
+    assert not errors, errors
+    page.close()
+    print(f"Passed layout {width}x{height}")
+
+
 def check_commands(page, width):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
@@ -364,4 +445,7 @@ with sync_playwright() as pw:
         browser = pw.chromium.launch(args=args)
         for size in [(1280, 800), (390, 844), (820, 390)]:
             check(browser, backend, *size)
+        if backend == "CPU":
+            for size in [(1280, 800), (320, 640), (390, 844), (820, 390)]:
+                check_layout(browser, *size)
         browser.close()

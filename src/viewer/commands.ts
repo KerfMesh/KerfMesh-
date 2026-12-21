@@ -4,6 +4,7 @@ import type { Action, DocumentSnapshot, View } from '../sdk'
 interface ViewerActions {
   available(): boolean
   document(): DocumentSnapshot
+  layout(): void
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
@@ -85,7 +86,10 @@ export function viewerCommands(app: ViewerActions) {
     },
     { id: 'structure', label: 'Structure panel', group: 'Panels', shortcut: 'Shift+P',
       keywords: 'parts tree explorer', pressed: app.expanded, run: app.toggleParts },
+    { id: 'layout', label: 'Workspace layout', group: 'Panels', shortcut: 'Shift+L',
+      keywords: 'customize toolbar dock structure resize', run: app.layout },
     { id: 'visibility', label: 'Visibility & history', group: 'Parts', shortcut: 'Shift+V',
+      tool: { slot: 'extra', icon: 'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2' },
       keywords: 'bulk hide show restore revision timeline', run: app.manageVisibility },
     ...visibility(app), ...history(app),
     ...(Object.keys(views) as View[]).map(view => ({
