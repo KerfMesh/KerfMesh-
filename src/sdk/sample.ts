@@ -65,12 +65,20 @@ function screws() {
 }
 /** Reference assembly in SI units, Y up. */
 export function sample(): Part[] {
+  const branch = (name: string, ...parts: Part[]) =>
+    parts.map(p => ({ ...p, groups: [{ id: 'group:' + name, name }] }))
   return [
-    part('Spur gear · 32T', ring(100, 29, 22, true), 0, 0x999999, 0),
-    part('Retaining plate', ring(44, 28, 6), 14, 0x383838, 31),
-    part('Bearing race', ring(27, 20, 32), 6, 0xbcbcbc, 64),
-    part('Drive sleeve', ring(19, 12, 67), 5, 0x686868, 111),
-    part('Socket screws × 8', screws(), 19.5, 0xd3d3d3, 81),
-    part('Base flange', ring(49, 29, 9), -15.5, 0x535353, -45),
+    ...branch('Transmission',
+      part('Spur gear · 32T', ring(100, 29, 22, true), 0, 0x999999, 0),
+      part('Retaining plate', ring(44, 28, 6), 14, 0x383838, 31),
+    ),
+    ...branch('Hub',
+      part('Bearing race', ring(27, 20, 32), 6, 0xbcbcbc, 64),
+      part('Drive sleeve', ring(19, 12, 67), 5, 0x686868, 111),
+    ),
+    ...branch('Mounting',
+      part('Socket screws × 8', screws(), 19.5, 0xd3d3d3, 81),
+      part('Base flange', ring(49, 29, 9), -15.5, 0x535353, -45),
+    ),
   ]
 }

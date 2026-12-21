@@ -1,7 +1,9 @@
-import { Matrix4, Mesh, Vector3, type OrthographicCamera, type Scene } from 'three'
+import { Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
 
 /** Draw a flat-shaded triangle into a shared, orthographic depth buffer. */
-export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: Vector3, c: Vector3, shade: number) {
+export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: Vector3, c: Vector3,
+  shade: number, da = 0, db = 0, dc = 0,
+) {
   const { width, height, data } = image
   const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y
   const area = bx * cy - by * cx
@@ -16,6 +18,8 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
     let v = ((y - a.y) * bx - (left - a.x) * by) / area
     for (let x = left; x <= right; x++, u += du, v += dv) {
       if (u < -1e-8 || v < -1e-8 || u + v > 1.00000001) continue
+      // Signed plane distances interpolate linearly under orthographic projection.
+      if (da + u * (db - da) + v * (dc - da) < 0) continue
       const z = a.z + u * (b.z - a.z) + v * (c.z - a.z)
       const i = y * width + x
       if (z < -1 || z > 1 || z >= depth[i]) continue
@@ -37,6 +41,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const light = new Vector3(-0.45, 0.8, 0.55).normalize()
   const modelView = new Matrix4(), projection = new Matrix4()
   return {
+    clippingPlanes: [] as Plane[],
     setSize(w: number, h: number) {
       const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(1500000 / (w * h)))
       const width = Math.max(1, Math.round(w * ratio)), height = Math.max(1, Math.round(h * ratio))
@@ -54,6 +59,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       scene.updateMatrixWorld()
       camera.updateMatrixWorld()
       const screen = new Matrix4().multiplyMatrices(projection, camera.projectionMatrix)
+      const cut = this.clippingPlanes[0]?.clone().applyMatrix4(camera.matrixWorldInverse)
       for (const mesh of scene.children) {
         if (!(mesh instanceof Mesh) || !mesh.visible) continue
         const positions = mesh.geometry.getAttribute('position')
@@ -63,10 +69,14 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
           b.fromBufferAttribute(positions, i + 1).applyMatrix4(modelView)
           c.fromBufferAttribute(positions, i + 2).applyMatrix4(modelView)
+          const da = cut?.distanceToPoint(a) ?? 0
+          const db = cut?.distanceToPoint(b) ?? 0
+          const dc = cut?.distanceToPoint(c) ?? 0
+          if (da < 0 && db < 0 && dc < 0) continue
           normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
           if (normal.z < 0) normal.negate()
           const shade = base * (0.42 + 0.68 * Math.max(0, light.dot(normal))) + 18 * normal.z ** 12
-          rasterize(image, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen), shade)
+          rasterize(image, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen), shade, da, db, dc)
         }
       }
       ctx.putImageData(image, 0, 0)

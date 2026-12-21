@@ -1,7 +1,7 @@
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Mesh, LoadingManager } from 'three'
-import type { Part, Importer } from './document'
+import type { Part, Group, Importer } from './document'
 function checked(a: Float32Array) {
   if (!a.length || a.length % 9 || !a.every(Number.isFinite)) throw Error('Invalid triangle data')
   return a
@@ -43,6 +43,7 @@ const glb: Importer = async (bytes) => {
   const { scene } = await new GLTFLoader(manager).parseAsync(bytes, '')
   scene.updateMatrixWorld(true)
   const parts: Part[] = []
+  const branches = new Map<number, Group>()
   let count = 0
   scene.traverse((m) => {
     if (!(m instanceof Mesh)) return
@@ -54,7 +55,17 @@ const glb: Importer = async (bytes) => {
       a = new Float32Array(attr.count * 3)
     for (let i = 0; i < attr.count; i++) a.set([attr.getX(i), attr.getY(i), attr.getZ(i)], i * 3)
     const id = String(parts.length + 1)
-    parts.push({ id, name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
+    const groups: Group[] = []
+    for (let node = m.parent; node && node !== scene; node = node.parent) {
+      let group = branches.get(node.id)
+      if (!group) {
+        const number = branches.size + 1
+        group = { id: 'g' + number, name: node.name || 'Group ' + number }
+        branches.set(node.id, group)
+      }
+      groups.push(group)
+    }
+    parts.push({ id, groups: groups.reverse(), name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
   })
   if (!parts.length) throw Error('No meshes')
   return parts

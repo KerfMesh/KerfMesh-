@@ -13,7 +13,12 @@ Existing viewer: static GLB/STL import, selection, isolation, visibility history
 Gate: reproducible build, verified hosted URL, desktop/mobile inspection smoke tests.
 
 ## v0.3 — Inspection pilot
-Distance measurement with explicit units and snapping semantics; clipping planes; assembly tree with stable session identifiers. Validate against known geometry fixtures. Distinguish mesh inspection from CAD-accurate measurement.
+- [x] Straight-line mesh distances in millimetres with surface and vertex picking
+- [x] Movable X, Y or Z clipping plane with side reversal and filtered picking
+- [x] Expandable GLB group paths and stable identifiers within the open document
+- [x] Known geometry checks for scale, snapping, camera changes and clipping
+
+Mesh results depend on tessellation and point placement. Verify critical dimensions in CAD. The next validation step is a representative set of engineering assemblies with load time, peak memory and interaction measurements on phones and desktop browsers.
 
 ## v0.5 — SDK beta
 Separate public SDK contracts from viewer and Three.js adapter; typed commands/events, import adapters, plugin lifecycle, API examples and compatibility tests. Evaluate STEP tessellation and licensing before committing to support.

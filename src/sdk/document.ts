@@ -1,4 +1,5 @@
 export type Part = {
+  groups?: Group[]
   id: string
   name: string
   positions: Float32Array
@@ -37,4 +38,32 @@ export class Assembly {
       this.hidden = this.future.pop()!
     }
   }
+}
+
+export type Group = { id: string; name: string }
+export type TreeRow = { depth: number } & (
+  { group: Group; expanded: boolean } | { part: Part }
+)
+
+/** Flatten matching branches for display. Search reveals matches without changing folded groups. */
+export function structure(parts: Part[], query: string, folded: Set<string>) {
+  const term = query.trim().toLowerCase()
+  const rows: TreeRow[] = []
+  const seen = new Set<string>()
+  let count = 0
+  for (const part of parts) {
+    const path = part.groups ?? []
+    if (term && ![part, ...path].some(node => node.name.toLowerCase().includes(term))) continue
+    count++
+    for (const [depth, group] of path.entries()) {
+      const expanded = !!term || !folded.has(group.id)
+      if (!seen.has(group.id)) {
+        seen.add(group.id)
+        rows.push({ group, depth, expanded })
+      }
+      if (!expanded) break
+    }
+    if (term || !path.some(group => folded.has(group.id))) rows.push({ part, depth: path.length })
+  }
+  return { rows, count }
 }

@@ -1,3 +1,5 @@
 Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Visibility history belongs to Assembly.
 
 The orientation cube projects visible faces from the camera rotation. The Views menu provides all axis directions and the isometric preset. Fit preserves the current orbit angle. Search filters the list only. Desktop properties show the selection or visible assembly triangle count and axis bounds. The compact layout prioritizes bounds. Failed imports retain the current document.
+
+The inspection controls can coexist. Opening either resets explosion to zero. The SVG markers follow the orbiting camera. A third point begins a new pair. The displayed distance describes mesh geometry and is rounded to two decimal places in millimetres. Section controls move one uncapped plane at a time, with an optional side reversal. A changed cut invalidates the reading. Search temporarily reveals matching branches without changing stored fold state.

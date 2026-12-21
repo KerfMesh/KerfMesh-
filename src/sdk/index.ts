@@ -1,11 +1,13 @@
 import * as T from 'three'
+import { anchorAt, sectionPlane, reading, type Anchor, type Snap, type Section, type Reading } from './inspection'
+export type { Snap, Section, Reading } from './inspection'
 import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import WorkerClass from './worker?worker&inline'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 export type { View, CubeFace } from './camera'
 import type { Part } from './document'
-export { Assembly, type Part } from './document'
+export { Assembly, structure, type Part } from './document'
 export { sample } from './sample'
 export interface Renderer {
   /** Graphics backend currently attached to the viewport. */
@@ -14,6 +16,10 @@ export interface Renderer {
   sync(hidden: Set<string>, id: string, dark: boolean, lift: number): void
   /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
   fit(view?: View): void
+  /** Begin or reset a two-point reading, or return to selection with null. */
+  measure(mode: Snap | null): void
+  /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
+  section(cut: Section | null): number
   size(id: string): number[]
   dispose(): void
 }
@@ -44,6 +50,7 @@ export function createViewer(
   canvas: HTMLCanvasElement,
   pick: (id: string) => void,
   orient?: (faces: CubeFace[]) => void,
+  report?: (result: Reading) => void,
 ): Renderer {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
   const renderer = context
@@ -59,6 +66,14 @@ export function createViewer(
   const rim = new T.DirectionalLight(0xffffff, 1.7)
   rim.position.set(-3, 2, -4)
   scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x888888, 1.25))
+  let mode: Snap | null = null
+  let points: Anchor[] = []
+  let plane: T.Plane | undefined
+  const assembled = new T.Box3()
+  function resetPoints() {
+    points = []
+    report?.({ markers: [] })
+  }
   let span = 1,
     frame = 0
   function draw() {
@@ -67,6 +82,7 @@ export function createViewer(
         frame = 0
         renderer.render(scene, camera)
         orient?.(cubeFaces(camera.quaternion))
+        if (points.length) report?.(reading(points, camera))
       })
   }
   controls.addEventListener('change', draw)
@@ -103,19 +119,33 @@ export function createViewer(
     span = Math.max(1e-6, size.x, size.y) * 0.62
     resize()
   }
-  let start = [0, 0]
+  let start: [number, number] | undefined
   canvas.onpointerdown = (e) => {
-    start = [e.clientX, e.clientY]
+    start = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : undefined
+  }
+  canvas.onpointercancel = () => { start = undefined }
+  canvas.onpointermove = (e) => {
+    if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) start = undefined
   }
   canvas.onclick = (e) => {
-    if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return
+    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return
+    start = undefined
+    scene.updateMatrixWorld()
+    camera.updateMatrixWorld()
     const r = canvas.getBoundingClientRect(),
       ray = new T.Raycaster()
     ray.setFromCamera(
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
       camera,
     )
-    pick(ray.intersectObjects(meshes.filter((m) => m.visible))[0]?.object.name ?? '')
+    const hit = ray.intersectObjects<T.Mesh>(meshes.filter((m) => m.visible))
+      .find(h => !plane || plane.distanceToPoint(h.point) >= 0)
+    if (!mode) return pick(hit?.object.name ?? '')
+    if (!hit) return
+    const anchor = anchorAt(hit, mode, plane)
+    if (!anchor) return
+    points = points.length === 1 ? [points[0], anchor] : [anchor]
+    draw()
   }
   function clear() {
     for (const m of meshes) {
@@ -127,8 +157,24 @@ export function createViewer(
   }
   return {
     backend: context ? 'WebGL' : 'CPU',
+    measure(next) {
+      mode = next
+      resetPoints()
+    },
+    section(cut) {
+      plane = cut ? sectionPlane(assembled, cut) : undefined
+      renderer.clippingPlanes = plane ? [plane] : []
+      resetPoints()
+      draw()
+      return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
+    },
     load(parts) {
       clear()
+      mode = null
+      plane = undefined
+      renderer.clippingPlanes = []
+      assembled.makeEmpty()
+      resetPoints()
       for (const p of parts) {
         const m = new T.Mesh(
           geometry(p),
@@ -143,10 +189,12 @@ export function createViewer(
         m.userData = p
         meshes.push(m)
         scene.add(m)
+        assembled.expandByObject(m, true)
       }
       fit('iso')
     },
     sync(hidden, id, dark, lift) {
+      if (points.some(p => hidden.has(p.part)) || (points.length && lift !== 0)) resetPoints()
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
         m.position.y = m.userData.lift * lift
@@ -162,7 +210,7 @@ export function createViewer(
       return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
     },
     dispose() {
-      canvas.onpointerdown = canvas.onclick = null
+      canvas.onpointerdown = canvas.onpointermove = canvas.onpointercancel = canvas.onclick = null
       cancelAnimationFrame(frame)
       observer.disconnect()
       controls.dispose()

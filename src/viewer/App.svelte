@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Assembly, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace } from '../sdk'
+  import { Assembly, structure, createViewer, sample, read, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
   import Orientation from './Orientation.svelte'
   import './style.css'
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
@@ -20,6 +20,32 @@
     collapsed = $state(false),
     query = $state(''),
     ready = $state(false)
+  let folded = $state.raw(new Set<string>())
+  let measuring = $state(false), cutting = $state(false)
+  let snap = $state<Snap>('surface')
+  let result = $state.raw<Reading>({ markers: [] })
+  let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
+  let offset = $state(0)
+
+  function assemble() {
+    if (!lift) return
+    lift = 0
+    sync()
+    fit()
+  }
+  function toggleMeasure() {
+    assemble()
+    measuring = !measuring
+    viewer.measure(measuring ? snap : null)
+  }
+  function updateCut() {
+    offset = viewer.section(cutting ? { axis, fraction: percent / 100, flipped } : null)
+  }
+  function toggleCut() {
+    assemble()
+    cutting = !cutting
+    updateCut()
+  }
   onMount(() => {
     try {
       dark = localStorage.getItem('km') === 'dark'
@@ -28,7 +54,7 @@
       viewer = createViewer(canvas, (x) => {
         id = x
         sync()
-      }, (next) => (faces = next))
+      }, (next) => (faces = next), (value) => (result = value))
       viewer.load(doc.parts)
       backend = viewer.backend
       ready = true
@@ -59,6 +85,10 @@
   function load(parts: Part[], name: string, isDemo = false) {
     if (!ready) return
     viewer.load(parts)
+    measuring = cutting = flipped = false
+    axis = 'x'
+    percent = 50
+    folded = new Set()
     query = ''
     doc = new Assembly(parts)
     id = ''
@@ -92,7 +122,7 @@
     else open(file, 1)
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
-  let filtered = $derived(doc.parts.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())))
+  let tree = $derived(structure(doc.parts, query, folded))
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
     doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
@@ -115,7 +145,9 @@
   if (e.key !== 'Escape') return
   if (busy) abort.abort()
   else if (pending) pending = undefined
-  else error = ''
+  else if (error) error = ''
+  else if (measuring) toggleMeasure()
+  else if (cutting) toggleCut()
 }} />
 <main class={{ dark }}>
   <header inert={!!pending || busy}>
@@ -124,7 +156,7 @@
         ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
       >KerfMesh</strong
     >
-    <span class="tag">VIEWER &nbsp; 0.2 PILOT</span>
+    <span class="tag">VIEWER &nbsp; 0.3 PILOT</span>
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
@@ -148,22 +180,36 @@
         <h2 title={model}>{model}</h2>
         <div class="part-search">
           <input type="search" aria-label="Search parts" placeholder="Search parts…" bind:value={query} />
-          <small>{filtered.length} / {doc.parts.length}</small>
+          <small>{tree.count} / {doc.parts.length}</small>
         </div>
         <div class="tree">
-          {#each filtered as part (part.id)}
-            <button
-              class={{ active: id === part.id, off: doc.hidden.has(part.id) }}
-              aria-pressed={id === part.id}
-              title={part.name + (doc.hidden.has(part.id) ? " (hidden)" : "")}
-              onclick={() => {
-                id = id === part.id ? '' : part.id
-                sync()
-              }}
-            >
-              {@render icon('M12 2l9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10')}
-              <span>{part.name}</span>
-            </button>
+          {#each tree.rows as row ('part' in row ? 'p' + row.part.id : row.group.id)}
+            {#if 'group' in row}
+              <button class="branch" style:padding-left={Math.min(row.depth, 6) * 12 + 8 + 'px'} aria-expanded={row.expanded}
+                disabled={!!query.trim()} onclick={() => {
+                  const next = new Set(folded)
+                  if (row.expanded) next.add(row.group.id)
+                  else next.delete(row.group.id)
+                  folded = next
+                }}>
+                {@render icon(row.expanded ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6')}
+                <span>{row.group.name}</span>
+              </button>
+            {:else}
+              <button
+                style:padding-left={Math.min(row.depth, 6) * 12 + 8 + 'px'}
+                class={{ active: id === row.part.id, off: doc.hidden.has(row.part.id) }}
+                aria-pressed={id === row.part.id}
+                title={row.part.name + (doc.hidden.has(row.part.id) ? " (hidden)" : "")}
+                onclick={() => {
+                  id = id === row.part.id ? '' : row.part.id
+                  sync()
+                }}
+              >
+                {@render icon('M12 2l9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10')}
+                <span>{row.part.name}</span>
+              </button>
+            {/if}
           {:else}
             <p class="empty">No matching parts.</p>
           {/each}
@@ -209,7 +255,20 @@
       {/if}
     </aside>
     <article>
-      <canvas aria-label="3D model viewport" bind:this={canvas}></canvas>
+      <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
+      {#if result.markers.length}
+        <svg class="dimension" aria-hidden="true">
+          {#if result.markers.length === 2}
+            {#each [5, 2] as stroke}
+              <line x1={result.markers[0].x*100 + '%'} y1={result.markers[0].y*100 + '%'} x2={result.markers[1].x*100 + '%'} y2={result.markers[1].y*100 + '%'}
+                stroke-width={stroke} stroke={stroke === 5 ? 'white' : 'black'} />
+            {/each}
+          {/if}
+          {#each result.markers as point}
+            <circle cx={point.x*100 + '%'} cy={point.y*100 + '%'} r="5" stroke="white" stroke-width="2" fill="black" />
+          {/each}
+        </svg>
+      {/if}
       {#if ready}<Orientation {faces} onview={fit} />{/if}
       <nav aria-label="Viewport tools">
         <button
@@ -249,8 +308,57 @@
           <option value="top">Top</option>
           <option value="bottom">Bottom</option>
         </select>
+        <i></i>
+        <button title="Measure mesh distance" aria-label="Measure" aria-pressed={measuring}
+          class={{ active: measuring }} disabled={!ready} onclick={toggleMeasure}>
+          {@render icon('M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3')}
+          <span>Measure</span>
+        </button>
+        <button title="Section plane" aria-label="Section" aria-pressed={cutting}
+          class={{ active: cutting }} disabled={!ready} onclick={toggleCut}>
+          {@render icon('M4 8V4h16v4M4 16v4h16v-4M2 12h20M8 20l4-4m2 4 4-4')}
+          <span>Section</span>
+        </button>
       </nav>
-      {#if demo}<label
+      {#if measuring || cutting}
+        <div class="inspect">
+          {#if measuring}
+            <div class="toolrow">
+              <select aria-label="Snap to" title="Surface hit or nearest vertex of the hit triangle"
+                value={snap} onchange={(e) => {
+                  snap = e.currentTarget.value as Snap
+                  viewer.measure(snap)
+                }}>
+                <option value="surface">Surface</option>
+                <option value="vertex">Vertex</option>
+              </select>
+              <div class="reading" role="status">
+                <small>Mesh distance</small>
+                <b>{result.mm !== undefined ? result.mm.toFixed(2) + ' mm' :
+                   result.markers.length ? 'Pick second point' : 'Pick first point'}</b>
+              </div>
+              <button disabled={!result.markers.length} onclick={() => viewer.measure(snap)}>Clear</button>
+            </div>
+          {/if}
+          {#if cutting}
+            <div class="toolrow cut">
+              <select aria-label="Section axis" value={axis} onchange={(e) => {
+                axis = e.currentTarget.value as Section['axis']
+                percent = 50
+                updateCut()
+              }}>
+                {#each ['x','y','z'] as key}<option value={key}>{key.toUpperCase()}</option>{/each}
+              </select>
+              <input aria-label="Section position" aria-valuetext={offset.toFixed(2) + ' mm'}
+                type="range" min="0" max="100" step="0.1" value={percent}
+                oninput={(e) => { percent = +e.currentTarget.value; updateCut() }} />
+              <span>{offset.toFixed(2)} mm</span>
+              <button aria-pressed={flipped} class={{ active: flipped }}
+                onclick={() => { flipped = !flipped; updateCut() }}>Flip</button>
+            </div>
+          {/if}
+        </div>
+      {:else if demo}<label
           >Explode <input
             type="range"
             min="0"
