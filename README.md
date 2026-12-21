@@ -20,10 +20,17 @@ Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K
 | Shift+P | Toggle structure | Toggle hole inspector |
 | Shift+M / Shift+S | Measure / Section | — |
 | Shift+H / Shift+I / Shift+A | Hide / Isolate / Show all | — |
+| Shift+V | Visibility & history | — |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo visibility | — |
 | Shift+D | — | Toggle dimensions |
 
 On macOS, use Command in place of Ctrl. Shortcuts leave inputs, selectors, text editing and modal dialogs alone. In Drawing, select two holes and search for **Reverse hole order**. Swapping A and C reverses the signed offsets and preserves the 134.16 mm centre distance.
+
+## Change several parts together
+
+Open **Visibility & history** with **Shift+V** or the clock and revision number in the Viewer footer. In the Drive assembly, filter for **Hub**, choose **Hide matches** and **Apply (2)**. Four of six parts remain visible. **Undo** brings both parts back. You can also check individual parts, clear the filter to review a draft, reset it or close the panel to discard it.
+
+In the panel, **History** lets you return to any retained visibility state. Redo remains available until you make a different edit. The footer revision increases even on undo or restore. The history keeps up to 50 changes in memory. A failed or cancelled import preserves this history. Opening a model successfully, reloading the sample or refreshing the page starts a fresh history.
 
 ## Try the inspection workflow
 

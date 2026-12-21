@@ -2,13 +2,19 @@
 
 ## Main branch
 
-The platform host and retained workspaces are on main at 0524625. The earlier workspace build passed GitHub Actions run 50743328029. The current increment builds on main directly. See the push workflow for the final Node 22/24 and WebGL/CPU results. The hosted preview is separate.
+This increment builds on 86cb051 directly on main. See the push workflow for Node 22/24 and WebGL/CPU results. The hosted preview is deployed separately.
+
+## Mesh document and visibility
+
+- DOC-01 — one Viewer-owned SDK session publishes revisioned snapshots. The tree, Viewer and modal share the same document. File replacement starts a new generation, cancels obsolete jobs and rejects late results. Preparation validates new geometry before releasing the current assembly.
+- The clock in the footer or Shift+V opens Visibility & history. Selecting Hub and hiding matches in the sample hides two parts in one undoable change. Restore keeps forward history until a new edit. Up to 50 changes are held in memory, with mesh buffers shared across revisions.
+- The session covers mesh visibility. The independent drawing, persistent edits, exact B-Rep and STEP/IGES import remain open.
 
 ## Command palette and tools
 
 - SDK-01 and UI-01 — each application owns an independent command scope with typed IDs, lifecycle events, disabled reasons, live toggle state, cancellation and teardown.
 - Search from the Commands button or Ctrl/⌘ K. Keyboard bindings, contributed toolbar slots and the palette share action handlers. Text entry, file dialogs and the hidden app keep their own input.
-- Viewer contributes 16 commands covering inspection, camera, structure and visibility history. Drawing contributes eight, including hiding the inspector and reversing the order of two holes to inspect signed offsets.
+- Viewer contributes 17 commands covering inspection, camera, structure and visibility history. Drawing contributes eight, including hiding the inspector and reversing the order of two holes to inspect signed offsets.
 - Current registrations are fixed at mount. The existing panels are toggled by commands. Dynamic panel registration, docking, persisted preferences and external plugins remain open.
 
 ## Workspace baseline
@@ -20,11 +26,11 @@ The platform host and retained workspaces are on main at 0524625. The earlier wo
 
 ## Verification
 
-Local Node 24 passed clean dependency installation, all 44 unit tests and the standalone production build with no Svelte diagnostics. The HTML grew from 924,974 to 937,609 bytes (+12,635 bytes against a 25 KiB budget). No package changes. Focused Chromium checks passed for the command and drawing workflows at 1280×800, 820×390, 390×844 and 320×640 with the CPU renderer. The automated browser suite covers the two rendering backends and three standard viewport sizes.
+Local Node 24 passed all 51 unit tests. Svelte diagnostics were clean. The standalone HTML grew from 937,609 to 950,760 bytes (+13,151 bytes against a 25 KiB budget). No package changes. The phone-size Chromium check passed draft, apply, undo, redo, history restore and dismissal. The automated browser suite covers two renderer backends, three viewport sizes and import recovery.
 
 ## Next
 
-1. Add document-scoped services with explicit ownership, revisions, lifecycle events and stale-result rejection. Exercise them with file replacement and cancellation.
+1. Add adapter registration and explicit document lifetime across multiple views. Define transaction boundaries for edits beyond visibility.
 2. Extend the toolbar slots to panel contributions and user layouts. Add multiple instances and a hybrid sample with explicit document sharing.
 3. Evaluate an OCCT WASM worker behind the kernel interface with topology mapping, cancellation, memory and licensing checks. Mesh measurements remain approximate.
 4. Preserve the backlog for annotations, reports, Duct Planner, generic routing and engineering validation.

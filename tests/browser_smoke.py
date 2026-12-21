@@ -51,6 +51,45 @@ def check_commands(page, width):
     button("Spur gear · 32T").click()
 
 
+def check_visibility(page):
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    footer = page.locator("footer")
+    panel = page.get_by_role("dialog", name="Visibility & history")
+    button("Visibility & history").click()
+    expect(panel).to_be_visible()
+    assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
+    panel.get_by_label("Filter visibility").fill("Hub")
+    button("Hide matches").click()
+    expect(panel).to_contain_text("4 / 6 visible")
+    expect(footer).to_contain_text("6 / 6 parts")
+    button("History").click()
+    expect(panel).to_contain_text("apply or reset")
+    button("Parts").click()
+    button("Apply (2)").click()
+    expect(footer).to_contain_text("4 / 6 parts")
+    button("Undo").click()
+    expect(footer).to_contain_text("6 / 6 parts")
+    button("Redo").click()
+    expect(footer).to_contain_text("4 / 6 parts")
+    page.keyboard.press("Shift+v")
+    button("History").click()
+    panel.get_by_role("button", name="All parts visible").click()
+    expect(footer).to_contain_text("6 / 6 parts")
+    expect(button("Redo")).to_be_enabled()
+    button("Visibility & history").click()
+    panel.get_by_role("checkbox", name="Show Drive sleeve").uncheck()
+    button("Reset").click()
+    expect(button("Apply")).to_be_disabled()
+    panel.get_by_role("button", name="Hide all").click()
+    expect(panel).to_contain_text("0 / 6 visible")
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+    expect(footer).to_contain_text("6 / 6 parts")
+    expect(button("Redo")).to_be_enabled()
+
+
 def check_drawing_commands(page):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
@@ -87,6 +126,7 @@ def check(browser, backend, width, height):
     expect(footer).to_contain_text("65,312 triangles")
     assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
     check_commands(page, width)
+    check_visibility(page)
     search = page.get_by_role("searchbox")
     button("Transmission").click()
     expect(button("Spur gear · 32T")).to_have_count(0)
@@ -112,9 +152,12 @@ def check(browser, backend, width, height):
         expect(button("View top")).to_be_visible()
     page.get_by_label("Camera view").select_option("iso")
     files = page.locator('input[type=file]')
+    revision = button("Visibility & history").inner_text()
     files.set_input_files({"name": "bad.glb", "mimeType": "model/gltf-binary", "buffer": b"broken"})
     expect(page.get_by_role("alert")).to_contain_text("bad.glb")
     expect(footer).to_contain_text("6 / 6 parts")
+    assert button("Visibility & history").inner_text() == revision
+    expect(button("Undo")).to_be_enabled()
     button("Dismiss error").click()
     stl = b"""solid test
 facet normal 0 0 1
@@ -129,6 +172,8 @@ endsolid test
     files.set_input_files({"name": "fixture.stl", "mimeType": "model/stl", "buffer": stl})
     button("mm").click()
     expect(footer).to_contain_text("1 / 1 parts")
+    expect(button("Visibility & history")).to_contain_text("R0")
+    expect(button("Undo")).to_be_disabled()
     expect(page.locator(".details .row")).to_contain_text("100.00")
     # Front view of a 100 x 60 mm right triangle with a 124 mm fitted span.
     page.get_by_label("Camera view").select_option("front")

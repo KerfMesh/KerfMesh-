@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { Assembly, type ViewerServices, type Renderer, type Part, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
+  import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
   import CommandPalette from '../workspace/CommandPalette.svelte'
   import ToolGroup from '../workspace/ToolGroup.svelte'
   import { viewerCommands } from './commands'
   import Orientation from './Orientation.svelte'
+  import VisibilityPanel from './VisibilityPanel.svelte'
   import PartTree from './PartTree.svelte'
   import ViewportTools from './ViewportTools.svelte'
   import MeasurePanel from './MeasurePanel.svelte'
@@ -18,17 +19,18 @@
   } = $props()
   const { createViewer, sample, read } = untrack(() => services)
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
-  let doc = $state(new Assembly(sample())),
+  const initial = (): MeshDocument => ({ name: 'Drive assembly', parts: sample(), sample: true })
+  const session = new DocumentSession(initial())
+  let panel: ReturnType<typeof VisibilityPanel>
+  let doc = $state.raw(session.current),
     id = $state(''),
     dark = $derived(navigation.theme.dark),
     lift = $state(0),
-    model = $state('Drive assembly'),
-    demo = $state(true)
+    demo = $derived(doc.sample)
   let dimensions: number[] = $state([]),
     error = $state(''),
     pending: File | undefined = $state(),
-    busy = $state(false),
-    abort: AbortController
+    busy = $state(false)
   let faces = $state.raw<CubeFace[]>([]),
     backend = $state(''),
     collapsed = $state(false),
@@ -45,13 +47,10 @@
     available, document: () => doc, selected: () => id,
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
-    history(action) {
-      doc[action]()
-      sync()
-      fit()
-    },
+    manageVisibility: () => panel.open(),
+    history: type => { session.edit(doc, { type }) },
     visibility(action) {
-      doc.apply(action, id)
+      if (!session.edit(doc, { type: 'part', action, id })) return
       if (action !== 'isolate') id = ''
       sync()
       if (action !== 'hide') fit()
@@ -87,6 +86,14 @@
     updateCut()
   }
   onMount(() => {
+    session.subscribe(({ type, snapshot }) => {
+      doc = snapshot
+      if (type === 'part') return
+      if (type === 'replace') resetView()
+      if (doc.hidden.has(id)) id = ''
+      sync()
+      if (type !== 'replace') fit()
+    })
     try {
       viewer = createViewer(canvas, (x) => {
         id = x
@@ -101,12 +108,11 @@
     }
     return () => {
       commands.dispose()
+      session.dispose()
       viewer?.dispose()
-      abort?.abort()
     }
   })
   function sync() {
-    doc = Object.assign(new Assembly(doc.parts), doc)
     viewer?.sync(doc.hidden, id, dark, lift)
     dimensions = viewer?.size(id) ?? []
   }
@@ -117,37 +123,31 @@
   function fit(v?: View) {
     viewer?.fit(v)
   }
-  function load(parts: Part[], name: string, isDemo = false) {
-    if (!ready) return
-    viewer.load(parts)
+  function resetView() {
     snap = 'surface'
     measuring = cutting = flipped = false
     axis = 'x'
     percent = 50
-    doc = new Assembly(parts)
     id = ''
-    demo = isDemo
-    model = name
     lift = 0
     error = ''
-    sync()
   }
-  async function open(file: File, scale: number) {
+  async function open(file?: File, scale = 1) {
     pending = undefined
     busy = true
     error = ''
-    abort = new AbortController()
     try {
-      load(await read(file, scale, abort.signal), file.name)
+      await session.replace(async signal => file
+        ? { name: file.name, parts: await read(file, scale, signal), sample: false }
+        : initial(), parts => viewer.load(parts))
     } catch (e) {
-      if (!abort.signal.aborted) {
-        const reason = e instanceof Error ? e.message : 'Cannot read model'
-        error = file.name + ' · ' + reason
-      }
+      const reason = e instanceof Error ? e.message : 'Cannot read model'
+      error = (file?.name ?? 'Sample') + ' · ' + reason
     } finally {
-      busy = false
+      busy = session.loading
     }
   }
+  function cancel() { session.cancel(); busy = false }
   function choose() {
     const file = input.files?.[0]
     input.value = ''
@@ -176,7 +176,7 @@
 {/snippet}
 <svelte:window onkeydown={(e) => {
   if (!navigation.active || e.key !== 'Escape' || document.querySelector('dialog[open]')) return
-  if (busy) abort.abort()
+  if (busy) cancel()
   else if (pending) pending = undefined
   else if (error) error = ''
   else if (measuring) toggleMeasure()
@@ -187,7 +187,7 @@
     <AppBar {navigation} />
     <div class="spacer"></div>
     <CommandPalette scope={commands} active={available} title="3D Viewer" />
-    {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
+    {#if !demo}<button disabled={!ready || busy} onclick={() => open()}>Sample</button>{/if}
     <ThemeButton {navigation} />
     <input hidden type="file" accept=".glb,.stl" bind:this={input} onchange={choose} />
     <button class="primary" aria-label="Open file" disabled={!ready || busy} onclick={() => input.click()}
@@ -204,7 +204,7 @@
         >
       </div>
       {#if !collapsed}
-        <h2 title={model}>{model}</h2>
+        <h2 title={doc.name}>{doc.name}</h2>
         {#key doc.parts}<PartTree {doc} {id} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
         <div class="actions">
           <ToolGroup scope={commands} slotName="parts" />
@@ -267,9 +267,14 @@
       {#if error}<div class="error" role="alert"><span>{error}</span>{#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
+  <VisibilityPanel {session} bind:this={panel} />
   <footer>
     <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} triangles</span>
+    <button class="timeline" aria-label="Visibility & history" title="Visibility & history · Shift+V"
+      disabled={busy || !!pending || !ready} onclick={() => commands.execute('visibility')}>
+      {@render icon('M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2')}<span>History</span> R{doc.revision}
+    </button>
     <div class="spacer"></div>
     <span class="hint"
       >Drag to orbit &nbsp; · &nbsp; Right drag to pan &nbsp; · &nbsp; Scroll to zoom</span
@@ -285,7 +290,7 @@
             <button class="primary" onclick={() => pending && open(pending, +unit[1])}>{unit[0]}</button>
           {/each}
           <button onclick={() => (pending = undefined)}>Cancel</button>
-        {:else}Opening locally… <button onclick={() => abort.abort()}>Cancel</button>{/if}
+        {:else}Opening locally… <button onclick={() => cancel()}>Cancel</button>{/if}
       </div>
     </div>
   {/if}

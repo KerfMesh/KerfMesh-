@@ -50,7 +50,7 @@ export interface Renderer {
   /** Replace the assembled geometry in metres. */
   load(parts: Part[]): void
   /** Update visibility, selection, theme and sample explosion. */
-  sync(hidden: Set<string>, id: string, dark: boolean, lift: number): void
+  sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number): void
   /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
   fit(view?: View): void
   /** Begin or reset a two-point reading, or return to selection with null. */

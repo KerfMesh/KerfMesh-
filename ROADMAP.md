@@ -42,7 +42,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Pilot — extract Viewer service and data contracts, register Drawing and Viewer, and preserve the two sessions when switching. See PROGRESS.md for validation.
 - [x] P1 command scope — typed action IDs and lifecycle events, guarded dispatch, execution cancellation and disposal per app instance.
 - [x] P2 initial UI — searchable palette, keyboard shortcuts, shared toolbar slots and commands to toggle existing panels.
-- [ ] P1 document services — adapter registration, document revisions, transactions, cancellation of obsolete jobs and explicit ownership across views.
+- [x] DOC-01 — Viewer-owned mesh session, revisions and subscriptions, atomic visibility changes, history navigation, cancellable replacement and stale-result rejection.
+- [ ] P1 document services — register adapters and define explicit ownership and lifetime for multiple views of the same document. Extend transactions beyond mesh visibility.
 - [ ] P2 extensions — third-party contribution contracts, dockable panel registration, customizable toolbars and isolated framework-neutral Web Components with table/card/tree samples.
 - [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
 - [ ] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.

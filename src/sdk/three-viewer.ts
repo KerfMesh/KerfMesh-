@@ -14,6 +14,36 @@ function geometry(p: Part) {
   else g.computeVertexNormals()
   return g
 }
+type Mesh = T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>
+
+function release(mesh: Mesh): void {
+  mesh.geometry.dispose()
+  mesh.material.dispose()
+}
+
+// Build all resources before removing the existing renderable document.
+function stage(parts: Part[]) {
+  const next: Mesh[] = []
+  const bounds = new T.Box3()
+  try {
+    for (const part of parts) {
+      const mesh = new T.Mesh(geometry(part), new T.MeshPhongMaterial({
+        color: part.shade, side: T.DoubleSide, specular: 0x555555, shininess: 38,
+      }))
+      next.push(mesh)
+      mesh.name = part.id
+      mesh.userData = part
+      bounds.expandByObject(mesh, true)
+    }
+    if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
+      throw Error('Invalid mesh bounds')
+    return { next, bounds }
+  } catch (error) {
+    next.forEach(release)
+    throw error
+  }
+}
+
 /** Attach a demand-rendered Three.js adapter to the host. */
 export function createViewer(
   canvas: HTMLCanvasElement,
@@ -29,7 +59,7 @@ export function createViewer(
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
-  const meshes: T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>[] = []
+  const meshes: Mesh[] = []
   const key = new T.DirectionalLight(0xffffff, 2.25)
   key.position.set(4, 7, 2)
   const rim = new T.DirectionalLight(0xffffff, 1.7)
@@ -110,8 +140,7 @@ export function createViewer(
   function clear() {
     for (const m of meshes) {
       scene.remove(m)
-      m.geometry.dispose()
-      m.material.dispose()
+      release(m)
     }
     meshes.length = 0
   }
@@ -135,26 +164,15 @@ export function createViewer(
       return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
     },
     load(parts) {
+      const { next, bounds } = stage(parts)
       clear()
       measurement.choose(null,false)
       plane = undefined
       renderer.clippingPlanes = []
-      assembled.makeEmpty()
-      for (const p of parts) {
-        const m = new T.Mesh(
-          geometry(p),
-          new T.MeshPhongMaterial({
-            color: p.shade,
-            side: T.DoubleSide,
-            specular: 0x555555,
-            shininess: 38,
-          }),
-        )
-        m.name = p.id
-        m.userData = p
-        meshes.push(m)
-        scene.add(m)
-        assembled.expandByObject(m, true)
+      assembled.copy(bounds)
+      for (const mesh of next) {
+        meshes.push(mesh)
+        scene.add(mesh)
       }
       fit('iso')
     },

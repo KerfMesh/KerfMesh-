@@ -283,3 +283,19 @@ canvas.measuring { cursor: crosshair; }
 @media (max-width: 380px) {
   header { gap: 2px; padding-inline: 6px; }
 }
+
+footer .timeline {
+  font: inherit;
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  footer .timeline { padding: 4px; gap: 3px; }
+  footer .timeline span { display: none; }
+}
+@media (max-width: 365px) {
+  footer .timeline { margin-left: auto; }
+  footer span:nth-child(2) { display: none; }
+}

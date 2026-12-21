@@ -39,7 +39,7 @@ export class Measurement {
   }
 
   /** Clear when a measured part disappears or moves. */
-  sync(hidden: Set<string>, lift: number): void {
+  sync(hidden: ReadonlySet<string>, lift: number): void {
     if (this.picks.some(p => hidden.has(p.part) || lift !== 0)) this.reset()
   }
 

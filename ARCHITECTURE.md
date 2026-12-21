@@ -12,7 +12,13 @@ Single Vite/Svelte package. src/sdk contains document visibility history, local 
 
 Each bundled app creates a framework-independent `CommandScope` per mounted instance. Its definitions provide typed IDs, optional shortcut and tool placement, live availability and toggle state, and an action. The shell reads immutable metadata. A browser adapter maps unmodified editing contexts and application shortcuts separately. The palette and toolbar both dispatch through the scope, which checks foreground status and command availability again at execution time.
 
-A started action receives an AbortSignal. Subscribers receive completion, cancellation or failure events. Disposal signals all pending actions and releases listeners. Handlers own rollback and must check cancellation before committing asynchronous results. Model undo/redo remains in Assembly. Command lifecycle events describe execution and do not create document history.
+A started action receives an AbortSignal. Subscribers receive completion, cancellation or failure events. Disposal signals all pending actions and releases listeners. Handlers own rollback and must check cancellation before committing asynchronous results. Command lifecycle events describe execution. Only committed document edits enter visibility history.
+
+## Viewer document session
+
+Each Viewer owns one framework-neutral `DocumentSession`. The structure tree, renderer and visibility panel consume the same snapshot. `Assembly` keeps a bounded sequence of hidden ID sets and stable step keys. A snapshot identifies one version by object identity. The generation changes on model replacement and the revision advances on edits, undo, redo and restore. Mesh arrays are borrowed read-only across revisions. A stale draft cannot target a replacement document with reused IDs.
+
+The session signals cancellation on supersession, a competing edit or disposal. A late result cannot reach preparation. The synchronous renderer adapter constructs candidate resources and checks bounds before releasing the existing geometry. This briefly holds both geometries in memory. An accepted replacement starts an empty history and publishes one event to observers. The drawing sample remains independent. Persistence and sharing across app instances are pending.
 
 ## Target dependency model (L0–L9)
 

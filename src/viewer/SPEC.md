@@ -1,4 +1,4 @@
-Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Visibility history belongs to Assembly.
+Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Viewer owns a DocumentSession, which tracks Assembly visibility history.
 
 The orientation cube projects visible faces from the camera rotation. The Views menu provides all axis directions and the isometric preset. Fit preserves the current orbit angle. Search filters the list only. Desktop properties show the selection or visible assembly triangle count and axis bounds. The compact layout prioritizes bounds. Failed imports retain the current document.
 
@@ -13,3 +13,5 @@ Perpendicular readings render a solid normal, short-dashed offset and long-dashe
 Viewer obtains services from the browser composition root. A registered application bar permits foreground changes only while the header is interactive. Escape affects the foreground app exclusively. The Viewer remains mounted when the drawing is visible. Returning reveals the same camera, document, undo history and measurement state.
 
 The Viewer registers inspection actions, camera presets, visibility operations, visibility history and a structure toggle with its local command scope. The camera selector and orientation cube target the same presets. Toolbar slots consume live command metadata. A pending import or STL unit prompt blocks the palette and application shortcuts. Escape dismisses the command dialog before it can change an inspection tool.
+
+The footer revision control, Shift+V and the command palette open the same modal visibility draft. Filter by group or part, toggle individual parts or change all matches. The visible count previews changes. Apply commits one edit. Reset or dismissal leaves the document untouched. A pending draft blocks history jumps until applied or reset. Restoring a state retains later entries until the next edit. A conflicting revision requires reopening. Success resets history on replacement. Cancellation and invalid input preserve the old model and revision.

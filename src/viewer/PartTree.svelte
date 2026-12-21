@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { structure, type Assembly } from '../sdk'
+  import { structure, type DocumentSnapshot } from '../sdk'
 
   let { doc, id, select, icon, partMode }: {
-    doc: Assembly; id: string; select: (id: string) => void
+    doc: DocumentSnapshot; id: string; select: (id: string) => void
     icon: Snippet<[string]>; partMode: boolean
   } = $props()
   let query = $state('')

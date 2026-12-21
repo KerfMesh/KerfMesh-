@@ -1,9 +1,10 @@
 import { CommandScope } from '../platform/commands'
-import type { Action, Assembly, View } from '../sdk'
+import type { Action, DocumentSnapshot, View } from '../sdk'
 
 interface ViewerActions {
   available(): boolean
-  document(): Assembly
+  document(): DocumentSnapshot
+  manageVisibility(): void
   selected(): string
   measuring(): boolean
   cutting(): boolean
@@ -25,13 +26,13 @@ const history = (app: ViewerActions) => [
   {
     id: 'undo', label: 'Undo', group: 'History', shortcut: 'Mod+Z',
     tool: { slot: 'history', icon: 'M9 4L3 10l6 6M3 10h11q7 0 7 9' },
-    disabled: () => app.document().past.length ? undefined : 'No changes to undo',
+    disabled: () => app.document().position ? undefined : 'No changes to undo',
     run: () => app.history('undo'),
   },
   {
     id: 'redo', label: 'Redo', group: 'History', shortcut: 'Mod+Shift+Z',
     tool: { slot: 'history', icon: 'M15 4l6 6-6 6m6-6H10q-7 0-7 9' },
-    disabled: () => app.document().future.length ? undefined : 'No changes to redo',
+    disabled: () => app.document().position + 1 < app.document().steps.length ? undefined : 'No changes to redo',
     run: () => app.history('redo'),
   },
 ] as const
@@ -75,6 +76,8 @@ export function viewerCommands(app: ViewerActions) {
     },
     { id: 'structure', label: 'Structure panel', group: 'Panels', shortcut: 'Shift+P',
       keywords: 'parts tree explorer', pressed: app.expanded, run: app.toggleParts },
+    { id: 'visibility', label: 'Visibility & history', group: 'Parts', shortcut: 'Shift+V',
+      keywords: 'bulk hide show restore revision timeline', run: app.manageVisibility },
     ...visibility(app), ...history(app),
     ...(Object.keys(views) as View[]).map(view => ({
       id: `view.${view}` as const, label: views[view] + ' view', group: 'Camera',
