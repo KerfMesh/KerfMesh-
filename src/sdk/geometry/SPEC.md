@@ -5,6 +5,7 @@ The geometry worker calculates distances between bounded mesh features. Inputs u
 ## Interface
 
 - `evaluate(request: Request): Result`
+- `preview(pick, cut?)` returns an outline and anchor with dimensions in metres and square metres.
 - `outline(pick: Pick, cut?: Request['cut']): XYZ[]`
 - `closest(left: Primitive[], right: Primitive[]): Pair`
 
@@ -14,4 +15,6 @@ The geometry worker calculates distances between bounded mesh features. Inputs u
 - Use the original boundary for edge picks. Clip the selected features to the retained half-space before measuring. Do not add a cap. Ignore degenerate surface triangles. Outlines above 2,048 segments per feature are omitted.
 - The bounding-box hierarchy may prune only when the lower bound cannot improve the current pair. Return points in A/B order. Distances apply to surfaces, including a fully enclosed mesh.
 - Equal-direction and opposite-direction normals both yield zero degrees. Never infer CAD topology or manufacturing tolerance from this result.
-- Keep calculations off the UI thread and preserve the caller's mesh buffers when cancelling.
+- Preserve the caller's mesh buffers. Run all mesh searches in a worker. Point-only analysis takes constant time.
+- Return projections in A/B order. Line and plane projections use infinite supports. Mark extensions beyond retained segments, patches and picked triangles. Surface and vertex references require the clicked triangle normal. A tree anchor sits on retained skin nearest the part box centre. A part reference requires a foot inside a retained facet. Missing feet have a reason and no distance.
+- Midpoints use the retained segment. A circular rim must have a closed, unbranched loop of at least eight segments on a coplanar patch. Reject split loops, chords above 1.42 radii and maximum radial deviations above 0.5% of mean radius. The algebraic fit estimates a centre in the rim plane. Minimum uses that centre and perpendicular uses the plane. A fit does not establish bore geometry.

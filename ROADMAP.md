@@ -24,7 +24,12 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Mixed surface, vertex, finite boundary segment, planar mesh patch and part selection
 - [x] Minimum distance on retained surfaces, nearest endpoints and acute edge or face angles
 - [x] Cancelable worker and bounding-box search with known-geometry tests
-- [ ] Further inspection work includes fitted circles and hole centres, saved annotations, reports and tolerance checks
+
+## v0.4.1 — Perpendicular measurement
+- [x] Both projection directions, common normals, extension warnings and line-to-plane angles
+- [x] Midpoints and fitted circular rims with hole spacing, feature dimensions and signed offsets
+- [x] Display units, decimal places and local JSON export for one reading
+- [ ] Saved annotations, multi-reading reports and tolerance checks
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.5 — SDK beta

@@ -1,12 +1,14 @@
 import { Line3, Plane, Triangle, Vector3 } from 'three'
 import { closest, type Primitive } from './closest'
+import { analyze, describe, type Analysis } from './projection'
+import { circleAt } from './circle'
 
-export type Kind = 'surface' | 'vertex' | 'edge' | 'face' | 'part'
-type XYZ = [number, number, number]
-export type Pick = { kind: Kind; point: XYZ; index: number; positions?: Float32Array }
+export type Kind = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
+export type XYZ = [number, number, number]
+export type Pick = { kind: Kind; point: XYZ; index: number; positions?: Float32Array; normal?: XYZ; triangle?: XYZ[] }
 export type Request = { a: Pick; b: Pick; cut?: { normal: XYZ; constant: number } }
-export type Result = { ends: [XYZ, XYZ]; angle?: number; lines: XYZ[] } | { error: string }
-type Shape = { pieces: Primitive[]; direction?: Vector3; outline?: Line3[] }
+export type Result = { ends: [XYZ, XYZ]; angle?: number; lines: XYZ[]; analysis: Analysis } | { error: string }
+export type Shape = { pieces: Primitive[]; direction?: Vector3; outline?: Line3[]; circle?: { radius: number; residual: number } }
 type Resolver = (pick: Pick, plane?: Plane) => Shape
 
 function triangle(data: Float32Array, i: number): Primitive {
@@ -112,8 +114,18 @@ const edge: Resolver = ({ positions, index, point }, plane) => {
   return { pieces: [[best.start,best.end]], direction: best.delta(new Vector3()).normalize(), outline: [best] }
 }
 
+const midpoint: Resolver = (pick,plane) => {
+  const shape = edge(pick,plane)
+  shape.pieces = [[shape.outline![0].getCenter(new Vector3())]]
+  return shape
+}
+const circle: Resolver = ({positions,index,point},plane) => {
+  if (!positions) throw Error('Missing rim geometry.')
+  const { boundary,normal } = patch(positions,index)
+  return circleAt(boundary,new Vector3(...point),normal,plane)
+}
 const point: Resolver = pick => ({ pieces: [[new Vector3().fromArray(pick.point)]] })
-const resolvers: Record<Kind,Resolver> = { surface: point, vertex: point, edge, face, part }
+const resolvers: Record<Kind,Resolver> = { surface: point, vertex: point, edge, face, part, midpoint, circle }
 
 function segments(shape: Shape, plane?: Plane): XYZ[] {
   const lines = shape.outline ?? []
@@ -130,8 +142,14 @@ function segments(shape: Shape, plane?: Plane): XYZ[] {
 
 /** Return the retained outline of the chosen mesh patch or segment for visual feedback. */
 export function outline(pick: Pick, cut?: Request['cut']): XYZ[] {
+  return preview(pick,cut).outline
+}
+
+/** Resolve one measurement feature while the second pick is pending. */
+export function preview(pick: Pick, cut?: Request['cut']) {
   const plane = cut && new Plane(new Vector3(...cut.normal),cut.constant)
-  return segments(resolvers[pick.kind](pick,plane),plane)
+  const shape = resolvers[pick.kind](pick,plane)
+  return { outline: segments(shape,plane), info: describe(pick,shape) }
 }
 
 /** Compare finite features in model metres. Like edges or faces also give an unsigned acute angle. */
@@ -139,9 +157,12 @@ export function evaluate({ a,b,cut }: Request): Result {
   const plane = cut && new Plane(new Vector3(...cut.normal),cut.constant)
   const left = resolvers[a.kind](a,plane), right = resolvers[b.kind](b,plane)
   const pair = closest(left.pieces,right.pieces)
-  const angle = a.kind === b.kind && left.direction && right.direction
-    ? Math.acos(Math.min(1, Math.abs(left.direction.dot(right.direction)))) * 180 / Math.PI
-    : undefined
+  const isLine = (p: Pick) => p.kind === 'edge' || p.kind === 'midpoint'
+  let angle: number | undefined
+  if (left.direction && right.direction) {
+    angle = Math.acos(Math.min(1, Math.abs(left.direction.dot(right.direction)))) * 180 / Math.PI
+    if (isLine(a) !== isLine(b)) angle = 90 - angle
+  }
   const lines = segments(left,plane).concat(segments(right,plane))
-  return { ends: [pair.a.toArray(),pair.b.toArray()], angle, lines }
+  return { ends: [pair.a.toArray(),pair.b.toArray()], angle, lines, analysis: analyze(a,b,left,right,plane) }
 }

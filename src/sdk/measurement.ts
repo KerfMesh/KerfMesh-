@@ -1,10 +1,12 @@
 import { Vector3, type Camera, type Intersection, type Mesh, type Plane } from 'three'
 import GeometryWorker from './geometry/worker?worker&inline'
-import type { Pick, Result } from './geometry/features'
-import { anchorAt, reading, type Anchor, type Reading, type Snap } from './inspection'
+import { analyze, type Projection } from './geometry/projection'
+import type { Pick, Result, preview } from './geometry/features'
+import { anchorAt, reading, type Anchor, type Metric, type Reading, type Snap } from './inspection'
 
 type Selection = Anchor & { input: Pick; label: string }
-type Reply = Result | { outline: [number,number,number][] }
+type Reply = Result | ReturnType<typeof preview>
+type Pair = Exclude<Result,{error: string}>
 
 /** Own the active pair and cancel stale feature calculations when selection changes. */
 export class Measurement {
@@ -12,6 +14,8 @@ export class Measurement {
   private picks: Selection[] = []
   private worker?: Worker
   private lines: Vector3[] = []
+  private pair?: Pair
+  private method: Metric = 'minimum'
   private status: Partial<Reading> = {}
 
   constructor(private readonly camera: Camera, private readonly report?: (value: Reading) => void) {}
@@ -19,6 +23,8 @@ export class Measurement {
   /** Stop the previous request and discard the pair. */
   reset(): void {
     this.stop()
+    this.pair = undefined
+    this.method = 'minimum'
     this.picks = []
     this.lines = []
     this.status = {}
@@ -36,6 +42,24 @@ export class Measurement {
     if (this.picks.some(p => hidden.has(p.part) || lift !== 0)) this.reset()
   }
 
+  /** Use stored geometry so toggling the reference never moves the original picks. */
+  select(method: Metric): void {
+    if (!this.pair) return
+    const { analysis, ends, angle } = this.pair
+    const choice: Projection | undefined = method === 'minimum'
+      ? { name: 'Minimum distance', ends } : analysis[method]
+    if (!choice) return
+    this.method = method
+    this.status = { angle, method, features: analysis.features, common: !!analysis.common,
+      reference: choice.name, extended: choice.extended, unavailable: choice.explanation }
+    this.picks.forEach((p,i) => p.position.fromArray(choice.ends?.[i] ?? analysis.features[i].anchor))
+    if (choice.ends) {
+      const [a,b] = this.picks
+      this.status.deltaMM = b.position.clone().sub(a.position).multiplyScalar(1000).toArray()
+    }
+    this.project()
+  }
+
   /** Reproject overlays without recomputing geometry. */
   project(): void {
     if (!this.picks.length || !this.report) return
@@ -44,15 +68,26 @@ export class Measurement {
       const p = v.clone().project(this.camera)
       return (i % 2 ? 'L' : 'M') + (1 + p.x)*500 + ' ' + (1 - p.y)*500
     }).join(' ')
-    this.report({ ...this.status, markers, outline, labels: this.picks.map(p => p.label),
-      mm: this.status.calculating || this.status.error ? undefined : mm })
+    const guides = this.method !== 'minimum' && this.pair && !this.status.unavailable
+      ? reading(this.pair.analysis.features.map((f,i) => ({
+          position: this.picks[i].input.kind === 'part' ? this.picks[i].position : new Vector3(...f.anchor),
+          part: this.picks[i].part,
+        })),this.camera).markers : undefined
+    this.report({ ...this.status, markers, outline, guides, labels: this.picks.map(p => p.label),
+      mm: this.pair && !this.status.unavailable ? mm : undefined })
   }
 
   /** Accept a visible triangle hit on assembled geometry. */
   hit(hit: Intersection<Mesh>, plane?: Plane): void {
     if (!this.mode) return
     const anchor = anchorAt(hit, this.mode === 'vertex' ? 'vertex' : 'surface', plane)
-    if (anchor) this.add(hit.object, anchor.position, hit.faceIndex ?? 0, plane)
+    if (!anchor) return
+    const { face, object } = hit
+    const tri = face && (this.mode === 'surface' || this.mode === 'vertex')
+      ? [face.a,face.b,face.c].map(i => new Vector3()
+          .fromBufferAttribute(object.geometry.getAttribute('position'),i).applyMatrix4(object.matrixWorld))
+      : undefined
+    this.add(object,anchor.position,hit.faceIndex ?? 0,plane,tri)
   }
 
   /** Allow an entire visible part to be selected in the tree. */
@@ -60,10 +95,10 @@ export class Measurement {
     if (this.mode !== 'part' || !mesh.visible) return
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
     const center = mesh.geometry.boundingBox!.getCenter(new Vector3())
-    this.add(mesh,center,0,plane)
+    this.add(mesh,center,-1,plane)
   }
 
-  private add(mesh: Mesh, position: Vector3, index: number, plane?: Plane): void {
+  private add(mesh: Mesh, position: Vector3, index: number, plane?: Plane, tri?: Vector3[]): void {
     const kind = this.mode
     if (!kind) return
     if (this.picks.length === 2 || this.status.error) this.reset()
@@ -75,13 +110,21 @@ export class Measurement {
     }
     this.stop()
     const input: Pick = { kind, point: position.toArray(), index }
+    if (tri) {
+      input.triangle = tri.map(v => v.toArray())
+      input.normal = new Vector3().subVectors(tri[1],tri[0])
+        .cross(tri[2].clone().sub(tri[0])).normalize().toArray()
+    }
     if (kind !== 'vertex' && kind !== 'surface') input.positions = mesh.userData.positions
     const label = kind + ' · ' + mesh.userData.name
     this.picks.push({ position, part: mesh.name, input, label })
     const [a,b] = this.picks
     this.status = {}
-    if (b && (a.input.positions || b.input.positions)) this.run(plane)
-    else if (!b && (kind === 'face' || kind === 'edge')) this.run(plane)
+    if (b && !a.input.positions && !b.input.positions) {
+      const analysis = analyze(a.input,b.input,{pieces:[[a.position]]},{pieces:[[b.position]]},plane)
+      return this.finish({ ends:[a.input.point,b.input.point], analysis, lines:[] })
+    }
+    if (b || input.positions) this.run(plane)
     this.project()
   }
 
@@ -112,11 +155,14 @@ export class Measurement {
     this.stop()
     this.status = {}
     if ('error' in reply) this.status = {error: reply.error}
-    else if ('outline' in reply) this.lines = reply.outline.map(v => new Vector3(...v))
-    else {
-      reply.ends.forEach((end,i) => this.picks[i].position.fromArray(end))
+    else if ('outline' in reply) {
+      this.lines = reply.outline.map(v => new Vector3(...v))
+      this.status.features = [reply.info]
+      this.picks[0].position.fromArray(reply.info.anchor)
+    } else {
+      this.pair = reply
       this.lines = reply.lines.map(v => new Vector3(...v))
-      this.status.angle = reply.angle
+      return this.select('minimum')
     }
     this.project()
   }

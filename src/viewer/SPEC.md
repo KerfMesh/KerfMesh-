@@ -2,6 +2,8 @@ Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is 
 
 The orientation cube projects visible faces from the camera rotation. The Views menu provides all axis directions and the isometric preset. Fit preserves the current orbit angle. Search filters the list only. Desktop properties show the selection or visible assembly triangle count and axis bounds. The compact layout prioritizes bounds. Failed imports retain the current document.
 
-The inspection controls can coexist. Opening either resets explosion to zero. The SVG markers follow the orbiting camera. A third point begins a new pair. The displayed distance describes mesh geometry and is rounded to two decimal places in millimetres. Section controls move one uncapped plane at a time, with an optional side reversal. A changed cut invalidates the reading. Search temporarily reveals matching branches without changing stored fold state.
+The inspection controls can coexist. Opening either resets explosion to zero. The SVG markers follow the orbiting camera. A third point begins a new pair. The displayed distance describes mesh geometry and defaults to two decimal places in millimetres. Section controls move one uncapped plane at a time, with an optional side reversal. A changed cut invalidates the reading. Search temporarily reveals matching branches without changing stored fold state.
 
 The type selector applies to the next pick. With one pick present it preserves that feature so an edge and a face can be combined. Part mode also accepts visible parts from Structure. Clear, Cancel and closing the tool discard pending work.
+
+After the second pick, the reference controls switch the displayed dimension. The ⊥ to A action projects B onto A. Show extension warnings and missing projections explicitly. Details controls display units and precision and exports a single local JSON record. Display conversion leaves measurement data unchanged.

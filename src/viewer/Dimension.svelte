@@ -12,6 +12,11 @@
 {#if result.markers.length}
   <svg class="dimension" aria-hidden="true">
     {#if result.mm !== undefined}
+      {#each result.guides ?? [] as start, i}
+        <line x1={start.x*100 + '%'} y1={start.y*100 + '%'}
+          x2={result.markers[i].x*100 + '%'} y2={result.markers[i].y*100 + '%'}
+          stroke="var(--fg)" stroke-width="2" stroke-dasharray="3 3" />
+      {/each}
       {#each [5, 2] as stroke}
         <line x1={result.markers[0].x*100 + '%'} y1={result.markers[0].y*100 + '%'} x2={result.markers[1].x*100 + '%'} y2={result.markers[1].y*100 + '%'}
           stroke-width={stroke} stroke={stroke === 5 ? 'white' : 'black'} />

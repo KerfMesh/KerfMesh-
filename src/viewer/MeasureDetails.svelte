@@ -1,0 +1,65 @@
+<script lang="ts">
+  import type { Reading } from '../sdk'
+  let { result, format, unit = $bindable(), digits = $bindable() }: {
+    result: Reading; format: (mm: number) => string; unit: 'mm' | 'in'; digits: number
+  } = $props()
+  let factor = $derived(unit === 'mm' ? 1000 : 1000/25.4)
+  function save() {
+    const { labels, method, reference, extended, unavailable, mm, deltaMM, angle, features } = result
+    const record = { labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM,
+      angleDegrees:angle, featureUnits:'m, m²', features }
+    const link = document.createElement('a')
+    link.download = 'KerfMesh-measurement.json'
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}))
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href),1000)
+  }
+</script>
+
+<details>
+  <summary>
+    {#if result.deltaMM}
+      {#each result.deltaMM as d,i}<span>{'XYZ'[i]} {format(d)}</span>{/each}
+    {:else}
+      Feature properties
+    {/if}
+    <b>Details</b>
+  </summary>
+  <div class="fields">
+    <div class="options">
+      <select aria-label="Display units" bind:value={unit}>
+        <option>mm</option><option>in</option>
+      </select>
+      <select aria-label="Decimal places" bind:value={digits}>
+        {#each [1,2,3,4,5] as d}<option value={d}>{d} decimals</option>{/each}
+      </select>
+      <button onclick={save}>Save JSON</button>
+    </div>
+    {#if result.deltaMM}<p>Signed X, Y, Z from endpoint A to B in {unit}</p>{/if}
+    {#each result.features ?? [] as f,i}
+      <b>{i ? 'B' : 'A'} · {result.labels?.[i]}</b>
+      {#if f.length}<div>Edge length {format(f.length*1000)} {unit}</div>{/if}
+      {#if f.area}<div>Retained area {(f.area*factor*factor).toFixed(digits)} {unit}²</div>{/if}
+      {#if f.radius}
+        <div>Diameter {format(f.radius*2000)} · Radius {format(f.radius*1000)} {unit}</div>
+        <div>Max radial error {format((f.residual ?? 0)*1000)} {unit}</div>
+      {/if}
+      <div>Anchor ({f.anchor.map(n => format(n*1000)).join(', ')}) {unit}</div>
+    {/each}
+    <p>Mesh estimates depend on tessellation. ⊥ to A projects B’s anchor onto A. A tree pick uses the surface nearest the part’s box centre.</p>
+  </div>
+</details>
+
+<style>
+  details { font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  summary { padding: 8px 4px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; cursor: pointer; }
+  summary b { margin-left: auto; }
+  summary b::after { content: ' +'; }
+  details[open] summary b::after { content: ' −'; }
+  .fields { padding: 0 5px 6px; line-height: 1.55; max-height: min(220px, 35cqh); overflow: auto; }
+  .fields b { display: block; margin-top: 5px; }
+  .options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px; }
+  button, select { font-size: 12px; border: 1px solid var(--line); }
+  p { color: var(--muted); margin: 4px 0; }
+  @container (max-height: 355px) { summary { padding-block: 4px; } .fields { max-height: 25cqh; } }
+</style>

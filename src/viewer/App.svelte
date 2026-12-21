@@ -166,7 +166,7 @@
         ><path d="M1 4h6v22H1zM10 13l9-9h9L17 15l11 11h-9l-9-9z" /></svg
       >KerfMesh</strong
     >
-    <span class="tag">VIEWER &nbsp; 0.4 PILOT</span>
+    <span class="tag">VIEWER &nbsp; 0.4.1 PILOT</span>
     <div class="spacer"></div>
     {#if !demo}<button disabled={!ready || busy} onclick={() => load(sample(), 'Drive assembly', true)}>Sample</button>{/if}
     <button class="theme" title="Switch theme" aria-label="Switch theme" onclick={theme}
@@ -237,7 +237,7 @@
       {#if measuring || cutting}
         <div class="inspect">
           {#if measuring}
-            <MeasurePanel {snap} {result} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel {snap} {result} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

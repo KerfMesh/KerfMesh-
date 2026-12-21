@@ -1,4 +1,4 @@
-# KerfMesh Viewer · 0.4 inspection pilot
+# KerfMesh Viewer · 0.4.1 inspection pilot
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. Everything needed for this demo is bundled. No server, account or network connection is required. If your phone opens a document preview, open the downloaded file in a browser that runs JavaScript.
 
@@ -14,15 +14,32 @@ After building, open dist/index.html in a modern browser. WebGL 2 is preferred. 
 ## Inspect a mesh
 
 - Choose **Measure** (ruler icon on phones), then tap two visible surfaces. The result is the straight-line distance through 3D space in millimetres. Orbit, pan or zoom to place the second point. The next tap begins a fresh pair. Clear removes the reading.
-- **Surface** uses the ray hit. **Vertex** selects the nearest retained corner of the specific triangle hit, by 3D distance. A large triangle can snap far from your pointer. The displayed precision is two decimal places. Accuracy depends on the mesh, the chosen STL units and point placement. Validate manufacturing dimensions in the source CAD system.
+- **Surface** uses the ray hit. **Vertex** selects the nearest retained corner of the specific triangle hit, by 3D distance. A large triangle can snap far from your pointer. The default display uses two decimal places. Accuracy depends on the mesh, the chosen STL units and point placement. Validate manufacturing dimensions in the source CAD system.
 - **Face** selects the connected, nearly coplanar triangles containing your pick. **Edge** picks the nearest boundary segment of that patch. Tap near the intended edge. Dashed outlines identify the selected geometry. Internal triangulation diagonals are excluded on a joined flat patch.
 - **Part** lets you select two different visible parts on the canvas or in Structure. Try the sample spur gear and drive sleeve for a gap of about 8.29 mm. The result is the minimum between mesh surfaces. Intersecting surfaces give zero. Enclosure can still give a positive gap, so this tool cannot determine interference or penetration depth.
 - You can change the selector between picks, for example from Vertex to Face. The solid dimension line connects the closest locations on the finite features. Two edges or two faces also show the smaller unsigned angle (0–90°) between directions or normals. A zero angle can describe parallel or antiparallel features.
+- **Midpoint** snaps to the centre of a retained boundary segment. **Circle** fits a centre to the closest closed rim on a flat face. Tap just outside a hole on the flat material. Select two circles for centre spacing. For example, opposite holes in the sample gear are 130 mm apart with 32 mm rim diameters. A bevel can change the rim diameter relative to the bore.
 - Use **Section** to move a single X, Y or Z plane through the assembled model. The slider shows its world coordinate in millimetres. Flip reverses the visible side. You can measure through the opening. The cut is uncapped and leaves the source geometry, bounds and triangle counts unchanged.
 - Either inspection tool returns the sample to its assembled position. Changing the cut, hiding a measured part or loading a new file clears the reading. Toggle a tool again to close it. Escape closes Measure first.
 - Expand or collapse GLB groups in Structure. Search reveals matching paths and restores the prior fold state when cleared. The sample contains Transmission, Hub and Mounting groups.
 
-Feature calculations run locally in a cancellable worker. The geometry is tessellated. Curved surfaces may resolve to small flat facets and curved edges to individual segments. Gaps, mismatched seams and mesh quality affect which triangles form a face. Results are rounded to 0.01 mm and 0.01°. Very large comparisons can use considerable memory. Use Clear or Cancel to start over.
+## Perpendicular distances
+
+Select two features, then switch methods without picking again. **Minimum** connects the nearest finite locations. **⊥ to A** projects the anchor of B onto the reference for A. **⊥ to B** reverses this. The solid line and endpoints follow the selected method. A dashed guide joins the picked reference to the foot where applicable. An **On extension** warning means the foot falls outside the finite edge, face or picked triangle. A projected distance can be zero even when features are separated.
+
+| Feature | Anchor | Perpendicular reference |
+| --- | --- | --- |
+| Edge or midpoint | Closest point to tap or segment midpoint | Infinite edge line |
+| Face | Tap | Plane of connected flat patch |
+| Surface or vertex | Tap or snapped corner | Plane of the triangle tapped, through anchor |
+| Circle | Fitted centre | Plane of the rim |
+| Part | Tap, or surface nearest the bounding box centre for tree picks | Closest perpendicular foot inside a retained triangle, if one exists |
+
+**⊥ both** connects two supporting edge lines at right angles, including skew lines. Parallel lines use the first anchor. Line-to-plane angles use 0° for parallel and 90° for perpendicular.
+
+**Details** gives signed world offsets from the displayed endpoint A to B, original anchors, and applicable edge lengths, retained areas, radii, diameters and fit errors. Select millimetres or inches and one to five decimals. **Save JSON** exports a local record of this reading, including full precision distances in mm and feature data in metres and square metres. More decimals do not increase accuracy.
+
+Mesh searches and fitting run locally in a cancellable worker. The geometry is tessellated. Curved surfaces may resolve to small flat facets and curved edges to individual segments. Gaps, mismatched seams and mesh quality affect which triangles form a face. Very large comparisons can use considerable memory. Use Clear or Cancel to start over.
 
 ## Development
 
@@ -30,7 +47,7 @@ Use Node 22.12+ or 24 and npm. Run npm ci, npm test, then npm run build. Use npm
 
 ## Browser smoke tests
 
-After the build, generate the sample with `node --import tsx examples/export.ts`. In a Python virtual environment install `python -m pip install playwright==1.56.0`, then run `python -m playwright install chromium` and `python tests/browser_smoke.py`. The tests open the local standalone file at desktop and phone dimensions, with WebGL via SwiftShader and with WebGL disabled. They cover filtering, isolation, history, camera controls, worker import, failed import recovery, sample restoration, group search, a 100 mm snapped distance, surface picks and section filtering.
+After the build, generate the sample with `node --import tsx examples/export.ts`. In a Python virtual environment install `python -m pip install playwright==1.56.0`, then run `python -m playwright install chromium` and `python tests/browser_smoke.py`. The tests open the local standalone file at desktop and phone dimensions, with WebGL via SwiftShader and with WebGL disabled. They cover filtering, isolation, history, camera controls, worker import, failed import recovery, sample restoration, group search, a 100 mm snapped distance, surface picks, section filtering, midpoint snaps, unit switching and perpendicular distances in both directions.
 
 ## Scope
 

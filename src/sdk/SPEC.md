@@ -5,3 +5,5 @@ The optional orientation callback emits projected cube faces. The renderer uses 
 Measurement anchors store world positions in metres. The renderer reports normalized viewport coordinates and an optional Euclidean distance in millimetres. The first surviving ray intersection supplies the surface hit. Vertex mode chooses the closest corner of that triangle on the retained side. A cut uses the assembled world bounds of the whole file and clips rendering and picking without altering geometry. GLB group paths use session-local identifiers independent of display names.
 
 Measurement owns one worker per active feature request. It exposes minimum-distance endpoints, optional angle and projected outline through Reading. See geometry/SPEC.md for patch tolerances and clipping semantics.
+
+Renderer.measureMethod switches a completed pair between minimum, toA, toB and common. Reading includes projected markers, optional guides, signed deltaMM in world axes, original feature information in SI units, and extension or unavailable state. The renderer caches endpoints for camera and method changes. A new pair starts in minimum mode.

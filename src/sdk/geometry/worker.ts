@@ -1,10 +1,10 @@
-import { evaluate, outline, type Request, type Result } from './features'
+import { evaluate, preview, type Request, type Result } from './features'
 
 self.onmessage = (event: MessageEvent<Request | Omit<Request,'b'>>) => {
-  let result: Result | { outline: ReturnType<typeof outline> }
+  let result: Result | ReturnType<typeof preview>
   try {
     const query = event.data
-    result = 'b' in query ? evaluate(query) : { outline: outline(query.a, query.cut) }
+    result = 'b' in query ? evaluate(query) : preview(query.a, query.cut)
   } catch (e) {
     result = { error: e instanceof Error ? e.message : 'Could not measure these features.' }
   }

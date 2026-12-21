@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { sectionPlane, type Snap, type Section, type Reading } from './inspection'
+import { sectionPlane, type Metric, type Snap, type Section, type Reading } from './inspection'
 import { Measurement } from './measurement'
-export type { Snap, Section, Reading } from './inspection'
+export type { Metric, Snap, Section, Reading } from './inspection'
 import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import WorkerClass from './worker?worker&inline'
@@ -19,6 +19,8 @@ export interface Renderer {
   fit(view?: View): void
   /** Begin or reset a two-point reading, or return to selection with null. */
   measure(mode: Snap | null, keepFirst?: boolean): void
+  /** Switch the dimension between minimum and perpendicular distances for the same pair. */
+  measureMethod(method: Metric): void
   /** Select a visible part as a measurement target. */
   measurePart(id: string): void
   /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
@@ -153,6 +155,9 @@ export function createViewer(
     backend: context ? 'WebGL' : 'CPU',
     measure(next, keepFirst = false) {
       measurement.choose(next,keepFirst)
+    },
+    measureMethod(method) {
+      measurement.select(method)
     },
     measurePart(id) {
       const mesh = meshes.find(m => m.name === id)

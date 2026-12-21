@@ -3,7 +3,16 @@ import { Plane, Vector3, type Box3, type Intersection, type Mesh, type Camera } 
 export type { Kind as Snap } from './geometry/features'
 export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
 export type Anchor = { part: string; position: Vector3 }
+export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
 export type Reading = {
+  method?: Metric
+  reference?: string
+  common?: boolean
+  extended?: boolean
+  unavailable?: string
+  features?: import('./geometry/projection').FeatureInfo[]
+  deltaMM?: [number,number,number]
+  guides?: { x: number; y: number }[]
   markers: { x: number; y: number }[]
   mm?: number
   angle?: number
