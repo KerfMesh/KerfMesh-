@@ -270,7 +270,7 @@
   <VisibilityPanel {session} bind:this={panel} />
   <footer>
     <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
-    <span>{triangles.toLocaleString('en-US')} triangles</span>
+    <span>{triangles.toLocaleString('en-US')} tri<span class="suffix">angles</span></span>
     <button class="timeline" aria-label="Visibility & history" title="Visibility & history · Shift+V"
       disabled={busy || !!pending || !ready} onclick={() => commands.execute('visibility')}>
       {@render icon('M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2')}<span>History</span> R{doc.revision}

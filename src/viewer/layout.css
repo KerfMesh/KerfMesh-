@@ -296,6 +296,7 @@ footer .timeline {
   footer .timeline span { display: none; }
 }
 @media (max-width: 365px) {
+  footer { padding-inline: 5px; gap: 4px; }
   footer .timeline { margin-left: auto; }
-  footer span:nth-child(2) { display: none; }
+  footer .spacer, footer .suffix { display: none; }
 }

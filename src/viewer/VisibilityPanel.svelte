@@ -76,7 +76,7 @@
       </div>
     {:else}
       <div class="filter">
-        <input type="search" placeholder="Filter parts or groups" aria-label="Filter visibility" bind:value={query}/>
+        <input type="search" placeholder="Part or group" aria-label="Filter visibility" bind:value={query}/>
         <button disabled={!matches.length} onclick={() => bulk(true)}>Show {query.trim() ? 'matches' : 'all'}</button>
         <button disabled={!matches.length} onclick={() => bulk(false)}>Hide {query.trim() ? 'matches' : 'all'}</button>
       </div>

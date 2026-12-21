@@ -2,7 +2,7 @@
 
 ## Main branch
 
-This increment builds on 86cb051 directly on main. See the push workflow for Node 22/24 and WebGL/CPU results. The hosted preview is deployed separately.
+DOC-01 landed directly on main at d6ddf75. Actions run 50751482042 passed Node 22 and 24 and all six WebGL and CPU scenarios. The compact display follow-up keeps the triangle count visible at 320 px. The hosted preview is deployed separately.
 
 ## Mesh document and visibility
 
@@ -26,7 +26,7 @@ This increment builds on 86cb051 directly on main. See the push workflow for Nod
 
 ## Verification
 
-Local Node 24 passed all 51 unit tests. Svelte diagnostics were clean. The standalone HTML grew from 937,609 to 950,760 bytes (+13,151 bytes against a 25 KiB budget). No package changes. The phone-size Chromium check passed draft, apply, undo, redo, history restore and dismissal. The automated browser suite covers two renderer backends, three viewport sizes and import recovery.
+Local Node 24 passed all 51 unit tests. Svelte diagnostics were clean. The standalone HTML grew from 937,609 to 950,818 bytes (+13,209 bytes against a 25 KiB budget). No package changes. The phone-size Chromium check passed the full CPU workflow, including draft, apply, undo, redo, history restore and dismissal. The automated browser suite covers two renderer backends, three viewport sizes and import recovery.
 
 ## Next
 
