@@ -1,5 +1,5 @@
 import { engine } from './runtime.js'
-import { importModel, minimum } from './geometry.js'
+import { importModel, minimum, properties } from './geometry.js'
 
 self.onmessage = async ({ data }) => {
   const { id, step, a, b } = data
@@ -9,6 +9,8 @@ self.onmessage = async ({ data }) => {
       const { parts, previewWarning } = importModel(oc, step)
       self.postMessage({ id, parts, previewWarning, linearBytes: memory.buffer.byteLength },
         parts.flatMap(part => [part.positions.buffer, part.triangleFaces.buffer]))
+    } else if (data.partId) {
+      self.postMessage({ id, properties: properties(data.partId, data.faceId) })
     } else {
       self.postMessage({ id, result: minimum(a, b) })
     }

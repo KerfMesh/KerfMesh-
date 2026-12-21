@@ -2,6 +2,22 @@
 
 ## Main branch
 
+ENG-01 adds CAD properties to the STEP toolbar and command palette. Shift+G
+opens a report for a picked face or placed part. Native area and volume use
+Open CASCADE integration in the worker. A uniform-density center of mass is
+available for one verified solid. An optional positive density adds estimated
+mass. The JSON report preserves SI values and any preview warning.
+
+Node 24 passed 72 tests and the build with clean Svelte diagnostics. Entry
+HTML is 973,716 bytes, within the 15 KiB growth budget. The 5 mm radius × 20 mm
+guide pin gave 628.32 mm² lateral area, 785.40 mm² surface area and 1,570.80 mm³
+volume. The 390 px CPU browser test confirmed 12.33 g at 7,850 kg/m³ and SI
+export after switching to inches. The WebGL test checked the 80 mm translated
+occurrence and an open sheet with no volume. No physical phone test or
+independent industrial CAD validation. Multi-body mass and inertia remain open.
+
+## STEP display recovery
+
 The STEP preview now counts triangles before allocating typed buffers, retries
 at reduced display detail above one million triangles and retries faces without
 triangulation. Missing faces and omitted parts are reported in the Viewer and

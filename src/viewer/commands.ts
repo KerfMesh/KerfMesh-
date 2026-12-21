@@ -5,6 +5,8 @@ interface ViewerActions {
   available(): boolean
   document(): DocumentSnapshot
   manageVisibility(): void
+  hasCad(): boolean
+  properties(): void
   selected(): string
   measuring(): boolean
   cutting(): boolean
@@ -68,6 +70,13 @@ export function viewerCommands(app: ViewerActions) {
       id: 'section', label: 'Section', group: 'Inspect', shortcut: 'Shift+S', keywords: 'cut clipping plane',
       tool: { slot: 'inspect', caption: 'Section', icon: 'M4 8V4h16v4M4 16v4h16v-4M2 12h20M8 20l4-4m2 4 4-4' },
       pressed: app.cutting, run: app.toggleCut,
+    },
+    {
+      id: 'properties', label: 'CAD properties', group: 'Inspect', shortcut: 'Shift+G',
+      keywords: 'area volume surface mass center centre centroid STEP',
+      tool: { slot: 'cad', caption: 'Properties', icon: 'M4 4h16v16H4zM8 9h8M8 13h2m4 0h2M8 16h2m4 0h2' },
+      disabled: () => app.hasCad() ? undefined : 'Open a STEP model',
+      run: app.properties,
     },
     {
       id: 'fit', label: 'Fit', group: 'Camera', shortcut: 'Shift+F', keywords: 'zoom extents',

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BRepSession, type BRepKernel, type BRepModel, type KernelDistance } from '../src/sdk/kernel'
+import { uniformMass, BRepSession, type BRepKernel, type BRepModel, type KernelDistance } from '../src/sdk/kernel'
 
 // Independent adapter fixture. Two translated occurrences share local face names.
 function plane(id: string, z: number) {
@@ -152,4 +152,48 @@ test('invalid values are refused and unavailable queries never fall back to a me
   model.minimum = async () => ({ status: 'unavailable', reason: 'Unsupported surface' })
   assert.deepEqual(await cad.minimum(a,b), { status: 'unavailable', reason: 'Unsupported surface' })
   cad.dispose()
+})
+
+test('properties require the current part and a matching live occurrence pick', async () => {
+  const { model, parts } = fixture()
+  model.properties = async (id, face) => {
+    assert.equal(id, 'upper')
+    return { surfaceAreaM2: 1, faceAreaM2: face ? 1 : undefined, solid: null }
+  }
+  const cad = session(async () => model)
+  await cad.open('step', bytes())
+  const upper = cad.face('upper', 0)!
+  const result = await cad.properties(parts[1], upper)
+  assert.equal(result.faceAreaM2, 1)
+  assert.equal(result.solid, null)
+  assert.equal(result.source, 'brep')
+  assert.equal(result.kernel, 'Plane fixture')
+  await assert.rejects(cad.properties(parts[0], upper), /stale/)
+  await assert.rejects(cad.properties({ ...parts[1] }), /stale/)
+  await assert.rejects(cad.properties(parts[1], { ...upper }), /stale/)
+  await assert.rejects(cad.properties(parts[1], undefined, AbortSignal.abort()), { name: 'AbortError' })
+  cad.dispose()
+})
+
+test('invalid CAD integrals and late property replies cannot reach the viewer', async () => {
+  const { model, parts } = fixture()
+  const cad = session(async () => model)
+  await cad.open('step', bytes())
+  await assert.rejects(cad.properties(parts[0]), /does not provide/)
+  model.properties = async () => ({ surfaceAreaM2: NaN, solid: null })
+  await assert.rejects(cad.properties(parts[0]), /area/)
+  model.properties = async () => ({ surfaceAreaM2: 1, solid: { volumeM3: 1, centerM: [0, Infinity, 0] } })
+  await assert.rejects(cad.properties(parts[0]), /solid/)
+  model.properties = async () => ({ surfaceAreaM2: 1, solid: null })
+  const pending = cad.properties(parts[0])
+  cad.dispose()
+  await assert.rejects(pending, { name: 'AbortError' })
+})
+
+test('uniform mass uses cubic metres and kg/m³ and requires a solid and a finite positive density', () => {
+  const solid = { volumeM3: 0.001, centerM: [0, 0, 0] as [number, number, number] }
+  assert.deepEqual(uniformMass(solid, 1000), { massKg: 1, densityKgM3: 1000 })
+  assert.equal(uniformMass(null, 1000), null)
+  for (const density of [0, -1, Infinity, NaN]) assert.equal(uniformMass(solid, density), null)
+  assert.equal(uniformMass({ ...solid, volumeM3: Number.MAX_VALUE }, 1000), null)
 })

@@ -42,6 +42,7 @@ export type Reading = {
   mm?: number
   angle?: number
   outline?: string
+  cadFaces?: readonly FaceRef[]
   labels?: string[]
   calculating?: boolean
   error?: string

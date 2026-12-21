@@ -1,7 +1,7 @@
 import { products } from './products.js'
 
-// Every shape returned here owns a native handle. Only the final face list is
-// retained for measurement. Temporary native shapes are released after matching.
+// Every shape returned here owns a native handle. The final face list
+// and placed leaves are retained for measurement until worker termination.
 function walk(oc, shape, kind, visit) {
   const it = new oc.TopExp_Explorer(shape, oc.TopAbs_ShapeEnum[kind])
   try {
@@ -88,7 +88,8 @@ function namedParts(reader, model, bytes, index) {
     const shape = placedShape(reader, numbers.get(node.entity), parent)
     try {
       if (!children.length) {
-        parts.push({ id, name, groups, indices: index.match(shape, used) })
+        parts.push({ id, name, groups, indices: index.match(shape, used),
+          nativeShape: shape.Oriented(shape.Orientation()) })
         return
       }
       const location = shape.Location()
@@ -97,17 +98,31 @@ function namedParts(reader, model, bytes, index) {
       finally { location.delete() }
     } finally { shape.delete() }
   }
-  for (const root of roots) visit(root, [])
-  if (used.size !== index.faces.length) throw new Unmapped()
-  return parts
+  try {
+    for (const root of roots) visit(root, [])
+    if (used.size !== index.faces.length) throw new Unmapped()
+    return parts
+  } catch (error) {
+    for (const part of parts) part.nativeShape.delete()
+    throw error
+  }
 }
 
 function bySolid(oc, root, index) {
-  const parts = [], used = new Set()
+  const parts = []
+  try { return splitSolids(oc, root, index, parts) }
+  catch (error) {
+    for (const part of parts) part.nativeShape?.delete()
+    throw error
+  }
+}
+
+function splitSolids(oc, root, index, parts) {
+  const used = new Set()
   walk(oc, root, 'TopAbs_SOLID', solid => {
     if (parts.length >= 1000) throw new Unmapped()
     parts.push({ id: 'solid-' + parts.length, name: 'Solid ' + (parts.length + 1),
-      indices: index.match(solid, used) })
+      indices: index.match(solid, used), nativeShape: solid.Oriented(solid.Orientation()) })
   })
   if (used.size < index.faces.length) {
     if (parts.length >= 1000) throw new Unmapped()

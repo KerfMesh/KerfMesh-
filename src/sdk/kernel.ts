@@ -35,12 +35,29 @@ export type KernelDistance =
 export type BRepDistance = Extract<KernelDistance, {status: 'unavailable'}> |
   (Extract<KernelDistance, {status: 'ok'}> & { provenance: BRepProvenance })
 
+/** SI properties of one placed occurrence. Null solid means no verified volume. */
+export interface KernelProperties {
+  readonly surfaceAreaM2: number
+  readonly faceAreaM2?: number
+  readonly solid: { readonly volumeM3: number; readonly centerM: XYZ } | null
+}
+
+export interface CadProperties extends KernelProperties {
+  readonly partId: string
+  readonly faceId?: string
+  readonly kernel: string
+  readonly source: 'brep'
+  readonly generation: number
+  readonly shapeRevision: number
+}
+
 /** Worker proxy for one immutable revision. Native objects remain behind the proxy. */
 export interface BRepModel {
   /** Nonempty when parts of the display are missing or drawn at reduced detail. */
   readonly previewWarning?: string
   readonly shapeRevision: number
   readonly parts: readonly TessellatedPart[]
+  properties?(partId: string, faceId: string | undefined, signal: AbortSignal): Promise<KernelProperties>
   /** Minimum over the bounded faces. Return world-space witnesses in A/B order. */
   minimum(a: FaceRef, b: FaceRef, signal: AbortSignal): Promise<KernelDistance>
   /** Release this model's resources synchronously without throwing, including outstanding jobs. */
@@ -56,3 +73,11 @@ export interface BRepKernel {
 }
 
 export { BRepSession } from './brep-session'
+
+/** Uniform-density mass for a validated whole solid. Reject missing or nonphysical inputs. */
+export function uniformMass(solid: KernelProperties['solid'], densityKgM3: number) {
+  if (!solid || !(densityKgM3 > 0) || !Number.isFinite(densityKgM3)) return null
+  const massKg = solid.volumeM3 * densityKgM3
+  if (!(massKg > 0) || !Number.isFinite(massKg)) return null
+  return { massKg, densityKgM3 }
+}

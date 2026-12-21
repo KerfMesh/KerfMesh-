@@ -1,4 +1,4 @@
-import type { BRepDistance, BRepKernel, BRepModel, CadFormat, FaceRef, KernelDistance, TessellatedPart } from './kernel'
+import type { BRepDistance, BRepKernel, BRepModel, CadFormat, FaceRef, KernelDistance, KernelProperties, CadProperties, TessellatedPart } from './kernel'
 
 function checkGeometry(part: TessellatedPart) {
   const { positions, normals, triangleFaces } = part
@@ -49,6 +49,17 @@ function checkedDistance(result: KernelDistance, kernel: string): BRepDistance {
     throw Error('Distance disagrees with witnesses')
   return { status: 'ok', metres, witnesses, toleranceMetres,
     provenance: { source: 'brep', accuracy: 'kernel', kernel, toleranceMetres } }
+}
+
+function validateProperties(value: KernelProperties, face?: FaceRef) {
+  const positive = (n?: number) => typeof n === 'number' && Number.isFinite(n) && n > 0
+  if (!positive(value.surfaceAreaM2) ||
+      (face ? !positive(value.faceAreaM2) : value.faceAreaM2 !== undefined))
+    throw Error('Invalid B-Rep area')
+  if (value.solid === null) return
+  const { volumeM3, centerM } = value.solid
+  if (!positive(volumeM3) || !Array.isArray(centerM) || centerM.length !== 3 ||
+      !centerM.every(Number.isFinite)) throw Error('Invalid B-Rep solid properties')
 }
 
 interface ActiveModel {
@@ -118,6 +129,23 @@ export class BRepSession {
       partId, faceId: part.faceIds[part.triangleFaces[triangle]] })
     active.refs.add(ref)
     return ref
+  }
+
+  /** Require a part borrowed from this revision and an optional pick on that same instance. */
+  async properties(part: TessellatedPart, face?: FaceRef, signal?: AbortSignal): Promise<CadProperties> {
+    const active = this.active
+    if (!active || active.index.get(part.id) !== part ||
+        (face && (!active.refs.has(face) || face.partId !== part.id)))
+      throw Error('Foreign or stale property target')
+    if (!active.model.properties) throw Error('This CAD adapter does not provide properties')
+    const lifetime = active.lifetime.signal
+    const request = signal ? AbortSignal.any([signal, lifetime]) : lifetime
+    request.throwIfAborted()
+    const result = await active.model.properties(part.id, face?.faceId, request)
+    request.throwIfAborted()
+    validateProperties(result, face)
+    return { ...result, partId: part.id, faceId: face?.faceId, source: 'brep',
+      generation: this.generation, shapeRevision: active.model.shapeRevision, kernel: this.kernel.name }
   }
 
   /** Only references issued by this session for its live revision are accepted. */

@@ -1,6 +1,7 @@
 """Browser acceptance for the opt-in STEP path with pinned, locally supplied upstream assets."""
 import argparse
 import json
+import math
 import re
 from urllib.request import urlopen
 from pathlib import Path
@@ -65,7 +66,7 @@ def check(browser, args):
         if url.startswith(SITE):
             name = url.removeprefix(SITE) or "index.html"
             if name in ("index.html", "step/spacing.step", "step/runtime.js", "step/geometry.js", "step/worker.js",
-                        "step/assembly.js", "step/products.js", "step/meshing.js",
+                        "step/assembly.js", "step/products.js", "step/meshing.js", "step/properties.js",
                         "step/replicad_single.js", "step/reader.wasm.gz"):
                 return route.fulfill(path=(args.local or ROOT / "dist") / name)
         if url in [prefix + "replicad_single." + ext for ext in ("js", "wasm")
@@ -146,8 +147,37 @@ def check(browser, args):
     canvas = page.locator("canvas")
     box = canvas.bounding_box()
     scale = min(box["width"], box["height"]) / (47 * 1.24)
-    for x in (-18.5, 16.5):
-        canvas.click(position={"x": box["width"] / 2 + x * scale, "y": box["height"] / 2})
+    canvas.click(position={"x": box["width"] / 2 - 18.5 * scale, "y": box["height"] / 2})
+    button("CAD properties").click()
+    props = page.get_by_role("dialog", name="CAD properties")
+    expect(props).to_contain_text("628.32 mm²", timeout=15000)
+    expect(props).to_contain_text("785.40 mm²")
+    expect(props).to_contain_text("1,570.80 mm³")
+    assert props.evaluate("el => el.scrollWidth <= el.clientWidth")
+    density = props.get_by_role("spinbutton")
+    expect(density).to_have_value("")
+    save_properties = button("Save properties JSON")
+    density.fill("-1")
+    expect(save_properties).to_be_disabled()
+    density.fill("7850")
+    expect(props).to_contain_text("12.33 g")
+    props.get_by_label("Property units").select_option("in")
+    expect(props).to_contain_text("12.33 g")
+    expect(props).to_contain_text(f"{500 * math.pi / 25.4**3:.4f} in³")
+    with page.expect_download() as props_download:
+        button("Save properties JSON").click()
+    saved = json.loads(props_download.value.path().read_text())
+    assert saved["source"] == "brep" and saved["partId"] == "step/5/144"
+    assert math.isclose(saved["faceAreaM2"], 200 * math.pi * 1e-6)
+    assert saved["densityKgM3"] == 7850
+    assert math.isclose(saved["massKg"], 7850 * 500 * math.pi * 1e-9)
+    assert math.isclose(saved["surfaceAreaM2"], 250 * math.pi * 1e-6)
+    assert math.isclose(saved["solid"]["volumeM3"], 500 * math.pi * 1e-9)
+    assert math.dist(saved["solid"]["centerM"], [0, 0, 0.01]) < 1e-9
+    props.get_by_label("Property units").select_option("mm")
+    button("Done").click()
+    print("Verified CAD properties and SI export", flush=True)
+    canvas.click(position={"x": box["width"] / 2 + 16.5 * scale, "y": box["height"] / 2})
     expect(page.locator(".reading")).to_contain_text("25.00 mm", timeout=15000)
     expect(page.locator(".reading")).to_contain_text("B-Rep")
     expect(page.locator(".dimension line:not(.halo)")).to_have_count(1)
@@ -197,6 +227,13 @@ def check(browser, args):
     button("Left pair").click()
     expect(button("Guide pin")).to_have_count(1)
     button("Guide pin").click()
+    page.keyboard.press("Shift+g")
+    expect(props).to_contain_text("80.00", timeout=15000)
+    expect(props).not_to_contain_text("Picked face area")
+    props.get_by_label("Part or picked face").select_option(label="Frame / Right pair / Roller")
+    expect(props).to_contain_text("115.00")
+    expect(props).to_contain_text("12.00")
+    button("Close properties").click()
     button("Hide").click()
     expect(footer).to_contain_text("3 / 4 parts")
     button("Undo").click()
@@ -216,6 +253,22 @@ def check(browser, args):
     expect(button("Solid 1")).to_be_visible(timeout=90000)
     expect(button("Solid 2")).to_be_visible()
     expect(footer).to_contain_text("2 / 2 parts")
+    # Replace the first solid with an open cylindrical sheet, leaving the roller intact.
+    sheet = (ROOT / "public/step/spacing.step").read_text()
+    sheet = sheet.replace("MANIFOLD_SOLID_BREP('',#38)", "SHELL_BASED_SURFACE_MODEL('',(#38))")
+    sheet = sheet.replace("CLOSED_SHELL('',(#39,#127,#131))", "OPEN_SHELL('',(#39))")
+    sheet = sheet.replace("ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#37)",
+                          "MANIFOLD_SURFACE_SHAPE_REPRESENTATION('',(#11,#37)")
+    picker.set_input_files({"name": "sheet.step", "mimeType": "application/step", "buffer": sheet.encode()})
+    button("Open STEP").click()
+    expect(page.get_by_role("heading", name="sheet.step")).to_be_visible(timeout=95000)
+    button("Guide pin").click()
+    button("CAD properties").click()
+    expect(props).to_contain_text("628.32 mm²", timeout=15000)
+    expect(props).to_contain_text("Unavailable")
+    expect(props.get_by_role("spinbutton")).to_have_count(0)
+    button("Done").click()
+    print("Verified open surface with no solid volume", flush=True)
     if args.memory:
         data = memory_fixture()
         picker.set_input_files({"name": "many.step", "mimeType": "application/step", "buffer": data})

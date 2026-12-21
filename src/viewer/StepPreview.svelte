@@ -30,7 +30,7 @@
       </g>
       <text x="150" y="46" fill="currentColor" text-anchor="middle" font-size="14">25 mm</text>
     </svg>
-    <p>Tap the curved side of each cylinder to measure the gap. Select a cylinder in Structure to isolate it.</p>
+    <p>Tap the curved side of each cylinder to measure the gap. Select a cylinder in Structure and open Properties to inspect its area and volume.</p>
   {/if}
     <p class="notice">Loads Open CASCADE from GitHub or UNPKG on demand (about 23 MB). Your model stays on this device. Allow extra time on phones.</p>
   <details>

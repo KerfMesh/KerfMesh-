@@ -24,6 +24,28 @@ If a CAD memory error appears, try exporting just the parts you need or use a de
 Only **CAD face** uses native faces. Other snaps and cut views show mesh estimates.
 IGES, colors, editing and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
 
+### Inspect STEP properties
+
+In **STEP → Try STEP sample**, choose **Views → Top**, tap the curved wall
+of the left cylinder, then open **Properties** (calculator icon beside Section,
+**Shift+G**, or **Commands → CAD properties**). The guide pin has a 5 mm
+radius and 20 mm height. Its curved face is 628.32 mm², its total surface
+area is 785.40 mm² and its volume is 1,570.80 mm³. Its center of mass is
+at (0, 0, 10) mm assuming uniform density.
+
+The dropdown lists current CAD picks and parts, including nested paths. Select
+a part in Structure to inspect it directly. The panel uses the full translated
+part even in a section view. Part area is integrated on native geometry. Volume
+and center require a single validated closed solid with a converged result.
+Open sheets and multi-solid groups can report area alone. Use **mm** or **in**
+for geometry display. For a mass estimate, enter a positive **Density** in
+kg/m³. The guide pin at 7,850 kg/m³ should read 12.33 g. Density is optional,
+applies to one target and clears when the target changes. The export includes
+density in kg/m³ and mass in kg when provided.
+**Save properties JSON** preserves SI values, world coordinates, the loaded
+occurrence path, session-local identifiers and any preview warning. Check
+critical values independently in the source CAD application.
+
 ### Inspect a STEP assembly
 
 In **Structure**, expand **Spacing assembly** and select **Guide pin**.
@@ -57,6 +79,7 @@ Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K
 | Shift+P | Toggle structure | Toggle hole inspector |
 | Shift+M / Shift+S | Measure / Section | — |
 | Shift+H / Shift+I / Shift+A | Hide / Isolate / Show all | — |
+| Shift+G | CAD properties (STEP) | — |
 | Shift+V | Visibility & history | — |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo visibility | — |
 | Shift+D | — | Toggle dimensions |

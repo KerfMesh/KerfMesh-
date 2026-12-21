@@ -32,7 +32,7 @@ export class CadInspection {
       const point = position.clone().project(this.camera)
       return { x: (1 + point.x)/2, y: (1 - point.y)/2 }
     })
-    this.report?.({ ...this.status, markers, labels: this.picks.map(p => p.label) })
+    this.report?.({ ...this.status, markers, cadFaces: this.picks.map(p => p.ref), labels: this.picks.map(p => p.label) })
   }
 
   hit(hit: Intersection<Mesh>) {

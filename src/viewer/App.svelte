@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import CadPropertiesPanel from './CadPropertiesPanel.svelte'
   import StepPreview from './StepPreview.svelte'
   import CommandPalette from '../workspace/CommandPalette.svelte'
   import ToolGroup from '../workspace/ToolGroup.svelte'
@@ -19,6 +20,8 @@
     services: ViewerServices<HTMLCanvasElement, File>
   } = $props()
   const { createViewer, sample, read, openStep } = untrack(() => services)
+  let properties: ReturnType<typeof CadPropertiesPanel>
+  let model = $state.raw<BRepSession>()
   let stepDialog: ReturnType<typeof StepPreview>
   let previewWarning = $state<string>()
   let cad = $state(false), openingStep = $state(false)
@@ -52,6 +55,8 @@
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     manageVisibility: () => panel.open(),
+    hasCad: () => !!model,
+    properties: () => { if (model) properties.show(model, id, result.cadFaces) },
     history: type => { session.edit(doc, { type }) },
     visibility(action) {
       if (!session.edit(doc, { type: 'part', action, id })) return
@@ -154,6 +159,7 @@
         return file ? { name: file.name, parts: await read(file, scale, signal), sample: false } : initial()
       }, parts => {
         viewer.load(parts, candidate)
+        model = candidate
         previewWarning = candidate?.previewWarning
         cad = !!candidate
         candidate = undefined
@@ -248,7 +254,7 @@
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} onview={view => commands.execute(`view.${view}`)} />{/if}
-      <ViewportTools {commands} {ready} />
+      <ViewportTools {commands} {ready} {cad} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
@@ -290,6 +296,7 @@
     </article>
   </section>
   <VisibilityPanel {session} bind:this={panel} />
+  <CadPropertiesPanel bind:this={properties} />
   <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
   <footer>
     <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts

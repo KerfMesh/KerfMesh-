@@ -2,7 +2,7 @@
   import type { View } from '../sdk'
   import ToolGroup from '../workspace/ToolGroup.svelte'
   import { views, type viewerCommands } from './commands'
-  let { commands, ready }: { commands: ReturnType<typeof viewerCommands>; ready: boolean } = $props()
+  let { commands, ready, cad }: { cad: boolean; commands: ReturnType<typeof viewerCommands>; ready: boolean } = $props()
 </script>
 
 <nav aria-label="Viewport tools">
@@ -18,4 +18,5 @@
   </select>
   <i></i>
   <ToolGroup scope={commands} slotName="inspect" />
+  {#if cad}<ToolGroup scope={commands} slotName="cad" />{/if}
 </nav>

@@ -90,6 +90,16 @@ and paths to 32 levels with 1,000 total nodes. Complex product encodings,
 external references and other character sets may lose labels. Assemblies are
 read-only and instance IDs are local to the loaded document.
 
+## Native property queries
+
+Compute area using the adaptive BRepGProp surface integrator. Require one
+solid, no loose faces, closed shells and a successful BRepCheck before volume
+integration. Use the adaptive volume overload with OnlyClosed. Request a
+relative integration precision of 1e-7 and reject larger reported errors.
+This is a numerical integration setting and gives no manufacturing tolerance.
+The volume centroid assumes uniform density. Unmatched surface groups use
+individual face areas and have no verified solid owner.
+
 ## Test scope
 
 Use the Playwright setup from README. Run `python tests/step_smoke.py --remote`

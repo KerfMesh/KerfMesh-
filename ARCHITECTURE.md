@@ -55,6 +55,10 @@ The lazy Open CASCADE (OCCT) WASM preview remains subject to distribution and li
 
 Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.
 
+### Native property queries
+
+The STEP worker keeps placed leaf shapes and source faces in its private property index. Only tessellation and serializable reports cross the worker boundary. A caller passes a part borrowed from the active B-Rep session and an optional issued face reference. The session checks instance and revision ownership, cancellation and finite SI outputs. The reader caches part integrals for the model lifetime. Face area is evaluated on demand. Visibility changes, section planes and display deflection do not change the reported physical scope. The panel preserves any incomplete-preview notice in its export.
+
 ## Execution and deployment
 
 Browser-local first, Node only for builds/tests. Target storage includes IndexedDB/OPFS and versioned ZIP projects. Consider OffscreenCanvas after profiling and cross-origin isolation for shared memory where required. Keep reactive UI state and allocations out of rendering loops. Render on demand. Parsing, geometry and simulation in workers; transferable buffers, cancellation and bounded memory. Measure frame time, startup, import, memory and mobile behavior on fixed fixtures. Keep standalone viewer working; future WASM assets may need normal static deployment with correct caching and cross-origin headers. Vercel configuration exists; automated deployment has not been confirmed. Optional Tauri and later Go gateway/Rust compute are separate adapters, not pilot requirements.

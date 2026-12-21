@@ -1,6 +1,6 @@
-import { BRepSession, type BRepKernel, type KernelDistance, type TessellatedPart } from './kernel'
+import { BRepSession, type BRepKernel, type KernelDistance, type KernelProperties, type TessellatedPart } from './kernel'
 
-type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; parts?: TessellatedPart[]; result?: KernelDistance; linearBytes?: number }
+type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; parts?: TessellatedPart[]; properties?: KernelProperties; result?: KernelDistance; linearBytes?: number }
 type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
 
 function connect() {
@@ -55,6 +55,11 @@ const reader: BRepKernel = {
       if (!parts?.length || parts.length > 1000) throw Error('No STEP geometry')
       return {
         shapeRevision: 1, parts, previewWarning, dispose: stop,
+        async properties(partId, faceId, requestSignal) {
+          const response = await request({ partId, faceId }, requestSignal)
+          if (!response.properties) throw Error('No STEP properties')
+          return response.properties
+        },
         async minimum(a, b, requestSignal) {
           const response = await request({ a: a.faceId, b: b.faceId }, requestSignal)
           if (!response.result) throw Error('No STEP measurement')

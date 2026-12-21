@@ -1,10 +1,12 @@
 import { tessellate } from './meshing.js'
+import { propertyReader } from './properties.js'
 import { assembly } from './assembly.js'
 
 // This module lives inside a dedicated worker for one model.
 const mm = 0.001
 const faces = new Map()
 let oc
+export let properties
 
 export function importModel(kernel, bytes) {
   oc = kernel
@@ -20,7 +22,11 @@ export function importModel(kernel, bytes) {
     } finally { oc.FS.unlink(path) }
     if (reader.TransferRoots() < 1) throw Error('Cannot translate STEP roots')
     const root = reader.OneShape()
-    try { return tessellate(oc, root, assembly(oc, reader, root, bytes), faces) }
+    try {
+      const layout = assembly(oc, reader, root, bytes)
+      properties = propertyReader(oc, layout)
+      return tessellate(oc, root, layout, faces)
+    }
     finally { root.delete() }
   } finally {
     reader.delete()
