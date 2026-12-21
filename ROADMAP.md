@@ -53,8 +53,9 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E6 interface — define a kernel adapter, session ownership, triangle-to-face lookup, revision checks, cancellation and distance result validation. Exercise with an analytic fixture. Label mesh estimates in the Viewer and JSON.
 - [x] E6 evaluation — compare three WASM packages, import generated STEP in an isolated Chromium worker and verify mapped planar and curved distances through the SDK. See [the decision record](experiments/occt/ADR.md).
 - [x] E6 preview — opt-in STEP translation, 32 MiB initial WASM memory, reproducible local packaging, mapped CAD face minimum distance and JSON witnesses.
+- [x] E6 assembly preview — map named STEP occurrences to placed native faces, inspect nested parts independently, and measure across repeated subassemblies. Generic geometry fallback for incomplete matches.
 - [ ] Rebuild a minimal worker from pinned source, audit embedded components and notices, verify replacement, bound memory and approve a distributable build.
-- [ ] STEP/IGES import with unit normalization, assemblies, names/colors, B-rep identity and tessellation mapping; prove topology survives rendering.
+- [ ] Broaden STEP assembly coverage across exporters, verify units, preserve names and colors with a full document reader, and add IGES. Verify topology and placement with independent fixtures.
 - [ ] Exact finite distances, angles, projections, radii/diameters, axes, area, volume, mass properties and uncertainty/tolerance reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 

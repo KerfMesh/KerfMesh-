@@ -1,3 +1,5 @@
+import { assembly } from './assembly.js'
+
 // This module lives inside a dedicated worker for one model.
 const mm = 0.001
 const faces = new Map()
@@ -5,17 +7,16 @@ let oc
 
 export function importModel(kernel, bytes) {
   oc = kernel
-  return tessellate(readSolid(bytes))
-}
 
-function readSolid(bytes) {
   const path = '/fixture.step'
   const reader = new oc.STEPControl_Reader()
   oc.FS.writeFile(path, new Uint8Array(bytes))
   try {
     if (reader.ReadFile(path) !== oc.IFSelect_ReturnStatus.IFSelect_RetDone || reader.TransferRoots() < 1)
       throw Error('Cannot translate STEP roots')
-    return reader.OneShape()
+    const root = reader.OneShape()
+    try { return tessellate(root, assembly(oc, reader, root, bytes)) }
+    finally { root.delete() }
   } finally {
     reader.delete()
     oc.FS.unlink(path)
@@ -27,53 +28,47 @@ function xyz(point) {
   finally { point.delete() }
 }
 
-function appendFace(face, positions, triangles) {
+function appendFace(face, part, budget) {
   const location = new oc.TopLoc_Location()
   const mesh = oc.BRep_Tool.Triangulation(face, location, 0)
   const transform = location.Transformation()
   const reverse = face.Orientation() === oc.TopAbs_Orientation.TopAbs_REVERSED
-  if (faces.size >= 10000 || !mesh || !mesh.NbTriangles() || triangles.length + mesh.NbTriangles() > 200000)
-    throw Error('Missing tessellation or STEP preview limit exceeded')
-  const index = faces.size
-  faces.set('face-' + index, face)
   try {
+    if (!mesh || !mesh.NbTriangles() || (budget.triangles += mesh.NbTriangles()) > 200000)
+      throw Error('Missing tessellation or STEP preview limit exceeded')
+    const index = part.faceIds.length
+    const id = 'face-' + faces.size
+    part.faceIds.push(id)
+    faces.set(id, face)
     for (let i = 1; i <= mesh.NbTriangles(); i++) {
       const triangle = mesh.Triangle(i)
       for (const corner of reverse ? [1, 3, 2] : [1, 2, 3]) {
         const point = mesh.Node(triangle.Value(corner))
         point.Transform(transform)
-        positions.push(...xyz(point))
+        part.positions.push(...xyz(point))
       }
-      triangles.push(index)
+      part.triangles.push(index)
       triangle.delete()
     }
   } finally {
     transform.delete()
-    mesh.delete()
+    mesh?.delete()
     location.delete()
   }
 }
 
-function tessellate(solid) {
-  const mesher = new oc.BRepMesh_IncrementalMesh(solid, 0.1, false, 0.5, false)
-  const explorer = new oc.TopExp_Explorer(solid, oc.TopAbs_ShapeEnum.TopAbs_FACE)
-  const positions = [], triangles = []
+function tessellate(root, layout) {
+  const mesher = new oc.BRepMesh_IncrementalMesh(root, 0.1, false, 0.5, false)
+  const budget = { triangles: 0 }
   try {
     if (!mesher.IsDone()) throw Error('Tessellation failed')
-    for (; explorer.More(); explorer.Next()) {
-      const shape = explorer.Current()
-      const face = oc.TopoDS.Face(shape)
-      shape.delete()
-      appendFace(face, positions, triangles)
-    }
-    if (!faces.size) throw Error('STEP file has no faces')
-    return { id: 'step', name: 'STEP model', shade: 0x999999, lift: 0, faceIds: [...faces.keys()],
-      positions: new Float32Array(positions), triangleFaces: new Uint32Array(triangles) }
-  } finally {
-    explorer.delete()
-    mesher.delete()
-    solid.delete()
-  }
+    return layout.parts.map(({ indices, ...meta }) => {
+      const part = { positions: [], triangles: [], faceIds: [] }
+      for (const i of indices) appendFace(layout.faces[i], part, budget)
+      return { ...meta, shade: 0x999999, lift: 0, faceIds: part.faceIds,
+        positions: new Float32Array(part.positions), triangleFaces: new Uint32Array(part.triangles) }
+    })
+  } finally { mesher.delete() }
 }
 
 export function minimum(a, b) {

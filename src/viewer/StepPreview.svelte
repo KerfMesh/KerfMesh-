@@ -18,7 +18,7 @@
   <small>STEP · PREVIEW</small>
   <h2 id="step-title">{source?.name ?? 'Measure a 25 mm gap'}</h2>
   {#if source}
-    <p>Open a trusted STEP file up to 5 MiB. The preview combines all roots into one part. Select two CAD faces to measure their minimum distance.</p>
+    <p>Open a trusted STEP file up to 5 MiB. Explore parts in Structure or select two CAD faces to measure their gap. Files without a verified assembly tree use generic solid labels.</p>
   {:else}
     <svg viewBox="0 0 320 96" role="img" aria-label="Two cylinders with a 25 mm gap">
       <g stroke="currentColor" fill="var(--bg)" stroke-width="1.4">
@@ -30,7 +30,7 @@
       </g>
       <text x="150" y="46" fill="currentColor" text-anchor="middle" font-size="14">25 mm</text>
     </svg>
-    <p>Tap the curved side of each cylinder. The CAD kernel finds the closest points on both faces.</p>
+    <p>Tap the curved side of each cylinder to measure the gap. Select a cylinder in Structure to isolate it.</p>
   {/if}
     <p class="notice">Loads Open CASCADE from GitHub or UNPKG on demand (about 23 MB). Your model stays on this device. Allow extra time on phones.</p>
   <details>

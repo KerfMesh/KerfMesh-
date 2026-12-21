@@ -13,9 +13,23 @@ to the original assembly. Use **Open file** for a trusted .step or .stp file.
 The optional preview downloads a verified reader from GitHub or UNPKG (about
 23 MB) after confirmation. Your model stays local. Up to 5 MiB, 10,000 faces
 and 200,000 triangles are supported subject to the memory and time limits.
-Imported roots appear as one part. Only **CAD face** uses the native faces.
-Other snaps and cut views show mesh estimates. IGES, assembly structure, editing
-and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
+Only **CAD face** uses native faces. Other snaps and cut views show mesh estimates.
+IGES, colors, editing and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
+
+### Inspect a STEP assembly
+
+In **Structure**, expand **Spacing assembly** and select **Guide pin**.
+**Isolate** leaves one of two parts visible. Use **Undo** to bring back the
+**Roller**. Turn **Measure** off to select a part by tapping its geometry.
+Search by part or subassembly name. Hiding a measured part clears its reading.
+The measurement JSON includes each endpoint's session-local part and face IDs.
+
+This preview supports nested product occurrences in common Part 21 files.
+The tree accepts up to 1,000 nodes and 32 levels. Each leaf can contain multiple
+solids. Unsupported labels or incomplete matches can yield generic solid names,
+a group of remaining surfaces, or a single combined model. The tree describes
+the translated geometry only. Check critical dimensions and completeness in the
+source CAD application.
 
 [Existing hosted Viewer preview](https://kerfmesh.ideallily8192.chatgpt.site)
 

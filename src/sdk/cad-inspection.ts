@@ -2,7 +2,7 @@ import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
 import type { Reading } from './contracts'
 import type { BRepSession, FaceRef } from './kernel'
 
-type Target = { ref: FaceRef; position: Vector3 }
+type Target = { ref: FaceRef; label: string; position: Vector3 }
 
 /** Project kernel witnesses independently of the mesh measurement tool. */
 export class CadInspection {
@@ -32,7 +32,7 @@ export class CadInspection {
       const point = position.clone().project(this.camera)
       return { x: (1 + point.x)/2, y: (1 - point.y)/2 }
     })
-    this.report?.({ ...this.status, markers, labels: this.picks.map(p => p.ref.faceId) })
+    this.report?.({ ...this.status, markers, labels: this.picks.map(p => p.label) })
   }
 
   hit(hit: Intersection<Mesh>) {
@@ -43,7 +43,9 @@ export class CadInspection {
     if (first && first.partId === ref.partId && first.faceId === ref.faceId) {
       this.status = { error: 'Pick a different CAD face' }
     } else {
-      this.picks.push({ ref, position: hit.point.clone() })
+      const part = this.model?.parts.find(item => item.id === ref.partId)
+      const label = part ? part.name + ' · ' + ref.faceId : ref.faceId
+      this.picks.push({ ref, label, position: hit.point.clone() })
       if (first) void this.calculate(first, ref)
     }
     this.project()
@@ -62,7 +64,7 @@ export class CadInspection {
         const [start, end] = this.picks
         this.status = {
           provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
-          features: answer.witnesses.map(anchor => ({ anchor })),
+          features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref })),
           deltaMM: end.position.clone().sub(start.position).multiplyScalar(1000).toArray(),
         }
       }

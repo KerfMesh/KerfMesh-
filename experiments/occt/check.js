@@ -39,11 +39,11 @@ const adapter = {
   async open(format, step, signal) {
     const startMs = performance.now()
     const { send, stop } = start('reader')
-    const { part, initMs, linearBytes } = await send({ step }, signal, [step])
+    const { parts, initMs, linearBytes } = await send({ step }, signal, [step])
     check(linearBytes > 0, 'WASM memory unavailable')
     stats.imports.push({ initMs, openMs: performance.now() - startMs, linearBytes })
     return {
-      shapeRevision: 1, parts: [part], dispose: stop,
+      shapeRevision: 1, parts, dispose: stop,
       minimum: (a, b, request) => send({ a: a.faceId, b: b.faceId }, request),
     }
   },
@@ -83,20 +83,22 @@ async function verify(session) {
 }
 
 async function verifyCurves(session) {
-  const [part] = session.parts
-  const { positions } = part
+  check(session.parts.length === 2, 'Expected two separate occurrences')
   const sides = new Map()
   let firstMax = -Infinity, secondMin = Infinity
-  for (let i = 0; i < positions.length; i += 3) {
-    // Project on the centre line. The separating interval bounds the mesh gap below.
-    const d = (35 * positions[i] + 12 * positions[i + 1]) / 37
-    if (d < 0.02) firstMax = Math.max(firstMax, d)
-    else secondMin = Math.min(secondMin, d)
-    if (i % 9 !== 0) continue
-    const [a,b,c] = [2,5,8].map(k => positions[i+k])
-    if (a === b && b === c) continue
-    const ref = session.face(part.id, i / 9)
-    sides.set(ref.faceId, { ref, d })
+  for (const part of session.parts) {
+    const { positions } = part
+    for (let i = 0; i < positions.length; i += 3) {
+      // Project on the centre line. The separating interval bounds the mesh gap below.
+      const d = (35 * positions[i] + 12 * positions[i + 1]) / 37
+      if (d < 0.02) firstMax = Math.max(firstMax, d)
+      else secondMin = Math.min(secondMin, d)
+      if (i % 9 !== 0) continue
+      const [a,b,c] = [2,5,8].map(k => positions[i+k])
+      if (a === b && b === c) continue
+      const ref = session.face(part.id, i / 9)
+      sides.set(ref.faceId, { ref, d })
+    }
   }
   check(sides.size === 2, 'Expected two curved faces')
   const [first, second] = [...sides.values()].sort((a,b) => a.d - b.d)
@@ -126,7 +128,7 @@ export async function run() {
     await session.open('step', step, new AbortController().signal)
     check(!step.byteLength, 'Input was not transferred')
     await verify(session)
-    const previous = session.face('step', 0)
+    const previous = session.face(session.parts[0].id, 0)
     await session.open('step', curved)
     check(workers.size === 1, 'Previous worker is still active')
     await session.minimum(previous, previous).then(() => check(false, 'Stale face accepted'),

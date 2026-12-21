@@ -1,5 +1,5 @@
 import type { Part } from './document'
-import type { MeasurementProvenance, BRepSession } from './kernel'
+import type { MeasurementProvenance, BRepSession, FaceRef } from './kernel'
 export type { Part, Group, Action, TreeRow } from './document'
 
 export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
@@ -8,6 +8,8 @@ export type XYZ = [number, number, number]
 
 export type FeatureInfo = {
   anchor: XYZ
+  /** Session-local occurrence and topology identity for a CAD witness. */
+  cadFace?: FaceRef
   length?: number
   area?: number
   radius?: number

@@ -15,8 +15,8 @@ DATA;
 #4 = PRODUCT_DEFINITION_SHAPE('','',#5);
 #5 = PRODUCT_DEFINITION('design','',#6,#9);
 #6 = PRODUCT_DEFINITION_FORMATION('','',#7);
-#7 = PRODUCT('Open CASCADE STEP translator 8.0 1',
-  'Open CASCADE STEP translator 8.0 1','',(#8));
+#7 = PRODUCT('Spacing assembly',
+  'Spacing assembly','',(#8));
 #8 = PRODUCT_CONTEXT('',#2,'mechanical');
 #9 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #10 = SHAPE_REPRESENTATION('',(#11,#15,#19),#23);
@@ -46,8 +46,8 @@ GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#27)) GLOBAL_UNIT_ASSIGNED_CONTEXT(
 #30 = PRODUCT_DEFINITION_SHAPE('','',#31);
 #31 = PRODUCT_DEFINITION('design','',#32,#35);
 #32 = PRODUCT_DEFINITION_FORMATION('','',#33);
-#33 = PRODUCT('Open CASCADE STEP translator 8.0 1.1',
-  'Open CASCADE STEP translator 8.0 1.1','',(#34));
+#33 = PRODUCT('Guide pin',
+  'Guide pin','',(#34));
 #34 = PRODUCT_CONTEXT('',#2,'mechanical');
 #35 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #36 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#37),#135);
@@ -183,8 +183,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #147 = PRODUCT_DEFINITION_SHAPE('','',#148);
 #148 = PRODUCT_DEFINITION('design','',#149,#152);
 #149 = PRODUCT_DEFINITION_FORMATION('','',#150);
-#150 = PRODUCT('Open CASCADE STEP translator 8.0 1.2',
-  'Open CASCADE STEP translator 8.0 1.2','',(#151));
+#150 = PRODUCT('Roller',
+  'Roller','',(#151));
 #151 = PRODUCT_CONTEXT('',#2,'mechanical');
 #152 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #153 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#154),#252);

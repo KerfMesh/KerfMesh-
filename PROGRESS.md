@@ -2,6 +2,24 @@
 
 ## Main branch
 
+The assembly preview builds on b166c84 (Actions 50819099291). Named STEP
+occurrences and nested groups now use the existing Structure tree, part
+selection, visibility history and properties. Measurements export the part
+path and native face ID for each witness. Unverified structure falls back to
+generic geometry labels. This remains a read-only subset of STEP.
+
+Node 24 passed 65 tests and the production build with clean Svelte diagnostics.
+The standalone HTML is 962,854 bytes (+193). No runtime dependencies changed.
+With the pinned reader assets, desktop WebGL and phone-size CPU Chromium
+measured the 25 mm sample gap and 70 mm between guide pins in repeated
+subassemblies. The sample used 32 MiB WASM linear memory after import.
+The phone-size test also confirmed viewport selection and generic solid
+fallback. The separate OCCT box and cylinder evaluation passed again.
+Independent exporter files, colors, general unit handling and physical phones
+still require validation.
+
+## First STEP preview
+
 The STEP preview builds on 6ffa02b. See [runtime setup and replacement](experiments/occt/PREVIEW.md).
 The hosted Viewer accepts trusted STEP Part 21 files with an explicit engine
 download. It maps triangles to native faces and displays minimum distance with
@@ -61,7 +79,7 @@ Local Node 24 passed all 58 unit tests. Svelte diagnostics were clean. The stand
 
 ## Next
 
-1. Rebuild from C++ with audited sources and toolchain, test physical phone memory, validate units with independent STEP fixtures and preserve assembly instances. See experiments/occt/PREVIEW.md.
+1. Rebuild from C++ with audited sources and toolchain, test physical phone memory, validate units with independent STEP fixtures and expand assembly metadata coverage. See experiments/occt/PREVIEW.md.
 2. Add adapter registration and explicit document lifetime across multiple views. Define transaction boundaries for edits beyond visibility.
 3. Extend the toolbar slots to panel contributions and user layouts. Add multiple instances and a hybrid sample with explicit document sharing.
 4. Preserve the backlog for annotations, reports, Duct Planner, generic routing and engineering validation.

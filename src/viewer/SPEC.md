@@ -14,6 +14,8 @@ The reading identifies mesh estimates with a visible label. Changing camera, met
 
 In the secure served Viewer, STEP requires explicit confirmation. Open the cylinder example or choose a local file. Start in CAD face mode and measure two distinct bounded faces. Changing to a section clears CAD picks and returns to mesh mode. Cancel, hide, replace and close must suppress stale results. The file-based offline Viewer keeps STL and GLB support.
 
+STEP leaf instances use the existing Structure tree and visibility history. Selecting a leaf inspects its bounds and triangle count. With Measure off, viewport selection and tree selection use the same ID. Hiding either witness clears a CAD reading. JSON includes the part and face reference of each ordered B-Rep witness. These IDs are valid only in that loaded model.
+
 Viewer obtains services from the browser composition root. A registered application bar permits foreground changes only while the header is interactive. Escape affects the foreground app exclusively. The Viewer remains mounted when the drawing is visible. Returning reveals the same camera, document, undo history and measurement state.
 
 The Viewer registers inspection actions, camera presets, visibility operations, visibility history and a structure toggle with its local command scope. The camera selector and orientation cube target the same presets. Toolbar slots consume live command metadata. A pending import or STL unit prompt blocks the palette and application shortcuts. Escape dismisses the command dialog before it can change an inspection tool.

@@ -10,6 +10,33 @@ SITE = "https://kerfmesh.test/"
 REMOTE = "https://raw.githubusercontent.com/sgenoud/replicad/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs/dist/"
 
 
+def repeated(source):
+    """Reuse the entire pair twice, 80 mm apart, with non-sequential STEP labels."""
+    records = """
+#901 = PRODUCT('Frame','Frame','',(#8));
+#902 = PRODUCT_DEFINITION_FORMATION('','',#901);
+#903 = PRODUCT_DEFINITION('design','',#902,#9);
+#904 = PRODUCT_DEFINITION_SHAPE('','',#903);
+#905 = SHAPE_DEFINITION_REPRESENTATION(#904,#906);
+#906 = SHAPE_REPRESENTATION('',(#11,#907,#908),#23);
+#907 = AXIS2_PLACEMENT_3D('',#12,#13,#14);
+#908 = AXIS2_PLACEMENT_3D('',#909,#13,#14);
+#909 = CARTESIAN_POINT('',(80.,0.,0.));
+#910 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#901));
+"""
+    for base, placement, name in [(920, 907, "Left pair"), (940, 908, "Right pair")]:
+        records += f"""
+#{base} = NEXT_ASSEMBLY_USAGE_OCCURRENCE('{base}','{name}','',#903,#5,$);
+#{base+1} = PRODUCT_DEFINITION_SHAPE('Placement','',#{base});
+#{base+2} = ITEM_DEFINED_TRANSFORMATION('','',#11,#{placement});
+#{base+3} = ( REPRESENTATION_RELATIONSHIP('','',#10,#906)
+REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{base+2})
+SHAPE_REPRESENTATION_RELATIONSHIP() );
+#{base+4} = CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{base+3},#{base+1});
+"""
+    return source.replace("END-ISO-10303-21;", "").rsplit("ENDSEC;", 1)[0] + records + "ENDSEC;\nEND-ISO-10303-21;\n"
+
+
 def check(browser, args):
     context = browser.new_context(viewport={"width": args.width, "height": 844}, service_workers="block")
     requests = []
@@ -20,6 +47,7 @@ def check(browser, args):
         if url.startswith(SITE):
             name = url.removeprefix(SITE) or "index.html"
             if name in ("index.html", "step/spacing.step", "step/runtime.js", "step/geometry.js", "step/worker.js",
+                        "step/assembly.js", "step/products.js",
                         "step/replicad_single.js", "step/reader.wasm.gz"):
                 return route.fulfill(path=(args.local or ROOT / "dist") / name)
         if url in [prefix + "replicad_single." + ext for ext in ("js", "wasm")
@@ -63,6 +91,16 @@ def check(browser, args):
     page.locator(".reading, .error").first.wait_for(timeout=120000)
     print(page.locator(".reading, .error").first.inner_text(), flush=True)
     expect(page.locator(".reading")).to_contain_text("Pick first CAD face")
+    footer = page.locator("footer")
+    expect(footer).to_contain_text("2 / 2 parts")
+    search = page.get_by_role("searchbox")
+    button("Spacing assembly").click()
+    expect(button("Guide pin")).to_have_count(0)
+    search.fill("guide")
+    expect(button("Guide pin")).to_be_visible()
+    expect(button("Roller")).to_have_count(0)
+    search.fill("")
+    button("Spacing assembly").click()
     memory = page.evaluate("window.readerBytes")
     print("Reader linear memory after sample import", memory, flush=True)
     assert 0 < memory <= 128 * 1024 * 1024
@@ -84,6 +122,23 @@ def check(browser, args):
     assert record["provenance"]["source"] == "brep"
     assert abs(record["distanceMM"] - 25) < 1e-6
     page.locator(".inspect summary").click()
+    refs = [feature["cadFace"] for feature in record["features"]]
+    assert [ref["partId"] for ref in refs] == ["step/5/144", "step/5/261"]
+    assert record["labels"][0].startswith("Guide pin") and record["labels"][1].startswith("Roller")
+    button("Measure").click()
+    canvas.click(position={"x": box["width"] / 2 + 16.5 * scale, "y": box["height"] / 2})
+    expect(button("Roller")).to_have_attribute("aria-pressed", "true")
+    button("Measure").click()
+    for x in (-18.5, 16.5):
+        canvas.click(position={"x": box["width"] / 2 + x * scale, "y": box["height"] / 2})
+    expect(page.locator(".reading")).to_contain_text("25.00 mm", timeout=15000)
+    button("Guide pin").click()
+    expect(button("Guide pin")).to_have_attribute("aria-pressed", "true")
+    button("Isolate").click()
+    expect(footer).to_contain_text("1 / 2 parts")
+    expect(page.locator(".reading")).to_contain_text("Pick first CAD face")
+    button("Undo").click()
+    expect(footer).to_contain_text("2 / 2 parts")
     button("Section").click()
     expect(page.locator(".reading")).to_contain_text("Mesh estimate")
     button("Section").click()
@@ -99,6 +154,32 @@ def check(browser, args):
     button("Open STEP").click()
     expect(page.get_by_role("heading", name="spacing.step")).to_be_visible(timeout=100000)
     expect(page.locator(".reading")).to_contain_text("Pick first CAD face")
+    nested = repeated((ROOT / "public/step/spacing.step").read_text())
+    picker.set_input_files({"name": "frame.stp", "mimeType": "application/step", "buffer": nested.encode()})
+    button("Open STEP").click()
+    expect(footer).to_contain_text("4 / 4 parts", timeout=90000)
+    button("Left pair").click()
+    expect(button("Guide pin")).to_have_count(1)
+    button("Guide pin").click()
+    button("Hide").click()
+    expect(footer).to_contain_text("3 / 4 parts")
+    button("Undo").click()
+    button("Left pair").click()
+    expect(button("Guide pin")).to_have_count(2)
+    page.get_by_label("Camera view").select_option("top")
+    box = canvas.bounding_box()
+    scale = min(box["width"], box["height"]) / (127 * 1.24)
+    for x in (-58.5, 21.5):
+        canvas.click(position={"x": box["width"] / 2 + x * scale, "y": box["height"] / 2})
+    expect(page.locator(".reading")).to_contain_text("70.00 mm", timeout=15000)
+    print("Verified nested STEP, two placed guide pins, 70.00 mm", flush=True)
+    # A valid comment between the assignment and keyword bypasses our limited label reader.
+    fallback = (ROOT / "public/step/spacing.step").read_text().replace("#7 = PRODUCT(", "#7 = /* root */ PRODUCT(")
+    picker.set_input_files({"name": "anonymous.stp", "mimeType": "application/step", "buffer": fallback.encode()})
+    button("Open STEP").click()
+    expect(button("Solid 1")).to_be_visible(timeout=90000)
+    expect(button("Solid 2")).to_be_visible()
+    expect(footer).to_contain_text("2 / 2 parts")
     assert not errors, errors
     context.close()
     print("STEP preview passed", args.width, flush=True)
