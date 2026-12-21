@@ -126,7 +126,7 @@ export async function run() {
     await session.open('step', step, new AbortController().signal)
     check(!step.byteLength, 'Input was not transferred')
     await verify(session)
-    const previous = session.face('box', 0)
+    const previous = session.face('step', 0)
     await session.open('step', curved)
     check(workers.size === 1, 'Previous worker is still active')
     await session.minimum(previous, previous).then(() => check(false, 'Stale face accepted'),

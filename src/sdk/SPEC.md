@@ -18,6 +18,8 @@ Loading uses a cancellable job scoped to the initiating snapshot. A newer load, 
 
 ## E6 · B-Rep adapter boundary
 
+The optional STEP service opens a worker per candidate. Allow 5 MiB input, 200,000 triangles, 10,000 faces, 90 seconds per open and 15 seconds per query. Abort stops a pending import. Clearing a query discards late results while preserving the model. Worker failure or timeout ends the kernel session and requires reopening. Project ordered kernel witnesses on demand. The CAD tool and mesh worker do not share picks.
+
 Provide a standalone, framework-independent entry point for a future worker adapter. A model owns one immutable revision of assembled geometry in metres and its native resources. Resolve each display triangle to a face within its part instance. Reject malformed maps, foreign picks, stale results and invalid distances. Preserve ordered witness points, kernel identity and numerical tolerance. Replacement and disposal invalidate requests and release handles once. Use an analytic test double for these checks. The production reader still accepts only meshes.
 
 Mark mesh readings and exported measurements as approximate, including after method and display unit changes. Never infer kernel tolerance from displayed decimals. Verify in Chromium on both renderers. No new runtime dependency or work in the frame loop. Limit growth of the standalone Viewer to 10 KiB. OCCT selection, file translation, edge picking and modelling remain separate work.

@@ -1,0 +1,84 @@
+# E6 decision · Optional STEP preview
+
+Scope is a separate browser worker using the Replicad single-thread reader from
+[the evaluation](ADR.md). Keep the standard mesh Viewer and its offline build.
+Use an explicit opt-in download from upstream and serve no third-party engine
+files from the KerfMesh site. Files stay on device. This is an experimental
+integration. Commercial redistribution approval remains open.
+
+The upstream [release tree](https://github.com/sgenoud/replicad/tree/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs)
+contains the generated files, LGPL-2.1-only license, C++ wrappers and build configuration.
+Both single-thread files match the SHA-256 digests of the verified 1.2.1 archive.
+Its build command names the [3.1.0 toolchain](https://github.com/taucad/opencascade.js/tree/v3.1.0).
+The [dependency lock](https://github.com/taucad/opencascade.js/blob/v3.1.0/DEPS.json)
+identifies OCCT 8.0.1 at b8f597c677811d1f9f4d8a97f5ae2825c0353a42,
+Emscripten 6.0.5, RapidJSON and FreeType. This is toolchain evidence.
+The container digest and complete linked inventory still need independent verification.
+
+Build an in-memory variant from the verified upstream bytes by adjusting the
+single WASM memory declaration to 32 MiB initial and 128 MiB maximum. Validate
+the original declaration and the output. Never patch user replacements.
+Use the SDK for model ownership, cancellation and face references. Require a
+known STEP case with a 25 mm curved gap, preserved mesh fallback, bounded input,
+no engine traffic before opt-in, deterministic output and no additional npm
+runtime packages. Keep normal entry HTML growth below 25 KiB. No IGES or
+assembly hierarchy in this pilot.
+
+## Reproduce or replace the reader
+
+The hosted worker retrieves the individual single-thread JS and WASM files
+from the pinned release tree, with an UNPKG fallback. Both must pass the same
+SHA-256 checks. The worker changes the memory limits at initialization.
+The program code stays unchanged. The limit concerns linear memory alone.
+Staging a replacement can briefly run two workers.
+
+For a local copy, use Node 24.24.0 in the repository root and the following
+commands. Keep generated third-party files outside the public repository.
+
+```sh
+npm ci
+npm run build
+work="$(mktemp -d)"
+npm pack --ignore-scripts --pack-destination "$work" replicad-opencascadejs@1.2.1
+tar -xzf "$work/replicad-opencascadejs-1.2.1.tgz" -C "$work" package/dist/replicad_single.js package/dist/replicad_single.wasm
+node experiments/occt/prepare.mjs "$work/package/dist" "$work/viewer"
+python tests/step_smoke.py --local "$work/viewer"
+python -m http.server 8000 --bind 127.0.0.1 --directory "$work/viewer"
+```
+
+Visit http://localhost:8000. The private copy loads its own reader even though
+the shared dialog describes the hosted download. The script verifies the two
+original inputs and checks the output WASM against
+`2de491355463695b3a18a4cd1fa945e21fdb04513a3e4a4110f10b9f938aefce`.
+Two runs produced the same 7,263,957-byte gzip file. This reproduces packaging
+from a pinned binary. A fresh C++ build has not been independently reproduced.
+
+To use your own compatible reader, supply a directory with your trusted
+`replicad_single.js` and `replicad_single.wasm` and a new destination.
+The local-only flag preserves the replacement WASM without applying any edits.
+
+```sh
+node experiments/occt/prepare.mjs ./my-reader "$work/replacement" --replacement
+```
+
+The interface needs Emscripten module initialization, an exported linear memory,
+the STEP, triangulation and distance bindings in public/step/geometry.js, and
+at most 128 MiB of linear memory after import. For a source build see the
+[binding configuration and C++ wrappers](https://github.com/sgenoud/replicad/tree/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs/build-config),
+[toolchain Dockerfile](https://github.com/taucad/opencascade.js/blob/v3.1.0/Dockerfile),
+[OCCT source](https://github.com/Open-Cascade-SAS/OCCT/tree/b8f597c677811d1f9f4d8a97f5ae2825c0353a42),
+[LGPL 2.1 text](https://github.com/sgenoud/replicad/blob/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs/LICENSE)
+and [OCCT exception](https://github.com/Open-Cascade-SAS/OCCT/blob/b8f597c677811d1f9f4d8a97f5ae2825c0353a42/OCCT_LGPL_EXCEPTION.txt).
+Keep user modification and debugging rights intact. Review these materials,
+the dependency inventory and corresponding source availability before redistribution.
+No commercial license or legal clearance is implied.
+
+## Test scope
+
+Use the Playwright setup from README. Run `python tests/step_smoke.py --remote`
+for the public download path, `--system-fetch` for a configured system proxy,
+or `--assets "$work/package/dist"` for local copies of the pinned upstream files.
+The test routes the built static site in memory. It checks opt-in, sample and
+file import, distance, download provenance, clipping fallback and error recovery.
+The original 25 mm sample in public/step/spacing.step was generated by the
+occt-wasm 5.28.0 procedure in fixture.js using 5 and 7 mm cylinders.

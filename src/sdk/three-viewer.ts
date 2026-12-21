@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
+import { CadInspection } from './cad-inspection'
 import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
@@ -66,6 +67,7 @@ export function createViewer(
   rim.position.set(-3, 2, -4)
   scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x888888, 1.25))
   const measurement = new Measurement(camera, report)
+  const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
   const assembled = new T.Box3()
   let span = 1,
@@ -77,6 +79,7 @@ export function createViewer(
         renderer.render(scene, camera)
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
+        cad.project()
       })
   }
   controls.addEventListener('change', draw)
@@ -134,6 +137,7 @@ export function createViewer(
     )
     const hit = ray.intersectObjects<T.Mesh>(meshes.filter((m) => m.visible))
       .find(h => !plane || plane.distanceToPoint(h.point) >= 0)
+    if (cad.active) return hit && cad.hit(hit)
     if (!measurement.mode) return pick(hit?.object.name ?? '')
     if (hit) measurement.hit(hit,plane)
   }
@@ -147,7 +151,9 @@ export function createViewer(
   return {
     backend: context ? 'WebGL' : 'CPU',
     measure(next, keepFirst = false) {
-      measurement.choose(next,keepFirst)
+      cad.reset()
+      cad.active = next === 'cad' && !!cad.model && !plane
+      measurement.choose(next === 'cad' ? null : next,keepFirst)
     },
     measureMethod(method) {
       measurement.select(method)
@@ -157,14 +163,20 @@ export function createViewer(
       if (mesh) measurement.part(mesh,plane)
     },
     section(cut) {
+      cad.reset()
+      cad.active = false
       plane = cut ? sectionPlane(assembled, cut) : undefined
       renderer.clippingPlanes = plane ? [plane] : []
       measurement.reset()
       draw()
       return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
     },
-    load(parts) {
+    load(parts, model) {
       const { next, bounds } = stage(parts)
+      cad.reset()
+      cad.active = false
+      cad.model?.dispose()
+      cad.model = model
       clear()
       measurement.choose(null,false)
       plane = undefined
@@ -177,6 +189,7 @@ export function createViewer(
       fit('iso')
     },
     sync(hidden, id, dark, lift) {
+      cad.sync(hidden)
       measurement.sync(hidden,lift)
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
@@ -193,6 +206,8 @@ export function createViewer(
       return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
     },
     dispose() {
+      cad.reset()
+      cad.model?.dispose()
       measurement.reset()
       canvas.onpointerdown = canvas.onpointermove = canvas.onpointercancel = canvas.onclick = null
       cancelAnimationFrame(frame)

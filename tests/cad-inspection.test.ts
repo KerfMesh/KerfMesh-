@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Mesh, OrthographicCamera, Vector3 } from 'three'
+import { CadInspection } from '../src/sdk/cad-inspection'
+import { BRepSession, type BRepModel, type KernelDistance } from '../src/sdk/kernel'
+import type { Reading } from '../src/sdk/contracts'
+import { openStep } from '../src/sdk/step'
+
+async function inspection(minimum: BRepModel['minimum']) {
+  const readings: Reading[] = []
+  const camera = new OrthographicCamera()
+  const tool = new CadInspection(camera, value => readings.push(value))
+  const part = { id: 'sample', name: 'Box', lift: 0, shade: 0, positions: new Float32Array(18),
+    faceIds: ['A', 'B'], triangleFaces: new Uint32Array([0, 1]) }
+  tool.model = new BRepSession({ name: 'fixture', formats: ['step'],
+    async open() { return { shapeRevision: 1, parts: [part], minimum, dispose() {} } },
+  })
+  await tool.model.open('step', new ArrayBuffer(1))
+  tool.active = true
+  const object = new Mesh()
+  object.name = part.id
+  function hit(faceIndex: number) {
+    tool.hit({ object, faceIndex, distance: 1, point: new Vector3(1, 1, 1) })
+  }
+  return { tool, camera, hit, last: () => readings.at(-1)! }
+}
+
+const gap: KernelDistance = { status: 'ok', metres: 0.025, toleranceMetres: 1e-10,
+  witnesses: [[0,0,0],[0.025,0,0]] }
+
+test('CAD projection uses kernel endpoints, survives orbit and clears on hide', async () => {
+  const { tool, hit, camera, last } = await inspection(async () => gap)
+  hit(0)
+  hit(0)
+  assert.match(last().error!, /different/)
+  hit(1)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(last().provenance?.source, 'brep')
+  assert.deepEqual(last().deltaMM, [25,0,0])
+  assert.equal(last().mm, 25)
+  const markers = last().markers
+  camera.rotateY(0.5)
+  camera.updateMatrixWorld()
+  tool.project()
+  assert.notDeepEqual(last().markers, markers)
+  assert.equal(last().mm, 25)
+  tool.sync(new Set(['sample']))
+  assert.deepEqual(last(), { markers: [] })
+  tool.model?.dispose()
+})
+
+test('clearing a pending CAD measurement suppresses a late worker reply', async () => {
+  let finish!: (answer: KernelDistance) => void
+  const { tool, hit, last } = await inspection(() => new Promise(resolve => { finish = resolve }))
+  hit(0)
+  hit(1)
+  assert.equal(last().calculating, true)
+  tool.reset()
+  finish(gap)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(last(), { markers: [] })
+  tool.model?.dispose()
+})
+
+test('oversized and invalid STEP inputs fail before worker startup', async () => {
+  const { signal } = new AbortController()
+  await assert.rejects(openStep(new File(['bad'], 'bad.stp'), signal), /Part 21/)
+  await assert.rejects(openStep(new File([new ArrayBuffer(5242881)], 'big.step'), signal), /5 MiB/)
+})

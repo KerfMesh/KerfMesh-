@@ -1,6 +1,21 @@
 # KerfMesh Viewer · 0.4.2 inspection pilot
 
-After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. Everything needed for this demo is bundled. No server, account or network connection is required. If your phone opens a document preview, open the downloaded file in a browser that runs JavaScript.
+After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
+
+## Try STEP and B-Rep
+
+Choose **STEP** on the Drive assembly, then **Try STEP sample**. To get a clear
+view of the curved walls, choose **Views → Top** and tap the middle of each
+cylinder. The minimum distance should read **B-Rep · 25.00 mm**. Details exports
+the full precision result, endpoints and kernel tolerance. **Sample** returns
+to the original assembly. Use **Open file** for a trusted .step or .stp file.
+
+The optional preview downloads a verified reader from GitHub or UNPKG (about
+23 MB) after confirmation. Your model stays local. Up to 5 MiB, 10,000 faces
+and 200,000 triangles are supported subject to the memory and time limits.
+Imported roots appear as one part. Only **CAD face** uses the native faces.
+Other snaps and cut views show mesh estimates. IGES, assembly structure, editing
+and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
 
 [Existing hosted Viewer preview](https://kerfmesh.ideallily8192.chatgpt.site)
 
@@ -75,7 +90,7 @@ For **⊥ to A** the base runs from the foot to A’s anchor. **⊥ to B** uses 
 
 ### B-Rep SDK preview
 
-The Viewer currently accepts STL and GLB. The SDK has an interface for an external CAD kernel. The [optional OCCT experiment](experiments/occt/README.md) tests synthetic STEP solids in a separate browser worker. Public STEP and IGES imports remain pending. The example below assumes an application supplies a `BRepKernel` and a STEP buffer. See `tests/kernel.test.ts` for a runnable test fixture with a 25 mm gap.
+The hosted Viewer includes an optional STEP reader. The [OCCT experiment](experiments/occt/README.md) tests synthetic STEP solids in a separate browser worker. The example below assumes an application supplies a `BRepKernel` and a STEP buffer. See `tests/kernel.test.ts` for a runnable test fixture with a 25 mm gap.
 
 ```ts
 import { BRepSession, type BRepKernel } from './src/sdk/kernel'

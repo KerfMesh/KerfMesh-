@@ -1,0 +1,2 @@
+# Preserve OCCT Part 21 output verbatim, including spaces before line breaks.
+*.step -text whitespace=-blank-at-eol

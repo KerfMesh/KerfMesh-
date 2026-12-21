@@ -2,7 +2,7 @@ import { mount, unmount } from 'svelte'
 import Viewer from './viewer/App.svelte'
 import Drawing from './drawing/Drawing.svelte'
 import { ApplicationRegistry } from './platform'
-import { createViewer, read, sample } from './sdk'
+import { createViewer, read, sample, openStep } from './sdk'
 import { startWorkspace, type BrowserTarget } from './workspace/browser'
 import './viewer/style.css'
 import './viewer/layout.css'
@@ -11,7 +11,8 @@ const apps = new ApplicationRegistry<BrowserTarget>()
 apps.register({
   id: 'kerfmesh.viewer', name: 'Viewer', mode: '3d',
   mount({ target, navigation }) {
-    const instance = mount(Viewer, { target, props: { navigation, services: { createViewer, read, sample } } })
+    const services = { createViewer, read, sample, openStep: window.isSecureContext && location.protocol !== 'file:' ? openStep : undefined }
+    const instance = mount(Viewer, { target, props: { navigation, services } })
     return () => unmount(instance)
   },
 })

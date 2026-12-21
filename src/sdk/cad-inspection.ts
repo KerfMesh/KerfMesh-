@@ -1,0 +1,75 @@
+import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
+import type { Reading } from './contracts'
+import type { BRepSession, FaceRef } from './kernel'
+
+type Target = { ref: FaceRef; position: Vector3 }
+
+/** Project kernel witnesses independently of the mesh measurement tool. */
+export class CadInspection {
+  private picks: Target[] = []
+  private request?: AbortController
+  private status: Partial<Reading> = {}
+  active = false
+  model?: BRepSession
+
+  constructor(private camera: Camera, private report?: (value: Reading) => void) {}
+
+  reset() {
+    this.request?.abort()
+    this.request = undefined
+    this.status = {}
+    this.picks = []
+    if (this.active) this.report?.({ markers: [] })
+  }
+
+  sync(hidden: ReadonlySet<string>) {
+    if (this.picks.some(p => hidden.has(p.ref.partId))) this.reset()
+  }
+
+  project() {
+    if (!this.active || !this.picks.length) return
+    const markers = this.picks.map(({ position }) => {
+      const point = position.clone().project(this.camera)
+      return { x: (1 + point.x)/2, y: (1 - point.y)/2 }
+    })
+    this.report?.({ ...this.status, markers, labels: this.picks.map(p => p.ref.faceId) })
+  }
+
+  hit(hit: Intersection<Mesh>) {
+    const ref = this.model?.face(hit.object.name, hit.faceIndex ?? -1)
+    if (!ref) return
+    if (this.picks.length === 2) this.reset()
+    const first = this.picks[0]?.ref
+    if (first && first.partId === ref.partId && first.faceId === ref.faceId) {
+      this.status = { error: 'Pick a different CAD face' }
+    } else {
+      this.picks.push({ ref, position: hit.point.clone() })
+      if (first) void this.calculate(first, ref)
+    }
+    this.project()
+  }
+
+  private async calculate(a: FaceRef, b: FaceRef) {
+    if (!this.model) return
+    const job = this.request = new AbortController()
+    this.status = { calculating: true }
+    try {
+      const answer = await this.model.minimum(a, b, job.signal)
+      if (job.signal.aborted) return
+      if (answer.status === 'unavailable') this.status = { unavailable: answer.reason }
+      else {
+        this.picks.forEach((pick,i) => pick.position.fromArray(answer.witnesses[i]))
+        const [start, end] = this.picks
+        this.status = {
+          provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
+          features: answer.witnesses.map(anchor => ({ anchor })),
+          deltaMM: end.position.clone().sub(start.position).multiplyScalar(1000).toArray(),
+        }
+      }
+    } catch (error) {
+      if (job.signal.aborted) return
+      this.status = { error: error instanceof Error ? error.message : 'CAD query failed' }
+    }
+    this.project()
+  }
+}

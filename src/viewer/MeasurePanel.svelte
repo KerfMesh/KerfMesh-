@@ -1,13 +1,15 @@
 <script lang="ts">
-  import type { Metric, Reading, Snap } from '../sdk'
+  import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
   import { formatLength, type Unit } from './dimensions'
-  let { snap, result, choose, clear, select, unit = $bindable(), digits = $bindable() }: {
+  let { snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+    cad: boolean
     unit: Unit; digits: number
     snap: Snap; result: Reading; choose: (kind: Snap) => void; clear: () => void
     select: (method: Metric) => void
   } = $props()
   const tips: Record<Snap,string> = {
+    cad: 'Pick two CAD faces for their minimum distance',
     surface: 'Pick anywhere on a visible triangle',
     vertex: 'Snap to the nearest corner of a triangle',
     edge: 'Pick near a boundary segment of a flat face',
@@ -23,7 +25,7 @@
     ['common','⊥ both','Common perpendicular to both lines'],
   ] as const
   const format = (mm: number) => formatLength(mm,unit,digits)
-  let target = $derived(snap === 'surface' || snap === 'vertex' ? 'point' : snap)
+  let target = $derived(snap === 'cad' ? 'CAD face' : snap === 'surface' || snap === 'vertex' ? 'point' : snap)
   let prompt = $derived(result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
   let t = $derived(result.triangle)
   let first = $derived(result.features?.[0])
@@ -34,16 +36,17 @@
 <div class="toolrow">
   <select aria-label="Snap to" title={tips[snap]} value={snap}
     onchange={(e) => choose(e.currentTarget.value as Snap)}>
+    {#if cad}<option value="cad">CAD face</option>{/if}
     <option value="surface">Surface</option>
     <option value="vertex">Vertex</option>
     <option value="edge">Edge</option>
     <option value="midpoint">Midpoint</option>
-    <option value="face">Face</option>
+    <option value="face">{cad ? 'Mesh face' : 'Face'}</option>
     <option value="circle">Circle</option>
     <option value="part">Part</option>
   </select>
   <div class="reading" role="status">
-    <small>{result.provenance?.source === 'brep' ? 'B-Rep' : 'Mesh estimate'}{subtitle ? ' · ' + subtitle : ''}</small>
+    <small>{snap === 'cad' ? 'B-Rep' : 'Mesh estimate'}{subtitle ? ' · ' + subtitle : ''}</small>
     <b>{result.error ?? result.unavailable ?? (result.calculating ? 'Calculating…' : result.mm !== undefined ?
       format(result.mm) + ' ' + unit : prompt)}</b>
     {#if result.angle !== undefined && result.mm !== undefined}<span> · {result.angle.toFixed(digits)}°</span>{/if}
@@ -54,7 +57,7 @@
 <div class="targets" title={result.labels?.join(' ↔ ') ?? tips[snap]}>
   {#if result.labels?.length}
     {#each result.labels as label,i}<span>{i ? 'B' : 'A'} · {label}</span>{/each}
-    {#if result.labels.length === 1}<span>Switch type or pick again</span>{/if}
+    {#if result.labels.length === 1}<span>{snap === 'cad' ? 'Pick another CAD face' : 'Switch type or pick again'}</span>{/if}
   {:else}
     <span>{tips[snap]}</span>
   {/if}
@@ -85,7 +88,7 @@
 {/if}
 {#if first && !result.error}
   <MeasureDetails {result} {format} bind:unit bind:digits />
-{:else if !result.markers.length}
+{:else if !result.markers.length && snap !== 'cad'}
   <div class="hintline">Pick A and B for minimum or perpendicular distance</div>
 {/if}
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type Snap, type Reading } from '../sdk'
+  import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import StepPreview from './StepPreview.svelte'
   import CommandPalette from '../workspace/CommandPalette.svelte'
   import ToolGroup from '../workspace/ToolGroup.svelte'
   import { viewerCommands } from './commands'
@@ -17,7 +18,9 @@
     navigation: Navigation
     services: ViewerServices<HTMLCanvasElement, File>
   } = $props()
-  const { createViewer, sample, read } = untrack(() => services)
+  const { createViewer, sample, read, openStep } = untrack(() => services)
+  let stepDialog: ReturnType<typeof StepPreview>
+  let cad = $state(false), openingStep = $state(false)
   let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
   const initial = (): MeshDocument => ({ name: 'Drive assembly', parts: sample(), sample: true })
   const session = new DocumentSession(initial())
@@ -36,7 +39,7 @@
     collapsed = $state(false),
     ready = $state(false)
   let measuring = $state(false), cutting = $state(false)
-  let snap = $state<Snap>('surface')
+  let snap = $state<ViewerSnap>('surface')
   let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
@@ -62,7 +65,7 @@
     id = id === partId ? '' : partId
     sync()
   }
-  function chooseKind(kind: Snap) {
+  function chooseKind(kind: ViewerSnap) {
     snap = kind
     viewer.measure(kind, true)
   }
@@ -82,6 +85,7 @@
   }
   function toggleCut() {
     assemble()
+    if (snap === 'cad') chooseKind('surface')
     cutting = !cutting
     updateCut()
   }
@@ -124,26 +128,39 @@
     viewer?.fit(v)
   }
   function resetView() {
-    snap = 'surface'
-    measuring = cutting = flipped = false
+    snap = cad ? 'cad' : 'surface'
+    cutting = flipped = false
+    measuring = cad
+    if (cad) viewer.measure('cad')
     axis = 'x'
     percent = 50
     id = ''
     lift = 0
     error = ''
   }
-  async function open(file?: File, scale = 1) {
+  async function open(file?: File, scale = 1, step = false) {
     pending = undefined
+    let candidate: BRepSession | undefined
+    openingStep = step
     busy = true
     error = ''
     try {
-      await session.replace(async signal => file
-        ? { name: file.name, parts: await read(file, scale, signal), sample: false }
-        : initial(), parts => viewer.load(parts))
+      await session.replace(async signal => {
+        if (step && openStep) {
+          candidate = await openStep(file, signal)
+          return { name: file?.name ?? 'Cylinder spacing.step', parts: [...candidate.parts], sample: false }
+        }
+        return file ? { name: file.name, parts: await read(file, scale, signal), sample: false } : initial()
+      }, parts => {
+        viewer.load(parts, candidate)
+        cad = !!candidate
+        candidate = undefined
+      })
     } catch (e) {
       const reason = e instanceof Error ? e.message : 'Cannot read model'
       error = (file?.name ?? 'Sample') + ' · ' + reason
     } finally {
+      candidate?.dispose()
       busy = session.loading
     }
   }
@@ -152,7 +169,8 @@
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
-    if (/\.stl$/i.test(file.name)) pending = file
+    if (openStep && /\.st(ep|p)$/i.test(file.name)) stepDialog.show(file)
+    else if (/\.stl$/i.test(file.name)) pending = file
     else open(file, 1)
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
@@ -187,9 +205,10 @@
     <AppBar {navigation} />
     <div class="spacer"></div>
     <CommandPalette scope={commands} active={available} title="3D Viewer" />
-    {#if !demo}<button disabled={!ready || busy} onclick={() => open()}>Sample</button>{/if}
+    {#if !demo}<button disabled={!ready || busy} onclick={() => open()}>Sample</button>
+    {:else if openStep}<button disabled={!ready} title="Try STEP preview" onclick={() => stepDialog.show()}>STEP</button>{/if}
     <ThemeButton {navigation} />
-    <input hidden type="file" accept=".glb,.stl" bind:this={input} onchange={choose} />
+    <input hidden type="file" accept={openStep ? '.glb,.stl,.step,.stp' : '.glb,.stl'} bind:this={input} onchange={choose} />
     <button class="primary" aria-label="Open file" disabled={!ready || busy} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
@@ -230,7 +249,7 @@
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
-            <MeasurePanel bind:unit bind:digits {snap} {result} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">
@@ -268,6 +287,7 @@
     </article>
   </section>
   <VisibilityPanel {session} bind:this={panel} />
+  <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
   <footer>
     <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} tri<span class="suffix">angles</span></span>
@@ -290,7 +310,7 @@
             <button class="primary" onclick={() => pending && open(pending, +unit[1])}>{unit[0]}</button>
           {/each}
           <button onclick={() => (pending = undefined)}>Cancel</button>
-        {:else}Opening locally… <button onclick={() => cancel()}>Cancel</button>{/if}
+        {:else}{openingStep ? 'Loading STEP engine and model…' : 'Opening locally…'} <button onclick={() => cancel()}>Cancel</button>{/if}
       </div>
     </div>
   {/if}

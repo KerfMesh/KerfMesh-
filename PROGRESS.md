@@ -2,13 +2,29 @@
 
 ## Main branch
 
+The STEP preview builds on 6ffa02b. See [runtime setup and replacement](experiments/occt/PREVIEW.md).
+The hosted Viewer accepts trusted STEP Part 21 files with an explicit engine
+download. It maps triangles to native faces and displays minimum distance with
+ordered witnesses. The 25 mm cylinder example used 32 MiB of WASM linear memory
+after import, down from 100 MiB in the first experiment. This excludes other
+browser memory. Assemblies are flattened, and IGES remains pending.
+
+Local Node 24 passed 61 tests and the production build. The entry HTML is
+962,661 bytes, up 11,166 bytes. The STEP smoke test passed at phone width
+using the system proxy and a private compressed build, and on desktop WebGL
+using the verified local upstream files. A fresh raw Chromium download was
+blocked by the executor's network path. The opt-in tests are separate from
+normal Viewer CI. Physical phone tests and full C++ rebuild evidence remain open.
+
+## Earlier evaluation
+
 The E6 browser evaluation builds on 1eb0bcb, which passed Actions run 50800361282.
 The [optional experiment](experiments/occt/README.md) exchanges generated STEP
 between real OCCT builds. A 40 × 30 × 25 mm solid produced six faces and twelve
 triangles. Ordered witnesses matched a 25 mm gap in both directions. The curved
 case returned 25 mm between two cylinders while the projected mesh separation
 was at least 25.02086 mm. The reader allocated 100 MiB of linear memory.
-The public Viewer remains mesh-only. No vendor binaries are distributed.
+That experiment kept the public Viewer mesh-only. No vendor binaries were committed.
 
 The E6 interface increment builds on 9d5eb36. The previous build passed Actions run 50751962369. The Viewer now displays Mesh estimate and includes measurement provenance in saved JSON.
 
@@ -45,7 +61,7 @@ Local Node 24 passed all 58 unit tests. Svelte diagnostics were clean. The stand
 
 ## Next
 
-1. Establish the exact source and toolchain for a minimal reproducible build. Audit the license inventory, demonstrate replacement and test memory on phones before Viewer integration. See experiments/occt/ADR.md.
+1. Rebuild from C++ with audited sources and toolchain, test physical phone memory, validate units with independent STEP fixtures and preserve assembly instances. See experiments/occt/PREVIEW.md.
 2. Add adapter registration and explicit document lifetime across multiple views. Define transaction boundaries for edits beyond visibility.
 3. Extend the toolbar slots to panel contributions and user layouts. Add multiple instances and a hybrid sample with explicit document sharing.
 4. Preserve the backlog for annotations, reports, Duct Planner, generic routing and engineering validation.

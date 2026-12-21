@@ -58,8 +58,8 @@
       <p>{result.provenance.kernel} · Kernel tolerance {result.provenance.toleranceMetres} m</p>
     {:else}
       <p>Mesh accuracy depends on the triangles in the model. More decimal places only change the display.</p>
+      <p>⊥ to A projects B’s anchor onto A. A tree pick uses the surface nearest the part’s box centre.</p>
     {/if}
-    <p>⊥ to A projects B’s anchor onto A. A tree pick uses the surface nearest the part’s box centre.</p>
   </div>
 </details>
 

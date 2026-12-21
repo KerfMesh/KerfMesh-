@@ -39,6 +39,7 @@ def files(directory):
                         "--strict", "--skipLibCheck", "--outDir", out], cwd=ROOT, check=True)
         routes["sdk/kernel.js"] = (Path(out) / "kernel.js").read_bytes()
         routes["sdk/brep-session"] = (Path(out) / "brep-session.js").read_bytes()
+    routes["geometry.js"] = (ROOT / "public/step/geometry.js").read_bytes()
     for name in ("reader.js", "check.js", "fixture.js"):
         routes[name] = (HERE / name).read_bytes()
     return routes

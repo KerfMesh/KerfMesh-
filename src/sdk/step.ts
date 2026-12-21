@@ -1,0 +1,85 @@
+import { BRepSession, type BRepKernel, type KernelDistance, type TessellatedPart } from './kernel'
+
+type Reply = { id: number; error?: string; part?: TessellatedPart; result?: KernelDistance; linearBytes?: number }
+type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
+
+function connect() {
+  const url = new URL('step/worker.js', document.baseURI)
+  const worker = new Worker(url, { type: 'module', name: 'KerfMesh STEP' })
+  let serial = 0, closed = false
+  const active = new Map<number, Waiter>()
+  function stop(error = Error('STEP model closed')) {
+    if (closed) return
+    closed = true
+    worker.terminate()
+    for (const { reject } of active.values()) reject(error)
+    active.clear()
+  }
+  worker.onerror = worker.onmessageerror = () => stop(Error('Cannot load STEP worker. Reopen the model.'))
+  worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+    const waiter = active.get(data.id)
+    if (data.error) waiter?.reject(Error(data.error))
+    else waiter?.resolve(data)
+  }
+  async function request(input: object, signal: AbortSignal, buffers: ArrayBuffer[] = []) {
+    signal.throwIfAborted()
+    if (closed) throw Error('Reopen the STEP model to resume CAD queries')
+    const id = ++serial
+    const abort = () => active.get(id)?.reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    const timer = setTimeout(() => stop(Error('STEP timeout. Reopen the model.')), buffers.length ? 90000 : 15000)
+    try {
+      return await new Promise<Reply>((resolve, reject) => {
+        active.set(id, { resolve, reject })
+        worker.postMessage({ id, ...input }, buffers)
+      })
+    } finally {
+      active.delete(id)
+      clearTimeout(timer)
+      signal.removeEventListener('abort', abort)
+    }
+  }
+  return { stop, request }
+}
+
+const reader: BRepKernel = {
+  name: 'Open CASCADE · replicad-opencascadejs 1.2.1',
+  formats: ['step'],
+  async open(_format, step, signal) {
+    const { stop, request } = connect()
+    try {
+      const { part, linearBytes } = await request({ step }, signal, [step])
+      if (!linearBytes || linearBytes > 128 * 1024 * 1024) throw Error('STEP memory limit exceeded')
+      if (!part) throw Error('No STEP geometry')
+      return {
+        shapeRevision: 1, parts: [part], dispose: stop,
+        async minimum(a, b, requestSignal) {
+          const response = await request({ a: a.faceId, b: b.faceId }, requestSignal)
+          if (!response.result) throw Error('No STEP measurement')
+          return response.result
+        },
+      }
+    } catch (error) {
+      stop()
+      throw error
+    }
+  },
+}
+
+/** Load a trusted local STEP file or the bundled two-cylinder example on explicit opt-in. */
+export async function openStep(file: File | undefined, signal: AbortSignal) {
+  if (file && file.size > 5 * 1024 * 1024) throw Error('STEP preview limit is 5 MiB')
+  signal.throwIfAborted()
+  const source = file ?? await fetch(new URL('step/spacing.step', document.baseURI), { signal })
+  const bytes = await source.arrayBuffer()
+  if (!new TextDecoder().decode(bytes.slice(0, 256)).trimStart().startsWith('ISO-10303-21;'))
+    throw Error('Expected a STEP Part 21 file')
+  const session = new BRepSession(reader)
+  try {
+    await session.open('step', bytes, signal)
+    return session
+  } catch (error) {
+    session.dispose()
+    throw error
+  }
+}

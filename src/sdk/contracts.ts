@@ -1,8 +1,9 @@
 import type { Part } from './document'
-import type { MeasurementProvenance } from './kernel'
+import type { MeasurementProvenance, BRepSession } from './kernel'
 export type { Part, Group, Action, TreeRow } from './document'
 
 export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
+export type ViewerSnap = Snap | 'cad'
 export type XYZ = [number, number, number]
 
 export type FeatureInfo = {
@@ -51,13 +52,13 @@ export interface Renderer {
   /** Graphics backend currently attached to the viewport. */
   readonly backend: 'WebGL' | 'CPU'
   /** Replace the assembled geometry in metres. */
-  load(parts: Part[]): void
+  load(parts: Part[], cad?: BRepSession): void
   /** Update visibility, selection, theme and sample explosion. */
   sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number): void
   /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
   fit(view?: View): void
   /** Begin or reset a two-point reading, or return to selection with null. */
-  measure(mode: Snap | null, keepFirst?: boolean): void
+  measure(mode: ViewerSnap | null, keepFirst?: boolean): void
   /** Switch the dimension between minimum and perpendicular distances for the same pair. */
   measureMethod(method: Metric): void
   /** Select a visible part as a measurement target. */
@@ -76,6 +77,8 @@ export interface ViewerServices<Target, Source> {
     report?: (reading: Reading) => void): Renderer
   /** Parse local model data with explicit metres per source unit. */
   read(source: Source, scale: number, signal: AbortSignal): Promise<Part[]>
+  /** Start an optional CAD worker after consent. */
+  openStep?(source: Source | undefined, signal: AbortSignal): Promise<BRepSession>
   /** Create a fresh sample assembly. */
   sample(): Part[]
 }

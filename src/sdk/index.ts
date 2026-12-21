@@ -1,5 +1,6 @@
 export type * from './contracts'
 export * from './kernel'
+export { openStep } from './step'
 export { Assembly, structure } from './document'
 export { sample } from './sample'
 export { read } from './mesh-reader'
