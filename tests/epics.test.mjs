@@ -1,0 +1,30 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+
+const register = readFileSync('EPICS.md','utf8')
+const rows = register.split('\n').filter(line => /^\| E\d+ \|/.test(line))
+  .map(line => line.split('|').slice(1,-1).map(field => field.trim()))
+const states = ['Partial','Planned','Deferred','Example','Accepted']
+
+test('the epic register preserves all 26 scopes and reconciles its status counts', () => {
+  assert.deepEqual(rows.map(row => row[0]), Array.from({length:26}, (_,i) => 'E' + i))
+  const counts = states.map(state => rows.filter(row => row[2] === state).length)
+  assert.ok(register.includes('| ' + states.join(' | ') + ' |\n'))
+  assert.ok(register.includes('| ' + counts.join(' | ') + ' |\n'))
+  assert.equal(rows[21][2],'Example')
+})
+
+test('every epic identifies its scope, evidence or dependency, and an exit check', () => {
+  for (const row of rows) {
+    const [id,scope,state,evidence,gate] = row
+    assert.equal(row.length,5,id)
+    assert.ok(states.includes(state),id)
+    assert.ok(scope.includes('S' + id.slice(1) + '.') || (id === 'E24' && scope.includes('§19')),id)
+    assert.ok(evidence && gate,id)
+    const links = [...evidence.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
+    if (state === 'Partial' || state === 'Accepted') assert.ok(links.length,id)
+    for (const [,path] of links) assert.ok(existsSync(path), id + ' missing evidence ' + path)
+    if (state === 'Accepted') assert.match(evidence,/\d{4}-\d{2}-\d{2}.*\[.*\]\(.+\)/,id)
+  }
+})

@@ -412,12 +412,26 @@
       {#if preview}
         <svg class="joint-guides" aria-hidden="true">
           {#each guides as guide, i}
+            {#if guide.witness}
+              <g class="clearance-marker" fill="none" stroke-linecap="round">
+                {#each ['#141519','white'] as color,j}
+                  <g stroke={color} stroke-width={j ? 2 : 5}>
+                    <line x1={guide.pivot[0]*100+'%'} y1={guide.pivot[1]*100+'%'} x2={guide.tip[0]*100+'%'} y2={guide.tip[1]*100+'%'}/>
+                    {#each [guide.pivot,guide.tip] as point}
+                      <circle cx={point[0]*100+'%'} cy={point[1]*100+'%'} r="10"/>
+                      <circle cx={point[0]*100+'%'} cy={point[1]*100+'%'} r="1.5"/>
+                    {/each}
+                  </g>
+                {/each}
+              </g>
+            {:else}
             <g stroke-linecap="round">
               <line x1={guide.pivot[0] * 100 + '%'} y1={guide.pivot[1] * 100 + '%'} x2={guide.tip[0] * 100 + '%'} y2={guide.tip[1] * 100 + '%'} stroke="#101114" stroke-width="4"/>
               <line x1={guide.pivot[0] * 100 + '%'} y1={guide.pivot[1] * 100 + '%'} x2={guide.tip[0] * 100 + '%'} y2={guide.tip[1] * 100 + '%'} stroke="white" stroke-width="2" stroke-dasharray={i ? '4 5' : 'none'}/>
               <circle cx={guide.pivot[0] * 100 + '%'} cy={guide.pivot[1] * 100 + '%'} r="5" stroke="#141519" stroke-width="2" fill="white"/>
               <circle cx={guide.tip[0] * 100 + '%'} cy={guide.tip[1] * 100 + '%'} r="4" stroke="white" stroke-width="2" fill="#141519"/>
             </g>
+            {/if}
           {/each}
         </svg>
       {/if}

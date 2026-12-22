@@ -20,3 +20,11 @@ The geometry worker calculates distances between bounded mesh features. Inputs u
 - Midpoints use the retained segment. A circular rim must have a closed, unbranched loop of at least eight segments on a coplanar patch. Reject split loops, chords above 1.42 radii and maximum radial deviations above 0.5% of mean radius. The algebraic fit estimates a centre in the rim plane. Minimum uses that centre and perpendicular uses the plane. A fit does not establish bore geometry.
 
 - A dimension triangle uses the existing normal endpoints and a base on the receiving line or plane. A part reference projects its anchor into the chosen facet plane. The common normal chooses the larger anchor offset, preferring A for a tie. Use 3D lengths before camera projection. Omit the triangle for missing feet.
+
+## Posed mesh clearance
+
+Use a bounding-box lower bound for surface distance. At zero gap, search
+all remaining overlapping boxes until finding a transverse intersection
+through the interiors of both triangles. Coplanar overlaps and boundary
+touches alone are inconclusive for penetration. The tolerance is numerical
+and does not represent CAD accuracy. Return witnesses in world metres.

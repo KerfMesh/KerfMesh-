@@ -2,6 +2,36 @@
 
 ## Main branch
 
+The [acceptance register](EPICS.md) maps the original 26 epic IDs and
+revisions to repository evidence and exit tests. At c5279da plus ASM-03,
+18 have partial implementations, five are planned, two deferred and
+one is a design example. None has passed full professional acceptance.
+CI checks the scope IDs, state totals and evidence paths. Keep real
+assembly testing, device measurements and independent pilot sign-off open.
+
+ASM-03 adds Clearance in Joint motion. Pause at a pose, check linked
+pairs or pick two visible parts, then select a result to see its location.
+The worker checks at most 12 pairs and 100,000 unique input triangles
+per run with a 30 s deadline. Results use render meshes even for STEP.
+Gaps can miss containment or crossings at other poses. No contact forces,
+tooth strength or safety verdicts are computed.
+
+The old example's simplified teeth crossed at the starting pose. The
+bundled demo now has narrower teeth. At 90° the two gaps are 0.319 and
+0.325 mm. Changing Follower 2 output from 24 to 25 changes the drive
+ratio while keeping the mesh fixed and flags the idler/output crossing.
+Existing .km files retain their original geometry and format support.
+
+Node 24 passed 117 tests. The build had no Svelte diagnostics and added
+13,643 bytes to the standalone viewer (1,121,131 bytes total). Chromium
+gear checks including project reopen passed at 390 and 1280 px. The
+desktop rerun allowed more time for initial WebGL drawing. The 390 px
+STEP suite passed with the pinned local reader after the intercepted
+asset run timed out. Phone sizes were emulated. Roll back to site v24
+if needed. Next is ASM-04, a bounded scan across a motion interval.
+
+## ASM-02 connected drives
+
 ASM-02 adds an editable tree of parallel rotational drives and a bundled
 three-gear project. Open ?demo=gears or choose Motion → Try 3 gears on
 the initial sample. Each of up to 12 followers can use the driver or an

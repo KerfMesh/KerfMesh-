@@ -97,3 +97,16 @@ a phone-friendly 20/40/24 gear example at ?demo=gears with a 90° driver,
 −45° intermediate and +75° output. Check the numbers, pixels, malformed
 graphs and project round trips. No new dependencies or contact simulation.
 Limit standalone growth to 48 KiB over 1,072,654 bytes including the demo.
+
+## ASM-03 · Clearance at the current pose
+
+Pause Motion and inspect linked pairs or two chosen visible occurrences.
+Use a cancellable geometry worker and the same absolute transforms as the
+viewport. Measure the minimum triangle surface gap in SI and separate strict
+crossings from zero-gap contacts. Let users select a result to locate its
+witness in the orbiting view. Check the report at several poses in the
+20/40/24 example, known gaps, contact, containment, hidden parts, malformed
+geometry, cancellation and return to editing. Preserve source arrays,
+native measurement and project formats. Mesh estimates only. No swept,
+solid containment, force or manufacturing verdict. Budget 32 KiB over
+1,107,488 bytes and 100,000 input triangles per check. No new dependencies.

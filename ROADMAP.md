@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
+
 ## v0.1 — Technical prototype
 Existing viewer: static GLB/STL import, selection, isolation, visibility history, sample explosion and worker processing. CI validates Node 22 and 24.
 
@@ -81,6 +83,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
 - [x] ASM-01 — Preview a single revolute or sliding joint, including a picked STEP cylinder axis, one optional signed parallel drive and portable .km storage.
 - [x] ASM-02 — Ordered tree of parallel drives, branch selection, signed ratios, cycle rejection, portable v3 projects and an interactive three-gear example.
+- [x] ASM-03 / S8.5 — Paused-pose mesh clearance, crossing and contact classification, linked or chosen pairs and projected witnesses.
+- [ ] ASM-04 — Bounded sampling over a defined angle or travel interval. Show worst observed clearance, first observed crossing and sampling limits. Verify against a narrow missed-between-steps case. Keep continuous collision and solid containment separate.
 - [ ] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.

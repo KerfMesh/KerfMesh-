@@ -9,7 +9,7 @@ function gear(teeth: number, gap: boolean, x: number) {
   const shape = new Shape()
   const tau = 2 * Math.PI
   for (let i = 0; i < teeth; i++) {
-    for (const [phase, delta] of [[0, -2.4], [.14, -2.4], [.36, 1.85], [.64, 1.85], [.86, -2.4]]) {
+    for (const [phase, delta] of [[0, -2.4], [.17, -2.4], [.39, 1.85], [.61, 1.85], [.83, -2.4]]) {
       const a = (i + phase + (gap ? 0 : .5)) * tau / teeth
       const r = teeth + delta
       const point = [r * Math.cos(a), r * Math.sin(a)] as const

@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ClearancePanel from './ClearancePanel.svelte'
   import { onDestroy, untrack } from 'svelte'
-  import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide } from '../sdk'
+  import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide, type XYZ } from '../sdk'
 
   let { initial, parts, viewer, finish, project, active, saved, example }: {
     initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
@@ -55,8 +56,15 @@
       return { error: e instanceof Error ? e.message : 'Invalid motion' }
     }
   })
+  let checking = $state(false)
+  let witness = $state.raw<[XYZ, XYZ]>()
+  function back() {
+    if (witness) project([])
+    witness = undefined
+    checking = false
+  }
   $effect(() => {
-    viewer.motion?.(preview.poses ?? [], project)
+    viewer.motion?.(preview.poses ?? [], project, witness)
   })
 
   let handle = 0
@@ -81,11 +89,14 @@
     }
     handle = requestAnimationFrame(step)
   }
-  $effect(() => { if (!active) pause() })
+  $effect(() => { if (!active) { pause(); back() } })
   onDestroy(pause)
 </script>
 
 <div class="motion" role="region" aria-label="Joint motion">
+  {#if checking && preview.study}
+    <ClearancePanel {parts} study={preview.study} {back} locate={ends => witness = ends} />
+  {:else}
   <div class="head">
     <h2>Joint motion</h2>
     {#if example}<button class="example" onclick={example}>Try 3 gears</button>{/if}
@@ -190,13 +201,17 @@
     {#if preview.error}<p role="alert">{preview.error}</p>{/if}
     <p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
       {turn && stages.length ? 'Parallel axes through each follower center. Ratio is input ÷ output.' : ''}
-      Ideal motion only. Contact and loads are unchecked.</p>
+      Prescribed motion. Contact forces and loads are unchecked.</p>
     {#if saved}<button class="remove" onclick={() => finish('remove')}>Remove saved motion</button>{/if}
   </div>
   <div class="actions-motion">
     <button onclick={() => finish('cancel')}>Cancel</button>
+    {#if parts.length > 1}
+      <button class="check" disabled={!preview.study} onclick={() => { pause(); checking = true }}>Clearance</button>
+    {/if}
     <button class="primary" disabled={!preview.study} onclick={() => finish('apply', preview.study)}>Apply motion</button>
   </div>
+  {/if}
 </div>
 
 <style>
@@ -236,7 +251,9 @@
   output { width: auto; font-size: 17px; color: white; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   p { font-size: 12px; line-height: 1.5; color: #bec2ca; }
   .actions-motion { padding: 9px 0 0; border-top: 1px solid var(--line); }
-  .actions-motion button { font-size: 13px; padding: 10px; }
+  .actions-motion button { font-size: 12px; padding: 9px 6px; white-space: nowrap; }
+  .actions-motion { flex-shrink: 0; flex-wrap: wrap; }
+  .actions-motion .check { background: #353840; border: 1px solid #555a62; }
   @media(max-width: 760px) and (min-height: 481px) {
     .head { flex-shrink: 0; }
     .body { display: grid; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }

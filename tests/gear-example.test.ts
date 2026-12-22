@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { gearExample } from '../examples/gear-train'
 import { importers } from '../src/sdk/importers'
 import { restoreProject } from '../src/lib/project'
-import { unpackProject, jointPoses } from '../src/sdk/engineering'
+import { clearanceQuery, meshClearance, unpackProject, jointPoses } from '../src/sdk/engineering'
 
 test('bundled gearbox is a reopenable project with three independent GLB occurrences', async () => {
   const bytes = new Uint8Array(gunzipSync(Buffer.from(await gearExample(), 'base64')))
@@ -15,4 +15,12 @@ test('bundled gearbox is a reopenable project with three independent GLB occurre
   const poses = jointPoses(state.motion!, new Set(parts.map(p => p.id)))
   assert.deepEqual(poses.map(p => Math.round(p.angleRad * 180 / Math.PI)), [90,-45,75])
   assert.deepEqual(poses.map(p => p.originM[0]), [-.06, 0, .064])
+  const train = state.motion!
+  assert.ok(train.kind === 'revolute' && train.links)
+  const pairs = train.links.map(link => [link.from,link.partId] as const)
+  const gaps = meshClearance(clearanceQuery(parts,train,pairs))
+  assert.deepEqual(gaps.map(row => (row.gapM*1000).toFixed(3)),['0.319','0.325'])
+  const wrong = { ...train,links:[train.links[0],{ ...train.links[1],output:25 }] }
+  const fault = meshClearance(clearanceQuery(parts,wrong,pairs))
+  assert.deepEqual(fault.map(row => row.status), ['gap','crossing'])
 })

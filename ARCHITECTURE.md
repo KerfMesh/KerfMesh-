@@ -155,6 +155,29 @@ pose on each frame. Leaving preview clears them. Measurements and material
 properties always refer to the imported pose. Motion does not write into
 the native shape, recalculate loading or modify visibility history.
 
+### Surface clearance in Motion
+
+The public headless entry exports `clearanceQuery` and `meshClearance`.
+The browser adapter `checkClearance` submits snapshots to the existing geometry
+worker. The host chooses linked pairs or a manual pair and transfers copies of
+the selected position buffers only. The worker validates IDs and size, shares
+the renderer's rest-to-world transform and keeps fixed parts in their imported
+pose. There is no dependency on the application's UI state or CAD worker.
+
+The finite triangle search uses bounding-box lower bounds. After finding
+zero distance, overlapping bounds still need examination. A transverse
+crossing requires each triangle to straddle the other's plane and their
+intersection intervals to overlap inside both triangles. Boundary contact
+and coplanar overlap are inconclusive. The 1 nm numerical floor is independent
+of tessellation accuracy. The result carries occurrence IDs, two witnesses
+in metres, distance, classification and mesh provenance. The renderer projects
+the selected pair again after camera changes.
+
+Changing scope, returning to the editor, leaving the app or disposing the
+panel cancels the request. Worker errors and timeouts return no verdict.
+No finding is cached in the document. Solid containment, penetration depth,
+continuous contact and loads remain outside this query.
+
 ### Simulation plan for hosted applications
 
 | Owner | Data and behavior to add | Validation before use |

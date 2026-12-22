@@ -1,5 +1,7 @@
 # KerfMesh Viewer · 0.4.2 inspection pilot
 
+See [the 26-epic register and release checks](EPICS.md) for tested capabilities, remaining scope and acceptance criteria.
+
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
 ## Save and reopen a KerfMesh project
@@ -75,8 +77,32 @@ right end of the floating toolbar opens Motion.
    project format.
 
 These are prescribed movements. The ratio is supplied by the user and
-playback speed is illustrative. The preview does not check tooth engagement,
-interference, forces or material failure.
+playback speed is illustrative. Motion has no force, contact or material failure solver.
+
+### Check clearance at a specific position
+
+1. Open the current [gear example](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gears).
+   Keep the **90°** position and tap **Clearance**. Playback pauses. The two
+   linked pairs show mesh gaps of **0.319 mm** and **0.325 mm**. Choose a row
+   to see the measured points and orbit to inspect them.
+2. Choose **Pick pair** and compare the input and output directly. The distance
+   is **76.324 mm**. Only the two selected surfaces enter this measurement.
+3. Choose **Back to motion**. Scroll down to **Follower 2** and change
+   **Output** from **24** to **25**. This changes the ratio while the actual
+   gear still has 24 teeth. Tap **Clearance**. The idler and output should
+   appear first with **Surfaces cross**. Restore **24** to undo the test.
+4. For other assemblies, compare linked pairs or select any two visible parts.
+   A single driver or a sliding joint starts in pair mode. Close the check
+   before editing the pose. Save the setup with **Apply motion → Save project as**.
+   Recheck after reopening. Results are temporary.
+
+The example uses simplified teeth with extra flank spacing. Earlier project
+files retain their original meshes. **Touch or overlap** indicates near-zero
+separation without a confirmed transverse crossing. Even STEP uses the displayed
+triangles here. Very small gaps may reflect tessellation error. A fully enclosed
+part can have a positive surface gap, and another position can collide.
+This check does not measure penetration depth or validate gear design.
+Maximum 12 pairs, 100,000 combined triangles and 30 seconds per check.
 
 ## Try STEP and B-Rep
 

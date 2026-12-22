@@ -1,5 +1,5 @@
 import { meshCenter, poseMesh, projectGuide } from './joint-display'
-import type { JointGuide, XYZ } from './contracts'
+import type { XYZ } from './contracts'
 import * as T from 'three'
 import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
@@ -74,7 +74,7 @@ export function createViewer(
   const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
   const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
-  let projectMotion: ((guides: JointGuide[]) => void) | undefined
+  let projectMotion: (() => void) | undefined
   function rest() {
     for (const mesh of moving.keys()) {
       mesh.position.set(0,0,0)
@@ -94,7 +94,7 @@ export function createViewer(
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
         cad.project()
-        projectMotion?.([...moving.values()].map(g => projectGuide(g, camera)))
+        projectMotion?.()
       })
   }
   controls.addEventListener('change', draw)
@@ -192,13 +192,20 @@ export function createViewer(
       if (!mesh) throw Error('Unknown occurrence')
       return meshCenter(mesh).toArray()
     },
-    motion(poses, project) {
+    motion(poses, project, witness) {
       rest()
       for (const pose of poses) {
         const mesh = meshes.find(m => m.name === pose.partId)
         if (mesh?.visible) moving.set(mesh, poseMesh(mesh, pose))
       }
-      projectMotion = project
+      if (witness && project) {
+        const ends = { pivot: new T.Vector3(...witness[0]), tip: new T.Vector3(...witness[1]) }
+        projectMotion = () => project([{ ...projectGuide(ends, camera), witness:true }])
+        // A finished check changes only the overlay. Don't wait for a slow GPU frame.
+        projectMotion()
+      } else if (project) {
+        projectMotion = () => project([...moving.values()].map(g => projectGuide(g, camera)))
+      }
       draw()
     },
     backend: context ? 'WebGL' : 'CPU',

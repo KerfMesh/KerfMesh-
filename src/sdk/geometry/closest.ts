@@ -2,7 +2,7 @@ import { Box3, Line3, Ray, Triangle, Vector3 } from 'three'
 
 // One, two or three vertices represent a point, finite segment or triangle.
 export type Primitive = Vector3[]
-export type Pair = { a: Vector3; b: Vector3; squared: number }
+export type Pair = { a: Vector3; b: Vector3; squared: number; crossing?: true }
 type Candidate = (a: Vector3, b: Vector3) => void
 
 function edges(p: Primitive): Line3[] {
@@ -81,7 +81,8 @@ class Node {
 }
 
 /** Find the closest pair on two bounded mesh features, using lazy bounding-box pruning. */
-export function closest(left: Primitive[], right: Primitive[]): Pair {
+export function closest(left: Primitive[], right: Primitive[],
+  crossing?: (x: Primitive, y: Primitive) => Vector3 | undefined): Pair {
   const best: Pair = { a: new Vector3(), b: new Vector3(), squared: Infinity }
   const offer: Candidate = (p,q) => {
     const squared = p.distanceToSquared(q)
@@ -92,11 +93,22 @@ export function closest(left: Primitive[], right: Primitive[]): Pair {
     }
   }
   function visit(a: Node, b: Node): void {
-    if (lowerBound(a.box,b.box) >= best.squared) return
+    // A first touch has zero distance but another overlapping leaf may cross.
+    const boundSquared = lowerBound(a.box,b.box)
+    if (best.crossing || (boundSquared >= best.squared && !(crossing && boundSquared === 0))) return
     if (Math.max(a.shapes.length,b.shapes.length) <= 4) {
       for (const x of a.shapes) for (const y of b.shapes) {
-        compare(x,y,offer)
-        if (best.squared === 0) return
+        if (best.squared !== 0) compare(x,y,offer)
+        if (crossing && boundSquared === 0) {
+          const hit = crossing(x,y)
+          if (hit) {
+            best.a.copy(hit)
+            best.b.copy(hit)
+            best.squared = 0
+            best.crossing = true
+            return
+          }
+        } else if (!crossing && best.squared === 0) return
       }
       return
     }
