@@ -36,3 +36,12 @@ test('invalid headers are rejected before geometry parsing', async () => {
   await assert.rejects(importers.stl(bytes, 'short.stl', 1), /Invalid STL/)
   await assert.rejects(importers.glb(new ArrayBuffer(12), 'short.glb', 1), /GLB 2/)
 })
+
+test('axis labels project world directions in screen coordinates, including edge-on cube faces', () => {
+  const front = cubeFaces(new Quaternion())[0].axes!
+  assert.deepEqual(front.map(([x,y]) => [x || 0, y || 0]), [[1,0],[0,-1],[0,0]])
+  const [right] = cubeFaces(new Quaternion().setFromAxisAngle(direction('top'), Math.PI / 2))
+  assert.equal(right.name, 'right')
+  assert.ok(Math.abs(right.axes![0][0]) < 1e-12)
+  assert.ok(Math.abs(right.axes![2][0] + 1) < 1e-12)
+})

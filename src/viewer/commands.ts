@@ -42,17 +42,17 @@ const history = (app: ViewerActions) => [
 
 const visibility = (app: ViewerActions) => [
   {
-    id: 'hide', label: 'Hide', group: 'Parts', shortcut: 'Shift+H', tool: { slot: 'parts', caption: 'Hide' },
+    id: 'hide', label: 'Hide', group: 'Parts', shortcut: 'Shift+H', tool: { slot: 'parts', caption: 'Hide', icon: 'M3 3l18 18M9 5.5Q16 3 22 12l-3 4M5 8l-3 4q5 9 14 6' },
     disabled: () => !app.selected() || app.document().hidden.has(app.selected()) ? 'Select a visible part' : undefined,
     run: () => app.visibility('hide'),
   },
   {
-    id: 'isolate', label: 'Isolate', group: 'Parts', shortcut: 'Shift+I', tool: { slot: 'parts', caption: 'Isolate' },
+    id: 'isolate', label: 'Isolate', group: 'Parts', shortcut: 'Shift+I', tool: { slot: 'parts', caption: 'Isolate', icon: 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 8h8v8H8z' },
     disabled: () => app.selected() ? undefined : 'Select a part',
     run: () => app.visibility('isolate'),
   },
   {
-    id: 'show', label: 'Show all', group: 'Parts', shortcut: 'Shift+A', tool: { slot: 'parts', caption: 'Show all' },
+    id: 'show', label: 'Show all', group: 'Parts', shortcut: 'Shift+A', tool: { slot: 'parts', caption: 'Show all', icon: 'M2 12Q12-3 22 12 12 27 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
     disabled: () => app.document().hidden.size ? undefined : 'All parts are visible',
     run: () => app.visibility('show'),
   },

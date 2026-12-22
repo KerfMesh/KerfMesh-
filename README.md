@@ -105,6 +105,14 @@ On macOS, use Command in place of Ctrl. Shortcuts leave inputs, selectors, text 
 
 ## Arrange the 3D Viewer
 
+Use the eye beside a part to hide it or bring it back. **Undo** and **Redo**
+include these changes. The moon or sun switches the working surface in both
+apps. On larger views the right-hand rail returns to the isometric view,
+zooms in and out and toggles the dotted backdrop. Use pinch zoom and the
+Views menu on phones. The corner axes rotate with the model. The grid is a
+screen guide and has no measurement scale. The sample gear has a turned
+metal finish in WebGL. This display effect does not set a material or density.
+
 Open **Layout** next to Commands, or press **Shift+L**. On a phone, tap the split rectangle beside the magnifier. Choose a side for Structure, tick the tools you want and move them with the arrows. For example, enable **Visibility & history** to put the revision control on the toolbar. Choose **Apply** to keep the changes or **Cancel** to discard them. Hidden commands remain searchable. **CAD properties** only appears on the toolbar for STEP models.
 
 Drag the divider or focus it and use arrow keys. Home and End go to the smallest and largest allowed sizes. Double-click the divider to restore automatic sizing. Side-by-side and stacked workspaces remember their own panel edge and size. Preferences stay in this browser when local storage is available. **Reset defaults** followed by **Apply** restores both layouts and the toolbar.

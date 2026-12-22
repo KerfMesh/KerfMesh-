@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
 import { CadInspection } from './cad-inspection'
@@ -32,6 +33,7 @@ function stage(parts: Part[]) {
         color: part.shade, side: T.DoubleSide, specular: 0x555555, shininess: 38,
       }))
       next.push(mesh)
+      if (part.finish === 'turned') turnedFinish(mesh.material)
       mesh.name = part.id
       mesh.userData = part
       bounds.expandByObject(mesh, true)
@@ -103,7 +105,9 @@ export function createViewer(
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
     const radius = Math.max(1e-6, bounds.getSize(new T.Vector3()).length() / 2)
+    const turned = meshes.every(m => m.userData.finish === 'turned')
     const axis = view ? direction(view) : camera.position.clone().sub(controls.target).normalize()
+    if (turned && view === 'iso') axis.set(1.04, 1.29, 1.4).normalize()
     camera.position.copy(axis).multiplyScalar(6 * radius).add(center)
     camera.near = 0.001 * radius
     camera.far = 20 * radius
@@ -114,6 +118,24 @@ export function createViewer(
     const rotation = new T.Matrix4().makeRotationFromQuaternion(camera.quaternion).transpose()
     const size = bounds.translate(center.negate()).applyMatrix4(rotation).getSize(new T.Vector3())
     span = Math.max(1e-6, size.x, size.y) * 0.62
+    // A rotated box overestimates a circular gear's footprint. Fit actual projected
+    // vertices for the small sample only. The imported-file framing stays unchanged.
+    if (turned) {
+      camera.updateMatrixWorld()
+      const point = new T.Vector3()
+      const transform = new T.Matrix4()
+      let extent = 0
+      for (const mesh of meshes) {
+        if (!mesh.visible) continue
+        transform.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)
+        const vertices = mesh.geometry.getAttribute('position')
+        for (let i = 0; i < vertices.count; i++) {
+          point.fromBufferAttribute(vertices, i).applyMatrix4(transform)
+          extent = Math.max(extent, Math.abs(point.x), Math.abs(point.y))
+        }
+      }
+      if (extent > 0) span = extent * 1.21
+    }
     resize()
   }
   let start: [number, number] | undefined
@@ -200,6 +222,12 @@ export function createViewer(
       draw()
     },
     fit,
+    zoom(factor) {
+      if (!Number.isFinite(factor) || factor <= 0) return
+      camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.01, 500)
+      camera.updateProjectionMatrix()
+      draw()
+    },
     size(id) {
       const box = new T.Box3()
       for (const m of meshes) if (id ? m.name === id : m.visible) box.expandByObject(m, true)

@@ -2,6 +2,22 @@
 
 ## Main branch
 
+The Viewer and Drawing use a shared graphite frame around a light or dark
+working surface. Structure has direct hide/show controls with undo and redo.
+Viewer adds a responsive camera rail, projected world axes and a switchable
+screen grid. The demo uses a closer camera fit and a procedural metal finish
+in WebGL. Imported geometry keeps its original appearance and camera fit.
+The CPU renderer retains flat shading.
+
+83 Node 24 tests passed and the production build reported zero Svelte
+diagnostics. Standalone HTML grew by 18,881 bytes to 1,012,774 bytes. Checked
+both app headers across 18 viewport widths, CPU Viewer regressions at desktop,
+portrait and landscape sizes, four layout cases including eye-button history,
+WebGL appearance and the 390 px STEP smoke test with pinned reader assets.
+No physical phone or customer model was used.
+
+## Analytic STEP inspection
+
 ENG-02 adds native STEP plane, cylinder and sphere parameters, unsigned axis
 and plane angles and reference distances. The bounded face minimum remains
 the primary measurement. Properties and measurement JSON retain SI values.

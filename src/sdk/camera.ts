@@ -30,11 +30,13 @@ const turns = {
 export function cubeFaces(rotation: Quaternion): CubeFace[] {
   const inverse = new Matrix4().makeRotationFromQuaternion(rotation).transpose()
   const faces: CubeFace[] = []
+  const e = inverse.elements
+  const axes = [[e[0], -e[1]], [e[4], -e[5]], [e[8], -e[9]]] as const
   for (const name of Object.keys(turns) as CubeFace['name'][]) {
     const m = inverse.clone().multiply(turns[name]).elements
     if (m[10] < 0.001) continue
     const offset = `translate(${50 * m[8]}%, ${-50 * m[9]}%)`
-    faces.push({ name, transform: `${offset} matrix(${m[0]}, ${-m[1]}, ${-m[4]}, ${m[5]}, 0, 0)` })
+    faces.push({ name, axes, transform: `${offset} matrix(${m[0]}, ${-m[1]}, ${-m[4]}, ${m[5]}, 0, 0)` })
   }
   return faces
 }

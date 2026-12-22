@@ -51,7 +51,7 @@ export type Reading = {
 }
 
 export type View = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom'
-export type CubeFace = { name: Exclude<View, 'iso'>; transform: string }
+export type CubeFace = { name: Exclude<View, 'iso'>; transform: string; axes?: readonly (readonly [number, number])[] }
 
 export interface Renderer {
   /** Graphics backend currently attached to the viewport. */
@@ -62,6 +62,8 @@ export interface Renderer {
   sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number): void
   /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
   fit(view?: View): void
+  /** Scale camera zoom about the orbit target. */
+  zoom?(factor: number): void
   /** Begin or reset a two-point reading, or return to selection with null. */
   measure(mode: ViewerSnap | null, keepFirst?: boolean): void
   /** Switch the dimension between minimum and perpendicular distances for the same pair. */

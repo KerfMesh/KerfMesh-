@@ -57,6 +57,7 @@
     backend = $state(''),
     collapsed = $state(false),
     ready = $state(false)
+  let grid = $state(true)
   let measuring = $state(false), cutting = $state(false)
   let snap = $state<ViewerSnap>('surface')
   let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
@@ -82,6 +83,11 @@
     },
   })
 
+  function toggleVisibility(partId: string) {
+    const hidden = new Set(doc.hidden)
+    if (!hidden.delete(partId)) hidden.add(partId)
+    session.edit(doc, { type: 'visibility', hidden })
+  }
   function selectPart(partId: string) {
     if (measuring && snap === 'part') return viewer.measurePart(partId)
     id = id === partId ? '' : partId
@@ -246,21 +252,28 @@
     <aside style:width={!collapsed && !stacked ? bounds.value + 'px' : undefined}
       style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
       <div class="row">
-        <small>STRUCTURE</small><span class="spacer"></span><button
+        <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span><button
           aria-label="Toggle parts" aria-expanded={!collapsed}
           onclick={() => commands.execute('structure')}
           >{@render icon(collapsed ? 'M8 5l7 7-7 7' : 'M16 5l-7 7 7 7')}</button
         >
       </div>
       {#if !collapsed}
-        <h2 title={doc.name}>{doc.name}</h2>
-        {#key doc.parts}<PartTree {doc} {id} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
+        <h2 title={doc.name}>
+          <svg width="34" height="36" viewBox="0 0 34 36" fill="currentColor" aria-hidden="true">
+            <path d="m17 1 16 8-16 8-16-8Z"/>
+            <path d="m1 11 15 7.5V35L1 27Z" opacity=".72"/>
+            <path d="m33 11-15 7.5V35l15-8Z" opacity=".43"/>
+          </svg>
+          <span>{doc.name}</span>
+        </h2>
+        {#key doc.parts}<PartTree {doc} {id} toggle={toggleVisibility} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
         <div class="actions">
           <ToolGroup scope={commands} slotName="parts" />
         </div>
         <div class="details" aria-label="Properties" role="region" aria-live="polite">
           <div class="summary">
-            <small>PROPERTIES</small>
+            <small>{@render icon('M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9M8 4h4v4H8zM14 10h4v4h-4zM8 16h4v4H8z')}Properties</small>
             <p>{selected?.name ?? 'Visible assembly'}</p>
             <div class="stat">Triangles <b>{inspectCount.toLocaleString('en-US')}</b></div>
           </div>
@@ -277,11 +290,11 @@
           resize={(size, commit) => applyLayout({ ...layout, [stacked ? 'height' : 'width']: size }, commit)} />
       {/key}
     {/if}
-    <article>
+    <article class={{ grid, demo, inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
-      {#if ready}<Orientation {faces} onview={view => commands.execute(`view.${view}`)} />{/if}
+      {#if ready}<Orientation {faces} bind:grid zoom={factor => viewer.zoom?.(factor)} onview={view => commands.execute(`view.${view}`)} />{/if}
       <ViewportTools {layout} {commands} {ready} {cad} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
@@ -307,7 +320,7 @@
           {/if}
         </div>
       {:else if demo}<label
-          >Explode <input
+          >{@render icon('M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5')}Explode <input
             type="range"
             min="0"
             max="1"
@@ -328,7 +341,7 @@
   <CadPropertiesPanel bind:this={properties} />
   <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
   <footer>
-    <span>{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
+    <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} tri<span class="suffix">angles</span></span>
     <button class="timeline" aria-label="Visibility & history" title="Visibility & history · Shift+V"
       disabled={busy || !!pending || !ready} onclick={() => commands.execute('visibility')}>

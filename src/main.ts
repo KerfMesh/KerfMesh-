@@ -6,6 +6,7 @@ import { createViewer, read, sample, openStep } from './sdk'
 import { startWorkspace, type BrowserTarget } from './workspace/browser'
 import './viewer/style.css'
 import './viewer/layout.css'
+import './workspace/studio.css'
 
 const apps = new ApplicationRegistry<BrowserTarget>()
 apps.register({

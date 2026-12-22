@@ -45,6 +45,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] DOC-01 — Viewer-owned mesh session, revisions and subscriptions, atomic visibility changes, history navigation, cancellable replacement and stale-result rejection.
 - [ ] P1 document services — register adapters and define explicit ownership and lifetime for multiple views of the same document. Extend transactions beyond mesh visibility.
 - [x] P2 Viewer layout — dock and resize Structure, customize viewport actions and remember browser preferences.
+- [x] Viewer and Drawing visual refresh — graphite app frame, camera controls, orientation axes, direct part visibility and improved sample presentation.
 - [ ] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
 - [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
 - [ ] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.

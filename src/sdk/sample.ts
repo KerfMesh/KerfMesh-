@@ -49,6 +49,7 @@ function part(name: string, g: BufferGeometry, y: number, shade: number, lift: n
     name,
     positions: g.attributes.position.array as Float32Array,
     normals: g.attributes.normal.array as Float32Array,
+    finish: 'turned',
     shade,
     lift: lift * 0.001,
   }

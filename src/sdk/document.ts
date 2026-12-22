@@ -5,6 +5,7 @@ export type Part = {
   positions: Float32Array
   normals?: Float32Array
   shade: number
+  finish?: 'turned'
   lift: number
 }
 export type Importer = (bytes: ArrayBuffer, name: string, scale: number) => Promise<Part[]>

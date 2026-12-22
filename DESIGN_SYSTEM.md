@@ -8,3 +8,17 @@ Application launcher, document tabs, split viewports, dockable/resizable panels,
 Thin normal edges; stronger emphasis only on selected geometry. Keep annotation text readable during orbit; show perpendicular, base, diagonal and right-angle symbol, units and extension warnings. Avoid obscuring model; support multiple readings and configurable precision. Distinguish approximate results. Analysis colors have legends.
 ## Acceptance
 Original assets and provenance, desktop/tablet/phone smoke tests, light/dark contrast checks, keyboard workflows, screenshot regression and user review. Tokens and layout are proposals pending design validation.
+
+## Studio workspace
+
+Use a continuous graphite header, navigation panel and status bar with a
+light or dark central working surface. Application tabs pair icons with text
+and prioritize the mode on compact screens. Keep the command launcher, theme
+and file controls reachable. Group the floating tools by purpose. Use short
+labels where space permits and retain accessible names at every size.
+
+Keep grouping, selection and visibility distinct in Structure. An eye button
+changes only its own part. Use the same layout for the sample and imported
+models. The axis diagram follows camera rotation. The dotted backdrop has no
+world units. The sample metal shader is decorative and supplies no physical
+properties. Avoid idle animation and respect reduced motion.
