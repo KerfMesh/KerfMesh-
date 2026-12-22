@@ -2,6 +2,20 @@
 
 ## Main branch
 
+### E23 · Parallel browser regression suite
+
+The ASM-04 baseline [run 45](https://github.com/KerfMesh/KerfMesh-/actions/runs/51123939603)
+took 162.5 s from first job log to last. About 98 s went to serial browser
+checks. Compare completed runs using the same interval across both jobs,
+excluding queue and hosting time. Keep both Node builds, all 121 tests per
+version, both artifacts and all 12 browser scenarios. Compare the actual
+browser flags and case arguments against the baseline, including both
+gear workflows. The runner now logs each duration and rejects incomplete
+coverage. A local test with an injected layout assertion verified that a
+worker failure reaches the parent process. No viewer or SDK changes.
+
+### ASM-04 sampled motion clearance
+
 ASM-04 adds **Clearance → Motion range** for rotation and sliding, including
 reverse scans and chosen stationary pairs. A worker samples 2–61 positions
 and reports minimum surface distance and first observed crossing separately.

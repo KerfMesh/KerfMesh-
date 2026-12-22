@@ -1,7 +1,11 @@
 """Exercise the standalone build in Chromium with and without WebGL."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
+import os
 import re
 from pathlib import Path
+from time import monotonic
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -679,15 +683,70 @@ def check_gear_train(browser, width, height):
     print(f"Passed linked gears and project reopen {width}x{height}")
 
 
-with sync_playwright() as pw:
-    for backend, args in [("WebGL", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
-                          ("CPU", ["--disable-webgl"])]:
-        browser = pw.chromium.launch(args=args)
-        for size in [(1280, 800), (390, 844), (820, 390)]:
-            check(browser, backend, *size)
-        size = (390, 844) if backend == "CPU" else (1280, 800)
-        check_gear_train(browser, *size)
-        if backend == "CPU":
-            for size in [(1280, 800), (320, 640), (390, 844), (820, 390)]:
-                check_layout(browser, *size)
-        browser.close()
+# Start the longer viewer scenarios first. Each case owns its Playwright
+# session, Chromium process, browser context and download directory.
+RENDERERS = {
+    "WebGL": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    "CPU": ["--disable-webgl"],
+}
+CASES = [
+    ("viewer", backend, width, height)
+    for width, height in [(1280, 800), (390, 844), (820, 390)]
+    for backend in RENDERERS
+] + [
+    ("gears", "WebGL", 1280, 800),
+    ("gears", "CPU", 390, 844),
+] + [
+    ("layout", "CPU", width, height)
+    for width, height in [(1280, 800), (320, 640), (390, 844), (820, 390)]
+]
+
+
+def run_case(case):
+    suite, backend, width, height = case
+    start = monotonic()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(args=RENDERERS[backend])
+        try:
+            if suite == "viewer":
+                check(browser, backend, width, height)
+            elif suite == "gears":
+                check_gear_train(browser, width, height)
+            elif suite == "layout":
+                check_layout(browser, width, height)
+            else:
+                raise ValueError(f"Unknown browser suite {suite}")
+        finally:
+            browser.close()
+    print(f"OK {suite} {backend} {width}x{height} {monotonic() - start:.1f}s", flush=True)
+    return case
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workers", type=int, choices=(1, 2, 3, 4),
+                        default=3 if os.getenv("GITHUB_ACTIONS") == "true" else 1)
+    workers = parser.parse_args().workers
+    if not __debug__:
+        raise RuntimeError("Browser checks require Python assertions")
+    if len(set(CASES)) != 12 or len(CASES) != 12:
+        raise RuntimeError("Expected 12 distinct browser scenarios")
+    start = monotonic()
+    if workers == 1:
+        passed = {run_case(case) for case in CASES}
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(run_case, case): case for case in CASES}
+            passed = set()
+            for future in as_completed(futures):
+                try:
+                    passed.add(future.result())
+                except Exception as error:
+                    raise RuntimeError(f"Browser scenario failed: {futures[future]}") from error
+    if passed != set(CASES):
+        raise RuntimeError(f"Missing browser results: {set(CASES) - passed}")
+    print(f"Verified {len(passed)} browser scenarios with {workers} worker(s) in {monotonic() - start:.1f}s")
+
+
+if __name__ == "__main__":
+    main()

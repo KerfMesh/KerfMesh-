@@ -7,6 +7,7 @@ Existing viewer: static GLB/STL import, selection, isolation, visibility history
 
 ## v0.2 — Pilot foundation
 - [x] CI build and test matrix
+- [x] Parallel browser regression checks with isolated Chromium sessions and per-scenario timings
 - [x] Vercel build configuration
 - [ ] Connect hosting project and verify automatic deployments
 - [x] Responsive monochrome viewer, accessible controls and import errors

@@ -392,6 +392,14 @@ locally and do not bundle them with the app.
 
 ## Browser smoke tests
 
+The browser regression suite runs all twelve scenarios. Six exercise the
+viewer across WebGL and CPU, two check linked gears and project reopening,
+and four check layouts. Each case starts an isolated Chromium process.
+For local debugging the default is serial. Add `--workers 3` to reproduce
+GitHub Actions scheduling. The runner reports elapsed seconds per case,
+requires all twelve results and propagates worker failures. Use a normal
+Python interpreter with assertions enabled.
+
 After the build, generate the sample with `node --import tsx examples/export.ts`. In a Python virtual environment install `python -m pip install playwright==1.56.0`, then run `python -m playwright install chromium` and `python tests/browser_smoke.py`. The tests open the local standalone file at desktop and phone dimensions, with WebGL via SwiftShader and with WebGL disabled. They cover filtering, isolation, history, camera controls, worker import, failed import recovery, sample restoration, group search, a 100 mm snapped distance, surface picks, section filtering, midpoint snaps, unit switching and perpendicular distances in both directions.
 
 ## Scope
