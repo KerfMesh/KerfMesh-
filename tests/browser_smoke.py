@@ -546,12 +546,77 @@ endsolid test
     print(f"Passed {backend} {width}x{height}")
 
 
+def check_gear_train(browser, width, height):
+    page = browser.new_page(viewport={"width":width, "height":height}, has_touch=width < 760)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(15000)
+    page.goto((ROOT / "dist" / "index.html").as_uri() + "?demo=gears")
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    angle = page.get_by_label("Angle in degrees", exact=True)
+    display = page.get_by_label("Shaft angles")
+    middle = page.get_by_label("Follower angle", exact=True)
+    last = page.get_by_label("Follower 2 angle", exact=True)
+    expect(display).to_be_visible()
+    expect(display).to_contain_text("75°")
+    expect(angle).to_have_value("90")
+    expect(middle).to_have_text("-45°")
+    expect(last).to_have_text("75°")
+    expect(page.locator(".joint-guides g")).to_have_count(3)
+    assert display.evaluate("el => el.scrollWidth <= el.clientWidth")
+    angle.fill("180")
+    expect(middle).to_have_text("-90°")
+    expect(last).to_have_text("150°")
+    page.get_by_label("Output ratio", exact=True).fill("80")
+    expect(last).to_have_text("75°")
+    page.get_by_label("Output ratio", exact=True).fill("40")
+    source = page.get_by_label("Follower 2 driven by")
+    source.select_option(index=0)
+    expect(last).to_have_text("-300°")
+    source.select_option(index=1)
+    expect(last).to_have_text("150°")
+    button("Remove follower 2").click()
+    expect(last).to_have_count(0)
+    button("+ Add follower").click()
+    page.get_by_label("Follower 2 output").fill("0")
+    expect(button("Apply motion")).to_be_disabled()
+    page.get_by_label("Follower 2 output").fill("24")
+    expect(last).to_have_text("150°")
+    button("Apply motion").click()
+    button("Save project as").click()
+    with page.expect_download() as saved:
+        button("Download").click()
+    assert saved.value.suggested_filename == "Gear train.km"
+    button("Sample").click()
+    expect(button("Spur gear · 32T")).to_be_visible()
+    page.locator("input[type=file]").set_input_files({
+        "name":"Three gears.km", "mimeType":"application/octet-stream", "buffer":saved.value.path().read_bytes()})
+    button("Open project").click()
+    expect(page.get_by_role("heading", name="Three gears.km")).to_be_visible()
+    button("Joint motion").click()
+    expect(angle).to_have_value("180")
+    expect(last).to_have_text("150°")
+    button("Cancel motion").click()
+    button("Sample").click()
+    button("Joint motion").click()
+    button("Try 3 gears").click()
+    expect(last).to_have_text("75°")
+    assert not errors, errors
+    page.close()
+    print(f"Passed linked gears and project reopen {width}x{height}")
+
+
 with sync_playwright() as pw:
     for backend, args in [("WebGL", ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
                           ("CPU", ["--disable-webgl"])]:
         browser = pw.chromium.launch(args=args)
         for size in [(1280, 800), (390, 844), (820, 390)]:
             check(browser, backend, *size)
+        size = (390, 844) if backend == "CPU" else (1280, 800)
+        check_gear_train(browser, *size)
         if backend == "CPU":
             for size in [(1280, 800), (320, 640), (390, 844), (820, 390)]:
                 check_layout(browser, *size)

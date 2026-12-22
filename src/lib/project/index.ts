@@ -46,10 +46,14 @@ function validate(state: ProjectState) {
     assignments: [...snapshot.assignments], gravityMps2: snapshot.gravityMps2 } }
 }
 
+function version(motion?: MotionStudy) {
+  return motion?.links !== undefined ? 3 : motion ? 2 : 1
+}
+
 export function packProject(inputs: ProjectState, source: Uint8Array<ArrayBuffer>) {
   if (!source.length || source.length > sourceLimit) throw Error('Embedded model must be 1 byte to 25 MiB')
   const { state, name } = validate(inputs)
-  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: state.motion ? 2 : 1, ...state }))
+  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: version(state.motion), ...state }))
   if (metadata.length > metadataLimit) throw Error('Project metadata exceeds 1 MiB')
   return archive(metadata, name, source)
 }
@@ -61,8 +65,7 @@ export function unpackProject(buffer: ArrayBuffer) {
   let raw
   try { raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(metadata)) }
   catch { throw Error('Unreadable project metadata') }
-  if (raw?.format !== 'KerfMesh' || ![1,2].includes(raw.version) ||
-      (raw.version === 2) !== (raw.motion !== undefined)) throw Error('Unsupported KerfMesh project version')
+  if (raw?.format !== 'KerfMesh' || raw.version !== version(raw.motion)) throw Error('Unsupported KerfMesh project version')
   const { state, name, cad } = validate(raw)
   const source = zip.read(name, sourceLimit)
   zip.finish()

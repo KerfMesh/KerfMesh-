@@ -6,5 +6,5 @@ export { PhysicalModel, standardGravity, bodyProperties, momentAboutAxis, validV
 export { MaterialAssignments, materialValue } from '../lib/materials'
 export { packProject, unpackProject, projectLimit } from '../lib/project'
 export { projectExtension, projectBase, isProject } from '../lib/project/filename'
-export { jointPoses, checkedMotion, centeredFrame, type JointFrame, type JointPose,
+export { driveLinks, maxFollowers, type DriveLink, jointPoses, checkedMotion, centeredFrame, type JointFrame, type JointPose,
   type Axis, type MotionStudy, type Link } from '../lib/motion'

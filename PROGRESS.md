@@ -2,6 +2,24 @@
 
 ## Main branch
 
+ASM-02 adds an editable tree of parallel rotational drives and a bundled
+three-gear project. Open ?demo=gears or choose Motion → Try 3 gears on
+the initial sample. Each of up to 12 followers can use the driver or an
+earlier follower. The SDK rejects ambiguous, cyclic and disconnected
+drives. Project v3 stores trees. Saves with fewer than two followers
+keep the earlier formats. Future work includes local attachment frames,
+general constraints and geometric clearance checks. The example illustrates
+prescribed ratios without contact forces or design validation.
+
+Node 24 passed 111 tests and the build had no Svelte diagnostics. HTML is
+1,107,488 bytes (+34,834 bytes including the embedded example, below the
+48 KiB budget). Chromium WebGL playback, editing and downloads ran at
+320, 390 and 1280 px. The 390 px CPU test reopened an edited v3 project
+at 180°, −90° and 150°. The STEP smoke test with local pinned reader
+assets passed at 390 px. Phone viewports were emulated.
+
+## ASM-01 first motion preview
+
 ASM-01 adds Joint motion (Shift+J) for one visible driver and an optional
 parallel follower. The SDK computes absolute poses in SI units. The viewer
 supports a world axis through the display bounds center or a STEP cylinder

@@ -85,3 +85,15 @@ default without one. Test axis placement, linked travel, invalid frames,
 persistence, moving pixels and restored geometry on desktop and phone.
 No contact solver, collision diagnosis, torque, automatic gear recognition
 or new dependency. Limit standalone growth to 22 KiB over 1,053,932 bytes.
+
+## ASM-02 · Connected rotational drives
+
+Extend ASM-01 to an ordered tree of up to 12 parallel followers. Allow
+each new stage to use the driver or an earlier follower. Validate unique
+occurrences, connected inputs and bounded cumulative ratios in the SDK.
+Keep the v1 and v2 encodings for existing setups and write v3 for trees.
+Support editing, live angles, playback, cancel and save/reopen. Include
+a phone-friendly 20/40/24 gear example at ?demo=gears with a 90° driver,
+−45° intermediate and +75° output. Check the numbers, pixels, malformed
+graphs and project round trips. No new dependencies or contact simulation.
+Limit standalone growth to 48 KiB over 1,072,654 bytes including the demo.

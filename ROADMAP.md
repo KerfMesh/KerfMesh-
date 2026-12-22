@@ -80,7 +80,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 ## v0.8 — Assembly and engineering (E8–E14/E25)
 - [ ] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
 - [x] ASM-01 — Preview a single revolute or sliding joint, including a picked STEP cylinder axis, one optional signed parallel drive and portable .km storage.
-- [ ] Versioned local body frames and joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
+- [x] ASM-02 — Ordered tree of parallel drives, branch selection, signed ratios, cycle rejection, portable v3 projects and an interactive three-gear example.
+- [ ] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
 - [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.

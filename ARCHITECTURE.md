@@ -142,8 +142,12 @@ gravity. SI reports retain raw inputs, placement and force components.
 origin in metres and a unit direction. Axes come from the displayed bounds
 or a picked STEP cylinder. `jointPoses` resolves an absolute rotation in
 radians (±2π) or signed travel in metres (±0.1). A revolute driver may
-turn one follower about its own parallel axis. The ratio uses positive
-integer terms and an explicit reversal flag. These ranges bound the preview.
+drive an ordered tree of up to 12 followers on parallel axes. Each link
+names an earlier occurrence as its input, gives a new occurrence and pivot,
+and supplies positive integer ratio terms with an explicit reversal flag.
+This ordering rejects cycles, multiple inputs to one part and disconnected
+stages. Each angle is the signed parent angle times input divided by output.
+Cumulative ratio magnitudes are bounded between 10⁻⁶ and 10⁶. These ranges bound the preview.
 They do not describe physical stops.
 
 The renderer applies rigid transforms to display meshes from the rest
@@ -185,7 +189,7 @@ owns the study. The platform can reuse the same document and solver
 interfaces for other domains without requiring gear types in the kernel.
 
 
-### Portable project format v1
+### Portable project format
 
 The framework-independent libraries have one-way dependencies. The
 materials library owns validated assignment values and atomic edits. Physics
@@ -207,7 +211,11 @@ A `.km` file is a deterministic ZIP32 subset. The first stored member,
 scale to metres, ordered occurrenceIds, hidden IDs, assignment pairs keyed by
 ID and gravityMps2 in world coordinates. Version 1 omits motion. Version 2
 requires a validated `motion` study with its frame, kind, position and
-optional link. Removing the study returns the next save to version 1.
+optional single `link`. Version 3 requires a revolute study with an ordered
+`links` array of two or more connections. Each carries an explicit `from`
+occurrence ID. The reader rejects mismatched versions and mixed encodings.
+The writer chooses the earliest matching format on every save. Removing
+the study returns the next save to version 1.
 No playback state or derived poses are stored. A second member named `source.step`,
 `source.stp`, `source.glb` or `source.stl` carries the original bytes.
 The writer uses fixed ASCII paths, method 0, 1980-01-01 timestamps and no

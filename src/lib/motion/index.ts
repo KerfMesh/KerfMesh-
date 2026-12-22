@@ -15,11 +15,17 @@ export interface Link {
   readonly reverse: boolean
 }
 
+export interface DriveLink extends Link {
+  readonly from: string
+}
+
+export const maxFollowers = 12
+
 export type MotionStudy = {
   readonly frame: JointFrame
 } & (
-  | { readonly kind: 'revolute'; readonly angleRad: number; readonly link?: Link }
-  | { readonly kind: 'prismatic'; readonly distanceM: number; readonly link?: never }
+  | { readonly kind: 'revolute'; readonly angleRad: number; readonly link?: Link; readonly links?: readonly DriveLink[] }
+  | { readonly kind: 'prismatic'; readonly distanceM: number; readonly link?: never; readonly links?: never }
 )
 
 export interface JointPose {
@@ -44,6 +50,11 @@ function point(v: Vector): Vector {
   return [v[0], v[1], v[2]]
 }
 
+/** A single legacy follower always takes its input directly from the driver. */
+export function driveLinks(study: MotionStudy): readonly DriveLink[] {
+  return study.links ?? (study.link ? [{ ...study.link, from: study.frame.partId }] : [])
+}
+
 /** IDs refer to placements in this document. Angles and travel are absolute from rest. */
 export function checkedMotion(study: MotionStudy, ids: ReadonlySet<string>): MotionStudy {
   const f = study?.frame
@@ -54,33 +65,53 @@ export function checkedMotion(study: MotionStudy, ids: ReadonlySet<string>): Mot
       (reference !== 'Cylinder' && (!Object.hasOwn(axes, reference) ||
         axes[reference].some((n,i) => n !== direction[i])))) throw Error('Invalid joint direction')
   const frame = { partId, originM: point(f.originM), reference, direction }
-  const { kind, link } = study
+  const { kind, link, links } = study
   if (kind === 'prismatic') {
     const { distanceM } = study
-    if (link !== undefined || !Number.isFinite(distanceM) || Math.abs(distanceM) > 0.1)
+    if (link !== undefined || links !== undefined || !Number.isFinite(distanceM) || Math.abs(distanceM) > 0.1)
       throw Error('Invalid slide travel')
     return { kind, frame, distanceM }
   }
   if (kind !== 'revolute' || !Number.isFinite(study.angleRad) || Math.abs(study.angleRad) > Math.PI * 2)
     throw Error('Invalid joint rotation')
   const { angleRad } = study
-  if (link === undefined) return { kind, frame, angleRad }
-  if (!link || link.partId === partId || !ids.has(link.partId)) throw Error('Choose a different follower')
-  const { input, output, reverse } = link
-  if (![input,output].every(n => Number.isInteger(n) && n >= 1 && n <= 10000) || typeof reverse !== 'boolean')
-    throw Error('Ratio terms must be whole numbers from 1 to 10,000')
-  return { kind, frame, angleRad, link: { partId: link.partId, originM: point(link.originM), input, output, reverse } }
+  if (links === undefined && link === undefined) return { kind, frame, angleRad }
+  if (links !== undefined && (link !== undefined || !Array.isArray(links) ||
+      links.length < 2 || links.length > maxFollowers)) throw Error('Invalid drive connections')
+  if (link !== undefined && (!link || typeof link !== 'object')) throw Error('Invalid joint follower')
+  const ratios = new Map([[partId, 1]])
+  const clean: DriveLink[] = []
+  for (const edge of driveLinks(study)) {
+    if (!edge || !ids.has(edge.partId) || ratios.has(edge.partId))
+      throw Error('Each follower must be a different part')
+    const { from, input, output, reverse } = edge
+    const parent = ratios.get(from)
+    if (parent === undefined) throw Error('Choose the driver or an earlier follower as the input')
+    if (![input, output].every(n => Number.isInteger(n) && n >= 1 && n <= 10000) || typeof reverse !== 'boolean')
+      throw Error('Ratio terms must be whole numbers from 1 to 10,000')
+    const ratio = parent * input / output
+    if (ratio < 1e-6 || ratio > 1e6) throw Error('Combined ratio must stay between 1:1,000,000 and 1,000,000:1')
+    ratios.set(edge.partId, ratio)
+    clean.push({ from, partId: edge.partId, originM: point(edge.originM), input, output, reverse })
+  }
+  if (links !== undefined) return { kind, frame, angleRad, links: clean }
+  const { from, ...single } = clean[0]
+  return { kind, frame, angleRad, link: single }
 }
 
-/** Solve a single ground-referenced joint and optional ideal parallel-shaft drive. */
+/** Resolve each absolute pose from its parent, never from a previous animation frame. */
 export function jointPoses(study: MotionStudy, ids: ReadonlySet<string>): JointPose[] {
   const checked = checkedMotion(study, ids)
   const { partId, originM, direction } = checked.frame
   if (checked.kind === 'prismatic')
     return [{ kind: checked.kind, partId, originM, direction, angleRad: 0, distanceM: checked.distanceM }]
-  const { angleRad, link } = checked
+  const { angleRad } = checked
   const poses: JointPose[] = [{ kind: checked.kind, partId, originM, direction, angleRad, distanceM: 0 }]
-  if (link) poses.push({ kind: checked.kind, partId: link.partId, originM: link.originM, direction, distanceM: 0,
-    angleRad: angleRad * (link.reverse ? -1 : 1) * link.input / link.output })
+  const angles = new Map([[partId, angleRad]])
+  for (const edge of driveLinks(checked)) {
+    const angle = angles.get(edge.from)! * (edge.reverse ? -1 : 1) * edge.input / edge.output
+    angles.set(edge.partId, angle)
+    poses.push({ kind: checked.kind, partId: edge.partId, originM: edge.originM, direction, distanceM: 0, angleRad: angle })
+  }
   return poses
 }

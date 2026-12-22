@@ -1,3 +1,4 @@
+import { archive } from '../src/lib/project/archive'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three'
@@ -70,4 +71,54 @@ test('only projects with a validated study require v2 and the rest model stays u
     assert.deepEqual(restored.source, bytes)
   }
   assert.throws(() => packProject({ ...base, motion:study, occurrenceIds:['left/1'] },bytes))
+})
+
+const first = { ...link, from:frame.partId }
+const last = { ...link, partId:'output', from:link.partId, input:40, output:24, originM:[5,2,3] as const }
+const train = { kind:'revolute', frame, angleRad:Math.PI/2, links:[first,last] } as const
+const shafts = new Set([...ids, 'output'])
+
+test('compound drives propagate signed angles and branch independently at any driver position', () => {
+  for (const angleRad of [Math.PI/2, -1, 0, 2*Math.PI]) {
+    const drive = { ...train, angleRad }
+    const poses = jointPoses(drive,shafts)
+    assert.ok(Math.abs(poses[2].angleRad - angleRad * 5/6) < 1e-12)
+    assert.deepEqual(poses[2].originM, last.originM)
+    const branch = jointPoses({ ...drive, links:[first, { ...last, from:frame.partId }] },shafts)
+    assert.ok(Math.abs(branch[2].angleRad + angleRad * 5/3) < 1e-12)
+    const switched = jointPoses({ ...drive, links:[{ ...first, reverse:false }, last] },shafts)
+    assert.ok(Math.abs(switched[2].angleRad + angleRad * 5/6) < 1e-12)
+  }
+})
+
+test('reject cycles, repeated placements, unconnected inputs and excessive drive ratios', () => {
+  for (const links of [
+    [], [first], [last, first], [first, first], [first,{ ...last,partId:frame.partId }],
+    [first,{ ...last,from:'other' }], [first,{ ...last,from:'output' }],
+    [{ ...first,from:'output' },last], [first,{ ...last,output:0 }],
+    [{ ...first,input:10000,output:1 }, { ...last,input:10000,output:1 }],
+    [{ ...first,input:1,output:10000 }, { ...last,input:1,output:10000 }],
+  ]) assert.throws(() => checkedMotion({ ...train,links },shafts))
+  assert.throws(() => checkedMotion({ ...train,link },shafts))
+  assert.throws(() => checkedMotion({ ...train,kind:'prismatic',distanceM:0 } as unknown as MotionStudy,shafts))
+  const chain = Array.from({length:13}, (_, i) => ({ ...first, from:i ? String(i) : frame.partId, partId:String(i+1) }))
+  const parts = new Set([frame.partId,...chain.map(item => item.partId)])
+  assert.equal(jointPoses({ ...train, links:chain.slice(0,12) },parts).length,13)
+  assert.throws(() => checkedMotion({ ...train, links:chain },parts))
+})
+
+test('multi-stage projects keep v3 connections and reject mismatched format versions', async () => {
+  const base = { sourceName:'train.glb', scale:1, occurrenceIds:[...shafts], hidden:['output'],
+    assignments:[], gravityMps2:[0,0,0] as const }
+  const source = new Uint8Array([1,2,3])
+  const bytes = await packProject({ ...base, motion:train },source).arrayBuffer()
+  const result = unpackProject(bytes)
+  assert.deepEqual(result.state.motion, train)
+  assert.deepEqual(result.state.hidden, ['output'])
+  assert.ok(new TextDecoder().decode(bytes).includes('"version":3'))
+  for (const [version,motion] of [[2,train],[3,study],[3,undefined]] as const) {
+    const metadata = new TextEncoder().encode(JSON.stringify({ format:'KerfMesh',version,...base,motion }))
+    const invalid = await archive(metadata,'source.glb',source).arrayBuffer()
+    assert.throws(() => unpackProject(invalid),/version/)
+  }
 })

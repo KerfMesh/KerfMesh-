@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
-  import { centeredFrame, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
+  import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import Splitter from '../workspace/Splitter.svelte'
@@ -89,7 +89,7 @@
   function startMotion(frame?: JointFrame) {
     if (preview) return finishMotion('cancel')
     if (!viewer.motion || !viewer.center || !visible.length) return
-    if (!frame && study && (doc.hidden.has(study.frame.partId) || (study.link && doc.hidden.has(study.link.partId)))) {
+    if (!frame && study && (doc.hidden.has(study.frame.partId) || driveLinks(study).some(edge => doc.hidden.has(edge.partId)))) {
       error = 'Show the hidden motion parts before previewing this study.'
       return
     }
@@ -183,6 +183,7 @@
       backend = viewer.backend
       ready = true
       sync()
+      if (new URLSearchParams(location.search).get('demo') === 'gears') void tryGears()
     } catch {
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
@@ -226,7 +227,12 @@
   }
 
   let selection = 0
-  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' = 'mesh') {
+  function tryGears() {
+    if (!demo || busy) return
+    if (preview) finishMotion('cancel')
+    return open(undefined, 1, 'gears')
+  }
+  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh') {
     selection++
     let step = kind === 'step'
     pending = undefined
@@ -237,8 +243,9 @@
     busy = true
     error = ''
     try {
-      await session.replace(async signal => {
-        const project = file && kind === 'project' ? await openProject(file, signal) : undefined
+      const loaded = await session.replace(async signal => {
+        const archive = kind === 'gears' ? await gearProject() : kind === 'project' ? file : undefined
+        const project = archive && await openProject(archive, signal)
         if (project) {
           nextStudy = project.state.motion
           candidateFile = project.source
@@ -253,7 +260,7 @@
         if (!candidateFile) return initial()
         const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal)
         const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
-        return { name: file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
+        return { name: archive?.name ?? file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
         viewer.load(parts, candidate)
         study = nextStudy
@@ -264,6 +271,10 @@
         cad = !!candidate
         candidate = undefined
       })
+      if (loaded && kind === 'gears') {
+        viewer.fit([0.12, 0.65, 1])
+        startMotion()
+      }
     } catch (e) {
       const reason = e instanceof Error ? e.message : 'Cannot read model'
       error = (file?.name ?? 'Sample') + ' · ' + reason
@@ -352,7 +363,7 @@
       style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
       {#if preview}
         <MotionPanel initial={preview} parts={visible} {viewer} active={navigation.active} saved={!!study}
-          finish={finishMotion} project={next => guides = next} />
+          example={demo && !study ? tryGears : undefined} finish={finishMotion} project={next => guides = next} />
       {:else}
       <div class="row">
         <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span><button

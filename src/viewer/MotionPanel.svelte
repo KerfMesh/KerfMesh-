@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
-  import { centeredFrame, jointPoses, type Axis, type MotionStudy, type Renderer, type Part, type JointGuide } from '../sdk'
+  import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide } from '../sdk'
 
-  let { initial, parts, viewer, finish, project, active, saved }: {
+  let { initial, parts, viewer, finish, project, active, saved, example }: {
     initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
+    example?: () => void
     finish: (action: 'apply' | 'cancel' | 'remove', study?: MotionStudy) => void
     project: (guides: JointGuide[]) => void
   } = $props()
@@ -14,22 +15,39 @@
   let kind = $state(start.kind)
   let axis = $state(start.frame.reference)
   let value = $state<number | undefined>(+(start.kind === 'revolute' ? start.angleRad * degrees : start.distanceM * 1000).toPrecision(15))
-  let follower = $state(start.link?.partId ?? '')
-  let input = $state<number | undefined>(start.link?.input ?? 20)
-  let output = $state<number | undefined>(start.link?.output ?? 40)
-  let reverse = $state(start.link?.reverse ?? true)
+  const original = driveLinks(start)
+  const order = [start.frame.partId, ...original.map(edge => edge.partId)]
+  type Stage = { partId: string; parent: number; input?: number; output?: number; reverse: boolean }
+  let stages = $state<Stage[]>(original.map(({ partId, from, input, output, reverse }) =>
+    ({ partId, parent: order.indexOf(from), input, output, reverse })))
+  const participants = $derived([driver, ...stages.map(stage => stage.partId)])
+  const unused = $derived(parts.filter(part => !participants.includes(part.id)))
+  const names = $derived(new Map(parts.map(part => [part.id, part.name])))
+  function addStage(partId: string) {
+    pause()
+    const input = stages.at(-1)?.output ?? 20
+    stages.push({ partId, parent: stages.length, input, output: stages.length ? input : 40, reverse: true })
+  }
+  const angle = (radians: number) => +(radians * degrees).toFixed(4) + '°'
   let playing = $state(false)
   const turn = $derived(kind === 'revolute')
   const limit = $derived(turn ? 360 : 100)
   const unit = $derived(turn ? '°' : ' mm')
-  const frame = $derived(axis === 'Cylinder' ? start.frame :
-    centeredFrame(driver, viewer.center!(driver), axis as Axis))
-  const followerCenter = $derived(follower && follower !== driver ? viewer.center!(follower) : null)
+  const frame = $derived(axis === 'Cylinder' || (driver === start.frame.partId && axis === start.frame.reference)
+    ? start.frame : centeredFrame(driver, viewer.center!(driver), axis))
+  const connections = $derived.by(() => {
+    const links = stages.map(stage => ({
+      partId: stage.partId, from: participants[stage.parent],
+      originM: original.find(edge => edge.partId === stage.partId)?.originM ?? viewer.center!(stage.partId),
+      input: stage.input ?? NaN, output: stage.output ?? NaN, reverse: stage.reverse,
+    }))
+    if (links.length !== 1) return links.length ? { links } : {}
+    const { from, ...link } = links[0]
+    return { link }
+  })
   const preview = $derived.by(() => {
     const amount = value ?? NaN
-    const study: MotionStudy = turn ? { kind: 'revolute', frame, angleRad: amount / degrees,
-      ...(followerCenter && { link: { partId: follower, originM: followerCenter,
-        input: input ?? NaN, output: output ?? NaN, reverse } }) } :
+    const study: MotionStudy = turn ? { kind: 'revolute', frame, angleRad: amount / degrees, ...connections } :
       { kind: 'prismatic', frame, distanceM: amount / 1000 }
     try {
       return { study, poses: jointPoses(study, ids) }
@@ -70,6 +88,7 @@
 <div class="motion" role="region" aria-label="Joint motion">
   <div class="head">
     <h2>Joint motion</h2>
+    {#if example}<button class="example" onclick={example}>Try 3 gears</button>{/if}
     <button aria-label="Cancel motion" title="Restore rest pose" onclick={() => finish('cancel')}>×</button>
   </div>
   <div class="body" oninput={pause} onchange={pause}>
@@ -83,25 +102,13 @@
         }}>{mode === 'revolute' ? 'Rotate' : 'Slide'}</button>
       {/each}
     </div>
-    <div class="pair">
-      <div>
-        <small>DRIVER</small>
-        <select aria-label="Driver part" value={driver} onchange={e => {
-          driver = e.currentTarget.value
-          if (driver === follower) follower = ''
-          if (axis === 'Cylinder') axis = 'Z'
-        }}>
-          {#each parts as part,i}<option value={part.id}>{i+1} · {part.name}</option>{/each}
-        </select>
+    {#if turn && stages.length && preview.poses}
+      <div class="angles" role="group" aria-label="Shaft angles">
+        {#each preview.poses as pose,i}
+          <div title={names.get(pose.partId)}><small>{i ? 'FOLLOWER ' + i : 'DRIVER'}</small>{angle(pose.angleRad)}</div>
+        {/each}
       </div>
-      <div>
-        <small>AXIS</small>
-        <select aria-label="Joint axis" bind:value={axis}>
-          {#if start.frame.reference === 'Cylinder' && driver === start.frame.partId}<option>Cylinder</option>{/if}
-          <option>X</option><option>Y</option><option>Z</option>
-        </select>
-      </div>
-    </div>
+    {/if}
     <div class="readout">
       <div><small>{turn ? 'ANGLE' : 'TRAVEL'}</small>
         <div class="number">
@@ -118,29 +125,71 @@
     <input type="range" aria-label="Joint position" min={-limit} max={limit} step="0.1"
       value={value ?? 0} oninput={e => value = e.currentTarget.valueAsNumber} />
     <div class="ticks"><span>−{limit}{unit}</span><button onclick={() => { pause(); value = 0 }}>Reset</button><span>+{limit}{unit}</span></div>
+    <div class="pair">
+      <div>
+        <small>DRIVER</small>
+        <select aria-label="Driver part" value={driver} onchange={e => {
+          driver = e.currentTarget.value
+          if (axis === 'Cylinder') axis = 'Z'
+        }}>
+          {#each parts as part,i}<option value={part.id} disabled={driver !== part.id && participants.includes(part.id)}>{i+1} · {part.name}</option>{/each}
+        </select>
+      </div>
+      <div>
+        <small>AXIS</small>
+        <select aria-label="Joint axis" bind:value={axis}>
+          {#if start.frame.reference === 'Cylinder' && driver === start.frame.partId}<option>Cylinder</option>{/if}
+          <option>X</option><option>Y</option><option>Z</option>
+        </select>
+      </div>
+    </div>
     {#if turn && parts.length > 1}
-      <small>FOLLOWER</small>
-      <select aria-label="Follower part" bind:value={follower}>
-        <option value="">None · single part</option>
-        {#each parts as part,i}
-          {#if part.id !== driver}<option value={part.id}>{i+1} · {part.name}</option>{/if}
-        {/each}
-      </select>
-      {#if follower}
-        <div class="ratio">
-          <div><small>INPUT</small><input aria-label="Input ratio" type="number" min="1" max="10000" bind:value={input}/></div>
-          <span>∶</span>
-          <div><small>OUTPUT</small><input aria-label="Output ratio" type="number" min="1" max="10000" bind:value={output}/></div>
+      {#if !stages.length}
+        <small>FOLLOWER</small>
+        <select aria-label="Follower part" onchange={e => { if (e.currentTarget.value) addStage(e.currentTarget.value) }}>
+          <option value="">None · single part</option>
+          {#each unused as part}<option value={part.id}>{part.name}</option>{/each}
+        </select>
+      {/if}
+      {#each stages as stage,i}
+        <div class="stage">
+          <div class="response">
+            <small>FOLLOWER {i+1}</small>
+            {#if preview.poses?.[i+1]}
+              <output aria-label={i ? 'Follower ' + (i+1) + ' angle' : 'Follower angle'}>{angle(preview.poses[i+1].angleRad)}</output>
+            {/if}
+          </div>
+          <select aria-label={i ? 'Follower ' + (i+1) + ' part' : 'Follower part'} bind:value={stage.partId}>
+            {#each parts as part}
+              {#if part.id === stage.partId || !participants.includes(part.id)}<option value={part.id}>{part.name}</option>{/if}
+            {/each}
+          </select>
+          {#if i}
+            <small>DRIVEN BY</small>
+            <select aria-label={'Follower ' + (i+1) + ' driven by'} bind:value={stage.parent}>
+              {#each participants.slice(0,i+1) as id,index}
+                <option value={index}>{index ? 'F' + index : 'Driver'} · {names.get(id)}</option>
+              {/each}
+            </select>
+          {/if}
+          <div class="ratio">
+            <div><small>INPUT</small><input aria-label={i ? 'Follower ' + (i+1) + ' input' : 'Input ratio'} type="number" min="1" max="10000" bind:value={stage.input}/></div>
+            <span>∶</span>
+            <div><small>OUTPUT</small><input aria-label={i ? 'Follower ' + (i+1) + ' output' : 'Output ratio'} type="number" min="1" max="10000" bind:value={stage.output}/></div>
+          </div>
+          <div class="response">
+            <button aria-pressed={stage.reverse} onclick={() => { pause(); stage.reverse = !stage.reverse }}>{stage.reverse ? 'Opposite' : 'Same direction'}</button>
+            {#if i === stages.length-1}<button aria-label={'Remove follower ' + (i+1)} onclick={() => { pause(); stages.pop() }}>Remove</button>{/if}
+          </div>
         </div>
-        <div class="response">
-          <button aria-pressed={reverse} onclick={() => { pause(); reverse = !reverse }}>{reverse ? 'Opposite' : 'Same direction'}</button>
-          {#if preview.poses?.[1]}<output aria-label="Follower angle">{+(preview.poses[1].angleRad * degrees).toFixed(4)}°</output>{/if}
-        </div>
+      {/each}
+      {#if stages.length && unused.length && stages.length < maxFollowers}
+        <button class="add" onclick={() => addStage(unused[0].id)}>+ Add follower</button>
       {/if}
     {/if}
     {#if preview.error}<p role="alert">{preview.error}</p>{/if}
     <p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
-      {turn && follower ? 'Parallel follower through its own bounds center. Ratio is input ÷ output.' : ''}
+      {turn && stages.length ? 'Parallel axes through each follower center. Ratio is input ÷ output.' : ''}
       Ideal motion only. Contact and loads are unchecked.</p>
     {#if saved}<button class="remove" onclick={() => finish('remove')}>Remove saved motion</button>{/if}
   </div>
@@ -154,6 +203,14 @@
   .motion { display: flex; flex-direction: column; height: 100%; min-height: 0; grid-area: 1 / 1 / -1 / -1; }
   .head, .response, .readout, .ticks, .actions-motion, .number { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
   h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
+  .head { flex-wrap: wrap; }
+  .head .example, .add { font-size: 12px; border: 1px solid #656a74; padding: 7px; }
+  .add { width: 100%; margin-block: 9px; }
+  .stage { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .stage select { margin: 4px 0; }
+  .angles { min-height: 44px; display: flex; gap: 5px; overflow-x: auto; margin: 5px 0; }
+  .angles div { flex: 1; background: #30333a; border-radius: 7px; padding: 6px 8px; font: 600 15px var(--font); }
+  .angles small { letter-spacing: .4px; white-space: nowrap; margin: 0 0 2px; font-size: 9px; color: #bbc0c9; }
   .head button { font-size: 20px; padding: 4px 10px; }
   .body { overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
   .modes, .ratio, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-block: 10px; }
@@ -174,6 +231,7 @@
   .ticks button, .remove { font-size: 12px; padding: 7px; }
   .ratio { grid-template-columns: minmax(0,1fr) 10px minmax(0,1fr); align-items: end; }
   .ratio span { align-self: end; padding-bottom: 9px; }
+  .response { flex-wrap: wrap; }
   .response button { border: 1px solid var(--line); padding: 8px; }
   output { width: auto; font-size: 17px; color: white; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   p { font-size: 12px; line-height: 1.5; color: #bec2ca; }
@@ -181,7 +239,7 @@
   .actions-motion button { font-size: 13px; padding: 10px; }
   @media(max-width: 760px) and (min-height: 481px) {
     .head { flex-shrink: 0; }
-    .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+    .body { display: grid; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
     .body > * { grid-column: 1 / -1; }
     .modes { grid-column: 1; align-self: center; margin: 3px 0; }
     .readout { grid-column: 2; grid-row: 1; margin: 2px 0; }

@@ -69,8 +69,8 @@ export interface Renderer {
   load(parts: Part[], cad?: BRepSession): void
   /** Update visibility, selection, theme and sample explosion. */
   sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number): void
-  /** Frame visible parts, retaining the orbit angle unless a preset is supplied. */
-  fit(view?: View): void
+  /** Fit visible parts. Supply a preset or a world vector from target to eye to reorient. */
+  fit(view?: View | XYZ): void
   /** Scale camera zoom about the orbit target. */
   zoom?(factor: number): void
   /** Begin or reset a two-point reading, or return to selection with null. */

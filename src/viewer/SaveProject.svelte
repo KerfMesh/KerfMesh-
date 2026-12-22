@@ -68,7 +68,9 @@
     <div class="contents">
       <strong>{manifest.sourceName}</strong>
       <span>{manifest.occurrenceIds.length} {manifest.occurrenceIds.length === 1 ? 'part' : 'parts'} · {manifest.hidden.length} hidden</span>
-      {#if manifest.motion}<span>Joint motion · {manifest.motion.kind}</span>{/if}
+      {#if manifest.motion}
+        <span>Joint motion · {manifest.motion.kind}{manifest.motion.links ? ' · ' + manifest.motion.links.length + ' followers' : ''}</span>
+      {/if}
       {#if /\.st(ep|p)$/i.test(manifest.sourceName)}
         <span>{manifest.assignments.length} {manifest.assignments.length === 1 ? 'material assignment' : 'material assignments'}</span>
         <span>Gravity XYZ · {manifest.gravityMps2.join(', ')} m/s²</span>

@@ -33,6 +33,23 @@ the project. Save changes before replacing a document or reloading.
 
 ## Preview joint motion
 
+### Check the three-gear example in a browser
+
+Open [the gear train](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gears)
+or open **Motion → Try 3 gears** on the initial Drive assembly. The example
+opens a bundled project locally. On a phone, the circular arrow at the
+right end of the floating toolbar opens Motion.
+
+1. The 20-tooth input starts at **90°**. The 40-tooth idler reads **−45°**
+   and the 24-tooth output reads **75°**.
+2. Tap the triangular play button or drag the slider. Pause and enter **180°**.
+   The two followers should now read **−90°** and **150°**.
+3. Choose **Apply motion** and then the save icon. Download **Gear train.km**.
+   Reopen it using **Open file → Open project → Motion** to verify the three
+   angles. The assembly opens at rest until you enter Motion.
+
+### Set up your own assembly
+
 1. Select a part and open **Motion** from the viewport toolbar or press
    **Shift+J**. The driver rotates about X, Y or Z through the center of
    its displayed bounds. For an exact STEP shaft axis, pick the cylindrical
@@ -42,13 +59,20 @@ the project. Save changes before replacing a document or reloading.
    input, **40** output and **Opposite** selected, the follower turns **−45°**
    on a parallel axis through its own bounds center. The solid marker
    tracks the driver and the dashed marker tracks the follower.
-3. Drag the slider or press **Play**. **Slide** moves the driver along its
+3. For a third part, scroll down and choose **+ Add follower**. Under
+   **Driven by**, choose an earlier follower for a chain or the driver for a
+   branch. Enter the input and output terms for that connection. Toggle
+   **Opposite** to turn in the same direction. Add up to 12 followers and
+   remove them from the end. Each part can occur only once in the study.
+4. Drag the slider or press **Play**. **Slide** moves the driver along its
    axis in millimetres. **Reset** returns to zero. The other parts stay fixed.
-4. **Apply motion** keeps one setup in memory and returns the viewer to
+5. **Apply motion** keeps one setup in memory and returns the viewer to
    the imported pose. **Cancel** discards the current edits. For imported
    files, use **Save project as** and reopen the `.km` file. Choose
    **Motion** again to preview the saved position. Show hidden participants
-   first. Older viewers only read projects saved without a motion study.
+   first. Projects with multiple followers require viewer release 24 or later.
+   One follower uses the release 23 format. Removing motion restores the original
+   project format.
 
 These are prescribed movements. The ratio is supplied by the user and
 playback speed is illustrative. The preview does not check tooth engagement,

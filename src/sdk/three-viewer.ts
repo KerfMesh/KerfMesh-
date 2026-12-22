@@ -1,5 +1,5 @@
 import { meshCenter, poseMesh, projectGuide } from './joint-display'
-import type { JointGuide } from './contracts'
+import type { JointGuide, XYZ } from './contracts'
 import * as T from 'three'
 import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
@@ -112,14 +112,16 @@ export function createViewer(
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
-  function fit(view?: View) {
+  function fit(view?: View | XYZ) {
     const bounds = new T.Box3()
     meshes.filter((m) => m.visible).forEach((m) => bounds.expandByObject(m, true))
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
     const radius = Math.max(1e-6, bounds.getSize(new T.Vector3()).length() / 2)
     const turned = meshes.every(m => m.userData.finish === 'turned')
-    const axis = view ? direction(view) : camera.position.clone().sub(controls.target).normalize()
+    const axis = Array.isArray(view) ? new T.Vector3(...view).normalize()
+      : view ? direction(view) : camera.position.clone().sub(controls.target).normalize()
+    if (!Number.isFinite(axis.lengthSq()) || !axis.lengthSq()) return
     if (turned && view === 'iso') axis.set(1.04, 1.29, 1.4).normalize()
     camera.position.copy(axis).multiplyScalar(6 * radius).add(center)
     camera.near = 0.001 * radius

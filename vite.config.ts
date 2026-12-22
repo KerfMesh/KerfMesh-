@@ -1,4 +1,10 @@
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-export default defineConfig({ plugins: [svelte(), viteSingleFile()], worker: { format: 'iife' } })
+import { gearExample } from './examples/gear-train'
+
+export default defineConfig(async () => ({
+  plugins: [svelte(), viteSingleFile()],
+  worker: { format: 'iife' as const },
+  define: { __GEAR_PROJECT__: JSON.stringify(await gearExample()) },
+}))
