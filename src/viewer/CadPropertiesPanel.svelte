@@ -13,6 +13,7 @@
   let warning = $state<string>()
   let error = $state('')
   let density = $state<number | undefined>()
+  const surface = $derived(value?.surface)
   const mass = $derived(density == null ? null : uniformMass(value?.solid ?? null, density))
   const invalid = $derived(density != null && !mass)
   let unit = $state<'mm' | 'in'>('mm')
@@ -105,12 +106,26 @@
     {#if error}<p role="alert">{error}</p>
     {:else if value}
       <dl>
+        {#if surface}
+          <dt>Face geometry</dt><dd>{surface.kind === 'plane' ? 'Plane' : surface.kind === 'sphere' ? 'Sphere' : 'Cylinder'}</dd>
+          {#if surface.kind !== 'plane'}
+            <dt>Diameter</dt><dd>{format(2 * surface.radiusM)} {unit}</dd>
+            <dt>Radius</dt><dd>{format(surface.radiusM)} {unit}</dd>
+          {/if}
+          {#if surface.kind === 'sphere'}
+            <dt>Center · XYZ</dt><dd>{surface.centerM.map(n => format(n)).join(', ')} {unit}</dd>
+          {:else}
+            <dt>{surface.kind === 'plane' ? 'Normal' : 'Axis'} · XYZ</dt>
+            <dd>{surface.direction.map(n => +n.toFixed(5)).join(', ')}</dd>
+          {/if}
+        {/if}
         {#if value.faceAreaM2 !== undefined}
           <dt>Picked face area</dt><dd>{format(value.faceAreaM2, 2)} {unit}²</dd>
         {/if}
         <dt>Part surface area</dt><dd>{format(value.surfaceAreaM2, 2)} {unit}²</dd>
         <dt>Part volume</dt><dd>{value.solid ? format(value.solid.volumeM3, 3) + ' ' + unit + '³' : 'Unavailable'}</dd>
       </dl>
+      {#if surface}<p>World coordinates. Dimensions describe the underlying surface, including any extension beyond the face.</p>{/if}
       {#if value.solid}
         <h3>Center of mass <span>World · {unit}</span></h3>
         <div class="axes">
@@ -131,7 +146,7 @@
       {:else}
         <p>Volume and center of mass require one valid closed solid with a reliable volume result.</p>
       {/if}
-      {#if value.faceAreaM2 === undefined}<p>Pick a CAD face in Measure to include its area.</p>{/if}
+      {#if value.faceAreaM2 === undefined}<p>Pick a CAD face in Measure to inspect its geometry and area.</p>{/if}
     {:else}<p>Calculating properties…</p>{/if}
   </div>
   <div class="buttons">

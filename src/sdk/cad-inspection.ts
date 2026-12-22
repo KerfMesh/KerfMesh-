@@ -1,3 +1,4 @@
+import { compareSurfaces } from './analytic'
 import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
 import type { Reading } from './contracts'
 import type { BRepSession, FaceRef } from './kernel'
@@ -62,9 +63,12 @@ export class CadInspection {
       else {
         this.picks.forEach((pick,i) => pick.position.fromArray(answer.witnesses[i]))
         const [start, end] = this.picks
+        const comparison = answer.surfaces && compareSurfaces(...answer.surfaces)
         this.status = {
+          comparison,
           provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
-          features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref })),
+          features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref,
+            surface: answer.surfaces?.[i] })),
           deltaMM: end.position.clone().sub(start.position).multiplyScalar(1000).toArray(),
         }
       }

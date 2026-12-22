@@ -70,3 +70,23 @@ Use original implementation and permissibly licensed dependencies/fixtures. Reco
 Every story specifies contract, touched layers, invariants, acceptance tests and performance implications before coding. Keep SPEC.md and module guidance updated. Prefer ~300 source lines/file, ~40 lines/function, complexity <=10 and <=4 parameters; enforce progressively in CI with documented exceptions for existing debt. Preserve strict TypeScript, no untyped public escapes, composition over inheritance. Add unit/golden tests and browser compatibility checks. Review dependency licenses and security before introducing packages. No production release on unverified changes.
 
 See ROADMAP.md and PROGRESS.md for stage status. Preserve E0–E20, E22–E25 from the original backlog including content library, AI command/schema API, spec-and-test pipeline and engineering metadata. E21 remains an extensibility test.
+
+### Analytic STEP references
+
+The worker calls BRepAdaptor_Surface on demand for a placed face. Properties
+and ordered distance witnesses can include optional supporting geometry.
+A plane supplies a point and normal, a cylinder an axis and radius, and a
+sphere its center and radius. Vectors use world coordinates. Lengths use
+metres. Null denotes an unsupported surface and an absent field allows older
+adapters. No native handles cross the worker boundary.
+
+The SDK validates coordinates, unit vectors and positive radii. The
+framework-independent compareSurfaces function returns an unsigned angle
+in radians and/or a reference spacing in metres. Axis spacing uses the
+common normal or the parallel projection. The SDK withholds spacing for
+nearly parallel skew axes with a cross product magnitude between 32 machine
+epsilons and 1e-8, inclusive at the upper bound. These numerical thresholds
+are separate from the finite face distance tolerance. Plane offsets require
+parallel references. A reference comparison never replaces trimmed-face
+witnesses. Measurement JSON includes comparison.angleRad, comparison.spacingM
+and each feature's surface when available.

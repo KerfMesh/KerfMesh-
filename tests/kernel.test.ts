@@ -197,3 +197,19 @@ test('uniform mass uses cubic metres and kg/m³ and requires a solid and a finit
   for (const density of [0, -1, Infinity, NaN]) assert.equal(uniformMass(solid, density), null)
   assert.equal(uniformMass({ ...solid, volumeM3: Number.MAX_VALUE }, 1000), null)
 })
+
+test('adapter validation protects picked surface and paired measurements', async () => {
+  const { model, parts } = fixture()
+  const minimum = model.minimum
+  const cad = session(async () => model)
+  await cad.open('step', bytes())
+  const a = cad.face('upper', 0)!, b = cad.face('lower', 0)!
+  const surface = { kind: 'sphere' as const, centerM: [0,0,0] as [number, number, number], radiusM: 0 }
+  model.minimum = async (...args) => ({ ...await minimum(...args), surfaces: [null, surface] })
+  model.properties = async (_, faceId) => ({ surfaceAreaM2: 1, faceAreaM2: faceId ? 1 : undefined,
+    solid: null, surface })
+  await assert.rejects(cad.minimum(a,b), /Invalid analytic/)
+  await assert.rejects(cad.properties(parts[1], a), /Invalid analytic/)
+  await assert.rejects(cad.properties(parts[1]), /Unexpected face/)
+  cad.dispose()
+})

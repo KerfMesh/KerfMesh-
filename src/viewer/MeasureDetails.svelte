@@ -11,7 +11,7 @@
     const triangle = t && { foot:t.foot ? 'B' : 'A', baseMetres:t.base, facet:t.facet,
       perpendicularMM:mm, offsetMM:t.offsetMM, diagonalMM:t.diagonalMM }
     const record = { previewWarning, provenance: result.provenance, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
-      angleDegrees:angle, featureUnits:'m, m²', features }
+      comparison: result.comparison, angleDegrees:angle, featureUnits:'m, m²', features }
     const link = document.createElement('a')
     link.download = 'KerfMesh-measurement.json'
     link.href = URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}))
@@ -39,6 +39,12 @@
       </select>
       <button onclick={save}>Save JSON</button>
     </div>
+    {#if result.comparison}
+      <p>Minimum distance uses the bounded faces. Reference values use centers, infinite axes or planes. Angles are unsigned, from 0° to 90°.</p>
+      {#if result.comparison.reference === 'axes' && result.comparison.spacingM === undefined}
+        <p>Axes are too close to parallel for reliable spacing.</p>
+      {/if}
+    {/if}
     {#if result.triangle?.facet}
       <p>The base is the part anchor projected onto the plane of the nearest qualifying facet.</p>
     {:else if result.triangle && result.method === 'common'}
@@ -47,6 +53,12 @@
     {#if result.deltaMM}<p>Signed X, Y, Z from endpoint A to B in {unit}</p>{/if}
     {#each result.features ?? [] as f,i}
       <b>{i ? 'B' : 'A'} · {result.labels?.[i]}</b>
+      {#if f.surface}
+        {#if f.surface.kind === 'plane'}<div>Plane</div>
+        {:else}
+          <div>{f.surface.kind === 'sphere' ? 'Sphere' : 'Cylinder'} · Ø {format(f.surface.radiusM * 2000)} {unit} · R {format(f.surface.radiusM * 1000)} {unit}</div>
+        {/if}
+      {/if}
       {#if f.length}<div>Edge length {format(f.length*1000)} {unit}</div>{/if}
       {#if f.area}<div>Retained area {(f.area*factor*factor).toFixed(digits)} {unit}²</div>{/if}
       {#if f.radius}

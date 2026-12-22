@@ -1,6 +1,21 @@
-# Progress and handoff · 21 December 2026
+# Progress and handoff · 22 December 2026
 
 ## Main branch
+
+ENG-02 adds native STEP plane, cylinder and sphere parameters, unsigned axis
+and plane angles and reference distances. The bounded face minimum remains
+the primary measurement. Properties and measurement JSON retain SI values.
+Unsupported surfaces do not receive synthetic references. No new dependency.
+
+Node 24 passed 82 tests with clean Svelte diagnostics. Entry HTML increased
+by 5,855 bytes to 993,893 bytes. Native tests passed for a rotated 90° STEP
+pair with 35 mm axis spacing, a 20 mm plane offset and a 12 mm radius
+sphere. Chromium at 390 px CPU and 1280 px WebGL verified 37 mm axis spacing
+versus a 25 mm gap, 80 mm versus 70 mm on translated copies, unit changes,
+export and open-sheet handling. Tests used pinned local engine files. No
+physical Android or independent industrial model validation.
+
+## Viewer layout
 
 P2 Viewer layout adds an always-available layout entry in the ready 3D
 workspace. Users can dock and resize Structure, reorder or hide tools and pin

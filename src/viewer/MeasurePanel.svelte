@@ -28,6 +28,12 @@
   const format = (mm: number) => formatLength(mm,unit,digits)
   let target = $derived(snap === 'cad' ? 'CAD face' : snap === 'surface' || snap === 'vertex' ? 'point' : snap)
   let prompt = $derived(result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
+  const references = {
+    axes: ['Axis spacing', 'Axis angle'], planes: ['Plane offset', 'Plane angle'],
+    'axis-plane': ['Axis to plane', 'Axis–plane angle'], centers: ['Center spacing', ''],
+    'center-axis': ['Center to axis', ''], 'center-plane': ['Center to plane', ''],
+  }
+  const comparison = $derived(result.comparison)
   let t = $derived(result.triangle)
   let first = $derived(result.features?.[0])
   let subtitle = $derived(result.reference ?? (first?.radius ? 'Ø ' + format(first.radius*2000) + ' ' + unit :
@@ -63,6 +69,16 @@
     <span>{tips[snap]}</span>
   {/if}
 </div>
+{#if comparison}
+  <div class="reference" role="group" aria-label="Analytic references">
+    {#if comparison.spacingM !== undefined}
+      <div>{references[comparison.reference][0]} <b>{format(comparison.spacingM * 1000)} {unit}</b></div>
+    {/if}
+    {#if comparison.angleRad !== undefined}
+      <div>{references[comparison.reference][1]} <b>{(comparison.angleRad * 180 / Math.PI).toFixed(digits)}°</b></div>
+    {/if}
+  </div>
+{/if}
 {#if result.method}
   <div class="methods" role="group" aria-label="Distance method">
     {#each methods as [key,label,title]}
@@ -94,6 +110,8 @@
 {/if}
 
 <style>
+  .reference { display: flex; gap: 4px 14px; flex-wrap: wrap; justify-content: center; padding: 8px 2px; border-block: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .reference b { color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .targets, .hintline { display: flex; gap: 8px; justify-content: center; color: var(--muted); font-size: 12px; padding-bottom: 7px; }
   .targets span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .targets span + span { border-left: 1px solid var(--line); padding-left: 8px; }
@@ -111,7 +129,9 @@
     .legs { grid-template-columns: repeat(3,minmax(0,1fr)) auto; }
   }
   @container (max-height: 355px) {
-    .targets, .hintline { display: none; }
+    .reference { display: flex; gap: 4px 14px; flex-wrap: wrap; justify-content: center; padding: 8px 2px; border-block: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .reference b { color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .targets, .hintline { display: none; }
     .methods button { padding-block: 5px; }
     .legs { padding: 3px 0; font-size: 12px; }
     .reading small { display: block; font-size: 10px; }

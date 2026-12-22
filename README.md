@@ -24,6 +24,22 @@ If a CAD memory error appears, try exporting just the parts you need or use a de
 Only **CAD face** uses native faces. Other snaps and cut views show mesh estimates.
 IGES, colors, editing and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
 
+### Compare STEP features
+
+In **STEP → Try STEP sample**, choose **Views → Top**. Tap the curved side of
+each cylinder in **CAD face** mode. The axis spacing is **37.00 mm** and
+the axis angle is **0.00°**. The nearest faces are **25.00 mm** apart because
+the two radii take up 5 mm and 7 mm. The line on the model still marks that
+face gap. Open **Details** for diameters, radii, units, precision and JSON.
+
+Face picks use the geometry reported by Open CASCADE. A cylinder provides
+an axis, a sphere a center and a plane a normal. **Properties** shows the
+geometry of a single picked face. When comparing two picks, angles use the
+smaller unsigned angle (0–90°). Axis spacing uses infinite centerlines and
+may lie beyond either part. Plane offsets require parallel references.
+Sphere comparisons use center distances. A trimmed face can represent only
+part of a cylinder or sphere. No cylinder is fitted to splines or triangles.
+
 ### Inspect STEP properties
 
 In **STEP → Try STEP sample**, choose **Views → Top**, tap the curved wall
@@ -169,6 +185,16 @@ Mesh searches and fitting run locally in a cancellable worker. The geometry is t
 ## Development
 
 Use Node 22.12+ or 24 and npm. Run npm ci, npm test, then npm run build. Use npm run dev for local development. Run node --import tsx examples/export.ts to regenerate the GLB from the procedural sample. The tests cover metre conversion, malformed STL, a transformed GLB, sample integrity and history branching. The production bundle is self-contained. For a future Cloudflare Pages build use npm run build and dist. Headers are in public/_headers. The hosted preview is deployed separately from GitHub.
+
+## Native inspection tests
+
+With the pinned replicad-opencascadejs 1.2.1 distribution extracted outside
+the repository, run `node --import tsx tests/step_analytic.mjs /path/to/dist`
+for a rotated occurrence, mixed plane and cylinder references and a sphere.
+After building and installing Playwright, run
+`python tests/step_smoke.py --assets /path/to/dist` for the 390 px CPU case.
+Add `--width 1280 --webgl` for desktop. These tests use upstream reader files
+locally and do not bundle them with the app.
 
 ## Browser smoke tests
 

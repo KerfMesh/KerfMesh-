@@ -152,6 +152,10 @@ def check(browser, args):
     props = page.get_by_role("dialog", name="CAD properties")
     expect(props).to_contain_text("628.32 mm²", timeout=15000)
     expect(props).to_contain_text("785.40 mm²")
+    expect(props).to_contain_text("Cylinder")
+    expect(props).to_contain_text("10.00 mm")
+    expect(props).to_contain_text("5.00 mm")
+    expect(props).to_contain_text("0, 0, 1")
     expect(props).to_contain_text("1,570.80 mm³")
     assert props.evaluate("el => el.scrollWidth <= el.clientWidth")
     density = props.get_by_role("spinbutton")
@@ -164,10 +168,13 @@ def check(browser, args):
     props.get_by_label("Property units").select_option("in")
     expect(props).to_contain_text("12.33 g")
     expect(props).to_contain_text(f"{500 * math.pi / 25.4**3:.4f} in³")
+    expect(props).to_contain_text("0.3937 in")
     with page.expect_download() as props_download:
         button("Save properties JSON").click()
     saved = json.loads(props_download.value.path().read_text())
     assert saved["source"] == "brep" and saved["partId"] == "step/5/144"
+    assert saved["surface"]["kind"] == "cylinder"
+    assert math.isclose(saved["surface"]["radiusM"], 0.005)
     assert math.isclose(saved["faceAreaM2"], 200 * math.pi * 1e-6)
     assert saved["densityKgM3"] == 7850
     assert math.isclose(saved["massKg"], 7850 * 500 * math.pi * 1e-9)
@@ -181,12 +188,28 @@ def check(browser, args):
     expect(page.locator(".reading")).to_contain_text("25.00 mm", timeout=15000)
     expect(page.locator(".reading")).to_contain_text("B-Rep")
     expect(page.locator(".dimension line:not(.halo)")).to_have_count(1)
+    reference = page.get_by_role("group", name="Analytic references")
+    expect(reference).to_contain_text("Axis spacing 37.00 mm")
+    expect(reference).to_contain_text("Axis angle 0.00°")
     page.locator(".inspect summary").click()
+    expect(page.locator(".fields")).to_contain_text("Ø 14.00 mm")
+    page.get_by_label("Display units").select_option("in")
+    page.get_by_label("Decimal places").select_option("4")
+    expect(reference).to_contain_text("1.4567 in")
+    expect(page.locator(".reading")).to_contain_text("0.9843 in")
     with page.expect_download() as download:
         button("Save JSON").click()
     record = json.loads(download.value.path().read_text())
     assert record["provenance"]["source"] == "brep"
     assert abs(record["distanceMM"] - 25) < 1e-6
+    assert record["comparison"]["reference"] == "axes"
+    assert math.isclose(record["comparison"]["spacingM"], 0.037)
+    assert record["comparison"]["angleRad"] == 0
+    assert math.isclose(record["features"][1]["surface"]["radiusM"], 0.007)
+    assert math.dist(record["features"][1]["surface"]["originM"], [0.035,0.012,0]) < 1e-10
+    page.get_by_label("Display units").select_option("mm")
+    page.get_by_label("Decimal places").select_option("2")
+    print("Verified 37 mm axis spacing and 25 mm face gap, units and JSON", flush=True)
     page.locator(".inspect summary").click()
     refs = [feature["cadFace"] for feature in record["features"]]
     assert [ref["partId"] for ref in refs] == ["step/5/144", "step/5/261"]
@@ -202,6 +225,7 @@ def check(browser, args):
     expect(button("Guide pin")).to_have_attribute("aria-pressed", "true")
     button("Isolate").click()
     expect(footer).to_contain_text("1 / 2 parts")
+    expect(reference).to_have_count(0)
     expect(page.locator(".reading")).to_contain_text("Pick first CAD face")
     button("Undo").click()
     expect(footer).to_contain_text("2 / 2 parts")
@@ -245,7 +269,8 @@ def check(browser, args):
     for x in (-58.5, 21.5):
         canvas.click(position={"x": box["width"] / 2 + x * scale, "y": box["height"] / 2})
     expect(page.locator(".reading")).to_contain_text("70.00 mm", timeout=15000)
-    print("Verified nested STEP, two placed guide pins, 70.00 mm", flush=True)
+    expect(reference).to_contain_text("Axis spacing 80.00 mm")
+    print("Verified placed guide pins, 80 mm axis spacing and 70 mm face gap", flush=True)
     # A valid comment between the assignment and keyword bypasses our limited label reader.
     fallback = (ROOT / "public/step/spacing.step").read_text().replace("#7 = PRODUCT(", "#7 = /* root */ PRODUCT(")
     picker.set_input_files({"name": "anonymous.stp", "mimeType": "application/step", "buffer": fallback.encode()})

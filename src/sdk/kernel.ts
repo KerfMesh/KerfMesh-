@@ -1,3 +1,5 @@
+import type { AnalyticSurface } from './analytic'
+export { compareSurfaces, type AnalyticSurface, type ReferenceComparison } from './analytic'
 import type { Part, XYZ } from './contracts'
 
 /** The mesh reader cannot supply a bound on the original surface error. */
@@ -30,7 +32,8 @@ export interface FaceRef {
 
 export type KernelDistance =
   | { status: 'unavailable'; reason: string }
-  | { status: 'ok'; metres: number; witnesses: readonly [XYZ, XYZ]; toleranceMetres: number }
+  | { status: 'ok'; metres: number; witnesses: readonly [XYZ, XYZ]; toleranceMetres: number
+      surfaces?: readonly [AnalyticSurface | null, AnalyticSurface | null] }
 
 export type BRepDistance = Extract<KernelDistance, {status: 'unavailable'}> |
   (Extract<KernelDistance, {status: 'ok'}> & { provenance: BRepProvenance })
@@ -39,6 +42,7 @@ export type BRepDistance = Extract<KernelDistance, {status: 'unavailable'}> |
 export interface KernelProperties {
   readonly surfaceAreaM2: number
   readonly faceAreaM2?: number
+  readonly surface?: AnalyticSurface | null
   readonly solid: { readonly volumeM3: number; readonly centerM: XYZ } | null
 }
 

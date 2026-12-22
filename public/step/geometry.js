@@ -1,5 +1,5 @@
 import { tessellate } from './meshing.js'
-import { propertyReader } from './properties.js'
+import { propertyReader, surface } from './properties.js'
 import { assembly } from './assembly.js'
 
 // This module lives inside a dedicated worker for one model.
@@ -50,6 +50,7 @@ export function minimum(a, b) {
     if (!query.Perform() || !query.NbSolution()) return { status: 'unavailable', reason: 'No minimum' }
     return { status: 'ok', metres: query.Value() * mm,
       witnesses: [xyz(query.PointOnShape1(1)), xyz(query.PointOnShape2(1))],
+      surfaces: [surface(oc, first), surface(oc, second)],
       toleranceMetres: Math.max(deflection, oc.BRep_Tool.Tolerance(first), oc.BRep_Tool.Tolerance(second)) * mm }
   } finally {
     query.delete()

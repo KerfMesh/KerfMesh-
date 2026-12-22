@@ -1,3 +1,4 @@
+import { validateSurface } from './analytic'
 import type { BRepDistance, BRepKernel, BRepModel, CadFormat, FaceRef, KernelDistance, KernelProperties, CadProperties, TessellatedPart } from './kernel'
 
 function checkGeometry(part: TessellatedPart) {
@@ -47,7 +48,13 @@ function checkedDistance(result: KernelDistance, kernel: string): BRepDistance {
   const roundoff = 8 * Number.EPSILON * Math.max(metres, separation)
   if (!Number.isFinite(separation) || Math.abs(separation - metres) > toleranceMetres + roundoff)
     throw Error('Distance disagrees with witnesses')
-  return { status: 'ok', metres, witnesses, toleranceMetres,
+  const { surfaces } = result
+  if (surfaces !== undefined) {
+    if (!Array.isArray(surfaces) || surfaces.length !== 2) throw Error('Invalid surface pair')
+    validateSurface(surfaces[0])
+    validateSurface(surfaces[1])
+  }
+  return { status: 'ok', metres, witnesses, toleranceMetres, ...(surfaces && { surfaces }),
     provenance: { source: 'brep', accuracy: 'kernel', kernel, toleranceMetres } }
 }
 
@@ -56,6 +63,10 @@ function validateProperties(value: KernelProperties, face?: FaceRef) {
   if (!positive(value.surfaceAreaM2) ||
       (face ? !positive(value.faceAreaM2) : value.faceAreaM2 !== undefined))
     throw Error('Invalid B-Rep area')
+  if (value.surface !== undefined) {
+    if (!face) throw Error('Unexpected face geometry')
+    validateSurface(value.surface)
+  }
   if (value.solid === null) return
   const { volumeM3, centerM } = value.solid
   if (!positive(volumeM3) || !Array.isArray(centerM) || centerM.length !== 3 ||

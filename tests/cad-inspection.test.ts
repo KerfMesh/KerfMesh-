@@ -70,3 +70,20 @@ test('oversized and invalid STEP inputs fail before worker startup', async () =>
   await assert.rejects(openStep(atLimit, signal), /Part 21/)
   await assert.rejects(openStep(new File([atLimit, 'x'], 'big.step'), signal), /25 MiB/)
 })
+
+test('native axis spacing supplements the finite minimum and clears at the next pick', async () => {
+  const { tool, last, hit } = await inspection(async () => ({ ...gap, surfaces: [
+    { kind: 'cylinder', originM: [0,0,0], direction: [0,0,1], radiusM: 0.005 },
+    { kind: 'cylinder', originM: [0.037,0,0], direction: [0,0,1], radiusM: 0.007 },
+  ] }))
+  hit(0)
+  hit(1)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(last().mm, 25)
+  assert.equal(last().comparison?.spacingM, 0.037)
+  assert.equal(last().features?.[1].surface?.kind, 'cylinder')
+  assert.equal(last().features?.[1].cadFace?.faceId, 'B')
+  hit(0)
+  assert.equal(last().comparison, undefined)
+  tool.model?.dispose()
+})

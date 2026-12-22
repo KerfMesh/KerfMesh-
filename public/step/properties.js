@@ -65,11 +65,12 @@ export function propertyReader(oc, layout) {
   return (partId, faceId) => {
     const part = index.get(partId)
     if (!part) throw Error('Unknown STEP part')
-    let faceAreaM2
+    let faceAreaM2, geometry
     if (faceId !== undefined) {
       const i = part.indices.find(i => 'face-' + i === faceId)
       if (i === undefined) throw Error('Face does not belong to this STEP part')
       faceAreaM2 = area(oc, layout.faces[i])
+      geometry = surface(oc, layout.faces[i])
     }
     // An anonymous collection of unmatched faces has no verified solid owner.
     if (!part.summary) {
@@ -77,6 +78,33 @@ export function propertyReader(oc, layout) {
         : part.indices.reduce((sum, i) => sum + area(oc, layout.faces[i]), 0)
       part.summary = { surfaceAreaM2, solid: solidProperties(oc, part.shape) }
     }
-    return { ...part.summary, faceAreaM2 }
+    return { ...part.summary, faceAreaM2, surface: geometry }
+  }
+}
+
+// BRepAdaptor applies the occurrence placement. Coordinates are world metres.
+// The underlying geometry is independent of face trimming and mesh deflection.
+export function surface(oc, face) {
+  const owned = []
+  const keep = value => { owned.push(value); return value }
+  const xyz = (p, scale) => [p.X() * scale, p.Y() * scale, p.Z() * scale]
+  try {
+    const adaptor = keep(new oc.BRepAdaptor_Surface(face, true))
+    const type = adaptor.GetType(), types = oc.GeomAbs_SurfaceType
+    if (type === types.GeomAbs_Sphere) {
+      const sphere = keep(adaptor.Sphere())
+      return { kind: 'sphere', centerM: xyz(keep(sphere.Location()), 0.001), radiusM: sphere.Radius() * 0.001 }
+    }
+    if (type !== types.GeomAbs_Cylinder && type !== types.GeomAbs_Plane) return null
+    const cylinder = type === types.GeomAbs_Cylinder
+    const shape = keep(cylinder ? adaptor.Cylinder() : adaptor.Plane())
+    const axis = keep(shape.Axis())
+    const originM = xyz(keep(axis.Location()), 0.001)
+    const direction = xyz(keep(axis.Direction()), 1)
+    return cylinder
+      ? { kind: 'cylinder', originM, direction, radiusM: shape.Radius() * 0.001 }
+      : { kind: 'plane', originM, direction }
+  } finally {
+    for (const handle of owned.reverse()) handle.delete()
   }
 }
