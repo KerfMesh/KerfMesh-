@@ -57,7 +57,7 @@ box filters their names. Section cuts have no effect on mass.
 **Use for all** overwrites the draft assignment on every included solid,
 including other pages. **Apply** keeps the assignments in this session until
 the model is replaced or the page reloads. Cancel or Escape discards edits.
-The single-part density field in CAD properties remains a separate estimate.
+The part inspector and assembly panel share applied materials and gravity.
 **Save mass JSON** exports the current calculation and its per-part inputs
 in SI units, including scope, occurrence IDs, paths, kernel and warnings.
 
@@ -76,15 +76,26 @@ radius and 20 mm height. Its curved face is 628.32 mm², its total surface
 area is 785.40 mm² and its volume is 1,570.80 mm³. Its center of mass is
 at (0, 0, 10) mm assuming uniform density.
 
-The dropdown lists current CAD picks and parts, including nested paths. Select
-a part in Structure to inspect it directly. The panel uses the full translated
+The dropdown lists current CAD picks and numbered parts, including nested
+paths. Tap the **ⓘ** beside any internal STEP part in Structure to inspect it.
+Two copies of the same component can have different assignments. The panel uses the full translated
 part even in a section view. Part area is integrated on native geometry. Volume
 and center require a single validated closed solid with a converged result.
 Open sheets and multi-solid groups can report area alone. Use **mm** or **in**
 for geometry display. For a mass estimate, enter a positive **Density** in
-kg/m³. The guide pin at 7,850 kg/m³ should read 12.33 g. Density is optional,
-applies to one target and clears when the target changes. The export includes
-density in kg/m³ and mass in kg when provided.
+kg/m³. The guide pin at 7,850 kg/m³ should read 12.33 g and 0.1209 N at
+standard gravity. Choose **Apply** to keep the changes for this occurrence.
+A picked face uses the material of its entire part.
+
+Expand **Inertia & gravity** to inspect six world-axis inertia entries about
+the center of mass in kg·m². Pick a cylindrical face to also read the moment
+about its axis. The guide pin reads about 1.5413 × 10⁻⁷ kg·m² along its cylinder
+axis. Verify the chosen axis actually matches the intended shaft.
+Gravity defaults to (0, −9.80665, 0) m/s². Choose **Earth · −Z** for a Z-up
+model or set a custom vector. **Zero** removes gravitational weight while
+preserving mass and inertia. Gravity applies across the model, including
+hidden parts. Both exports reflect the current preview, even before Apply.
+
 **Save properties JSON** preserves SI values, world coordinates, the loaded
 occurrence path, session-local identifiers and any preview warning. Check
 critical values independently in the source CAD application.
@@ -218,6 +229,27 @@ This measures the two faces under triangle zero of each instance. Use the render
 
 Mesh searches and fitting run locally in a cancellable worker. The geometry is tessellated. Curved surfaces may resolve to small flat facets and curved edges to individual segments. Gaps, mismatched seams and mesh quality affect which triangles form a face. Very large comparisons can use considerable memory. Use Clear or Cancel to start over.
 
+### Headless engineering SDK
+
+Import from `src/sdk/engineering.ts` for the CAD and physics interfaces without
+loading a renderer, Svelte or browser workers. After opening a B-Rep session,
+pass its current snapshot and study to the pure calculation.
+
+```ts
+import { readMassStudy, assemblyMass, type BRepSession } from './src/sdk/engineering'
+
+async function evaluate(session: BRepSession, signal: AbortSignal) {
+  const study = await readMassStudy(session, 'all', new Set(), signal)
+  const { assignments, gravityMps2 } = session.physics.snapshot()
+  return assemblyMass(study, assignments, gravityMps2)
+}
+```
+
+[Ideal gear pair](examples/gear-pair.ts) shows how a separate app can use
+`momentAboutAxis` to compute input inertia and a follower's signed motion.
+See [the engineering architecture](ARCHITECTURE.md#physical-model-and-application-boundaries)
+for the limits and the path to a solver.
+
 ## Development
 
 Use Node 22.12+ or 24 and npm. Run npm ci, npm test, then npm run build. Use npm run dev for local development. Run node --import tsx examples/export.ts to regenerate the GLB from the procedural sample. The tests cover metre conversion, malformed STL, a transformed GLB, sample integrity and history branching. The production bundle is self-contained. For a future Cloudflare Pages build use npm run build and dist. Headers are in public/_headers. The hosted preview is deployed separately from GitHub.
@@ -226,7 +258,7 @@ Use Node 22.12+ or 24 and npm. Run npm ci, npm test, then npm run build. Use npm
 
 With the pinned replicad-opencascadejs 1.2.1 distribution extracted outside
 the repository, run `node --import tsx tests/step_analytic.mjs /path/to/dist`
-for a rotated occurrence, mixed plane and cylinder references and a sphere.
+for a rotated occurrence, mixed references, a sphere and a tilted inertia tensor.
 After building and installing Playwright, run
 `python tests/step_smoke.py --assets /path/to/dist` for the 390 px CPU case.
 Add `--width 1280 --webgl` for desktop. These tests use upstream reader files

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { importModel, minimum } from '../public/step/geometry.js'
+import { importModel, minimum, properties } from '../public/step/geometry.js'
 import { surface } from '../public/step/properties.js'
 import { verify } from '../public/step/runtime.js'
 import { compareSurfaces } from '../src/sdk/analytic.ts'
@@ -35,3 +35,17 @@ try {
   for (const value of [sphere,current,it,shape,maker,center]) value.delete()
 }
 console.log('Verified rotated STEP axes, supporting planes and a native sphere')
+
+
+// Tilt the placed roller 45° around X. A wrong matrix sign, frame or length
+// conversion is observable even if the diagonal entries look plausible.
+const tilted = raw.replace("#21 = DIRECTION('',(0.,1.,0.));", "#21 = DIRECTION('',(0.,1.,1.));")
+const roller = importModel(oc, new TextEncoder().encode(tilted).buffer).parts[1]
+const { inertiaM5: t, volumeM3 } = properties(roller.id).solid
+const axial = volumeM3 * 0.007**2 / 2
+const radial = volumeM3 * (3 * 0.007**2 + 0.02**2) / 12
+for (const [actual, expected] of [[t.xx,radial], [t.yy,(radial+axial)/2], [t.zz,(radial+axial)/2],
+  [t.yz,(axial-radial)/2], [t.xy,0], [t.xz,0]]) {
+  assert.ok(Math.abs(actual - expected) < radial * 1e-5, JSON.stringify({actual, expected, t}))
+}
+console.log('Verified placed 45° cylinder tensor in m⁵')

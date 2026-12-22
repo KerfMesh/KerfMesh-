@@ -93,3 +93,21 @@ test('cancellation and model disposal stop further native requests', async () =>
     session.dispose()
   }
 })
+
+test('physical inputs belong to one active model, even when the next model reuses IDs', async () => {
+  const { session } = await fixture()
+  const physics = session.physics
+  physics.apply(0, materials, [0, 0, -1])
+  await assert.rejects(session.open('step', new ArrayBuffer(0)))
+  assert.equal(session.physics, physics)
+  const study = await readMassStudy(session, 'all', new Set(), new AbortController().signal)
+  const { assignments, gravityMps2 } = physics.snapshot()
+  const report = assemblyMass(study, assignments, gravityMps2)
+  assert.equal(report.weightN, 4000)
+  assert.equal(report.inertiaKgM2, null)
+  await session.open('step', new ArrayBuffer(1))
+  assert.notEqual(session.physics, physics)
+  assert.equal(session.physics.snapshot().assignments.size, 0)
+  session.dispose()
+  assert.throws(() => session.physics)
+})

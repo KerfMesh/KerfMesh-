@@ -107,7 +107,63 @@ moments. Missing or invalid density blocks mass and center. A missing solid
 also blocks volume. The report preserves SI values, scope, input paths,
 occurrence IDs, preview warnings and physical assumptions.
 
-The Viewer owns draft and applied assignments keyed by occurrence ID. The
-component is keyed to the loaded B-Rep session, so a replacement with reused
-IDs starts empty. Changes never mutate the source STEP or visibility history.
-The individual CAD properties calculator remains independent.
+### Physical model and application boundaries
+
+The headless SDK entry point is `src/sdk/engineering.ts`. A BRepSession owns
+one PhysicalModel per accepted import. A failed candidate leaves it intact.
+The Viewer edits detached snapshots. Apply validates the complete patch,
+checks its revision and updates materials by occurrence ID and gravity for
+the entire model. A repeated product name or a different face pick cannot
+alias another occurrence. Hosts must pair each snapshot with its own model.
+Replacing the session clears assignments, which currently live in memory.
+Visibility history, display materials and the source STEP remain independent.
+
+The native adapter evaluates six axes through the placed centroid using
+the cached volume integration. Multiplying mm⁵ by 10⁻¹⁵ yields m⁵. For two
+orthogonal world axes the moment along the unit bisector minus half the
+sum of their moments gives the signed matrix entry. Multiplication by
+kg/m³ yields kg·m². The SDK checks the implied second moment matrix for
+physical consistency. A missing or rejected tensor leaves mass available.
+The assembly shifts each tensor to the mass center using
+`I + m ((d·d) Id − d dᵀ)` before summation. An arbitrary shaft uses the
+shifted tensor projected onto its unit direction. These are numerical
+estimates. The integration tolerance for volume does not bound inertia error.
+
+The total tensor describes a rigid grouping in the imported pose. Retain
+each moving body's individual tensor for mechanisms. Weight is the magnitude
+of the uniform gravitational force, independent of bearing reactions.
+Gravity direction is user controlled. A center of mass still exists at zero
+gravity. SI reports retain raw inputs, placement and force components.
+
+### Simulation plan for hosted applications
+
+| Owner | Data and behavior to add | Validation before use |
+| --- | --- | --- |
+| Document | Persistent definition IDs, occurrence transforms, revisioned material overrides and local attachment frames | Reopen, duplicate, reorient and invalidate obsolete topology references |
+| Body adapter | Fixed, driven and dynamic modes, local center and tensor, initial pose, linear and angular velocities, collision shapes | Rotate tensors with R I Rᵀ, test energy and frame invariance, avoid double placement |
+| Constraint service | Joint endpoints, free axes, limits, drives, springs, damping and transmission relations | Detect floating or overconstrained mechanisms, inconsistent cycles and singular poses |
+| Study service | Gravity, time-varying forces and torques, bearing supports, load cycles, friction pairs, restitution and contact tolerances | Record units, provenance and missing inputs, check initial interference |
+| Solver adapter | Cancellable worker, fixed steps, residual and energy checks, immutable versioned outputs | Compare analytical fixtures, refine time step, reject stale or divergent runs |
+| Application | Domain parameters, presentation, inspection overlays, diagnostics and limits | Associate each result with specific occurrences, time, assumptions and uncertainty |
+
+A gearbox app can begin with two fixed parallel shafts and an explicitly
+engaged external pair. The SDK example uses a common positive axis. A
+20-tooth driver turning +90° gives a 40-tooth follower −45°. The follower's
+inertia contributes one quarter of its shaft moment at the input. This
+kinematic relation assumes ideal engagement. It cannot establish that the
+teeth fit or that a motor can drive the load.
+
+A geometric check needs profiles, module, pressure and helix angles, center
+distance, backlash, tolerances and a sweep through engagement. Dynamics
+needs torque, resisting load, contacts, losses and bearing constraints.
+Strength and life studies additionally need validated material properties
+such as elastic modulus, Poisson ratio, yield and fatigue data, surface
+condition, lubrication, temperature, duty cycle and an appropriate stress
+model. Density or a material label alone cannot predict a fault. Report
+missing evidence as unknown. A failure finding should identify the affected
+pair, measured result, applicable limit, load case and confidence.
+
+Keep common part properties in the inspector and optional calculations in
+expandable sections. Specialized controls belong to the application that
+owns the study. The platform can reuse the same document and solver
+interfaces for other domains without requiring gear types in the kernel.

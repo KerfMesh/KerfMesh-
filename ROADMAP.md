@@ -64,7 +64,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ENG-01 STEP preview — native face and occurrence area, single closed-solid volume, uniform-density center of mass, mass from entered density, units and SI JSON export.
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
 - [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
-- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, inertia and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
+- [x] ENG-04 Shared STEP leaf and assembly properties, configurable gravity, force and weight, centroidal inertia, shaft moment and headless SDK example.
+- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, principal axes and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)
@@ -74,6 +75,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 
 ## v0.8 — Assembly and engineering (E8–E14/E25)
 - [ ] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
+- [ ] Versioned body frames and joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
+- [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
 - [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
 

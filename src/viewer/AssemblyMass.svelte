@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { assemblyMass, readMassStudy, type BRepSession, type DocumentSnapshot,
+  import { validVector, standardGravity, type Vector3SI, assemblyMass, readMassStudy, type BRepSession, type DocumentSnapshot,
     type Material, type MassScope, type MassStudy } from '../sdk'
-  import { formatMass, saveReport } from './reports'
+  import PhysicsDetails from './PhysicsDetails.svelte'
+  import { formatWeight, formatMass, saveReport } from './reports'
 
   let { model, doc }: { model: BRepSession; doc: DocumentSnapshot } = $props()
   let modal: HTMLDialogElement
   let request: AbortController | undefined
-  let committed = new Map<string, Material>()
+  let gravity = $state.raw<Vector3SI>(standardGravity)
+  let revision = 0
   let draft = $state.raw(new Map<string, Material>())
   let study = $state.raw<MassStudy>()
   let scope = $state<MassScope>('all')
@@ -16,8 +18,8 @@
   let page = $state(0)
   const pageSize = 8
   const invalid = (n?: number) => n !== undefined && (!Number.isFinite(n) || n <= 0)
-  const invalidEntry = $derived([...draft.values()].some(m => invalid(m.densityKgM3)))
-  const report = $derived(study && assemblyMass(study, draft))
+  const invalidEntry = $derived(!validVector(gravity) || [...draft.values()].some(m => invalid(m.densityKgM3)))
+  const report = $derived(study && assemblyMass(study, draft, gravity))
   const items = $derived(report?.parts.slice(page * pageSize, (page + 1) * pageSize) ?? [])
   const scale = $derived(unit === 'mm' ? 1000 : 1 / 0.0254)
 
@@ -29,7 +31,10 @@
   }
 
   export function show() {
-    draft = new Map(committed)
+    const initial = model.physics.snapshot()
+    draft = initial.assignments
+    gravity = initial.gravityMps2
+    revision = initial.revision
     modal.showModal()
     void read('all')
   }
@@ -61,6 +66,15 @@
     const next = new Map(draft)
     for (const part of report.parts) if (part.solid) next.set(part.partId, source)
     draft = next
+  }
+
+  function apply() {
+    try {
+      model.physics.apply(revision, draft, gravity)
+      modal.close()
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not apply changes'
+    }
   }
 
   function close() {
@@ -97,15 +111,19 @@
       <div class="totals" aria-live="polite">
         <div class="metrics">
           <div>Estimated mass<b>{report.massKg == null ? '—' : formatMass(report.massKg)}</b></div>
-          <div>Volume<b>{report.volumeM3 == null ? '—' : display(report.volumeM3, 3) + ' ' + unit + '³'}</b></div>
+          <div>Weight<b>{formatWeight(report.weightN)}</b></div>
         </div>
-        <div class="sub">Center of gravity <span>World · {unit}</span></div>
+        <div class="sub">Volume
+          <div><b>{report.volumeM3 == null ? '—' : display(report.volumeM3, 3) + ' ' + unit + '³'}</b></div>
+        </div>
+        <div class="sub">{report.weightN ? 'Center of gravity' : 'Center of mass'} <span>World · {unit}</span></div>
         <div class="coords">
           {#each ['X','Y','Z'] as axis, i}
             <div>{axis} <b>{report.centerM ? display(report.centerM[i]) : '—'}</b></div>
           {/each}
         </div>
       </div>
+      <PhysicsDetails inertia={report.inertiaKgM2} force={report.gravityForceN} bind:gravity />
       {#if scope === 'all' && report.omittedParts}
         <p role="alert">The preview omitted parts. Choose Visible only for a partial study.</p>
       {:else if report.invalidSolids}
@@ -150,15 +168,15 @@
           <button disabled={(page+1)*pageSize >= report.parts.length} onclick={() => page++}>Next</button>
         </div>
       {/if}
-      {#if invalidEntry}<p role="alert">Correct or clear any invalid densities before applying, including those on hidden parts.</p>{/if}
+      {#if invalidEntry}<p role="alert">Check gravity and all densities, including hidden parts.</p>{/if}
       <p>Apply keeps entries for this model. Each part has uniform density. Overlaps count separately. Section cuts have no effect.</p>
     {/if}
   </div>
   <div class="buttons">
     <button onclick={() => modal.close()}>Cancel</button>
-    <button disabled={report?.massKg == null} onclick={save}>Save mass JSON</button>
+    <button disabled={report?.massKg == null || invalidEntry} onclick={save}>Save mass JSON</button>
     <button class="primary" disabled={!report?.parts.length || invalidEntry}
-      onclick={() => { committed = new Map(draft); modal.close() }}>Apply</button>
+      onclick={apply}>Apply</button>
   </div>
 </dialog>
 
@@ -189,6 +207,7 @@
   .coords b { margin-left: 3px; font-size: 14px; }
   b { overflow-wrap: anywhere; min-width: 0; }
   p, .sub span { font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .totals .sub { margin-top: 9px; }
   .totals span { color: inherit; }
   .part { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
   .part span { white-space: nowrap; }

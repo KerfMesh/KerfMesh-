@@ -1,0 +1,5 @@
+/** Framework-neutral entry point for a host, solver worker or headless study. */
+export * from './kernel'
+export { readMassStudy, assemblyMass, type MassStudy, type Occurrence, type MassScope, type Material } from './assembly-mass'
+export { PhysicalModel, standardGravity, bodyProperties, momentAboutAxis, validVector,
+  type Tensor, type RigidBody, type Vector3SI } from './physics'

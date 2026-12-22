@@ -270,7 +270,8 @@
           </svg>
           <span>{doc.name}</span>
         </h2>
-        {#key doc.parts}<PartTree {doc} {id} toggle={toggleVisibility} {icon} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
+        {#key doc.parts}<PartTree {doc} {id} toggle={toggleVisibility} {icon}
+          inspect={model ? partId => model && properties.show(model, partId) : undefined} partMode={measuring && snap === 'part'} select={selectPart} />{/key}
         <div class="actions">
           <ToolGroup scope={commands} slotName="parts" />
         </div>

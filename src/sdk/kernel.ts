@@ -1,3 +1,4 @@
+import type { Tensor } from './physics'
 import type { AnalyticSurface } from './analytic'
 export { compareSurfaces, type AnalyticSurface, type ReferenceComparison } from './analytic'
 import type { Part, XYZ } from './contracts'
@@ -43,7 +44,7 @@ export interface KernelProperties {
   readonly surfaceAreaM2: number
   readonly faceAreaM2?: number
   readonly surface?: AnalyticSurface | null
-  readonly solid: { readonly volumeM3: number; readonly centerM: XYZ } | null
+  readonly solid: { readonly volumeM3: number; readonly centerM: XYZ; readonly inertiaM5?: Tensor } | null
 }
 
 export interface CadProperties extends KernelProperties {
@@ -80,10 +81,4 @@ export interface BRepKernel {
 
 export { BRepSession } from './brep-session'
 
-/** Uniform-density mass for a validated whole solid. Reject missing or nonphysical inputs. */
-export function uniformMass(solid: KernelProperties['solid'], densityKgM3: number) {
-  if (!solid || !(densityKgM3 > 0) || !Number.isFinite(densityKgM3)) return null
-  const massKg = solid.volumeM3 * densityKgM3
-  if (!(massKg > 0) || !Number.isFinite(massKg)) return null
-  return { massKg, densityKgM3 }
-}
+export { uniformMass } from './physics'

@@ -38,6 +38,24 @@ function closedSolid(oc, shape) {
   try { return check.IsValid() } finally { check.delete() }
 }
 
+// GProps integrates unit density in mm. Recover the symmetric centroidal
+// tensor from quadratic forms without exposing native matrices to JS.
+function volumeInertia(oc, props, center) {
+  function moment(x, y, z) {
+    const dir = new oc.gp_Dir(x, y, z) // normalized by gp_Dir
+    try {
+      const axis = new oc.gp_Ax1(center, dir)
+      try { return props.MomentOfInertia(axis) * 1e-15 }
+      finally { axis.delete() }
+    } finally { dir.delete() }
+  }
+  const xx = moment(1,0,0), yy = moment(0,1,0), zz = moment(0,0,1)
+  const xy = moment(1,1,0) - (xx + yy) / 2
+  const xz = moment(1,0,1) - (xx + zz) / 2
+  const yz = moment(0,1,1) - (yy + zz) / 2
+  return { xx, yy, zz, xy, xz, yz }
+}
+
 function solidProperties(oc, shape) {
   if (!shape || !closedSolid(oc, shape)) return null
   const props = new oc.GProp_GProps()
@@ -48,7 +66,9 @@ function solidProperties(oc, shape) {
     const p = props.CentreOfMass()
     try {
       const centerM = [p.X() * 0.001, p.Y() * 0.001, p.Z() * 0.001]
-      return centerM.every(Number.isFinite) ? { volumeM3, centerM } : null
+      if (!centerM.every(Number.isFinite)) return null
+      const inertiaM5 = volumeInertia(oc, props, p)
+      return { volumeM3, centerM, inertiaM5 }
     } finally { p.delete() }
   } finally { props.delete() }
 }

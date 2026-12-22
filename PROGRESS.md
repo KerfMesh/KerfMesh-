@@ -2,6 +2,25 @@
 
 ## Main branch
 
+ENG-04 shares materials across internal STEP parts and assembly studies.
+Open the information button on any leaf. Apply keeps the material name
+and density and model gravity for this import. Mass and weight are visible
+by default. Expand Inertia & gravity for the signed centroidal tensor and
+force, plus a shaft moment on a cylindrical pick. Both reports use SI.
+The headless engineering entry point supports a separate ideal gear pair
+example. The Viewer does not drive joints or predict faults.
+
+Node 24 passed a clean install, 95 tests and a production build with zero
+Svelte diagnostics. HTML grew 9,867 bytes to 1,037,342 bytes. The pinned
+local OCCT reader passed the 45° placed cylinder tensor check. Chromium
+at 390 px CPU and 1280 px WebGL verified shared edits, zero and −Z gravity,
+the pin's 0.1209 N weight and 1.5413 × 10⁻⁷ kg·m² axial moment, translated
+copies, assembly tensor, cancellation, replacement and an open sheet.
+A physical phone and the original rotor file were unavailable. Next,
+establish versioned attachment frames and joint constraints before dynamics.
+
+## ENG-03 assembly mass
+
 ENG-03 adds Assembly mass to STEP properties, Commands and Shift+B. Assign
 a material label and density per occurrence, copy across included solids or
 study just the visible subset. Assignments survive panel closure after Apply

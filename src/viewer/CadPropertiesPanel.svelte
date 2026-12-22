@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { uniformMass } from '../sdk'
+  import { momentAboutAxis, bodyProperties, standardGravity, validVector, type Vector3SI, type PhysicalModel } from '../sdk'
   import type { BRepSession, CadProperties, FaceRef, TessellatedPart } from '../sdk'
 
-  import { formatMass, saveReport } from './reports'
+  import PhysicsDetails from './PhysicsDetails.svelte'
+  import { formatWeight, formatMass, saveReport } from './reports'
   let { assembly }: { assembly: () => void } = $props()
 
   type Target = { part: TessellatedPart; face?: FaceRef; label: string }
@@ -17,8 +18,21 @@
   let error = $state('')
   let density = $state<number | undefined>()
   const surface = $derived(value?.surface)
-  const mass = $derived(density == null ? null : uniformMass(value?.solid ?? null, density))
-  const invalid = $derived(density != null && !mass)
+  let material = $state('')
+  let gravity = $state.raw<Vector3SI>(standardGravity)
+  let initial = $state.raw<ReturnType<PhysicalModel['snapshot']>>()
+  const current = $derived(initial?.assignments.get(targets[index]?.part.id))
+  const dirty = $derived(!!value?.solid && (material !== (current?.name ?? '') ||
+    density !== current?.densityKgM3 || gravity.some((n,i) => n !== initial?.gravityMps2[i])))
+  const mass = $derived(bodyProperties(value?.solid ?? null, { name: material, densityKgM3: density }, gravity))
+  const axisMomentKgM2 = $derived.by(() => {
+    if (surface?.kind !== 'cylinder' || !mass.inertiaKgM2 || !value?.solid || !mass.massKg) return null
+    try {
+      return momentAboutAxis({ centerM: value.solid.centerM, massKg: mass.massKg, inertiaKgM2: mass.inertiaKgM2 },
+        surface.originM, surface.direction)
+    } catch { return null }
+  })
+  const invalid = $derived((density != null && !mass.massKg) || !validVector(gravity))
   let unit = $state<'mm' | 'in'>('mm')
   const scale = $derived(unit === 'mm' ? 1000 : 1 / 0.0254)
 
@@ -29,7 +43,7 @@
   export function show(session: BRepSession, selected: string, picks: readonly FaceRef[] = []) {
     model = session
     warning = session.previewWarning
-    const parts = session.parts.map(part => ({ part, label: path(part) }))
+    const parts = session.parts.map((part, i) => ({ part, label: (i + 1) + ' · ' + path(part) }))
     const faces = picks.flatMap((face, i) => {
       const match = parts.find(entry => entry.part.id === face.partId)
       return match ? [{ ...match, face, label: (i ? 'B' : 'A') + ' · ' + match.label + ' · ' + face.faceId }] : []
@@ -44,11 +58,15 @@
     if (!model || !targets[next]) return
     request?.abort()
     const job = request = new AbortController()
-    density = undefined
     index = next
     value = undefined
     error = ''
     const { part, face } = targets[next]
+    initial = model.physics.snapshot()
+    const saved = initial.assignments.get(part.id)
+    density = saved?.densityKgM3
+    material = saved?.name ?? ''
+    gravity = initial.gravityMps2
     try {
       const result = await model.properties(part, face, job.signal)
       if (!job.signal.aborted) value = result
@@ -57,7 +75,20 @@
     }
   }
 
+  function apply() {
+    if (!model || !initial || !value?.solid || invalid) return
+    const edit = { name: material, densityKgM3: density }
+    try {
+      model.physics.apply(initial.revision, new Map([[value.partId, edit]]), gravity)
+      initial = model.physics.snapshot()
+      material = material.trim()
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not apply changes'
+    }
+  }
+
   function close() {
+    initial = undefined
     request?.abort()
     targets = []
     value = undefined
@@ -75,7 +106,7 @@
 
   function save() {
     if (!value || invalid) return
-    const record = { ...value, ...mass, path: path(targets[index].part), previewWarning: warning,
+    const record = { ...value, ...mass, axisMomentKgM2, path: path(targets[index].part), previewWarning: warning,
       coordinateFrame: 'world', densityAssumption: 'uniform', scope: 'whole occurrence' }
     saveReport('KerfMesh-properties.json', record)
   }
@@ -86,11 +117,12 @@
     <div><small>STEP · B-REP</small><h2 id="props-title">CAD properties</h2></div>
     <button aria-label="Close properties" onclick={() => dialog.close()}>×</button>
   </div>
-  <button class="assembly" onclick={() => { dialog.close(); assembly() }}>
+  <div class="scroll">
+  <button class="assembly" disabled={dirty} onclick={() => { dialog.close(); assembly() }}>
     Assembly mass <span>Assign materials →</span>
   </button>
   <div class="controls">
-    <select aria-label="Part or picked face" value={index} onchange={e => load(Number(e.currentTarget.value))}>
+    <select disabled={dirty} aria-label="Part or picked face" value={index} onchange={e => load(Number(e.currentTarget.value))}>
       {#each targets as target, i}<option value={i}>{target.label}</option>{/each}
     </select>
     <select aria-label="Property units" bind:value={unit}>
@@ -123,6 +155,10 @@
       </dl>
       {#if surface}<p>World coordinates. Dimensions describe the underlying surface, including any extension beyond the face.</p>{/if}
       {#if value.solid}
+        <div class="totals">
+          <div>Estimated mass<b>{mass.massKg ? formatMass(mass.massKg) : '—'}</b></div>
+          <div>Weight<b>{formatWeight(mass.weightN)}</b></div>
+        </div>
         <h3>Center of mass <span>World · {unit}</span></h3>
         <div class="axes">
           {#each value.solid.centerM as n, i}
@@ -131,36 +167,45 @@
         </div>
         <div class="mass">
           <div>
+            <label for="material">Material</label>
+            <input id="material" placeholder="Material name" maxlength="60" bind:value={material} />
+          </div>
+          <div>
             <label for="density">Density · kg/m³</label>
             <input id="density" type="number" inputmode="decimal" step="any" min="0"
-              placeholder="Optional" bind:value={density} aria-invalid={invalid} />
+              placeholder="Optional" bind:value={density} aria-invalid={density != null && !mass.massKg} />
           </div>
-          <div><span>Estimated mass</span><b>{mass ? formatMass(mass.massKg) : '—'}</b></div>
         </div>
-        {#if invalid}<p role="alert">Enter a positive density or clear the field.</p>{/if}
-        <p>Assumes uniform density throughout the part. Section cuts do not change these values.</p>
+        {#if density != null && !mass.massKg}<p role="alert">Enter a positive density or clear the field.</p>{/if}
+        <PhysicsDetails {axisMomentKgM2} inertia={mass.inertiaKgM2} force={mass.gravityForceN} bind:gravity />
+        <p>{dirty ? 'Apply changes before switching parts. Closing discards edits.' : 'Uniform density for this occurrence. Section cuts have no effect.'}</p>
       {:else}
         <p>Volume and center of mass require one valid closed solid with a reliable volume result.</p>
       {/if}
       {#if value.faceAreaM2 === undefined}<p>Pick a CAD face in Measure to inspect its geometry and area.</p>{/if}
     {:else}<p>Calculating properties…</p>{/if}
   </div>
+  </div>
   <div class="buttons">
-    <button onclick={() => dialog.close()}>Done</button>
-    <button class="primary" disabled={!value || invalid} onclick={save}>Save properties JSON</button>
+    <button onclick={() => dialog.close()}>{dirty ? 'Discard' : 'Done'}</button>
+    <button disabled={!value || invalid} onclick={save}>Save properties JSON</button>
+    {#if value?.solid}<button class="primary" disabled={!dirty || invalid} onclick={apply}>Apply</button>{/if}
   </div>
 </dialog>
 
 <style>
   dialog { width: min(460px, 95vw); max-height: 94dvh; padding: clamp(14px,4vw,24px);
     border-radius: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); }
+  dialog[open] { display: flex; flex-direction: column; }
+  .scroll { overflow-y: auto; overscroll-behavior: contain; margin-inline: -3px; padding-inline: 3px; }
+  .heading { padding-bottom: 8px; }
   dialog::backdrop { background: #0007; }
   .heading, .controls, .buttons, h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .heading button { font-size: 22px; padding: 6px 12px; }
   h2 { font-size: 23px; margin: 5px 0 0; }
   h3 { font-size: 14px; margin: 18px 0 10px; }
   h3 span, p { font: 13px/1.45 Arial, sans-serif; color: var(--muted); }
-  .assembly { background: var(--canvas); width: 100%; justify-content: space-between; margin-top: 12px; font-weight: 650; }
+  .assembly { background: var(--canvas); width: 100%; justify-content: space-between; margin-top: 4px; font-weight: 650; }
   .assembly span { font-size: 12px; color: var(--muted); font-weight: 400; }
   .controls { margin: 12px 0; }
   select { min-width: 0; border: 1px solid var(--line); height: 41px; }
@@ -175,12 +220,18 @@
   dd, b { font-variant-numeric: tabular-nums; }
   .mass { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
   .mass > div { min-width: 0; }
-  .mass label, .mass span { position: static; display: block; transform: none; padding: 0;
+  .mass label { position: static; display: block; transform: none; padding: 0;
     border: 0; box-shadow: none; font: 13px Arial; color: var(--muted); }
-  .mass div:last-child { text-align: right; }
-  .mass b { line-height: 36px; font-size: 18px; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px;
+    border-radius: 12px; background: linear-gradient(125deg,#191b1f,#30333a); color: #c9cdd4; font-size: 12px; }
+  .totals b { color: white; font-size: 20px; letter-spacing: -.4px; }
+  .buttons { flex-wrap: wrap; gap: 4px; }
+  .buttons button:first-child { margin-right: auto; }
+  @media(max-width: 460px) {
+    .buttons button { font-size: 12px; padding-inline: 7px; }
+  }
   .mass input { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
     padding: 8px; border-radius: 7px; width: 100%; max-width: none; font-size: 16px; margin-top: 5px; }
-  .buttons { justify-content: flex-end; margin-top: 18px; }
+  .buttons { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 10px; }
   p[role=alert] { color: var(--fg); font-weight: bold; }
 </style>

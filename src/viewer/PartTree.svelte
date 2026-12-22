@@ -2,9 +2,9 @@
   import type { Snippet } from 'svelte'
   import { structure, type DocumentSnapshot } from '../sdk'
 
-  let { doc, id, select, toggle, icon, partMode }: {
+  let { doc, id, select, toggle, icon, inspect, partMode }: {
     toggle: (id: string) => void; doc: DocumentSnapshot; id: string; select: (id: string) => void
-    icon: Snippet<[string]>; partMode: boolean
+    inspect?: (id: string) => void; icon: Snippet<[string]>; partMode: boolean
   } = $props()
   let query = $state('')
   let folded = $state.raw(new Set<string>())
@@ -42,6 +42,12 @@
           {@render icon('M12 2l9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10')}
           <span>{row.part.name}</span>
         </button>
+        {#if inspect}
+          <button class="eye" aria-label={'Part properties for ' + row.part.name} title="Part properties"
+            onclick={() => inspect?.(row.part.id)}>
+            {@render icon('M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18Zm0 5v.3M11 11h1v5h1')}
+          </button>
+        {/if}
         <button class="eye" aria-label={(doc.hidden.has(row.part.id) ? 'Show ' : 'Hide ') + row.part.name}
           title={doc.hidden.has(row.part.id) ? 'Show part' : 'Hide part'} onclick={() => toggle(row.part.id)}>
           {@render icon(doc.hidden.has(row.part.id)

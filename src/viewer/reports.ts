@@ -11,3 +11,8 @@ export function saveReport(filename: string, record: object) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
+
+export function formatWeight(n: number | null) {
+  if (n === null) return '—'
+  return (n && (n < 0.001 || n > 1e6) ? n.toExponential(3) : +n.toFixed(4)) + ' N'
+}

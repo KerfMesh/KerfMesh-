@@ -1,3 +1,4 @@
+import { PhysicalModel, validInertia } from './physics'
 import { validateSurface } from './analytic'
 import type { BRepDistance, BRepKernel, BRepModel, CadFormat, FaceRef, KernelDistance, KernelProperties, CadProperties, TessellatedPart } from './kernel'
 
@@ -69,13 +70,19 @@ function validateProperties(value: KernelProperties, face?: FaceRef) {
     if (!face) throw Error('Unexpected face geometry')
     validateSurface(value.surface)
   }
-  if (value.solid === null) return
-  const { volumeM3, centerM } = value.solid
+  if (value.solid === null) return value
+  const { volumeM3, centerM, inertiaM5 } = value.solid
   if (!positive(volumeM3) || !Array.isArray(centerM) || centerM.length !== 3 ||
       !centerM.every(Number.isFinite)) throw Error('Invalid B-Rep solid properties')
+  // A poorly resolved tensor must not suppress a valid mass and center.
+  if (inertiaM5 !== undefined && !validInertia(inertiaM5)) {
+    return { ...value, solid: { volumeM3, centerM } }
+  }
+  return value
 }
 
 interface ActiveModel {
+  physics: PhysicalModel
   model: BRepModel
   index: Map<string, TessellatedPart>
   refs: WeakSet<FaceRef>
@@ -96,6 +103,11 @@ export class BRepSession {
 
   constructor(private readonly kernel: BRepKernel) {
     if (!kernel.name.trim()) throw Error('Missing kernel identity')
+  }
+
+  get physics() {
+    if (!this.active) throw Error('No active CAD model')
+    return this.active.physics
   }
 
   get previewWarning() { return this.active?.model.previewWarning }
@@ -122,7 +134,7 @@ export class BRepSession {
       request.throwIfAborted()
       const index = indexParts(candidate)
       const previous = this.active
-      this.active = { model: candidate, index, refs: new WeakSet(), lifetime: new AbortController() }
+      this.active = { model: candidate, physics: new PhysicalModel(index.keys()), index, refs: new WeakSet(), lifetime: new AbortController() }
       this.generation++
       candidate = undefined
       this.loading = undefined
@@ -157,8 +169,7 @@ export class BRepSession {
     request.throwIfAborted()
     const result = await active.model.properties(part.id, face?.faceId, request)
     request.throwIfAborted()
-    validateProperties(result, face)
-    return { ...result, partId: part.id, faceId: face?.faceId, source: 'brep',
+    return { ...validateProperties(result, face), partId: part.id, faceId: face?.faceId, source: 'brep',
       generation: this.generation, shapeRevision: active.model.shapeRevision, kernel: this.kernel.name }
   }
 
