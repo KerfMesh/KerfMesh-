@@ -1,6 +1,25 @@
-# Progress and handoff · 22 December 2026
+# Progress and handoff · 23 December 2026
 
 ## Main branch
+
+### ASM-06 · Collision detection switch
+
+The Joint motion switch starts off. When enabled, the Viewer checks all
+visible pairs involving at least one moving occurrence within existing
+worker limits. Edits settle for 160 ms. During playback a new sample
+can start 250 ms after the previous check finishes. The label identifies
+the checked pose. Only paused results can place contact markers. Opening
+Clearance temporarily replaces automatic checks. Switching off aborts
+active work. No new SDK, dependency or archive fields.
+
+Six focused Node checks passed for pair selection, ranking and clearance.
+Chromium CPU preview verified Space to enable, a 0.319 mm gap at 90°,
+a crossing after changing the last output to 25, sampled playback,
+disabling during playback and cancellation of a 61-position scan with
+the 90° draft restored. Zero build diagnostics. Standalone 1,139,675
+bytes (+3,475 within 8 KiB). The extended phone and WebGL regression
+scenarios await the morning suite. No physical device test. The previous
+hosted version was v27. Sampling can miss contact between positions.
 
 ### ASM-05 · Contact anywhere along a straight slide
 

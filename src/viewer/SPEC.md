@@ -135,3 +135,16 @@ motion, stationary pairs and jumping to the witness then back to samples.
 Preserve the draft, archive, rotation behavior, cancellation, 30 s deadline
 and triangle limits. Limit added standalone size to 16 KiB. No new dependency,
 solid containment, penetration depth or continuous rotation.
+
+## ASM-06 · Collision detection switch (E8 / S8.5)
+
+Start each motion editor with automatic checks off. With two or more
+visible parts, enable pose checks after edits and periodic mesh samples
+during playback. Use the existing worker, one request at a time. Compare
+moving occurrences with each other and fixed parts, within SDK limits.
+A 90° gear train at 20/40/24 should report a gap, and changing the last
+output term to 25 should mark a crossing. Off cancels checks, removes
+markers and restores the draft during detailed inspection. Test keyboard
+and touch controls, supersession, playback and cancellation mid-scan.
+No change to saved studies, solver or playback speed. Budget 8 KiB over
+1,136,200 bytes. No continuous rotation or solid containment claim.

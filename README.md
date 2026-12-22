@@ -79,6 +79,21 @@ right end of the floating toolbar opens Motion.
 These are prescribed movements. The ratio is supplied by the user and
 playback speed is illustrative. Motion has no force, contact or material failure solver.
 
+### Turn collision detection on or off
+
+Open **Joint motion** with at least two visible parts. **Collision detection**
+starts **Off** each time. Turn it **On** to check the current pose after
+each edit. Crossings take priority over touches and the smallest gap.
+Pause to see the marker for a crossing or touch. Playback samples show
+the position checked and may miss collisions between samples.
+
+The automatic check compares visible pairs involving a moving part, up
+to 12 pairs and 100,000 triangles. Use **Clearance** to check a specific
+pair or range. This pauses playback and turns detection on for the
+inspection. **Back to motion** restores your prior setting. Switching
+**Off** cancels an active check, clears its marker and returns to the
+edited position. The switch and readings stay out of saved projects.
+
 ### Check clearance at a specific position
 
 1. Open the current [gear example](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gears).

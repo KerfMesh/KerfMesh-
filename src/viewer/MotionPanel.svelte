@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CollisionMonitor from './CollisionMonitor.svelte'
   import ClearancePanel from './ClearancePanel.svelte'
   import { onDestroy, untrack } from 'svelte'
   import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide, type XYZ } from '../sdk'
@@ -56,7 +57,15 @@
       return { error: e instanceof Error ? e.message : 'Invalid motion' }
     }
   })
+  let automatic = $state(false)
   let checking = $state(false)
+  let collision = $state.raw<[XYZ, XYZ]>()
+  function toggleDetection() {
+    if (checking) {
+      automatic = false
+      back()
+    } else automatic = !automatic
+  }
   let witness = $state.raw<[XYZ, XYZ]>()
   let inspection = $state.raw<MotionStudy>()
   function locate(ends?: [XYZ, XYZ], pose?: MotionStudy) {
@@ -69,7 +78,7 @@
     checking = false
   }
   $effect(() => {
-    viewer.motion?.(inspection ? jointPoses(inspection, ids) : preview.poses ?? [], project, witness)
+    viewer.motion?.(inspection ? jointPoses(inspection, ids) : preview.poses ?? [], project, checking ? witness : collision)
   })
 
   let handle = 0
@@ -99,6 +108,16 @@
 </script>
 
 <div class="motion" role="region" aria-label="Joint motion">
+  {#if parts.length > 1}
+    <button class="detection" type="button" role="switch" aria-label="Collision detection"
+      aria-checked={automatic || checking} onclick={toggleDetection}>
+      Collision detection
+      <span aria-hidden="true">{automatic || checking ? 'On' : 'Off'}<i></i></span>
+    </button>
+    {#if automatic && active && !checking && preview.study}
+      <CollisionMonitor {parts} study={preview.study} {playing} mark={ends => collision = ends} />
+    {/if}
+  {/if}
   {#if checking && preview.study}
     <ClearancePanel {parts} study={preview.study} {back} {locate} />
   {:else}
@@ -221,6 +240,15 @@
 
 <style>
   .motion { display: flex; flex-direction: column; height: 100%; min-height: 0; grid-area: 1 / 1 / -1 / -1; }
+  .detection { flex:none; display:flex; justify-content:space-between; align-items:center;
+    width:100%; min-height:36px; margin-bottom:5px; padding:6px 9px;
+    font:600 13px var(--font); background:#292c32; border:1px solid #494e56; border-radius:8px; }
+  .detection:focus-visible { outline:2px solid white; outline-offset:2px; }
+  .detection span { display:flex; align-items:center; gap:7px; font-size:12px; color:#cbd0d8; }
+  .detection i { width:32px; height:18px; padding:3px; background:#626873; border-radius:12px; }
+  .detection i::after { content:''; display:block; width:12px; height:12px; border-radius:50%; background:white; }
+  .detection[aria-checked=true] i { background:white; }
+  .detection[aria-checked=true] i::after { transform:translateX(14px); background:#181a1e; }
   .head, .response, .readout, .ticks, .actions-motion, .number { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
   h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
   .head { flex-wrap: wrap; }
