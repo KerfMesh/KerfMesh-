@@ -28,3 +28,12 @@ all remaining overlapping boxes until finding a transverse intersection
 through the interiors of both triangles. Coplanar overlaps and boundary
 touches alone are inconclusive for penetration. The tolerance is numerical
 and does not represent CAD accuracy. Return witnesses in world metres.
+
+## Sampled motion
+
+Evaluate 2–61 evenly spaced absolute positions in traversal order, including
+both endpoints. Preserve the caller's study, pair order and source buffers.
+Store the first index with minimum observed distance separately from the
+first strict crossing, including after a zero-gap contact. Keep fixed parts
+still. Validate joint kind, limits, count and work budget before sampling.
+A coarse pass can miss short crossings. Include a fixture proving this.

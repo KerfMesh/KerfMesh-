@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { gearExample } from '../examples/gear-train'
 import { importers } from '../src/sdk/importers'
 import { restoreProject } from '../src/lib/project'
-import { clearanceQuery, meshClearance, unpackProject, jointPoses } from '../src/sdk/engineering'
+import { clearanceQuery, meshClearance, scanClearance, unpackProject, jointPoses } from '../src/sdk/engineering'
 
 test('bundled gearbox is a reopenable project with three independent GLB occurrences', async () => {
   const bytes = new Uint8Array(gunzipSync(Buffer.from(await gearExample(), 'base64')))
@@ -23,4 +23,11 @@ test('bundled gearbox is a reopenable project with three independent GLB occurre
   const wrong = { ...train,links:[train.links[0],{ ...train.links[1],output:25 }] }
   const fault = meshClearance(clearanceQuery(parts,wrong,pairs))
   assert.deepEqual(fault.map(row => row.status), ['gap','crossing'])
+  const scan = scanClearance(clearanceQuery(parts,wrong,pairs),
+    {kind:'revolute',startRad:0,endRad:Math.PI/2,samples:7})
+  assert.equal(scan.pairs[0].firstCrossing,undefined)
+  assert.equal(scan.pairs[1].firstCrossing,2)
+  assert.equal(scan.pairs[1].minimum,2)
+  assert.equal((scan.pairs[1].readings[1].gapM*1000).toFixed(3),'0.130')
+  assert.deepEqual(scan.pairs.map(p=>p.readings[6]),fault)
 })

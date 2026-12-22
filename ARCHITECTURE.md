@@ -178,6 +178,24 @@ panel cancels the request. Worker errors and timeouts return no verdict.
 No finding is cached in the document. Solid containment, penetration depth,
 continuous contact and loads remain outside this query.
 
+### Discrete interference checks (ASM-04)
+
+The SDK exposes `scanClearance` for headless execution and
+`checkMotionRange` for browsers. A discriminated `MotionRange` takes
+radians or metres and an inclusive sample count. One worker receives
+one snapshot of the selected buffers, checks the study and evaluates
+each position from rest via the same mesh query as ASM-03. At most
+61 positions and 1,000,000 triangle visits across input snapshots
+are allowed. This bounds input size times poses, not triangle comparisons.
+One 30-second deadline covers the browser job. Progress carries only
+the count. Cancelling terminates the worker and discards partial work.
+
+Results retain ordered poses and per-pair observations with independent
+indices for minimum gap and first crossing. The viewer sorts pairs for
+inspection and previews a sample through the existing renderer without
+writing to the motion study. Returning to the editor restores the draft.
+No scan results or preferences are stored in the project.
+
 ### Simulation plan for hosted applications
 
 | Owner | Data and behavior to add | Validation before use |

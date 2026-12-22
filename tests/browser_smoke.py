@@ -1,5 +1,6 @@
 """Exercise the standalone build in Chromium with and without WebGL."""
 import json
+import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
@@ -585,7 +586,56 @@ def check_gear_train(browser, width, height):
     expect(results).to_contain_text("Surfaces cross", timeout=20000)
     expect(results.get_by_role("button").first).to_contain_text("Output-24T")
     expect(results.get_by_role("button").first).to_have_attribute("aria-pressed", "true")
+    button("Motion range").click()
+    scans = page.get_by_role("group", name="Range results")
+    scrub = page.get_by_label("Inspect sample")
+    samples = page.get_by_label("Samples", exact=True)
+    expect(page.get_by_label("Range end")).to_have_value("90")
+    samples.fill("1")
+    expect(button("Scan range")).to_be_disabled()
+    samples.fill("61")
+    button("Scan range").click()
+    button("Cancel scan").click()
+    expect(scans).to_have_count(0)
+    samples.fill("7")
+    button("Scan range").click()
+    expect(scans).to_contain_text("First crossing at 30°", timeout=32000)
+    expect(scans.get_by_role("button").first).to_contain_text("Output-24T")
+    expect(scans).to_contain_text("Min gap 0.291 mm")
+    expect(scrub).to_have_attribute("aria-valuetext", "30° · Surfaces cross")
+    expect(marker).to_have_count(1)
+    assert page.locator(".scan").evaluate("el => el.scrollWidth <= el.clientWidth")
+    def image():
+        return page.locator("canvas").evaluate("""async canvas => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+            return canvas.toDataURL()
+        }""")
+    if width == 390:
+        crossing = image()
+    scrub.press("ArrowLeft")
+    expect(scrub).to_have_attribute("aria-valuetext", "15° · Gap 0.130 mm")
+    if width == 390:
+        assert image() != crossing
+    scans.get_by_role("button").last.click()
+    expect(scrub).to_have_attribute("aria-valuetext", re.compile("Gap 0.291 mm"))
+    button("Pick pair").click()
+    expect(scans).to_have_count(0)
+    expect(marker).to_have_count(0, timeout=15000)
     button("Back to motion").click()
+    expect(angle).to_have_value("90")
+    button("Slide").click()
+    page.get_by_label("Travel in mm").fill("20")
+    button("Clearance").click()
+    button("Motion range").click()
+    page.get_by_label("Range end").fill("-20")
+    samples.fill("3")
+    button("Scan range").click()
+    expect(scans).to_contain_text("Min gap", timeout=32000)
+    scrub.press("End")
+    expect(scrub).to_have_attribute("aria-valuetext", re.compile("^-20 mm"))
+    button("Back to motion").click()
+    expect(page.get_by_label("Travel in mm")).to_have_value("20")
+    button("Rotate").click()
     page.get_by_label("Follower 2 output").fill("24")
     angle.fill("180")
     expect(middle).to_have_text("-90°")

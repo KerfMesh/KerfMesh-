@@ -1,14 +1,16 @@
 <script lang="ts">
+  import RangePanel from './RangePanel.svelte'
   import { untrack } from 'svelte'
   import { checkClearance, driveLinks, type ClearanceReport, type MotionStudy, type Part, type PartPair, type XYZ } from '../sdk'
 
   let { parts, study, back, locate }: {
-    parts: Part[]; study: MotionStudy; back: () => void; locate: (ends?: [XYZ, XYZ]) => void
+    parts: Part[]; study: MotionStudy; back: () => void; locate: (ends?: [XYZ, XYZ], pose?: MotionStudy) => void
   } = $props()
   const links = $derived(driveLinks(study))
   const position = $derived(study.kind === 'revolute'
     ? +(study.angleRad * 180 / Math.PI).toFixed(4) + '°' : +(study.distanceM * 1000).toFixed(4) + ' mm')
   const names = $derived(new Map(parts.map((p,i) => [p.id, (i+1) + ' · ' + p.name])))
+  let range = $state(false)
   let linked = $state(untrack(() => links.length > 0))
   let a = $state(untrack(() => study.frame.partId))
   let b = $state(untrack(() => links[0]?.partId ?? parts.find(p => p.id !== a)!.id))
@@ -28,6 +30,7 @@
     results = []
     error = ''
     select()
+    if (range) return
     checkClearance(parts, study, pairs, job.signal).then(rows => {
       if (job.signal.aborted) return
       results = rows.sort((l,r) => Number(r.status === 'crossing') - Number(l.status === 'crossing') || l.gapM - r.gapM)
@@ -45,10 +48,14 @@
 </script>
 
 <div class="title">
-  <h2>Clearance</h2><span>{position}</span>
+  <h2>Clearance</h2><span>{range ? 'Mesh estimate' : position}</span>
 </div>
 <div class="scan">
-  <div class="legend">Mesh estimate · Current pose</div>
+  <div class="options">
+    <button aria-pressed={!range} onclick={() => range = false}>Current pose</button>
+    <button aria-pressed={range} onclick={() => range = true}>Motion range</button>
+  </div>
+  {#if !range}<div class="legend">Mesh estimate · Current pose</div>{/if}
   {#if links.length}
     <div class="options">
       <button aria-pressed={linked} onclick={() => linked = true}>Linked pairs</button>
@@ -65,7 +72,9 @@
       </select>
     </div>
   {/if}
-  {#if error}
+  {#if range}
+    <RangePanel {parts} {study} {pairs} {names} {locate} {reading} />
+  {:else if error}
     <p role="alert">{error}</p>
     <button onclick={() => retry++}>Retry</button>
   {:else if !results.length}
@@ -83,7 +92,7 @@
       A gap measures surface separation only. It can miss enclosed parts and collisions between poses.</p>
   {/if}
 </div>
-<button class="return" onclick={back}>{results.length || error ? 'Back to motion' : 'Cancel check'}</button>
+<button class="return" onclick={back}>{range || results.length || error ? 'Back to motion' : 'Cancel check'}</button>
 
 <style>
   .title, .options { display: flex; gap: 6px; align-items: center; justify-content: space-between; }

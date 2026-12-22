@@ -110,3 +110,16 @@ geometry, cancellation and return to editing. Preserve source arrays,
 native measurement and project formats. Mesh estimates only. No swept,
 solid containment, force or manufacturing verdict. Budget 32 KiB over
 1,107,488 bytes and 100,000 input triangles per check. No new dependencies.
+
+## ASM-04 · Motion range
+
+Keep the current-pose workflow as the default. Offer a range check on
+linked or chosen pairs. Show signed steps, endpoints, sample count, progress
+and cancellation. Reject invalid input before launching. Sort crossings by
+first observed sample, then other pairs by smallest observed gap. Highlight
+the first crossing, or minimum when none crosses. The scrubber must move
+the actual parts and markers without editing the underlying study. Changing
+inputs, pairs or mode must discard stale findings. Restore the edited pose
+on return. Exercise rotation, slide, keyboard inspection, narrow layouts,
+WebGL and CPU fallback. Limit standalone growth to 24 KiB over 1,121,131
+bytes. No new dependencies, persistence changes or continuous solver.

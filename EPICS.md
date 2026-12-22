@@ -61,7 +61,7 @@ part of an epic. Site version numbers count deployments independently of product
 
 | ID | Epic and source scope | State | Current evidence | Next decision and exit checks |
 | --- | --- | --- | --- | --- |
-| E8 | Assembly · S8.1–6 | Partial | [Occurrence mapping](tests/products.test.mjs), [motion](tests/motion.test.ts) and [current-pose surface checks](tests/clearance.test.ts) cover nested identities and prescribed drives. | Next compare clearances over a motion interval. Then validate solid containment, local joint frames, mate conflicts, configurations, patterns and generic explode. Reconcile repeated instances, quantities, materials and masses against a reference BOM. |
+| E8 | Assembly · S8.1–6 | Partial | [Occurrence mapping](tests/products.test.mjs), [motion](tests/motion.test.ts), [current-pose checks](tests/clearance.test.ts) and [motion scans](tests/motion-range.test.ts) cover nested identities, prescribed drives and discrete mesh clearance. | Validate continuous interference, solid containment, local joint frames, mate conflicts, configurations, patterns and generic explode. Reconcile repeated instances, quantities, materials and masses against a reference BOM. |
 | E9 | Physics and simulation framework · S9.1–6 | Partial | [Body calculations](tests/physics.test.ts) and position playback are available. There is no force-driven solver. | Define solver inputs and outputs with immutable revisions. Validate gravity, constraints, inertia, friction, restitution and collision proxies against analytic cases. Repeat at half step, bound drift, cancel and replay deterministically, export assumptions and convergence. |
 | E10 | Structural support analysis · S10.1–7 | Planned | Depends on E6, E9 and E11. | Validate sections, support type, point and distributed loads against hand calculations and an independent FEA reference. Report reaction equilibrium, bending, stress and deflection errors. Flag unsupported spans, missing limits and underconstrained cases. Keep collapse animation separate. |
 | E11 | Materials and catalogue · S11.1–4 | Partial | [Assignments](src/lib/materials/index.ts) and [assembly mass](tests/assembly-mass.test.ts) support per-occurrence density and gravity. | Add versioned material sources, strength, elasticity, thermal data, gauges and rated supports. Round-trip metric and imperial catalogues. Reject invalid units or missing ratings without inventing defaults. Retain provenance on every use. |
@@ -134,3 +134,16 @@ a change needs a new adapter, persistent field, dependency or permission.
 - The first implementation covers up to 12 pairs and 100,000 distinct input triangles
   per check with a 30 s timeout. Budget for standalone growth is 32 KiB. No new archive
   version is needed. Findings are temporary and refer only to the current pose.
+
+### E8 / S8.5 acceptance scenario for ASM-04
+
+- The [gear fixture](tests/gear-example.test.ts) with a 25 output term must
+  show an idler/output gap of 0.130 mm at 15° and a first sampled crossing
+  at 30° for seven samples from 0° to 90°. Match the final single-pose check.
+- In the [browser](tests/browser_smoke.py), cancel a scan, retry, inspect
+  adjacent positions and change pairs. No stale marker may remain. Verify
+  reverse sliding, return to the original draft and a subsequent project reopen.
+- The [analytic fixtures](tests/motion-range.test.ts) check clear endpoints
+  with a missed crossing, refinement, reverse order, tied minima, stationary
+  surfaces, invalid ranges and budget rejection. Keep E8 partial pending
+  solid, continuous-motion and assembly validation.

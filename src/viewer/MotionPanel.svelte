@@ -58,13 +58,18 @@
   })
   let checking = $state(false)
   let witness = $state.raw<[XYZ, XYZ]>()
+  let inspection = $state.raw<MotionStudy>()
+  function locate(ends?: [XYZ, XYZ], pose?: MotionStudy) {
+    inspection = pose
+    witness = ends
+  }
   function back() {
     if (witness) project([])
-    witness = undefined
+    locate()
     checking = false
   }
   $effect(() => {
-    viewer.motion?.(preview.poses ?? [], project, witness)
+    viewer.motion?.(inspection ? jointPoses(inspection, ids) : preview.poses ?? [], project, witness)
   })
 
   let handle = 0
@@ -95,7 +100,7 @@
 
 <div class="motion" role="region" aria-label="Joint motion">
   {#if checking && preview.study}
-    <ClearancePanel {parts} study={preview.study} {back} locate={ends => witness = ends} />
+    <ClearancePanel {parts} study={preview.study} {back} {locate} />
   {:else}
   <div class="head">
     <h2>Joint motion</h2>

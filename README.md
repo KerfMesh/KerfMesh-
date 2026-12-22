@@ -104,6 +104,30 @@ part can have a positive surface gap, and another position can collide.
 This check does not measure penetration depth or validate gear design.
 Maximum 12 pairs, 100,000 combined triangles and 30 seconds per check.
 
+### Scan a motion range
+
+1. Open the [three gears](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gears).
+   Change **Follower 2 → Output** from **24** to **25** to introduce a ratio
+   mismatch. Choose **Clearance → Motion range**.
+2. Use **0°** to **90°** with **7** samples and press **Scan range**. The
+   idler and output show their first sampled crossing at **30°**. Move
+   the slider back one position to **15°** to inspect the **0.130 mm** gap.
+   The input and idler have a minimum sampled gap of **0.291 mm**.
+3. Choose a pair to see its first crossing or closest observed position.
+   Scrub through individual samples to move the model and witness markers.
+   **Back to motion** restores your original position. Restore **24**
+   and scan again to compare. Scans are temporary and leave saved files alone.
+4. For a slider joint, use **Slide** in Motion and enter range endpoints
+   in millimetres. Use **Pick pair** for a moving part and its housing.
+
+Both endpoints count. Choose 2–61 samples within ±360° or ±100 mm.
+Reverse the endpoints to inspect the opposite direction. The 30-second
+deadline and input limits above also apply here. The number of distinct
+selected mesh triangles times sample count cannot exceed 1,000,000.
+Reduce the range around a suspected crossing and rescan with smaller
+steps. A first observation is only a sample. A collision can start earlier,
+fall between samples or be hidden by containment.
+
 ## Try STEP and B-Rep
 
 Choose **STEP** on the Drive assembly, then **Try STEP sample**. To get a clear

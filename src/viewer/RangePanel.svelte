@@ -1,0 +1,163 @@
+<script lang="ts">
+  import { onDestroy, tick, untrack } from 'svelte'
+  import { checkMotionRange, maxSamples, type MotionStudy, type PartPair, type Part, type XYZ,
+    type MotionRange, type RangeReport, type PairScan, type ClearanceReport } from '../sdk'
+
+  let { parts, study, pairs, names, locate, reading }: {
+    parts: Part[]; study: MotionStudy; pairs: PartPair[]; names: Map<string,string>
+    locate: (ends?: [XYZ, XYZ], pose?: MotionStudy) => void
+    reading: (row: ClearanceReport) => string
+  } = $props()
+
+  const rotate = $derived(study.kind === 'revolute')
+  const limit = $derived(rotate ? 360 : 100)
+  const unit = $derived(rotate ? '°' : ' mm')
+  const position = (pose: MotionStudy) => pose.kind === 'revolute' ? pose.angleRad * 180 / Math.PI : pose.distanceM * 1000
+  const format = (n: number) => +n.toPrecision(7) + unit
+  let start = $state<number | undefined>(0)
+  let end = $state<number | undefined>(untrack(() => +position(study).toPrecision(15) || limit))
+  let samples = $state<number | undefined>(7)
+  let report = $state.raw<RangeReport>()
+  let selected = $state.raw<PairScan>()
+  let index = $state(0)
+  let timeline = $state<HTMLDivElement>()
+  const poses = $derived(report?.poses ?? [])
+  const current = $derived(selected?.readings[index])
+  const rows = $derived(report?.pairs.map(pair => ({
+    pair, min:pair.readings[pair.minimum], crossing:pair.firstCrossing,
+  })) ?? [])
+  let job = $state.raw<AbortController>()
+  let completed = $state(0)
+  let error = $state('')
+  const interval = $derived(start != null && end != null && samples != null && samples >= 2 &&
+    samples <= maxSamples && Number.isInteger(samples) && Math.abs(start) <= limit && Math.abs(end) <= limit &&
+    start !== end ? (end - start) / (samples - 1) : undefined)
+
+  function clear() {
+    job?.abort()
+    job = undefined
+    report = undefined
+    selected = undefined
+    error = ''
+    locate()
+  }
+  $effect(() => {
+    void pairs
+    void study
+    void parts
+    untrack(clear)
+  })
+  onDestroy(clear)
+
+  function show(pair: PairScan, i = pair.firstCrossing ?? pair.minimum) {
+    if (!report) return
+    selected = pair
+    index = i
+    locate(pair.readings[i].ends, report.poses[i])
+  }
+
+  async function run() {
+    clear()
+    if (interval === undefined || start == null || end == null || samples == null) return
+    const range: MotionRange = rotate
+      ? {kind:'revolute', startRad:start * Math.PI / 180, endRad:end * Math.PI / 180, samples}
+      : {kind:'prismatic', startM:start / 1000, endM:end / 1000, samples}
+    const controller = new AbortController()
+    job = controller
+    completed = 0
+    try {
+      const result = await checkMotionRange(parts,study,pairs,range,controller.signal,n => completed = n)
+      if (controller.signal.aborted) return
+      result.pairs.sort((a,b) => (a.firstCrossing ?? Infinity) - (b.firstCrossing ?? Infinity)
+        || a.readings[a.minimum].gapM - b.readings[b.minimum].gapM)
+      report = result
+      show(result.pairs[0])
+      job = undefined
+      await tick()
+      if (report === result) timeline?.scrollIntoView({block:'start'})
+    } catch (e) {
+      if (!controller.signal.aborted) error = e instanceof Error ? e.message : 'Range check failed.'
+    } finally {
+      if (job === controller) job = undefined
+    }
+  }
+</script>
+
+<div class="fields" oninput={clear}>
+  <label>Start {unit}<input type="number" aria-label="Range start" min={-limit} max={limit} step="any" bind:value={start} /></label>
+  <label>End {unit}<input type="number" aria-label="Range end" min={-limit} max={limit} step="any" bind:value={end} /></label>
+  <label>Samples<input type="number" min="2" max={maxSamples} bind:value={samples} /></label>
+</div>
+{#if interval === undefined}
+  <p role="alert">Enter two different positions within ±{limit}{unit} and 2–{maxSamples} whole samples.</p>
+{:else}
+  <p>Step {format(interval)} · Both ends included</p>
+{/if}
+{#if job}
+  <button class="run" onclick={clear}>Cancel scan</button>
+  <progress aria-label="Range progress" value={completed} max={samples}></progress>
+  <p role="status">Checked {completed} of {samples} positions</p>
+{:else}
+  <button class="run" disabled={interval === undefined} onclick={run}>Scan range</button>
+{/if}
+{#if error}<p role="alert">{error}</p>{/if}
+
+{#if report && selected && current}
+  <div class="timeline" bind:this={timeline}>
+    <div class="names">{names.get(current.pair[0])} ↔ {names.get(current.pair[1])}</div>
+    <div class="line"><b>{format(position(poses[index]))}</b><span>{reading(current)}</span></div>
+    <div class={{strip:true, dense:poses.length > 24}} aria-hidden="true">
+      {#each selected.readings as sample,i}
+        <i class={[sample.status,{active:i === index}]}></i>
+      {/each}
+    </div>
+    <input type="range" aria-label="Inspect sample" min="0" max={poses.length-1} step="1" value={index}
+      aria-valuetext={format(position(poses[index])) + ' · ' + reading(current)}
+      oninput={e => selected && show(selected,e.currentTarget.valueAsNumber)} />
+    <div class="line"><span>Sample {index + 1} of {poses.length}</span><span>× Cross · – Touch</span></div>
+  </div>
+  <div role="group" aria-label="Range results">
+    {#each rows as {pair,min,crossing}}
+      <button class={{pair:true, warn:crossing !== undefined || min.status !== 'gap'}}
+        aria-pressed={pair === selected} onclick={() => show(pair)}>
+        <span>{names.get(min.pair[0])} ↔ {names.get(min.pair[1])}</span>
+        {#if crossing !== undefined}
+          <strong>First crossing at {format(position(poses[crossing]))}</strong>
+        {:else}
+          <strong>{min.status === 'contact' ? 'Touch or overlap' : 'No crossing sampled'}</strong>
+        {/if}
+        <span>Min gap {min.gapM > 0 && min.gapM < 1e-6 ? '< 0.001' : (min.gapM * 1000).toFixed(3)} mm at {format(position(poses[pair.minimum]))}</span>
+      </button>
+    {/each}
+  </div>
+{/if}
+<p>Sampled mesh surfaces only. Crossings between positions and fully enclosed parts can be missed.</p>
+
+<style>
+  .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  label, p, .line, .pair span { font-size:12px; color:#cbd0d8; }
+  input[type=number] { display:block; margin-top:4px; width:100%; min-width:0; padding:7px 4px;
+    border-radius:6px; background:#121417; color:white; border:1px solid #555a62; font:500 14px var(--font); }
+  p { margin:6px 0; line-height:1.4; }
+  [role=alert], .warn strong { color:#ffd396; }
+  .run, .pair { width:100%; padding:9px; background:#292c32; border-radius:8px; }
+  .run { border:1px solid #747983; font-weight:600; }
+  .run:disabled { opacity:.45; }
+  .timeline { padding:10px 2px; font-variant-numeric:tabular-nums; }
+  .names { font-size:12px; font-weight:600; overflow-wrap:anywhere; margin-bottom:4px; }
+  .line { display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap; }
+  b { font-size:17px; color:white; }
+  progress, input[type=range] { width:100%; accent-color:#eee; margin:0; }
+  input[type=range] { height:24px; cursor:pointer; }
+  .strip { display:flex; gap:1px; margin:7px 6px 0; }
+  i { flex:1; min-width:0; height:16px; background:#484d53; text-align:center; font:600 12px/16px var(--font); }
+  i.crossing, i.contact { background:#ffd396; color:#191919; }
+  .crossing::after { content:'×'; }
+  .contact::after { content:'–'; }
+  .dense i::after { content:none; }
+  .dense i.contact { background:linear-gradient(transparent 40%,#ffd396 40% 60%,transparent 60%); }
+  i.active { outline:1px solid white; outline-offset:1px; }
+  .pair { display:grid; gap:3px; text-align:left; margin-bottom:5px; border:1px solid transparent; overflow-wrap:anywhere; }
+  .pair[aria-pressed=true] { border-color:white; }
+  strong { font-size:14px; }
+</style>

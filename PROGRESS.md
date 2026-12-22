@@ -2,6 +2,28 @@
 
 ## Main branch
 
+ASM-04 adds **Clearance → Motion range** for rotation and sliding, including
+reverse scans and chosen stationary pairs. A worker samples 2–61 positions
+and reports minimum surface distance and first observed crossing separately.
+Scrubbing previews the measured geometry and witnesses. Returning restores
+the user's draft. The current-pose workflow and .km versions are unchanged.
+The [E8 register](EPICS.md) keeps continuous collision, enclosure and general
+assembly constraints open. A narrow crossing between clear endpoints has
+an explicit regression test. Restrict a scan to 1,000,000 input triangles
+times poses, 100,000 input triangles per pose, 12 pairs and 30 seconds.
+
+Node 24 passed 121 tests and the build had zero Svelte diagnostics.
+The standalone viewer is 1,132,108 bytes (+10,977 bytes, within 24 KiB).
+Local Chromium at 390×844 CPU and 1280×800 WebGL passed the gear workflow,
+including cancel, sample inspection, reverse slide and project reopen,
+on rerun with a longer browser startup allowance. The phone was emulated.
+The release preview with Follower 2 output set to 25 and seven samples
+from 0° to 90° showed the first idler/output crossing at 30° and minimum
+input/idler gap of 0.291 mm. No physical device or industrial assembly
+qualification. Roll back to site v25 if needed.
+
+## ASM-03 single-pose clearance and acceptance register
+
 The [acceptance register](EPICS.md) maps the original 26 epic IDs and
 revisions to repository evidence and exit tests. At c5279da plus ASM-03,
 18 have partial implementations, five are planned, two deferred and

@@ -9,3 +9,4 @@ export { projectExtension, projectBase, isProject } from '../lib/project/filenam
 export { driveLinks, maxFollowers, type DriveLink, jointPoses, checkedMotion, centeredFrame, type JointFrame, type JointPose,
   type Axis, type MotionStudy, type Link } from '../lib/motion'
 export { meshClearance, clearanceQuery, type ClearanceReport, type PartPair } from './geometry/clearance'
+export { scanClearance, maxSamples, type MotionRange, type RangeReport, type PairScan } from './geometry/motion-range'
