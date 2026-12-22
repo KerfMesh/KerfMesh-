@@ -22,14 +22,37 @@ No extraction or renaming is required. Use **Save project as** to create
 a `.km` copy. A JSON report alone cannot restore a model.
 
 The project includes the full original file, even hidden parts, plus scale,
-visibility, material assignments and gravity. Treat it as confidential if
+visibility, material assignments, gravity and any applied motion study. Treat it as confidential if
 the source model is confidential. Save As creates a portable ZIP-based
 project and does not modify the source CAD. Cancelling the destination
 leaves applied edits in memory. Reports are optional exports. Reopening
 recalculates mass, weight and inertia from the embedded geometry and inputs.
 The generated Drive assembly has no source file. View angle, selections,
 measurements, section cuts, undo history and UI preferences are outside
-this first format. Save changes before replacing a document or reloading.
+the project. Save changes before replacing a document or reloading.
+
+## Preview joint motion
+
+1. Select a part and open **Motion** from the viewport toolbar or press
+   **Shift+J**. The driver rotates about X, Y or Z through the center of
+   its displayed bounds. For an exact STEP shaft axis, pick the cylindrical
+   wall in CAD measurement mode and choose **CAD properties → Use cylinder
+   as joint axis**.
+2. Enter **90°** and choose a second part under **Follower**. With **20**
+   input, **40** output and **Opposite** selected, the follower turns **−45°**
+   on a parallel axis through its own bounds center. The solid marker
+   tracks the driver and the dashed marker tracks the follower.
+3. Drag the slider or press **Play**. **Slide** moves the driver along its
+   axis in millimetres. **Reset** returns to zero. The other parts stay fixed.
+4. **Apply motion** keeps one setup in memory and returns the viewer to
+   the imported pose. **Cancel** discards the current edits. For imported
+   files, use **Save project as** and reopen the `.km` file. Choose
+   **Motion** again to preview the saved position. Show hidden participants
+   first. Older viewers only read projects saved without a motion study.
+
+These are prescribed movements. The ratio is supplied by the user and
+playback speed is illustrative. The preview does not check tooth engagement,
+interference, forces or material failure.
 
 ## Try STEP and B-Rep
 

@@ -1,3 +1,5 @@
+import { meshCenter, poseMesh, projectGuide } from './joint-display'
+import type { JointGuide } from './contracts'
 import * as T from 'three'
 import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
@@ -71,6 +73,16 @@ export function createViewer(
   const measurement = new Measurement(camera, report)
   const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
+  const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
+  let projectMotion: ((guides: JointGuide[]) => void) | undefined
+  function rest() {
+    for (const mesh of moving.keys()) {
+      mesh.position.set(0,0,0)
+      mesh.quaternion.identity()
+    }
+    moving.clear()
+    projectMotion = undefined
+  }
   const assembled = new T.Box3()
   let span = 1,
     frame = 0
@@ -82,6 +94,7 @@ export function createViewer(
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
         cad.project()
+        projectMotion?.([...moving.values()].map(g => projectGuide(g, camera)))
       })
   }
   controls.addEventListener('change', draw)
@@ -147,7 +160,7 @@ export function createViewer(
     if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) start = undefined
   }
   canvas.onclick = (e) => {
-    if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return
+    if (moving.size || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return
     start = undefined
     scene.updateMatrixWorld()
     camera.updateMatrixWorld()
@@ -164,6 +177,7 @@ export function createViewer(
     if (hit) measurement.hit(hit,plane)
   }
   function clear() {
+    rest()
     for (const m of meshes) {
       scene.remove(m)
       release(m)
@@ -171,6 +185,20 @@ export function createViewer(
     meshes.length = 0
   }
   return {
+    center(id) {
+      const mesh = meshes.find(m => m.name === id)
+      if (!mesh) throw Error('Unknown occurrence')
+      return meshCenter(mesh).toArray()
+    },
+    motion(poses, project) {
+      rest()
+      for (const pose of poses) {
+        const mesh = meshes.find(m => m.name === pose.partId)
+        if (mesh?.visible) moving.set(mesh, poseMesh(mesh, pose))
+      }
+      projectMotion = project
+      draw()
+    },
     backend: context ? 'WebGL' : 'CPU',
     measure(next, keepFirst = false) {
       cad.reset()
@@ -215,7 +243,7 @@ export function createViewer(
       measurement.sync(hidden,lift)
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
-        m.position.y = m.userData.lift * lift
+        if (!moving.has(m)) m.position.y = m.userData.lift * lift
         m.material.color.setHex(m.name === id ? (dark ? 0xffffff : 0x282828) : m.userData.shade)
         m.material.wireframe = false
       }

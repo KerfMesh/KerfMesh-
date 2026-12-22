@@ -2,6 +2,25 @@
 
 ## Main branch
 
+ASM-01 adds Joint motion (Shift+J) for one visible driver and an optional
+parallel follower. The SDK computes absolute poses in SI units. The viewer
+supports a world axis through the display bounds center or a STEP cylinder
+axis, position entry, playback, reset and return to rest. Apply retains
+one study in memory. Save As writes .km v2 with the study or v1 without it.
+The next engineering dependency is a joint graph with local attachment
+frames. Geometry checks, contact, loads and failure diagnosis remain open.
+
+Node 24 passed 107 tests. Svelte reported zero errors and warnings. The
+standalone HTML is 1,072,654 bytes, up 18,722 bytes within the 22 KiB
+budget. Chromium CPU tests at 1280 and 390 px compared the actual canvas
+before travel, during travel and after reset and cancel. At 390 px the
+GLB project reopened with a 90° driver and −45° follower. The STEP test
+used pinned local reader assets and restored the picked Guide pin cylinder
+axis, 90° rotation, both materials, gravity and visibility. The embedded
+STEP matched the source bytes. Phone layouts were emulated.
+
+## DOC-01 project filename compatibility
+
 DOC-01 now saves .km and continues to accept .kerfmesh. The unrestricted
 picker and bounded header check cover suffix changes by file providers.
 The project archive version and validation are unchanged. JSON reports

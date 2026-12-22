@@ -11,6 +11,8 @@ interface ViewerActions {
   properties(): void
   assemblyMass(): void
   selected(): string
+  moving(): boolean
+  toggleMotion(): void
   measuring(): boolean
   cutting(): boolean
   expanded(): boolean
@@ -63,7 +65,7 @@ const visibility = (app: ViewerActions) => [
 /** Contribute inspection tools, camera presets, visibility history and the structure panel. */
 export function viewerCommands(app: ViewerActions) {
   const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
-  return new CommandScope([
+  const definitions = [
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',
       disabled: () => app.document().sample ? 'Open a model to save a project' : undefined,
@@ -93,6 +95,12 @@ export function viewerCommands(app: ViewerActions) {
       run: app.assemblyMass,
     },
     {
+      id: 'motion', label: 'Joint motion', group: 'Assembly', shortcut: 'Shift+J',
+      keywords: 'gear rotation slide joint shaft ratio preview',
+      tool: { slot: 'motion', caption: 'Motion', icon: 'M4 12a8 8 0 1 1 3 6M4 6v6h6M12 9a3 3 0 1 0 .01 6A3 3 0 0 0 12 9' },
+      pressed: app.moving, disabled: empty, run: app.toggleMotion,
+    },
+    {
       id: 'fit', label: 'Fit', group: 'Camera', shortcut: 'Shift+F', keywords: 'zoom extents',
       tool: { slot: 'fit', caption: 'Fit', icon: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6' },
       disabled: empty, run: () => app.fit(),
@@ -109,5 +117,10 @@ export function viewerCommands(app: ViewerActions) {
       id: `view.${view}` as const, label: views[view] + ' view', group: 'Camera',
       disabled: empty, run: () => app.fit(view),
     })),
-  ] as const, app.available)
+  ] as const
+  return new CommandScope(definitions.map(item => ({
+    ...item,
+    disabled: () => app.moving() && item.group !== 'Camera' && item.id !== 'motion'
+      ? 'Finish the motion preview first' : 'disabled' in item ? item.disabled() : undefined,
+  })), app.available)
 }

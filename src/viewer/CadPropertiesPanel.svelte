@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { momentAboutAxis, bodyProperties, standardGravity, validVector, type Vector3SI, type PhysicalModel } from '../sdk'
-  import type { BRepSession, CadProperties, FaceRef, TessellatedPart } from '../sdk'
+  import type { JointFrame, BRepSession, CadProperties, FaceRef, TessellatedPart } from '../sdk'
 
   import PhysicsDetails from './PhysicsDetails.svelte'
   import { formatWeight, formatMass, saveReport } from './reports'
-  let { saveProject, assembly }: { saveProject: () => void; assembly: () => void } = $props()
+  let { saveProject, assembly, motion }: { motion: (frame: JointFrame) => void; saveProject: () => void; assembly: () => void } = $props()
 
   type Target = { part: TessellatedPart; face?: FaceRef; label: string }
   let dialog: HTMLDialogElement
@@ -153,6 +153,14 @@
         <dt>Part surface area</dt><dd>{format(value.surfaceAreaM2, 2)} {unit}²</dd>
         <dt>Part volume</dt><dd>{value.solid ? format(value.solid.volumeM3, 3) + ' ' + unit + '³' : 'Unavailable'}</dd>
       </dl>
+      {#if surface?.kind === 'cylinder'}
+        <button class="assembly" disabled={dirty} onclick={() => {
+          if (value && surface?.kind === 'cylinder') {
+            dialog.close()
+            motion({ partId: value.partId, originM: surface.originM, direction: surface.direction, reference: 'Cylinder' })
+          }
+        }}>Use cylinder as joint axis <span>Motion →</span></button>
+      {/if}
       {#if surface}<p>World coordinates. Dimensions describe the underlying surface, including any extension beyond the face.</p>{/if}
       {#if value.solid}
         <div class="totals">

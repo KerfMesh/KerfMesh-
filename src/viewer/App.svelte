@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { centeredFrame, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
+  import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import Splitter from '../workspace/Splitter.svelte'
   import LayoutDialog from './LayoutDialog.svelte'
@@ -46,7 +48,8 @@
   let stepDialog: ReturnType<typeof StepPreview>
   let previewWarning = $state<string>()
   let cad = $state(false), openingStep = $state(false)
-  let canvas: HTMLCanvasElement, input: HTMLInputElement, viewer: Renderer
+  let canvas: HTMLCanvasElement, input: HTMLInputElement
+  let viewer = $state.raw<Renderer>()!
   const initial = (): MeshDocument => ({ name: 'Drive assembly', parts: sample(), sample: true })
   const session = new DocumentSession(initial())
   let panel: ReturnType<typeof VisibilityPanel>
@@ -71,9 +74,45 @@
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
 
+  let study = $state.raw<MotionStudy>()
+  let preview = $state.raw<MotionStudy>()
+  let guides = $state.raw<JointGuide[]>([])
+  const visible = $derived(doc.parts.filter(part => !doc.hidden.has(part.id)))
+  function finishMotion(action: 'apply' | 'cancel' | 'remove', value?: MotionStudy) {
+    if (action !== 'cancel') study = value
+    preview = undefined
+    guides = []
+    viewer.motion?.([])
+    sync()
+    fit()
+  }
+  function startMotion(frame?: JointFrame) {
+    if (preview) return finishMotion('cancel')
+    if (!viewer.motion || !viewer.center || !visible.length) return
+    if (!frame && study && (doc.hidden.has(study.frame.partId) || (study.link && doc.hidden.has(study.link.partId)))) {
+      error = 'Show the hidden motion parts before previewing this study.'
+      return
+    }
+    if (frame && doc.hidden.has(frame.partId)) {
+      error = 'Show the part before previewing motion.'
+      return
+    }
+    const target = id && !doc.hidden.has(id) ? id : visible[0].id
+    const joint = frame ?? study?.frame ?? centeredFrame(target, viewer.center(target), demo ? 'Y' : 'Z')
+    preview = !frame && study ? study : { kind: 'revolute', frame: joint, angleRad: 0 }
+    error = ''
+    collapsed = false
+    if (cutting) toggleCut()
+    if (measuring) toggleMeasure()
+    assemble()
+    id = ''
+    sync()
+  }
+
   const available = () => navigation.active && ready && !busy && !pending
   const commands = viewerCommands({
     available, document: () => doc, selected: () => id,
+    moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     saveProject,
@@ -136,6 +175,7 @@
     })
     try {
       viewer = createViewer(canvas, (x) => {
+        if (preview) return
         id = x
         sync()
       }, (next) => (faces = next), (value) => (result = value))
@@ -179,7 +219,7 @@
     if (!source) return
     const inputs = model?.physics.snapshot()
     void saveDialog.show(source, {
-      sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
+      motion: study, sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
       hidden: [...doc.hidden], assignments: [...(inputs?.assignments ?? [])],
       gravityMps2: inputs?.gravityMps2 ?? standardGravity,
     }, doc.name)
@@ -191,6 +231,7 @@
     let step = kind === 'step'
     pending = undefined
     let candidate: BRepSession | undefined
+    let nextStudy: MotionStudy | undefined
     let candidateFile = file
     openingStep = step
     busy = true
@@ -199,6 +240,7 @@
       await session.replace(async signal => {
         const project = file && kind === 'project' ? await openProject(file, signal) : undefined
         if (project) {
+          nextStudy = project.state.motion
           candidateFile = project.source
           scale = project.state.scale
           openingStep = step = project.cad
@@ -214,6 +256,7 @@
         return { name: file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
         viewer.load(parts, candidate)
+        study = nextStudy
         source = candidateFile
         sourceScale = scale
         model = candidate
@@ -275,6 +318,7 @@
   if (busy) cancel()
   else if (pending) pending = undefined
   else if (error) error = ''
+  else if (preview) finishMotion('cancel')
   else if (measuring) toggleMeasure()
   else if (cutting) toggleCut()
 }} />
@@ -284,21 +328,21 @@
     <div class="spacer"></div>
     <CommandPalette scope={commands} active={available} title="3D Viewer" />
     <button class="layout" aria-label="Workspace layout" aria-haspopup="dialog" title="Workspace layout · Shift+L"
-      disabled={!ready} onclick={() => commands.execute('layout')}>
+      disabled={!ready || !!preview} onclick={() => commands.execute('layout')}>
       {@render icon('M3 4h18v16H3zM3 9h18M10 9v11')}<span>Layout</span>
     </button>
-    {#if !demo}<button class="sample" aria-label="Sample" title="Return to sample" disabled={!ready || busy} onclick={() => open()}>
+    {#if !demo}<button class="sample" aria-label="Sample" title="Return to sample" disabled={!ready || busy || !!preview} onclick={() => open()}>
       {@render icon('M3 11l9-8 9 8v10h-6v-7H9v7H3z')}<span>Sample</span></button>
-    {:else if openStep}<button disabled={!ready} title="Try STEP preview" onclick={() => stepDialog.show()}>STEP</button>{/if}
+    {:else if openStep}<button disabled={!ready || !!preview} title="Try STEP preview" onclick={() => stepDialog.show()}>STEP</button>{/if}
     <ThemeButton {navigation} />
     {#if !demo}
-      <button class="save" aria-label="Save project as" title="Save project as · Ctrl+S" onclick={() => commands.execute('save')}>
+      <button class="save" disabled={!!preview} aria-label="Save project as" title="Save project as · Ctrl+S" onclick={() => commands.execute('save')}>
         {@render icon('M4 3h12l5 5v13H3V3h1ZM8 3v6h8V3M7 21v-8h10v8')}<span>Save as</span>
       </button>
     {/if}
     <!-- Extension filters can hide projects in mobile document providers. -->
     <input hidden type="file" bind:this={input} onchange={choose} />
-    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, STL or GLB" disabled={!ready || busy} onclick={() => input.click()}
+    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, STL or GLB" disabled={!ready || busy || !!preview} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
@@ -306,6 +350,10 @@
     bind:clientWidth={width} bind:clientHeight={height} inert={!!pending || busy}>
     <aside style:width={!collapsed && !stacked ? bounds.value + 'px' : undefined}
       style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
+      {#if preview}
+        <MotionPanel initial={preview} parts={visible} {viewer} active={navigation.active} saved={!!study}
+          finish={finishMotion} project={next => guides = next} />
+      {:else}
       <div class="row">
         <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span><button
           aria-label="Toggle parts" aria-expanded={!collapsed}
@@ -339,6 +387,7 @@
           </div>
         </div>
       {/if}
+      {/if}
     </aside>
     {#if !collapsed && bounds.max > bounds.min}
       {#key stacked}
@@ -349,9 +398,21 @@
     <article class={{ grid, demo, inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
+      {#if preview}
+        <svg class="joint-guides" aria-hidden="true">
+          {#each guides as guide, i}
+            <g stroke-linecap="round">
+              <line x1={guide.pivot[0] * 100 + '%'} y1={guide.pivot[1] * 100 + '%'} x2={guide.tip[0] * 100 + '%'} y2={guide.tip[1] * 100 + '%'} stroke="#101114" stroke-width="4"/>
+              <line x1={guide.pivot[0] * 100 + '%'} y1={guide.pivot[1] * 100 + '%'} x2={guide.tip[0] * 100 + '%'} y2={guide.tip[1] * 100 + '%'} stroke="white" stroke-width="2" stroke-dasharray={i ? '4 5' : 'none'}/>
+              <circle cx={guide.pivot[0] * 100 + '%'} cy={guide.pivot[1] * 100 + '%'} r="5" stroke="#141519" stroke-width="2" fill="white"/>
+              <circle cx={guide.tip[0] * 100 + '%'} cy={guide.tip[1] * 100 + '%'} r="4" stroke="white" stroke-width="2" fill="#141519"/>
+            </g>
+          {/each}
+        </svg>
+      {/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} bind:grid zoom={factor => viewer.zoom?.(factor)} onview={view => commands.execute(`view.${view}`)} />{/if}
-      <ViewportTools {layout} {commands} {ready} {cad} />
+      <ViewportTools moving={!!preview} {layout} {commands} {ready} {cad} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
@@ -375,7 +436,7 @@
             </div>
           {/if}
         </div>
-      {:else if demo}<label
+      {:else if demo && !preview}<label
           >{@render icon('M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5')}Explode <input
             type="range"
             min="0"
@@ -395,7 +456,7 @@
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
   <SaveProject bind:this={saveDialog} />
-  <CadPropertiesPanel {saveProject} bind:this={properties} assembly={() => commands.execute('mass')} />
+  <CadPropertiesPanel motion={startMotion} {saveProject} bind:this={properties} assembly={() => commands.execute('mass')} />
   {#if model}
     {#key model}<AssemblyMass {saveProject} bind:this={mass} {model} {doc} />{/key}
   {/if}
@@ -404,9 +465,10 @@
     <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} tri<span class="suffix">angles</span></span>
     <button class="timeline" aria-label="Visibility & history" title="Visibility & history · Shift+V"
-      disabled={busy || !!pending || !ready} onclick={() => commands.execute('visibility')}>
+      disabled={busy || !!pending || !ready || !!preview} onclick={() => commands.execute('visibility')}>
       {@render icon('M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2')}<span>History</span> R{doc.revision}
     </button>
+    {#if preview || study}<span class="motion-status">{preview ? 'Preview' : 'Motion saved in session'}</span>{/if}
     <div class="spacer"></div>
     <span class="hint"
       >Drag to orbit &nbsp; · &nbsp; Right drag to pan &nbsp; · &nbsp; Scroll to zoom</span

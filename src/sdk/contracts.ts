@@ -1,3 +1,4 @@
+import type { JointPose } from '../lib/motion'
 import type { Part } from './document'
 import type { MeasurementProvenance, BRepSession, FaceRef, AnalyticSurface, ReferenceComparison } from './kernel'
 export type { Part, Group, Action, TreeRow } from './document'
@@ -53,7 +54,15 @@ export type Reading = {
 export type View = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom'
 export type CubeFace = { name: Exclude<View, 'iso'>; transform: string; axes?: readonly (readonly [number, number])[] }
 
+export interface JointGuide {
+  readonly pivot: readonly [number, number]
+  readonly tip: readonly [number, number]
+}
 export interface Renderer {
+  /** Rest-pose world bounds center in metres. */
+  center?(id: string): XYZ
+  /** Temporary display-only poses. Passing an empty list restores the assembly. */
+  motion?(poses: readonly JointPose[], project?: (guides: JointGuide[]) => void): void
   /** Graphics backend currently attached to the viewport. */
   readonly backend: 'WebGL' | 'CPU'
   /** Replace the assembled geometry in metres. */

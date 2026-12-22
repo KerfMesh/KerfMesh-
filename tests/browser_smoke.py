@@ -233,6 +233,23 @@ def check(browser, backend, width, height):
         button("Zoom in").click()
         button("Zoom out").click()
         button("Isometric view").click()
+    if backend == "CPU" and width in (1280, 390):
+        # Read the canvas directly so the SVG marker alone cannot pass this test.
+        def pixels():
+            return page.locator("canvas").evaluate("""async canvas => {
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+                return canvas.toDataURL()
+            }""")
+        button("Joint motion").click()
+        button("Slide").click()
+        rest = pixels()
+        page.get_by_label("Travel in mm").fill("40")
+        assert pixels() != rest
+        button("Reset").click()
+        assert pixels() == rest
+        page.get_by_label("Travel in mm").fill("40")
+        button("Cancel motion").click()
+        assert pixels() == rest
     check_commands(page, width)
     check_visibility(page)
     search = page.get_by_role("searchbox")
@@ -389,6 +406,14 @@ endsolid test
     expect(footer).to_contain_text("65,312 triangles")
     expect(button("Hub")).to_have_attribute("aria-expanded", "true")
     if backend == "CPU" and width == 390:
+        button("Joint motion").click()
+        angle = page.get_by_label("Angle in degrees", exact=True)
+        angle.fill("90")
+        page.get_by_label("Joint axis").select_option("Y")
+        page.get_by_label("Follower part").select_option(index=1)
+        linked = page.get_by_label("Follower angle", exact=True)
+        expect(linked).to_have_text("-45°")
+        button("Apply motion").click()
         # A download-only host still supports portable projects.
         page.evaluate("window.showSaveFilePicker = undefined")
         button("Save project as").click()
@@ -407,6 +432,16 @@ endsolid test
             button("Open project").click()
             expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
             expect(footer).to_contain_text("65,312 triangles")
+        page.keyboard.press("Shift+j")
+        expect(angle).to_have_value("90")
+        expect(page.get_by_label("Joint axis")).to_have_value("Y")
+        expect(linked).to_have_text("-45°")
+        button("Slide").click()
+        page.get_by_label("Travel in mm").fill("25")
+        button("Cancel motion").click()
+        button("Joint motion").click()
+        expect(linked).to_have_text("-45°")
+        button("Remove saved motion").click()
     expect(button("Measure")).to_have_attribute("aria-pressed", "false")
     button("Sample").click()
     expect(page.get_by_role("heading", name="Drive assembly")).to_be_visible()

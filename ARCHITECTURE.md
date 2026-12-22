@@ -135,6 +135,22 @@ of the uniform gravitational force, independent of bearing reactions.
 Gravity direction is user controlled. A center of mass still exists at zero
 gravity. SI reports retain raw inputs, placement and force components.
 
+### Prescribed joint motion
+
+`src/lib/motion` exposes a renderer-independent study through
+`src/sdk/engineering`. A joint frame identifies a placed occurrence, world
+origin in metres and a unit direction. Axes come from the displayed bounds
+or a picked STEP cylinder. `jointPoses` resolves an absolute rotation in
+radians (±2π) or signed travel in metres (±0.1). A revolute driver may
+turn one follower about its own parallel axis. The ratio uses positive
+integer terms and an explicit reversal flag. These ranges bound the preview.
+They do not describe physical stops.
+
+The renderer applies rigid transforms to display meshes from the rest
+pose on each frame. Leaving preview clears them. Measurements and material
+properties always refer to the imported pose. Motion does not write into
+the native shape, recalculate loading or modify visibility history.
+
 ### Simulation plan for hosted applications
 
 | Owner | Data and behavior to add | Validation before use |
@@ -180,16 +196,19 @@ retains the previous public imports and adapts B-Rep queries to a study.
 Browser worker and destination adapters handle cancellation and user file
 access separately from the codec.
 
-New projects use `.km`. Legacy `.kerfmesh` files have the same v1 encoding.
+New projects use `.km`. Legacy `.kerfmesh` v1 projects remain readable.
 The picker accepts all files. For other suffixes the Viewer reads at most
 42 bytes to check for the initial ZIP header and project.json member name.
 This selects the project confirmation path only. The worker still validates
 the full archive and imported occurrences before replacing a document.
 
 A `.km` file is a deterministic ZIP32 subset. The first stored member,
-`project.json`, is UTF-8 metadata with format KerfMesh, version 1, sourceName,
+`project.json`, is UTF-8 metadata with format KerfMesh, version, sourceName,
 scale to metres, ordered occurrenceIds, hidden IDs, assignment pairs keyed by
-ID and gravityMps2 in world coordinates. A second member named `source.step`,
+ID and gravityMps2 in world coordinates. Version 1 omits motion. Version 2
+requires a validated `motion` study with its frame, kind, position and
+optional link. Removing the study returns the next save to version 1.
+No playback state or derived poses are stored. A second member named `source.step`,
 `source.stp`, `source.glb` or `source.stl` carries the original bytes.
 The writer uses fixed ASCII paths, method 0, 1980-01-01 timestamps and no
 comments, extensions, descriptors or encryption. The reader reconstructs
@@ -203,5 +222,5 @@ importers. Restoration requires matching ordered occurrence IDs. The
 candidate receives its assignments and initial hidden set before replacing
 the active document. Reopening starts a fresh history. No solver results,
 native handles, external file references or UI state are serialized. The
-first format rejects unknown versions. Future versions need explicit
+reader rejects unknown versions. Future versions need explicit
 migration tests before accepting old identity and placement semantics.

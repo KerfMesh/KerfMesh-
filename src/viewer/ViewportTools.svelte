@@ -3,11 +3,12 @@
   import ToolGroup from '../workspace/ToolGroup.svelte'
   import { views, type viewerCommands } from './commands'
   import type { Layout, Tool } from './layout'
-  let { commands, ready, cad, layout }: {
-    cad: boolean; commands: ReturnType<typeof viewerCommands>; ready: boolean; layout: Layout
+  let { commands, ready, cad, layout, moving }: {
+    moving: boolean; cad: boolean; commands: ReturnType<typeof viewerCommands>; ready: boolean; layout: Layout
   } = $props()
   const group = (id: Tool) => id === 'views' ? 'Camera' : commands.items.find(item => item.id === id)?.group
-  const visible = $derived(layout.order.filter(id => !layout.hidden.includes(id) && (cad || id !== 'properties')))
+  const visible = $derived(layout.order.filter(id => !layout.hidden.includes(id) &&
+    (cad || id !== 'properties') && (!moving || group(id) === 'Camera' || id === 'motion')))
 </script>
 
 {#if visible.length}

@@ -1,3 +1,4 @@
+import { checkedMotion, type MotionStudy } from '../motion'
 import { ArchiveReader, archive } from './archive'
 import { PhysicalModel, type Vector3SI } from '../physics'
 import type { Material } from '../materials'
@@ -6,6 +7,7 @@ const sourceLimit = 25 * 1024 * 1024
 const metadataLimit = 1024 * 1024
 export const projectLimit = sourceLimit + metadataLimit + 512
 export interface ProjectState {
+  readonly motion?: MotionStudy
   readonly sourceName: string
   readonly scale: number
   readonly occurrenceIds: readonly string[]
@@ -38,14 +40,16 @@ function validate(state: ProjectState) {
   const physics = new PhysicalModel(ids)
   physics.apply(0, new Map(assignments), gravityMps2)
   const snapshot = physics.snapshot()
+  const motion = state.motion === undefined ? undefined : checkedMotion(state.motion, ids)
   return { name: 'source.' + ext, cad, state: { sourceName, scale, occurrenceIds, hidden,
+    ...(motion && { motion }),
     assignments: [...snapshot.assignments], gravityMps2: snapshot.gravityMps2 } }
 }
 
 export function packProject(inputs: ProjectState, source: Uint8Array<ArrayBuffer>) {
   if (!source.length || source.length > sourceLimit) throw Error('Embedded model must be 1 byte to 25 MiB')
   const { state, name } = validate(inputs)
-  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: 1, ...state }))
+  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: state.motion ? 2 : 1, ...state }))
   if (metadata.length > metadataLimit) throw Error('Project metadata exceeds 1 MiB')
   return archive(metadata, name, source)
 }
@@ -57,7 +61,8 @@ export function unpackProject(buffer: ArrayBuffer) {
   let raw
   try { raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(metadata)) }
   catch { throw Error('Unreadable project metadata') }
-  if (raw?.format !== 'KerfMesh' || raw.version !== 1) throw Error('Unsupported KerfMesh project version')
+  if (raw?.format !== 'KerfMesh' || ![1,2].includes(raw.version) ||
+      (raw.version === 2) !== (raw.motion !== undefined)) throw Error('Unsupported KerfMesh project version')
   const { state, name, cad } = validate(raw)
   const source = zip.read(name, sourceLimit)
   zip.finish()

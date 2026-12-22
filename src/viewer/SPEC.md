@@ -71,3 +71,17 @@ bytes to identify a possible project before confirmation. Keep full worker
 validation and transactional import. Test legacy, mixed-case, renamed and
 damaged files and a real download round trip. No new dependencies. Limit
 additional HTML to 5 KiB over 1,053,099 bytes.
+
+## ASM-01 · Joint motion preview
+
+Preview one visible occurrence against a fixed world with a revolute or
+prismatic constraint. Use a world axis at the displayed bounds center or
+an explicit cylinder axis from STEP properties. Allow a second visible
+occurrence to turn on a parallel axis with a signed ratio. Support numeric
+and slider input, playback, reset, apply and discard. Keep imported poses
+and CAD measurements authoritative. Apply retains the study and restores
+the rest pose. Version 2 .km files store a study and version 1 remains the
+default without one. Test axis placement, linked travel, invalid frames,
+persistence, moving pixels and restored geometry on desktop and phone.
+No contact solver, collision diagnosis, torque, automatic gear recognition
+or new dependency. Limit standalone growth to 22 KiB over 1,053,932 bytes.

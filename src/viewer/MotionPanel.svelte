@@ -1,0 +1,195 @@
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
+  import { centeredFrame, jointPoses, type Axis, type MotionStudy, type Renderer, type Part, type JointGuide } from '../sdk'
+
+  let { initial, parts, viewer, finish, project, active, saved }: {
+    initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
+    finish: (action: 'apply' | 'cancel' | 'remove', study?: MotionStudy) => void
+    project: (guides: JointGuide[]) => void
+  } = $props()
+  const start = untrack(() => initial)
+  const ids = $derived(new Set(parts.map(p => p.id)))
+  const degrees = 180 / Math.PI
+  let driver = $state(start.frame.partId)
+  let kind = $state(start.kind)
+  let axis = $state(start.frame.reference)
+  let value = $state<number | undefined>(+(start.kind === 'revolute' ? start.angleRad * degrees : start.distanceM * 1000).toPrecision(15))
+  let follower = $state(start.link?.partId ?? '')
+  let input = $state<number | undefined>(start.link?.input ?? 20)
+  let output = $state<number | undefined>(start.link?.output ?? 40)
+  let reverse = $state(start.link?.reverse ?? true)
+  let playing = $state(false)
+  const turn = $derived(kind === 'revolute')
+  const limit = $derived(turn ? 360 : 100)
+  const unit = $derived(turn ? '°' : ' mm')
+  const frame = $derived(axis === 'Cylinder' ? start.frame :
+    centeredFrame(driver, viewer.center!(driver), axis as Axis))
+  const followerCenter = $derived(follower && follower !== driver ? viewer.center!(follower) : null)
+  const preview = $derived.by(() => {
+    const amount = value ?? NaN
+    const study: MotionStudy = turn ? { kind: 'revolute', frame, angleRad: amount / degrees,
+      ...(followerCenter && { link: { partId: follower, originM: followerCenter,
+        input: input ?? NaN, output: output ?? NaN, reverse } }) } :
+      { kind: 'prismatic', frame, distanceM: amount / 1000 }
+    try {
+      return { study, poses: jointPoses(study, ids) }
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Invalid motion' }
+    }
+  })
+  $effect(() => {
+    viewer.motion?.(preview.poses ?? [], project)
+  })
+
+  let handle = 0
+  function pause() {
+    cancelAnimationFrame(handle)
+    playing = false
+  }
+  function play() {
+    if (playing) return pause()
+    playing = true
+    const from = value === limit ? 0 : value ?? 0
+    const begin = performance.now()
+    let last = -Infinity
+    function step(now: number) {
+      if (!playing) return
+      if (now - last >= (viewer.backend === 'CPU' ? 80 : 32)) {
+        last = now
+        value = Math.min(limit, Math.round((from + (now - begin) * limit / 4000) * 10) / 10)
+        if (value >= limit) return pause()
+      }
+      handle = requestAnimationFrame(step)
+    }
+    handle = requestAnimationFrame(step)
+  }
+  $effect(() => { if (!active) pause() })
+  onDestroy(pause)
+</script>
+
+<div class="motion" role="region" aria-label="Joint motion">
+  <div class="head">
+    <h2>Joint motion</h2>
+    <button aria-label="Cancel motion" title="Restore rest pose" onclick={() => finish('cancel')}>×</button>
+  </div>
+  <div class="body" oninput={pause} onchange={pause}>
+    <div class="modes">
+      {#each ['revolute','prismatic'] as mode}
+        <button aria-pressed={kind === mode} onclick={() => {
+          if (kind === mode) return
+          pause()
+          kind = mode === 'revolute' ? 'revolute' : 'prismatic'
+          value = 0
+        }}>{mode === 'revolute' ? 'Rotate' : 'Slide'}</button>
+      {/each}
+    </div>
+    <div class="pair">
+      <div>
+        <small>DRIVER</small>
+        <select aria-label="Driver part" value={driver} onchange={e => {
+          driver = e.currentTarget.value
+          if (driver === follower) follower = ''
+          if (axis === 'Cylinder') axis = 'Z'
+        }}>
+          {#each parts as part,i}<option value={part.id}>{i+1} · {part.name}</option>{/each}
+        </select>
+      </div>
+      <div>
+        <small>AXIS</small>
+        <select aria-label="Joint axis" bind:value={axis}>
+          {#if start.frame.reference === 'Cylinder' && driver === start.frame.partId}<option>Cylinder</option>{/if}
+          <option>X</option><option>Y</option><option>Z</option>
+        </select>
+      </div>
+    </div>
+    <div class="readout">
+      <div><small>{turn ? 'ANGLE' : 'TRAVEL'}</small>
+        <div class="number">
+          <input aria-label={turn ? 'Angle in degrees' : 'Travel in mm'} type="number" min={-limit} max={limit}
+            step="any" bind:value={value} />{unit}
+        </div>
+      </div>
+      <button class="play" aria-label={playing ? 'Pause motion' : 'Play motion'} disabled={!preview.poses} onclick={play}>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d={playing ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2l13 8-13 8z'}/>
+        </svg>
+      </button>
+    </div>
+    <input type="range" aria-label="Joint position" min={-limit} max={limit} step="0.1"
+      value={value ?? 0} oninput={e => value = e.currentTarget.valueAsNumber} />
+    <div class="ticks"><span>−{limit}{unit}</span><button onclick={() => { pause(); value = 0 }}>Reset</button><span>+{limit}{unit}</span></div>
+    {#if turn && parts.length > 1}
+      <small>FOLLOWER</small>
+      <select aria-label="Follower part" bind:value={follower}>
+        <option value="">None · single part</option>
+        {#each parts as part,i}
+          {#if part.id !== driver}<option value={part.id}>{i+1} · {part.name}</option>{/if}
+        {/each}
+      </select>
+      {#if follower}
+        <div class="ratio">
+          <div><small>INPUT</small><input aria-label="Input ratio" type="number" min="1" max="10000" bind:value={input}/></div>
+          <span>∶</span>
+          <div><small>OUTPUT</small><input aria-label="Output ratio" type="number" min="1" max="10000" bind:value={output}/></div>
+        </div>
+        <div class="response">
+          <button aria-pressed={reverse} onclick={() => { pause(); reverse = !reverse }}>{reverse ? 'Opposite' : 'Same direction'}</button>
+          {#if preview.poses?.[1]}<output aria-label="Follower angle">{+(preview.poses[1].angleRad * degrees).toFixed(4)}°</output>{/if}
+        </div>
+      {/if}
+    {/if}
+    {#if preview.error}<p role="alert">{preview.error}</p>{/if}
+    <p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
+      {turn && follower ? 'Parallel follower through its own bounds center. Ratio is input ÷ output.' : ''}
+      Ideal motion only. Contact and loads are unchecked.</p>
+    {#if saved}<button class="remove" onclick={() => finish('remove')}>Remove saved motion</button>{/if}
+  </div>
+  <div class="actions-motion">
+    <button onclick={() => finish('cancel')}>Cancel</button>
+    <button class="primary" disabled={!preview.study} onclick={() => finish('apply', preview.study)}>Apply motion</button>
+  </div>
+</div>
+
+<style>
+  .motion { display: flex; flex-direction: column; height: 100%; min-height: 0; grid-area: 1 / 1 / -1 / -1; }
+  .head, .response, .readout, .ticks, .actions-motion, .number { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
+  .head button { font-size: 20px; padding: 4px 10px; }
+  .body { overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
+  .modes, .ratio, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-block: 10px; }
+  .modes { background: #111216; border-radius: 10px; padding: 3px; }
+  .modes button { background: transparent; color: #b6bbc5; font-weight: 600; padding: 8px; }
+  .modes button[aria-pressed=true] { background: #41454d; color: white; }
+  .pair { grid-template-columns: minmax(0,1fr) 34%; }
+  small { display: block; font: 600 10px var(--font); letter-spacing: 1.25px; margin: 4px 0 6px; }
+  select, input[type=number] { width: 100%; min-width: 0; font-size: 14px; color: white;
+    background: var(--canvas); border: 1px solid #41454d; border-radius: 8px; padding: 9px 6px; }
+  .readout { margin-top: 14px; }
+  .number { font-size: 20px; padding-right: 8px; color: #bdc2ca; }
+  .number input { background: transparent; font: 550 27px var(--font); padding: 1px 4px; border-color: transparent; max-width: 125px; }
+  .play { width: 40px; height: 40px; border-radius: 50%; background: white; color: #15161b; }
+  .play:hover:enabled { background: #d2d5db; }
+  input[type=range] { width: 100%; cursor: pointer; accent-color: white; margin: 9px 0 0; }
+  .ticks { font-size: 12px; color: #b8bcc5; margin-bottom: 8px; }
+  .ticks button, .remove { font-size: 12px; padding: 7px; }
+  .ratio { grid-template-columns: minmax(0,1fr) 10px minmax(0,1fr); align-items: end; }
+  .ratio span { align-self: end; padding-bottom: 9px; }
+  .response button { border: 1px solid var(--line); padding: 8px; }
+  output { width: auto; font-size: 17px; color: white; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  p { font-size: 12px; line-height: 1.5; color: #bec2ca; }
+  .actions-motion { padding: 9px 0 0; border-top: 1px solid var(--line); }
+  .actions-motion button { font-size: 13px; padding: 10px; }
+  @media(max-width: 760px) and (min-height: 481px) {
+    .head { flex-shrink: 0; }
+    .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+    .body > * { grid-column: 1 / -1; }
+    .modes { grid-column: 1; align-self: center; margin: 3px 0; }
+    .readout { grid-column: 2; grid-row: 1; margin: 2px 0; }
+    .readout small { display: none; }
+    .number input { font-size: 19px; }
+    .play { width: 32px; height: 32px; }
+    .pair { margin: 2px 0; }
+    .actions-motion { padding-top: 3px; }
+    .actions-motion button { padding-block: 7px; }
+  }
+</style>

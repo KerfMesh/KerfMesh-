@@ -339,3 +339,9 @@ nav :focus-visible { outline-offset: -2px; }
 @media (max-width: 1120px) {
   header .save span, header .sample span { display: none; }
 }
+
+.joint-guides { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+aside:has(.motion) { display: block; padding: 10px 12px; overflow: hidden; }
+@media (max-width: 760px) {
+  .motion-status { display: none; }
+}

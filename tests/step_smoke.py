@@ -199,6 +199,15 @@ def check(browser, args):
     assert math.isclose(saved["solid"]["volumeM3"], 500 * math.pi * 1e-9)
     assert math.dist(saved["solid"]["centerM"], [0, 0, 0.01]) < 1e-9
     props.get_by_label("Property units").select_option("mm")
+    props.get_by_role("button", name=re.compile("Use cylinder as joint axis")).click()
+    expect(page.get_by_label("Joint axis")).to_have_value("Cylinder")
+    angle = page.get_by_label("Angle in degrees", exact=True)
+    angle.fill("90")
+    button("Apply motion").click()
+    button("Measure").click()
+    canvas.click(position={"x": box["width"] / 2 - 18.5 * scale, "y": box["height"] / 2})
+    button("CAD properties").click()
+    expect(props).to_contain_text("Cylinder")
     props.get_by_role("button", name="Assembly mass").click()
     assembly = page.get_by_role("dialog", name="Assembly mass", exact=True)
     expect(assembly).to_be_visible()
@@ -310,7 +319,10 @@ def check(browser, args):
         assert archive.testzip() is None
         assert archive.read("source.step") == (ROOT / "public/step/spacing.step").read_bytes()
         inputs = json.loads(archive.read("project.json"))
-        assert inputs["version"] == 1 and inputs["gravityMps2"] == [0,0,-9.80665]
+        assert inputs["motion"]["frame"]["reference"] == "Cylinder"
+        assert inputs["motion"]["frame"]["partId"] == "step/5/144"
+        assert math.isclose(inputs["motion"]["angleRad"], math.pi / 2)
+        assert inputs["version"] == 2 and inputs["gravityMps2"] == [0,0,-9.80665]
         assert len(inputs["hidden"]) == 1 and len(inputs["assignments"]) == 2
     button("Undo").click()
     expect(footer).to_contain_text("2 / 2 parts")
@@ -333,6 +345,10 @@ def check(browser, args):
     assembly.locator("summary").click()
     expect(assembly.get_by_label("Gravity Z")).to_have_value("-9.80665")
     button("Cancel").click()
+    page.keyboard.press("Shift+j")
+    expect(angle).to_have_value("90")
+    expect(page.get_by_label("Joint axis")).to_have_value("Cylinder")
+    button("Remove saved motion").click()
     picker.set_input_files({"name":"broken.km","mimeType":"application/octet-stream","buffer":payload[:-3]})
     button("Open project").click()
     expect(page.get_by_role("alert")).to_contain_text("project")
