@@ -4,6 +4,7 @@ export interface MeshDocument {
   readonly name: string
   readonly sample: boolean
   readonly parts: Part[]
+  readonly initialHidden?: ReadonlySet<string>
 }
 
 export interface DocumentSnapshot extends MeshDocument {
@@ -26,7 +27,7 @@ type Loader = (signal: AbortSignal) => Promise<MeshDocument>
 
 function checked(document: MeshDocument): Assembly {
   if (!document.parts.length) throw Error('Empty model')
-  return new Assembly(document.parts)
+  return new Assembly(document.parts, document.initialHidden)
 }
 
 /** Own the mesh document, its history and the current replacement job. */

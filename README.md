@@ -2,6 +2,30 @@
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
+## Save and reopen a KerfMesh project
+
+1. Open a STEP, STL or GLB file, or choose **STEP → Try STEP sample**. For
+   STEP, edit a material and density from the information button on any part.
+2. Use **Apply & save as** in the inspector, or **Apply** and then the
+   **Save project as** button beside Open file. The keyboard shortcut is
+   **Ctrl+S** or **⌘S**. You can save a partly assigned assembly.
+3. Name the project and choose **Choose location** if available. **Download**
+   uses the browser's download settings. On devices supporting file sharing,
+   **Share** can send the file to a selected app when a picker is unavailable.
+4. Use **Open file** to select the resulting `.kerfmesh` file, then confirm
+   **Open project**. You only need the project file. STEP still requires
+   access to the hosted reader.
+
+The project includes the full original file, even hidden parts, plus scale,
+visibility, material assignments and gravity. Treat it as confidential if
+the source model is confidential. Save As creates a portable ZIP-based
+project and does not modify the source CAD. Cancelling the destination
+leaves applied edits in memory. Reports are optional exports. Reopening
+recalculates mass, weight and inertia from the embedded geometry and inputs.
+The generated Drive assembly has no source file. View angle, selections,
+measurements, section cuts, undo history and UI preferences are outside
+this first format. Save changes before replacing a document or reloading.
+
 ## Try STEP and B-Rep
 
 Choose **STEP** on the Drive assembly, then **Try STEP sample**. To get a clear
@@ -22,7 +46,7 @@ The STEP reader starts with 32 MiB of WASM memory and can grow to 512 MiB.
 Complex files can exhaust memory even below 25 MiB, particularly on phones.
 If a CAD memory error appears, try exporting just the parts you need or use a desktop browser.
 Only **CAD face** uses native faces. Other snaps and cut views show mesh estimates.
-IGES, colors, editing and saved CAD projects remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
+IGES, imported colors and CAD editing remain pending. See [engine sources, limits and replacement](experiments/occt/PREVIEW.md).
 
 ### Compare STEP features
 
@@ -58,7 +82,7 @@ box filters their names. Section cuts have no effect on mass.
 including other pages. **Apply** keeps the assignments in this session until
 the model is replaced or the page reloads. Cancel or Escape discards edits.
 The part inspector and assembly panel share applied materials and gravity.
-**Save mass JSON** exports the current calculation and its per-part inputs
+**Export mass JSON** exports the current calculation and its per-part inputs
 in SI units, including scope, occurrence IDs, paths, kernel and warnings.
 
 The calculation assumes uniform gravity and one uniform density per placed
@@ -96,7 +120,7 @@ model or set a custom vector. **Zero** removes gravitational weight while
 preserving mass and inertia. Gravity applies across the model, including
 hidden parts. Both exports reflect the current preview, even before Apply.
 
-**Save properties JSON** preserves SI values, world coordinates, the loaded
+**Export properties JSON** preserves SI values, world coordinates, the loaded
 occurrence path, session-local identifiers and any preview warning. Check
 critical values independently in the source CAD application.
 
@@ -272,4 +296,4 @@ After the build, generate the sample with `node --import tsx examples/export.ts`
 
 This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. GLB support is limited to basic static triangle meshes in a single binary, without textures, animation, skins or required extensions. The worker flattens transforms and the renderer applies neutral shading. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Original materials, persistent identity across imports and CAD topology are not preserved. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
 
-The project uses one Vite package with separate SDK and viewer modules for now. Svelte owns the shell. The SDK owns visibility history, worker import and the Three.js adapter. Rendering is on demand on the main thread. See ROADMAP.md for the next engineering gates.
+The project uses one Vite package with independent materials, physics and project libraries under `src/lib`. Svelte owns the shell. The SDK owns visibility history, worker import and the Three.js adapter. Rendering is on demand on the main thread. See ROADMAP.md for the next engineering gates.

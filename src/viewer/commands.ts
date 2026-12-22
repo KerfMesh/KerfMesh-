@@ -5,6 +5,7 @@ interface ViewerActions {
   available(): boolean
   document(): DocumentSnapshot
   layout(): void
+  saveProject(): void
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
@@ -63,6 +64,11 @@ const visibility = (app: ViewerActions) => [
 export function viewerCommands(app: ViewerActions) {
   const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
   return new CommandScope([
+    {
+      id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',
+      disabled: () => app.document().sample ? 'Open a model to save a project' : undefined,
+      run: app.saveProject,
+    },
     {
       id: 'measure', label: 'Measure', group: 'Inspect', shortcut: 'Shift+M', keywords: 'distance angle ruler',
       tool: { slot: 'inspect', caption: 'Measure', icon: 'M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3' },

@@ -1,4 +1,4 @@
-export type Shortcut = `Shift+${string}` | 'Mod+Z' | 'Mod+Shift+Z'
+export type Shortcut = `Shift+${string}` | 'Mod+Z' | 'Mod+Shift+Z' | 'Mod+S'
 export type CommandEvent<Id extends string> =
   | { readonly id: Id; readonly type: 'started' | 'completed' | 'cancelled' }
   | { readonly id: Id; readonly type: 'failed'; readonly error: unknown }
@@ -39,7 +39,7 @@ export class CommandScope<Id extends string> {
         throw new Error('Invalid command: ' + id)
       if (this.handlers.has(id)) throw new Error('Duplicate command: ' + id)
       if (shortcut) {
-        if (!/^(Shift\+[A-Z]|Mod\+(Shift\+)?Z)$/.test(shortcut)) throw new Error('Invalid shortcut')
+        if (!/^(Shift\+[A-Z]|Mod\+(Shift\+)?Z|Mod\+S)$/.test(shortcut)) throw new Error('Invalid shortcut')
         if (shortcuts.has(shortcut)) throw new Error('Duplicate shortcut: ' + shortcut)
         shortcuts.add(shortcut)
       }

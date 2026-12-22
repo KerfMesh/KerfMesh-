@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { MediaQuery } from 'svelte/reactivity'
   import Splitter from '../workspace/Splitter.svelte'
   import LayoutDialog from './LayoutDialog.svelte'
   import { loadLayout, saveLayout, panelBounds, type Layout } from './layout'
   import AssemblyMass from './AssemblyMass.svelte'
   import CadPropertiesPanel from './CadPropertiesPanel.svelte'
+  import SaveProject from './SaveProject.svelte'
   import StepPreview from './StepPreview.svelte'
   import CommandPalette from '../workspace/CommandPalette.svelte'
   import ToolGroup from '../workspace/ToolGroup.svelte'
@@ -39,6 +40,9 @@
   let mass = $state<ReturnType<typeof AssemblyMass>>()
   let properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
+  let saveDialog: ReturnType<typeof SaveProject>
+  let source: File | undefined
+  let sourceScale = 1
   let stepDialog: ReturnType<typeof StepPreview>
   let previewWarning = $state<string>()
   let cad = $state(false), openingStep = $state(false)
@@ -72,6 +76,7 @@
     available, document: () => doc, selected: () => id,
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    saveProject,
     layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
     assemblyMass: () => mass?.show(),
@@ -169,21 +174,44 @@
     lift = 0
     error = ''
   }
+  function saveProject() {
+    if (!source) return
+    const inputs = model?.physics.snapshot()
+    void saveDialog.show(source, {
+      sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
+      hidden: [...doc.hidden], assignments: [...(inputs?.assignments ?? [])],
+      gravityMps2: inputs?.gravityMps2 ?? standardGravity,
+    }, doc.name)
+  }
+
   async function open(file?: File, scale = 1, step = false) {
     pending = undefined
     let candidate: BRepSession | undefined
+    let candidateFile = file
     openingStep = step
     busy = true
     error = ''
     try {
       await session.replace(async signal => {
-        if (step && openStep) {
-          candidate = await openStep(file, signal)
-          return { name: file?.name ?? 'Cylinder spacing.step', parts: [...candidate.parts], sample: false }
+        const project = file && /\.kerfmesh$/i.test(file.name) ? await openProject(file, signal) : undefined
+        if (project) {
+          candidateFile = project.source
+          scale = project.state.scale
+          step = project.cad
         }
-        return file ? { name: file.name, parts: await read(file, scale, signal), sample: false } : initial()
+        if (step) {
+          if (!openStep) throw Error('Open STEP projects in the hosted Viewer')
+          candidateFile ??= await stepSample(signal)
+          candidate = await openStep(candidateFile, signal)
+        }
+        if (!candidateFile) return initial()
+        const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal)
+        const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
+        return { name: file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
         viewer.load(parts, candidate)
+        source = candidateFile
+        sourceScale = scale
         model = candidate
         previewWarning = candidate?.previewWarning
         cad = !!candidate
@@ -202,7 +230,7 @@
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
-    if (openStep && /\.st(ep|p)$/i.test(file.name)) stepDialog.show(file)
+    if (/\.kerfmesh$/i.test(file.name) || (openStep && /\.st(ep|p)$/i.test(file.name))) stepDialog.show(file)
     else if (/\.stl$/i.test(file.name)) pending = file
     else open(file, 1)
   }
@@ -242,10 +270,16 @@
       disabled={!ready} onclick={() => commands.execute('layout')}>
       {@render icon('M3 4h18v16H3zM3 9h18M10 9v11')}<span>Layout</span>
     </button>
-    {#if !demo}<button disabled={!ready || busy} onclick={() => open()}>Sample</button>
+    {#if !demo}<button class="sample" aria-label="Sample" title="Return to sample" disabled={!ready || busy} onclick={() => open()}>
+      {@render icon('M3 11l9-8 9 8v10h-6v-7H9v7H3z')}<span>Sample</span></button>
     {:else if openStep}<button disabled={!ready} title="Try STEP preview" onclick={() => stepDialog.show()}>STEP</button>{/if}
     <ThemeButton {navigation} />
-    <input hidden type="file" accept={openStep ? '.glb,.stl,.step,.stp' : '.glb,.stl'} bind:this={input} onchange={choose} />
+    {#if !demo}
+      <button class="save" aria-label="Save project as" title="Save project as · Ctrl+S" onclick={() => commands.execute('save')}>
+        {@render icon('M4 3h12l5 5v13H3V3h1ZM8 3v6h8V3M7 21v-8h10v8')}<span>Save as</span>
+      </button>
+    {/if}
+    <input hidden type="file" accept={openStep ? '.glb,.stl,.step,.stp,.kerfmesh' : '.glb,.stl,.kerfmesh'} bind:this={input} onchange={choose} />
     <button class="primary" aria-label="Open file" disabled={!ready || busy} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
@@ -342,9 +376,10 @@
   </section>
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
-  <CadPropertiesPanel bind:this={properties} assembly={() => commands.execute('mass')} />
+  <SaveProject bind:this={saveDialog} />
+  <CadPropertiesPanel {saveProject} bind:this={properties} assembly={() => commands.execute('mass')} />
   {#if model}
-    {#key model}<AssemblyMass bind:this={mass} {model} {doc} />{/key}
+    {#key model}<AssemblyMass {saveProject} bind:this={mass} {model} {doc} />{/key}
   {/if}
   <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
   <footer>

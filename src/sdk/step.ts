@@ -74,11 +74,17 @@ const reader: BRepKernel = {
   },
 }
 
+export async function stepSample(signal: AbortSignal) {
+  const response = await fetch(new URL('step/spacing.step', document.baseURI), { signal })
+  if (!response.ok) throw Error('STEP sample unavailable')
+  return new File([await response.blob()], 'Cylinder spacing.step')
+}
+
 /** Load a trusted local STEP file or the bundled two-cylinder example on explicit opt-in. */
 export async function openStep(file: File | undefined, signal: AbortSignal) {
   if (file && file.size > 25 * 1024 * 1024) throw Error('STEP preview limit is 25 MiB')
   signal.throwIfAborted()
-  const source = file ?? await fetch(new URL('step/spacing.step', document.baseURI), { signal })
+  const source = file ?? await stepSample(signal)
   const bytes = await source.arrayBuffer()
   if (!new TextDecoder().decode(bytes.slice(0, 256)).trimStart().startsWith('ISO-10303-21;'))
     throw Error('Expected a STEP Part 21 file')

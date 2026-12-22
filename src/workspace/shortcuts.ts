@@ -8,6 +8,7 @@ export function shortcut(event: KeyboardEvent): Shortcut | 'palette' | undefined
     (target.isContentEditable || target.closest('input, select, textarea, dialog, [role="textbox"]'))) return
   const key = event.key.toUpperCase()
   if (event.metaKey || event.ctrlKey) {
+    if (key === 'S' && !event.shiftKey) return 'Mod+S'
     if (key === 'K' && !event.shiftKey) return 'palette'
     if (key === 'Z') return event.shiftKey ? 'Mod+Shift+Z' : 'Mod+Z'
     return

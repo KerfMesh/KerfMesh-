@@ -64,6 +64,9 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ENG-01 STEP preview — native face and occurrence area, single closed-solid volume, uniform-density center of mass, mass from entered density, units and SI JSON export.
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
 - [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
+- [x] DOC-01 first slice — one versioned .kerfmesh project with original STEP/STL/GLB, scale, occurrence materials, gravity and visibility. Save As, download and transactional reopen.
+- [x] Independent materials and physics source libraries, headless project codec and browser worker adapter.
+- [ ] Extend persistence to annotations, document migrations, autosave and recovery. Verify native mobile pickers on devices.
 - [x] ENG-04 Shared STEP leaf and assembly properties, configurable gravity, force and weight, centroidal inertia, shaft moment and headless SDK example.
 - [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, principal axes and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.

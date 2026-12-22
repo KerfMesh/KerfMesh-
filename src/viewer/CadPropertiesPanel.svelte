@@ -5,7 +5,7 @@
 
   import PhysicsDetails from './PhysicsDetails.svelte'
   import { formatWeight, formatMass, saveReport } from './reports'
-  let { assembly }: { assembly: () => void } = $props()
+  let { saveProject, assembly }: { saveProject: () => void; assembly: () => void } = $props()
 
   type Target = { part: TessellatedPart; face?: FaceRef; label: string }
   let dialog: HTMLDialogElement
@@ -182,13 +182,17 @@
       {:else}
         <p>Volume and center of mass require one valid closed solid with a reliable volume result.</p>
       {/if}
+      <button class="export" disabled={invalid} onclick={save}>Export properties JSON</button>
       {#if value.faceAreaM2 === undefined}<p>Pick a CAD face in Measure to inspect its geometry and area.</p>{/if}
     {:else}<p>Calculating properties…</p>{/if}
   </div>
   </div>
   <div class="buttons">
     <button onclick={() => dialog.close()}>{dirty ? 'Discard' : 'Done'}</button>
-    <button disabled={!value || invalid} onclick={save}>Save properties JSON</button>
+    <button disabled={!value || invalid} onclick={() => {
+      if (dirty) apply()
+      if (!error) { dialog.close(); saveProject() }
+    }}>{dirty ? 'Apply & save as' : 'Save project as'}</button>
     {#if value?.solid}<button class="primary" disabled={!dirty || invalid} onclick={apply}>Apply</button>{/if}
   </div>
 </dialog>
@@ -225,6 +229,7 @@
   .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px;
     border-radius: 12px; background: linear-gradient(125deg,#191b1f,#30333a); color: #c9cdd4; font-size: 12px; }
   .totals b { color: white; font-size: 20px; letter-spacing: -.4px; }
+  .export { font-size: 12px; color: var(--muted); padding-inline: 0; }
   .buttons { flex-wrap: wrap; gap: 4px; }
   .buttons button:first-child { margin-right: auto; }
   @media(max-width: 460px) {

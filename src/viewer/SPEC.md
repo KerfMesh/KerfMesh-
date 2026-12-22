@@ -45,3 +45,19 @@ Extend the single-solid workflow to repeated placed parts. Open from CAD propert
 ## ENG-04 · Physical properties for internal parts
 
 Allow direct inspection of every STEP leaf, including repeated occurrences in nested assemblies. Share per-occurrence name and density and a world gravity vector across part and assembly views for the active model. Separate draft, apply and discard. Prioritize mass, weight, center and size, then disclose inertia and environment on demand. Keep both SI exports consistent. Derive the centroidal tensor from native solid integrals, combine placed tensors with parallel-axis shifts, and expose arbitrary shaft inertia in the framework-neutral SDK. Missing data must never imply a massless body. Test analytic solids, translations, repeated names, invalid inputs, omitted parts, session lifecycle and phone/desktop interactions. Exclude motion solving and fault prediction. No new dependencies, no additional import scan. Standalone HTML growth budget 22 KiB over 1,027,475 bytes.
+
+## DOC-01 · Portable projects and reusable engineering libraries
+
+Save an imported STEP, STL or GLB and the bundled STEP example as one
+versioned .kerfmesh project. Embed the unchanged model bytes, original
+filename and scale, ordered occurrence IDs, hidden IDs, applied materials
+and gravity. Reopen through the existing importers and validate the whole
+candidate before replacing the document. Recompute engineering outputs.
+Keep JSON reports as optional exports. Provide Save As, a named download
+fallback and a file share option where supported. Keep materials and physics
+as independently importable source libraries free of Viewer, SDK and kernel
+dependencies. No new dependency. Test malformed files, missing or repeated
+IDs, interrupted jobs, destination cancellation, phone layouts and a real
+STEP round trip. Exclude mesh editing, saved undo stacks, drawing documents
+and automatic recovery. Limit additional standalone HTML to 25 KiB over
+1,037,342 bytes. Keep the existing 25 MiB source limit.

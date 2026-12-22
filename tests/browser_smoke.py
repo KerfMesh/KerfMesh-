@@ -209,7 +209,13 @@ def check(browser, backend, width, height):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda msg: errors.append(msg.text) if "Shader Error" in msg.text else None)
-    page.goto((ROOT / "dist" / "index.html").as_uri())
+    if backend == "CPU" and width == 1280:
+        # Chromium requires a secure origin for the private file system.
+        page.route("https://kerfmesh.test/", lambda route: route.fulfill(
+            path=ROOT / "dist" / "index.html", content_type="text/html"))
+        page.goto("https://kerfmesh.test/")
+    else:
+        page.goto((ROOT / "dist" / "index.html").as_uri())
     page.set_default_timeout(10000)
 
     def button(label):
@@ -382,6 +388,22 @@ endsolid test
     expect(page.get_by_role("heading", name="Drive.glb")).to_be_visible()
     expect(footer).to_contain_text("65,312 triangles")
     expect(button("Hub")).to_have_attribute("aria-expanded", "true")
+    if backend == "CPU" and width == 390:
+        # A download-only host still supports portable projects.
+        page.evaluate("window.showSaveFilePicker = undefined")
+        button("Save project as").click()
+        dialog = page.get_by_role("dialog", name="Save project as")
+        expect(dialog.get_by_label("File name")).to_have_value("Drive")
+        expect(button("Choose location")).to_have_count(0)
+        with page.expect_download() as saved:
+            button("Download").click()
+        assert saved.value.suggested_filename == "Drive.kerfmesh"
+        button("Sample").click()
+        files.set_input_files({"name":"Drive.kerfmesh", "mimeType":"application/octet-stream",
+                               "buffer":saved.value.path().read_bytes()})
+        button("Open project").click()
+        expect(page.get_by_role("heading", name="Drive.kerfmesh")).to_be_visible()
+        expect(footer).to_contain_text("65,312 triangles")
     expect(button("Measure")).to_have_attribute("aria-pressed", "false")
     button("Sample").click()
     expect(page.get_by_role("heading", name="Drive assembly")).to_be_visible()
@@ -404,6 +426,32 @@ endsolid test
     files.set_input_files({"name": "retained.stl", "mimeType": "model/stl", "buffer": stl})
     button("mm").click()
     expect(page.get_by_role("heading", name="retained.stl")).to_be_visible()
+    if backend == "CPU" and width == 1280:
+        # Substitute only the system picker. Write into Chromium's private file system.
+        page.evaluate("""() => {
+          window.showSaveFilePicker = async options => {
+            if (!window.cancelled) {
+              window.cancelled = true
+              throw new DOMException('Cancelled', 'AbortError')
+            }
+            const dir = await navigator.storage.getDirectory()
+            window.savedHandle = await dir.getFileHandle(options.suggestedName, { create: true })
+            return window.savedHandle
+          }
+        }""")
+        button("Save project as").click()
+        button("Choose location").click()
+        expect(page.get_by_role("dialog", name="Save project as")).to_be_visible()
+        expect(page.get_by_role("alert")).to_have_count(0)
+        button("Choose location").click()
+        expect(page.get_by_role("dialog", name="Save project as")).to_be_hidden()
+        assert page.evaluate("savedHandle.name") == "retained.kerfmesh"
+        payload = page.evaluate("async () => Array.from(new Uint8Array(await (await savedHandle.getFile()).arrayBuffer()))")
+        files.set_input_files({"name":"retained.kerfmesh", "mimeType":"application/octet-stream","buffer":bytes(payload)})
+        button("Open project").click()
+        expect(page.get_by_role("heading", name="retained.kerfmesh")).to_be_visible()
+        # Subsequent vertex picks verify that millimetres survived the round trip.
+        page.evaluate("async () => (await navigator.storage.getDirectory()).removeEntry(savedHandle.name)")
     page.get_by_label("Camera view").select_option("front")
     button("Measure").click()
     kinds.select_option("vertex")
@@ -443,7 +491,8 @@ endsolid test
     expect(button("3D Viewer")).to_be_focused()
     expect(button("Switch theme")).to_have_attribute("aria-pressed", "true")
     button("Switch theme").click()
-    expect(page.get_by_role("heading", name="retained.stl")).to_be_visible()
+    expected = "retained.kerfmesh" if backend == "CPU" and width == 1280 else "retained.stl"
+    expect(page.get_by_role("heading", name=expected)).to_be_visible()
     if height > 500:
         expect(button("View front")).to_be_visible()
     expect(status).to_contain_text("100.00 mm")

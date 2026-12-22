@@ -335,3 +335,7 @@ nav :focus-visible { outline-offset: -2px; }
 @container (max-width: 222px) {
   .actions button { padding-inline: 4px; }
 }
+
+@media (max-width: 1120px) {
+  header .save span, header .sample span { display: none; }
+}

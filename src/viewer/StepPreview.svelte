@@ -3,6 +3,8 @@
   let dialog: HTMLDialogElement
   let source = $state.raw<File>()
 
+  const project = $derived(source && /\.kerfmesh$/i.test(source.name))
+
   export function show(file?: File) {
     source = file
     dialog.showModal()
@@ -15,9 +17,11 @@
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="step-title">
-  <small>STEP · PREVIEW</small>
+  <small>{project ? 'KERFMESH · PROJECT' : 'STEP · PREVIEW'}</small>
   <h2 id="step-title">{source?.name ?? 'Measure a 25 mm gap'}</h2>
-  {#if source}
+  {#if project}
+    <p>Open a trusted project to restore its embedded model, visibility and applied physical settings. This replaces the current model.</p>
+  {:else if source}
     <p>Open a trusted STEP file up to 25 MiB. Explore parts in Structure or select two CAD faces to measure their gap. Files without a verified assembly tree use generic solid labels.</p>
   {:else}
     <svg viewBox="0 0 320 96" role="img" aria-label="Two cylinders with a 25 mm gap">
@@ -32,7 +36,7 @@
     </svg>
     <p>Tap the curved side of each cylinder to measure the gap. Select a cylinder in Structure and open Properties to inspect its area and volume.</p>
   {/if}
-    <p class="notice">Loads Open CASCADE from GitHub or UNPKG on demand (about 23 MB). Your model stays on this device. Allow extra time on phones.</p>
+    <p class="notice">{project ? 'STEP projects load' : 'Loads'} Open CASCADE from GitHub or UNPKG on demand (about 23 MB). Your model stays on this device. Allow extra time on phones.</p>
   <details>
     <summary>Engine, licenses &amp; source</summary>
     <p>Uses Open CASCADE Technology © Open CASCADE SAS under LGPL 2.1 with the OCCT exception. Replicad bindings by Steve Genoud, LGPL 2.1. KerfMesh adjusts memory limits locally.</p>
@@ -42,7 +46,7 @@
   </details>
   <div>
     <button onclick={() => dialog.close()}>Cancel</button>
-    <button class="primary" onclick={accept}>{source ? 'Open STEP' : 'Try STEP sample'}</button>
+    <button class="primary" onclick={accept}>{project ? 'Open project' : source ? 'Open STEP' : 'Try STEP sample'}</button>
   </div>
 </dialog>
 

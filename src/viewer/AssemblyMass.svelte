@@ -5,7 +5,7 @@
   import PhysicsDetails from './PhysicsDetails.svelte'
   import { formatWeight, formatMass, saveReport } from './reports'
 
-  let { model, doc }: { model: BRepSession; doc: DocumentSnapshot } = $props()
+  let { saveProject, model, doc }: { saveProject: () => void; model: BRepSession; doc: DocumentSnapshot } = $props()
   let modal: HTMLDialogElement
   let request: AbortController | undefined
   let gravity = $state.raw<Vector3SI>(standardGravity)
@@ -68,10 +68,11 @@
     draft = next
   }
 
-  function apply() {
+  function apply(saveAs = false) {
     try {
       model.physics.apply(revision, draft, gravity)
       modal.close()
+      if (saveAs) saveProject()
     } catch (e) {
       error = e instanceof Error ? e.message : 'Could not apply changes'
     }
@@ -169,14 +170,15 @@
         </div>
       {/if}
       {#if invalidEntry}<p role="alert">Check gravity and all densities, including hidden parts.</p>{/if}
+      <button class="export" disabled={report.massKg == null || invalidEntry} onclick={save}>Export mass JSON</button>
       <p>Apply keeps entries for this model. Each part has uniform density. Overlaps count separately. Section cuts have no effect.</p>
     {/if}
   </div>
   <div class="buttons">
     <button onclick={() => modal.close()}>Cancel</button>
-    <button disabled={report?.massKg == null || invalidEntry} onclick={save}>Save mass JSON</button>
+    <button disabled={!report || invalidEntry || !!error} onclick={() => apply(true)}>Apply &amp; save as</button>
     <button class="primary" disabled={!report?.parts.length || invalidEntry}
-      onclick={apply}>Apply</button>
+      onclick={() => apply()}>Apply</button>
   </div>
 </dialog>
 
@@ -219,6 +221,7 @@
   .density:has([aria-invalid=true]) { outline: 2px dashed var(--fg); }
   .density span { color: var(--muted); font-size: 11px; }
   .inputs button { font-size: 12px; padding: 10px 8px; }
+  .export { font-size: 12px; color: var(--muted); padding-inline: 0; }
   .buttons { padding: 12px 18px; border-top: 1px solid var(--line); }
   .buttons button:first-child { margin-right: auto; }
   @media(max-width: 480px) {

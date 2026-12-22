@@ -18,7 +18,7 @@ A started action receives an AbortSignal. Subscribers receive completion, cancel
 
 Each Viewer owns one framework-neutral `DocumentSession`. The structure tree, renderer and visibility panel consume the same snapshot. `Assembly` keeps a bounded sequence of hidden ID sets and stable step keys. A snapshot identifies one version by object identity. The generation changes on model replacement and the revision advances on edits, undo, redo and restore. Mesh arrays are borrowed read-only across revisions. A stale draft cannot target a replacement document with reused IDs.
 
-The session signals cancellation on supersession, a competing edit or disposal. A late result cannot reach preparation. The synchronous renderer adapter constructs candidate resources and checks bounds before releasing the existing geometry. This briefly holds both geometries in memory. An accepted replacement starts an empty history and publishes one event to observers. The drawing sample remains independent. Persistence and sharing across app instances are pending.
+The session signals cancellation on supersession, a competing edit or disposal. A late result cannot reach preparation. The synchronous renderer adapter constructs candidate resources and checks bounds before releasing the existing geometry. This briefly holds both geometries in memory. An accepted replacement starts an empty history and publishes one event to observers. The drawing sample remains independent. Explicit Viewer project snapshots are supported. Automatic persistence and sharing across app instances are pending.
 
 ## Target dependency model (L0–L9)
 
@@ -115,7 +115,7 @@ The Viewer edits detached snapshots. Apply validates the complete patch,
 checks its revision and updates materials by occurrence ID and gravity for
 the entire model. A repeated product name or a different face pick cannot
 alias another occurrence. Hosts must pair each snapshot with its own model.
-Replacing the session clears assignments, which currently live in memory.
+Replacing the session clears assignments unless restored from an explicit project snapshot.
 Visibility history, display materials and the source STEP remain independent.
 
 The native adapter evaluates six axes through the placed centroid using
@@ -167,3 +167,35 @@ Keep common part properties in the inspector and optional calculations in
 expandable sections. Specialized controls belong to the application that
 owns the study. The platform can reuse the same document and solver
 interfaces for other domains without requiring gear types in the kernel.
+
+
+### Portable project format v1
+
+The framework-independent libraries have one-way dependencies. The
+materials library owns validated assignment values and atomic edits. Physics
+depends on materials and accepts structural solid metrics from any host.
+It owns gravity, body and assembly calculations. The project codec depends
+on those contracts and works without a DOM or a renderer. SDK integration
+retains the previous public imports and adapts B-Rep queries to a study.
+Browser worker and destination adapters handle cancellation and user file
+access separately from the codec.
+
+A `.kerfmesh` file is a deterministic ZIP32 subset. The first stored member,
+`project.json`, is UTF-8 metadata with format KerfMesh, version 1, sourceName,
+scale to metres, ordered occurrenceIds, hidden IDs, assignment pairs keyed by
+ID and gravityMps2 in world coordinates. A second member named `source.step`,
+`source.stp`, `source.glb` or `source.stl` carries the original bytes.
+The writer uses fixed ASCII paths, method 0, 1980-01-01 timestamps and no
+comments, extensions, descriptors or encryption. The reader reconstructs
+the canonical headers and checks CRC-32, offsets and exact file length.
+This catches accidental corruption. Only open trusted projects. General
+ZIP tools may inspect the content, but repacking can break compatibility.
+
+Only a bounded 1 MiB manifest and 25 MiB source are accepted. The worker
+validates settings before parsing the embedded file through existing
+importers. Restoration requires matching ordered occurrence IDs. The
+candidate receives its assignments and initial hidden set before replacing
+the active document. Reopening starts a fresh history. No solver results,
+native handles, external file references or UI state are serialized. The
+first format rejects unknown versions. Future versions need explicit
+migration tests before accepting old identity and placement semantics.

@@ -2,6 +2,27 @@
 
 ## Main branch
 
+DOC-01 now supports explicit Save As and reopen for version 1 .kerfmesh
+projects. A single local file holds the original STEP, STL or GLB bytes,
+import scale, ordered IDs, applied materials, gravity and current visibility.
+The generated sample has no CAD source. JSON reports remain optional.
+Use the hosted STEP sample to test the full workflow. The materials,
+physics and project libraries live in src/lib with separate entry points.
+Reopening validates integrity and occurrence IDs before replacing the model.
+
+Node 24 passed 101 tests. The production build had zero Svelte diagnostics.
+Standalone HTML grew 15,757 bytes to 1,053,099 bytes. The 390 px CPU and
+1280 px WebGL STEP checks used the pinned local reader. Both verified
+exact embedded source bytes, assignment and gravity recovery, hidden parts
+and a damaged project leaving the active scene intact. The desktop save
+test substituted a file handle from Chromium's origin-private storage for
+the OS prompt and checked cancellation, retry, writing and STL restoration.
+A physical Android device, native OS chooser and original rotor were
+unavailable. Annotations, automatic recovery and future schema migrations
+remain open.
+
+## ENG-04 physical properties
+
 ENG-04 shares materials across internal STEP parts and assembly studies.
 Open the information button on any leaf. Apply keeps the material name
 and density and model gravity for this import. Mass and weight are visible

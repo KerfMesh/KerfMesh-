@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import zipfile
 import re
 from urllib.request import urlopen
 from pathlib import Path
@@ -160,7 +161,7 @@ def check(browser, args):
     assert props.evaluate("el => el.scrollWidth <= el.clientWidth")
     density = props.get_by_label("Density · kg/m³", exact=True)
     expect(density).to_have_value("")
-    save_properties = button("Save properties JSON")
+    save_properties = button("Export properties JSON")
     density.fill("-1")
     expect(save_properties).to_be_disabled()
     density.fill("7850")
@@ -181,7 +182,7 @@ def check(browser, args):
     expect(props).to_contain_text(f"{500 * math.pi / 25.4**3:.4f} in³")
     expect(props).to_contain_text("0.3937 in")
     with page.expect_download() as props_download:
-        button("Save properties JSON").click()
+        button("Export properties JSON").click()
     saved = json.loads(props_download.value.path().read_text())
     assert saved["source"] == "brep" and saved["partId"] == "step/5/144"
     assert saved["surface"]["kind"] == "cylinder"
@@ -204,16 +205,16 @@ def check(browser, args):
     pin = assembly.get_by_role("spinbutton", name=re.compile("Guide pin"))
     roller = assembly.get_by_role("spinbutton", name=re.compile("Roller"))
     expect(pin).to_have_value("7850")
-    expect(button("Save mass JSON")).to_be_disabled()
+    expect(button("Export mass JSON")).to_be_disabled()
     expect(assembly.get_by_role("textbox", name=re.compile("Guide pin"))).to_have_value("Grade A")
     pin.fill("7850")
-    expect(button("Save mass JSON")).to_be_disabled()
+    expect(button("Export mass JSON")).to_be_disabled()
     assembly.get_by_role("button", name=re.compile("Copy material from .*Guide pin")).click()
     expect(assembly).to_contain_text("36.50 g")
     expect(roller).to_have_value("7850")
     roller.fill("-1")
     expect(button("Apply")).to_be_disabled()
-    expect(button("Save mass JSON")).to_be_disabled()
+    expect(button("Export mass JSON")).to_be_disabled()
     roller.fill("2700")
     assembly.get_by_role("textbox", name=re.compile("Roller")).fill("Grade B")
     expect(assembly).to_contain_text("20.64 g")
@@ -222,7 +223,7 @@ def check(browser, args):
     assembly.get_by_label("Assembly units").select_option("in")
     expect(assembly).to_contain_text("0.5549")
     with page.expect_download() as report_download:
-        button("Save mass JSON").click()
+        button("Export mass JSON").click()
     study = json.loads(report_download.value.path().read_text())
     a, b = 500 * math.pi * 1e-9 * 7850, 980 * math.pi * 1e-9 * 2700
     assert math.isclose(study["weightN"], (a+b)*9.80665)
@@ -298,6 +299,19 @@ def check(browser, args):
     button("Cancel").click()
     expect(reference).to_have_count(0)
     expect(page.locator(".reading")).to_contain_text("Pick first CAD face")
+    page.keyboard.press("Control+s")
+    project = page.get_by_role("dialog", name="Save project as")
+    expect(project).to_contain_text("2 material assignments")
+    project.get_by_label("File name").fill("Drive test")
+    with page.expect_download() as captured:
+        button("Download").click()
+    assert captured.value.suggested_filename == "Drive test.kerfmesh"
+    with zipfile.ZipFile(captured.value.path()) as archive:
+        assert archive.testzip() is None
+        assert archive.read("source.step") == (ROOT / "public/step/spacing.step").read_bytes()
+        inputs = json.loads(archive.read("project.json"))
+        assert inputs["version"] == 1 and inputs["gravityMps2"] == [0,0,-9.80665]
+        assert len(inputs["hidden"]) == 1 and len(inputs["assignments"]) == 2
     button("Undo").click()
     expect(footer).to_contain_text("2 / 2 parts")
     button("Section").click()
@@ -306,6 +320,26 @@ def check(browser, args):
     button("Sample").click()
     expect(page.locator("footer")).to_contain_text("6 / 6 parts")
     picker = page.locator("input[type=file]")
+    payload = captured.value.path().read_bytes()
+    picker.set_input_files({"name":"Drive test.kerfmesh", "mimeType":"application/octet-stream", "buffer":payload})
+    button("Open project").click()
+    expect(page.get_by_role("heading", name="Drive test.kerfmesh")).to_be_visible(timeout=95000)
+    expect(footer).to_contain_text("1 / 2 parts")
+    expect(button("Undo")).to_be_disabled()
+    page.keyboard.press("Shift+b")
+    expect(pin).to_have_value("7850")
+    expect(roller).to_have_value("2700")
+    expect(assembly).to_contain_text("20.64 g")
+    assembly.locator("summary").click()
+    expect(assembly.get_by_label("Gravity Z")).to_have_value("-9.80665")
+    button("Cancel").click()
+    picker.set_input_files({"name":"broken.kerfmesh","mimeType":"application/octet-stream","buffer":payload[:-3]})
+    button("Open project").click()
+    expect(page.get_by_role("alert")).to_contain_text("project")
+    expect(footer).to_contain_text("1 / 2 parts")
+    button("Dismiss error").click()
+    print("Verified single-file STEP round trip, gravity, hidden part and failed replacement", flush=True)
+    button("Sample").click()
     picker.set_input_files({"name": "empty.stp", "mimeType": "application/step", "buffer": b"bad"})
     button("Open STEP").click()
     expect(page.get_by_role("alert")).to_contain_text("Part 21")
@@ -382,7 +416,7 @@ def check(browser, args):
     button("Done").click()
     page.keyboard.press("Shift+b")
     expect(assembly).to_contain_text("No solid")
-    expect(button("Save mass JSON")).to_be_disabled()
+    expect(button("Export mass JSON")).to_be_disabled()
     button("Cancel").click()
     print("Verified open surface with no solid volume or assembly mass", flush=True)
     if args.memory:

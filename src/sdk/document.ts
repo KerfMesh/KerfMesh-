@@ -25,12 +25,14 @@ export class Assembly {
   private next = 1
   private readonly names = new Map<string, string>()
 
-  constructor(readonly parts: Part[]) {
+  constructor(readonly parts: Part[], initialHidden: ReadonlySet<string> = new Set()) {
     for (const part of parts) {
       if (!part.id || this.names.has(part.id)) throw Error('Invalid or duplicate part ID')
       this.names.set(part.id, part.name)
     }
-    this.frames = [{ key: 0, label: 'All parts visible', visible: parts.length, hidden: new Set() }]
+    for (const id of initialHidden) if (!this.names.has(id)) throw Error('Unknown part: ' + id)
+    this.frames = [{ key: 0, label: initialHidden.size ? 'Saved visibility' : 'All parts visible',
+      visible: parts.length - initialHidden.size, hidden: new Set(initialHidden) }]
   }
 
   /** A detached set for the current view. */
