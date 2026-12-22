@@ -1,4 +1,5 @@
 import { checkedMotion, type MotionStudy } from '../../lib/motion'
+import { sweepSlides, type SlideSweep } from './slide-sweep'
 import { meshClearance, type ClearanceQuery, type ClearanceReport } from './clearance'
 
 export type MotionRange = { samples: number } & (
@@ -10,6 +11,8 @@ export interface PairScan {
   /** Zero-based indices in traversal order. */
   minimum: number
   firstCrossing?: number
+  /** Independent full-interval check for prismatic ranges only. */
+  sweep?: SlideSweep
 }
 export interface RangeReport {
   poses: MotionStudy[]
@@ -40,11 +43,15 @@ export function rangePoses(query: ClearanceQuery, range: MotionRange): MotionStu
   })
 }
 
-/** Discrete mesh observations. Never infer what happened between samples. */
+/** Preserve discrete readings independently of the slide sweep. */
 export function scanClearance(query: ClearanceQuery, range: MotionRange,
   progress?: (completed: number) => void): RangeReport {
   const poses = rangePoses(query,range)
   const pairs: PairScan[] = query.pairs.map(() => ({ readings:[], minimum:0 }))
+  if (range.kind === 'prismatic') {
+    const sweeps = sweepSlides({...query,study:poses[0]},range.endM)
+    sweeps.forEach((sweep,i) => pairs[i].sweep = sweep)
+  }
   for (const [index,study] of poses.entries()) {
     const reports = meshClearance({...query,study})
     reports.forEach((report,i) => {

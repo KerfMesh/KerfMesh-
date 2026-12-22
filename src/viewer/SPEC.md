@@ -123,3 +123,15 @@ inputs, pairs or mode must discard stale findings. Restore the edited pose
 on return. Exercise rotation, slide, keyboard inspection, narrow layouts,
 WebGL and CPU fallback. Limit standalone growth to 24 KiB over 1,121,131
 bytes. No new dependencies, persistence changes or continuous solver.
+
+## ASM-05 · First surface contact along a slide (E8 / S8.5)
+
+For a prismatic Motion range, use scanClearance in the existing worker
+to search the full translation for first mesh contact. Keep sampled results
+separate. A plane travelling from −10 to +10 mm past a foil spanning ±1 mm
+must locate first contact at −1 mm within 1e-6 mm even with two clear
+samples. Reverse travel must find +1 mm. Support pair reversal, coplanar
+motion, stationary pairs and jumping to the witness then back to samples.
+Preserve the draft, archive, rotation behavior, cancellation, 30 s deadline
+and triangle limits. Limit added standalone size to 16 KiB. No new dependency,
+solid containment, penetration depth or continuous rotation.

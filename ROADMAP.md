@@ -7,6 +7,7 @@ Existing viewer: static GLB/STL import, selection, isolation, visibility history
 
 ## v0.2 — Pilot foundation
 - [x] CI build and test matrix
+- [x] E23 — Daily full regression at 08:00 India time, with register and Node 24 build checks on changes.
 - [x] Parallel browser regression checks with isolated Chromium sessions and per-scenario timings
 - [x] Vercel build configuration
 - [ ] Connect hosting project and verify automatic deployments
@@ -86,7 +87,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ASM-02 — Ordered tree of parallel drives, branch selection, signed ratios, cycle rejection, portable v3 projects and an interactive three-gear example.
 - [x] ASM-03 / S8.5 — Paused-pose mesh clearance, crossing and contact classification, linked or chosen pairs and projected witnesses.
 - [x] ASM-04 / S8.5 — Sampled angle and travel ranges with selectable first crossing, minimum gap, sample inspection, progress and cancellation. Tests include a missed crossing between samples.
-- [ ] Continuous interference and solid containment checks with independent validation against reference assemblies.
+- [x] ASM-05 / S8.5 — First mesh contact over a straight slide, with witness preview and return to sample.
+- [ ] Continuous rotational interference, solid containment and independent validation against reference assemblies.
 - [ ] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.

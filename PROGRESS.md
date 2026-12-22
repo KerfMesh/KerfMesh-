@@ -2,6 +2,32 @@
 
 ## Main branch
 
+### ASM-05 · Contact anywhere along a straight slide
+
+Motion range now reports the first surface contact of a sliding driver
+independently of the sampled minimum. Inspect first contact previews the
+pose and points. Return to sample restores the selected reading. Editing
+the inputs clears the result. No new dependency or project format.
+
+A plane travelling from −10 to +10 mm with two clear samples first met
+a ±1 mm foil at −1 mm and at +1 mm in reverse (within 0.000001 mm).
+The 13 focused Node 24 clearance, motion range and sweep cases passed,
+as did the two epic checks. Chromium passed the gear workflow at 390×844
+CPU and 1280×800 WebGL, including the X slide, return to sample, marker
+cleanup and project reopen. The phone was emulated. Zero Svelte diagnostics.
+Standalone size 1,136,200 bytes, up 4,092 bytes within 16 KiB. Site v26
+is the prior release. Continuous rotation, containment, independent CAD
+validation and physical phone checks remain open.
+
+### E23 · Morning regression schedule
+
+One daily GitHub Actions schedule at 02:30 UTC (08:00 India time) runs
+the full Node 22/24 matrix and all 12 browser scenarios. Manual dispatch
+keeps the same coverage. During development only run relevant checks.
+[Push verification](https://github.com/KerfMesh/KerfMesh-/actions/runs/51127896359)
+ran just the Node 24 build, epic register checks and artifact upload.
+Both full test steps were skipped. First scheduled run still pending.
+
 ### E23 · Parallel browser regression suite
 
 The ASM-04 baseline [run 45](https://github.com/KerfMesh/KerfMesh-/actions/runs/51123939603)

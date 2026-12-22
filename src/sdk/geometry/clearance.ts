@@ -76,8 +76,8 @@ export function clearanceQuery(parts: readonly Surface[], study: MotionStudy, pa
   return { study, pairs, visible, surfaces }
 }
 
-/** Single-pose surface estimates. Does not establish containment or solid penetration. */
-export function meshClearance({ visible, surfaces, study, pairs }: ClearanceQuery): ClearanceReport[] {
+/** Validate the query and prepare world-space triangles at the requested pose. */
+export function placedTriangles({ visible, surfaces, study, pairs }: ClearanceQuery) {
   // Revalidate transferred requests and direct SDK calls at the compute boundary.
   const selected = clearanceQuery(surfaces,study,pairs).surfaces
   const ids = new Set(visible)
@@ -98,7 +98,13 @@ export function meshClearance({ visible, surfaces, study, pairs }: ClearanceQuer
     if (!pieces.length) throw Error('No usable triangles on a selected part.')
     triangles.set(id, pieces)
   }
-  return pairs.map(pair => {
+  return triangles
+}
+
+/** Single-pose surface estimates. Does not establish containment or solid penetration. */
+export function meshClearance(query: ClearanceQuery): ClearanceReport[] {
+  const triangles = placedTriangles(query)
+  return query.pairs.map(pair => {
     const hit = closest(triangles.get(pair[0])!, triangles.get(pair[1])!, transverse)
     const gapM = Math.sqrt(hit.squared)
     return { pair, source:'mesh', ends:[hit.a.toArray(),hit.b.toArray()], gapM,

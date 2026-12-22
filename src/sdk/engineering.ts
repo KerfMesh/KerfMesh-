@@ -10,3 +10,4 @@ export { driveLinks, maxFollowers, type DriveLink, jointPoses, checkedMotion, ce
   type Axis, type MotionStudy, type Link } from '../lib/motion'
 export { meshClearance, clearanceQuery, type ClearanceReport, type PartPair } from './geometry/clearance'
 export { scanClearance, maxSamples, type MotionRange, type RangeReport, type PairScan } from './geometry/motion-range'
+export type { SlideSweep } from './geometry/slide-sweep'

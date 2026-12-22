@@ -196,6 +196,25 @@ inspection and previews a sample through the existing renderer without
 writing to the motion study. Returning to the editor restores the draft.
 No scan results or preferences are stored in the project.
 
+### First surface contact on a slide (ASM-05)
+
+For a prismatic range, `scanClearance` adds an optional `PairScan.sweep`
+to the existing worker response. It places the driver at the first
+endpoint and uses the normalized world axis times signed travel.
+The bounding trees reject node pairs whose boxes never overlap in time.
+For each remaining triangle pair the worker clips the fraction [0,1]
+against both face normals, edge cross products and in-plane edge normals
+for coplanar motion. Axes remain fixed under translation. The earliest
+overlap gives absolute travel in metres. Witnesses follow requested pair
+order. At the start, overlap counts as immediate contact.
+
+The numerical projection guard is 1e-12 m. A candidate needs witnesses
+within 1e-9 m. Otherwise the result is uncertain, as it is for world
+bounds whose min or max corner lies beyond 1,000 m from the origin.
+These thresholds are independent of mesh accuracy. A stationary pair
+retains its sampled status. Rotation has no sweep field. No archive or
+worker ownership change. The browser deadline also covers the sweep.
+
 ### Simulation plan for hosted applications
 
 | Owner | Data and behavior to add | Validation before use |

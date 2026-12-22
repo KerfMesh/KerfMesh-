@@ -118,15 +118,21 @@ Maximum 12 pairs, 100,000 combined triangles and 30 seconds per check.
    **Back to motion** restores your original position. Restore **24**
    and scan again to compare. Scans are temporary and leave saved files alone.
 4. For a slider joint, use **Slide** in Motion and enter range endpoints
-   in millimetres. Use **Pick pair** for a moving part and its housing.
+   in millimetres. To try this on the gears, choose the **X** axis and
+   scan the input and idler from **0 to 20 mm** with **2** samples.
+   **Inspect first contact** moves to the first estimated mesh touch anywhere
+   along the slide. **Return to sample** restores the previous sample.
+   A contact at the start can mean the surfaces already overlap.
 
 Both endpoints count. Choose 2–61 samples within ±360° or ±100 mm.
 Reverse the endpoints to inspect the opposite direction. The 30-second
 deadline and input limits above also apply here. The number of distinct
 selected mesh triangles times sample count cannot exceed 1,000,000.
-Reduce the range around a suspected crossing and rescan with smaller
-steps. A first observation is only a sample. A collision can start earlier,
-fall between samples or be hidden by containment.
+Slide contact uses the entire path. The gap and crossing readings still
+refer to individual samples. An unresolved slide has no reliable contact
+estimate. For rotation, tighten the sample spacing around a suspected
+crossing. Rotational contacts can fall between samples. Both methods can
+miss fully enclosed parts and depend on the displayed mesh.
 
 ## Try STEP and B-Rep
 
@@ -378,7 +384,7 @@ for the limits and the path to a solver.
 
 ## Development
 
-Use Node 22.12+ or 24 and npm. Run npm ci, npm test, then npm run build. Use npm run dev for local development. Run node --import tsx examples/export.ts to regenerate the GLB from the procedural sample. The tests cover metre conversion, malformed STL, a transformed GLB, sample integrity and history branching. The production bundle is self-contained. For a future Cloudflare Pages build use npm run build and dist. Headers are in public/_headers. The hosted preview is deployed separately from GitHub.
+Use Node 22.12+ or 24 and npm. Run npm ci, then npm run build. During development, target the changed behavior, for example `node --import tsx --test tests/slide-sweep.test.ts`. GitHub Actions runs the full Node 22/24 suite and browser matrix daily at 08:00 India time (02:30 UTC). Pushes to main and pull requests check the epic register and build on Node 24. A manual workflow dispatch runs the full matrix. Use npm run dev for local development. Run node --import tsx examples/export.ts to regenerate the GLB from the procedural sample. The tests cover metre conversion, malformed STL, a transformed GLB, sample integrity and history branching. The production bundle is self-contained. For a future Cloudflare Pages build use npm run build and dist. Headers are in public/_headers. The hosted preview is deployed separately from GitHub.
 
 ## Native inspection tests
 

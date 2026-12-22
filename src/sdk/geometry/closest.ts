@@ -56,7 +56,7 @@ function lowerBound(a: Box3, b: Box3): number {
   return d
 }
 
-class Node {
+export class Node {
   box = new Box3()
   children?: Node[]
   constructor(readonly shapes: Primitive[]) {

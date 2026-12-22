@@ -20,6 +20,8 @@
   let report = $state.raw<RangeReport>()
   let selected = $state.raw<PairScan>()
   let index = $state(0)
+  let inspectingContact = $state(false)
+  const contact = $derived(selected?.sweep?.status === 'contact' ? selected.sweep : undefined)
   let timeline = $state<HTMLDivElement>()
   const poses = $derived(report?.poses ?? [])
   const current = $derived(selected?.readings[index])
@@ -38,6 +40,7 @@
     job = undefined
     report = undefined
     selected = undefined
+    inspectingContact = false
     error = ''
     locate()
   }
@@ -51,9 +54,16 @@
 
   function show(pair: PairScan, i = pair.firstCrossing ?? pair.minimum) {
     if (!report) return
+    inspectingContact = false
     selected = pair
     index = i
     locate(pair.readings[i].ends, report.poses[i])
+  }
+
+  function inspectContact() {
+    if (!contact || study.kind !== 'prismatic') return
+    inspectingContact = true
+    locate(contact.ends, {...study, distanceM:contact.distanceM})
   }
 
   async function run() {
@@ -105,6 +115,15 @@
 {#if report && selected && current}
   <div class="timeline" bind:this={timeline}>
     <div class="names">{names.get(current.pair[0])} ↔ {names.get(current.pair[1])}</div>
+    {#if contact}
+      <button class="run contact-jump" aria-pressed={inspectingContact}
+        onclick={() => inspectingContact && selected ? show(selected,index) : inspectContact()}>
+        {inspectingContact ? 'Return to sample ' + (index + 1) : 'Inspect first contact'}
+      </button>
+    {/if}
+    {#if inspectingContact && contact}
+      <div class="line" role="status"><b>{format(contact.distanceM * 1000)}</b><span>First mesh contact</span></div>
+    {:else}
     <div class="line"><b>{format(position(poses[index]))}</b><span>{reading(current)}</span></div>
     <div class={{strip:true, dense:poses.length > 24}} aria-hidden="true">
       {#each selected.readings as sample,i}
@@ -115,23 +134,37 @@
       aria-valuetext={format(position(poses[index])) + ' · ' + reading(current)}
       oninput={e => selected && show(selected,e.currentTarget.valueAsNumber)} />
     <div class="line"><span>Sample {index + 1} of {poses.length}</span><span>× Cross · – Touch</span></div>
+    {/if}
   </div>
   <div role="group" aria-label="Range results">
     {#each rows as {pair,min,crossing}}
-      <button class={{pair:true, warn:crossing !== undefined || min.status !== 'gap'}}
+      <button class={{pair:true, warn:crossing !== undefined || min.status !== 'gap' || pair.sweep?.status === 'contact' || pair.sweep?.status === 'uncertain'}}
         aria-pressed={pair === selected} onclick={() => show(pair)}>
         <span>{names.get(min.pair[0])} ↔ {names.get(min.pair[1])}</span>
-        {#if crossing !== undefined}
+        {#if pair.sweep?.status === 'contact'}
+          <strong>First contact at {format(pair.sweep.distanceM * 1000)}</strong>
+        {:else if pair.sweep?.status === 'uncertain'}
+          <strong>Slide contact unresolved</strong>
+        {:else if pair.sweep?.status === 'stationary'}
+          <strong>Both parts stationary · {reading(min)}</strong>
+        {:else if pair.sweep?.status === 'separated'}
+          <strong>No mesh contact along slide</strong>
+        {:else if crossing !== undefined}
           <strong>First crossing at {format(position(poses[crossing]))}</strong>
         {:else}
           <strong>{min.status === 'contact' ? 'Touch or overlap' : 'No crossing sampled'}</strong>
         {/if}
-        <span>Min gap {min.gapM > 0 && min.gapM < 1e-6 ? '< 0.001' : (min.gapM * 1000).toFixed(3)} mm at {format(position(poses[pair.minimum]))}</span>
+        {#if pair.sweep && crossing !== undefined}
+          <span>First sampled crossing at {format(position(poses[crossing]))}</span>
+        {/if}
+        <span>{pair.sweep ? 'Samples · ' : ''}Min gap {min.gapM > 0 && min.gapM < 1e-6 ? '< 0.001' : (min.gapM * 1000).toFixed(3)} mm at {format(position(poses[pair.minimum]))}</span>
       </button>
     {/each}
   </div>
 {/if}
-<p>Sampled mesh surfaces only. Crossings between positions and fully enclosed parts can be missed.</p>
+<p>{rotate ? 'Rotation checks sampled positions only. Crossings between samples can be missed.'
+  : 'Slides check for first surface contact along the full path. Minimum gaps use samples.'}
+  Mesh checks can miss enclosed parts.</p>
 
 <style>
   .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
@@ -142,6 +175,7 @@
   [role=alert], .warn strong { color:#ffd396; }
   .run, .pair { width:100%; padding:9px; background:#292c32; border-radius:8px; }
   .run { border:1px solid #747983; font-weight:600; }
+  .contact-jump { margin-bottom:8px; color:#ffd396; }
   .run:disabled { opacity:.45; }
   .timeline { padding:10px 2px; font-variant-numeric:tabular-nums; }
   .names { font-size:12px; font-weight:600; overflow-wrap:anywhere; margin-bottom:4px; }
