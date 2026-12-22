@@ -6,6 +6,7 @@ import { PhysicalModel } from '../src/lib/physics'
 import { archive } from '../src/lib/project/archive'
 import { packProject, unpackProject, restoreProject, type ProjectState } from '../src/lib/project'
 import { DocumentSession } from '../src/sdk/session'
+import { isProject, projectBase, projectExtension } from '../src/lib/project/filename'
 import { writeToLocation } from '../src/viewer/destination'
 
 const source = Uint8Array.from(readFileSync('public/step/spacing.step'))
@@ -24,7 +25,7 @@ test('one project preserves exact source bytes and independent repeated placemen
   assert.equal(project.state.sourceName, state.sourceName)
   const physics = new PhysicalModel(state.occurrenceIds)
   const initialHidden = restoreProject(project.state, parts, physics)
-  const session = new DocumentSession({ parts, initialHidden, name:'test.kerfmesh', sample:false })
+  const session = new DocumentSession({ parts, initialHidden, name:'test.km', sample:false })
   const { assignments, gravityMps2 } = physics.snapshot()
   assert.deepEqual(gravityMps2, state.gravityMps2)
   assert.equal(assignments.get('left/a')?.densityKgM3, 7850)
@@ -84,7 +85,7 @@ test('the standalone materials library validates the entire batch before applyin
 })
 
 test('destination handles are opened only after selection and failed writes are aborted', async () => {
-  const file = new File([source], 'pin.kerfmesh')
+  const file = new File([source], 'pin.km')
   const log: string[] = []
   const destination = (name: string, fail = false) => async () => ({
     name, async createWritable() {
@@ -101,4 +102,23 @@ test('destination handles are opened only after selection and failed writes are 
   await assert.rejects(writeToLocation(file, destination(file.name,true)), /Full/)
   await writeToLocation(file, destination(file.name))
   assert.deepEqual(log, ['open','abort','open','write','close'])
+})
+
+
+test('save as normalizes both project suffixes without dropping dots in the base', () => {
+  for (const name of ['gear.01', 'gear.01.KM', 'gear.01.kerfmesh', ' gear.01.km.KM '])
+    assert.equal(projectBase(name) + projectExtension, 'gear.01.km')
+})
+
+test('route v1 projects by suffix or bounded header, leaving validation to the codec', async () => {
+  const packed = packProject(state, source)
+  for (const name of ['model.km', 'model.KERFMESH', 'model.km.zip', 'unnamed', 'model.bin', 'model.step'])
+    assert.ok(await isProject(new File([packed], name)))
+  for (const name of ['model.step', 'folder.zip', 'report.json', 'model.stl'])
+    assert.equal(await isProject(new File([source], name)), false)
+  const truncated = new File([packed.slice(0, 42)], 'unknown.zip')
+  assert.ok(await isProject(truncated))
+  const bytes = await truncated.arrayBuffer()
+  assert.throws(() => unpackProject(bytes))
+  assert.equal(await isProject(new File([packed.slice(0,41)], 'unknown.zip')), false)
 })

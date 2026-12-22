@@ -5,3 +5,4 @@ export { PhysicalModel, standardGravity, bodyProperties, momentAboutAxis, validV
   type Tensor, type RigidBody, type Vector3SI } from './physics'
 export { MaterialAssignments, materialValue } from '../lib/materials'
 export { packProject, unpackProject, projectLimit } from '../lib/project'
+export { projectExtension, projectBase, isProject } from '../lib/project/filename'

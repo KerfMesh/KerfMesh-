@@ -1,3 +1,5 @@
+import { projectExtension } from '../sdk/engineering'
+
 type Picker = (options: {
   suggestedName: string
   types: { description: string; accept: Record<string, string[]> }[]
@@ -10,8 +12,9 @@ export function locationPicker() {
 
 export async function writeToLocation(file: File, choose: Picker) {
   const handle = await choose({ suggestedName: file.name,
-    types: [{ description: 'KerfMesh project', accept: { 'application/octet-stream': ['.kerfmesh'] } }] })
-  if (!/\.kerfmesh$/i.test(handle.name)) throw Error('Choose a filename ending in .kerfmesh')
+    types: [{ description: 'KerfMesh project', accept: { 'application/octet-stream': [projectExtension] } }] })
+  if (!handle.name.toLowerCase().endsWith(projectExtension))
+    throw Error('Choose a filename ending in ' + projectExtension)
   const output = await handle.createWritable()
   try {
     await output.write(file)

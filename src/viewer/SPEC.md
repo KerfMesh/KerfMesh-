@@ -49,7 +49,7 @@ Allow direct inspection of every STEP leaf, including repeated occurrences in ne
 ## DOC-01 · Portable projects and reusable engineering libraries
 
 Save an imported STEP, STL or GLB and the bundled STEP example as one
-versioned .kerfmesh project. Embed the unchanged model bytes, original
+versioned .km project. Embed the unchanged model bytes, original
 filename and scale, ordered occurrence IDs, hidden IDs, applied materials
 and gravity. Reopen through the existing importers and validate the whole
 candidate before replacing the document. Recompute engineering outputs.
@@ -61,3 +61,13 @@ IDs, interrupted jobs, destination cancellation, phone layouts and a real
 STEP round trip. Exclude mesh editing, saved undo stacks, drawing documents
 and automatic recovery. Limit additional standalone HTML to 25 KiB over
 1,037,342 bytes. Keep the existing 25 MiB source limit.
+
+## DOC-01 · Project filename compatibility
+
+Use .km for Save As, downloads and sharing. Keep the v1 archive unchanged
+and accept existing .kerfmesh projects. Let mobile file providers show all
+files. When a name is missing or changed, inspect at most the first 42
+bytes to identify a possible project before confirmation. Keep full worker
+validation and transactional import. Test legacy, mixed-case, renamed and
+damaged files and a real download round trip. No new dependencies. Limit
+additional HTML to 5 KiB over 1,053,099 bytes.

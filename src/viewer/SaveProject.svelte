@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { writeProject, type ProjectState } from '../sdk'
+  import { projectBase, projectExtension, writeProject, type ProjectState } from '../sdk'
   import { download, locationPicker, writeToLocation } from './destination'
 
   let dialog: HTMLDialogElement
@@ -9,9 +9,9 @@
   let manifest = $state.raw<ProjectState>()
   let title = $state(''), error = $state(''), saving = $state(false)
   let picker = $state.raw<ReturnType<typeof locationPicker>>()
-  const base = $derived(title.trim().replace(/\.kerfmesh$/i, '').trim())
+  const base = $derived(projectBase(title))
   const invalid = $derived(!base || /^[.]+$|[\\/:*?"<>|\u0000-\u001f]/.test(base))
-  const file = $derived(archive && !invalid ? new File([archive], base + '.kerfmesh', { type: archive.type }) : undefined)
+  const file = $derived(archive && !invalid ? new File([archive], base + projectExtension, { type: archive.type }) : undefined)
   const shareable = $derived(!!file && !!navigator.share && navigator.canShare?.({ files: [file] }))
 
   function clear() {
@@ -26,7 +26,7 @@
     const request = job = new AbortController()
     manifest = inputs
     picker = locationPicker()
-    title = suggested.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
+    title = projectBase(suggested.replace(/\.(?:step|stp|glb|stl|zip|bin)$/i, '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
     error = ''
     saving = false
     dialog.showModal()
@@ -49,7 +49,7 @@
       dialog.close()
     } catch (e) {
       if (!(e instanceof Error && e.name === 'AbortError'))
-        error = 'Could not save there. Choose a different .kerfmesh filename or use Download.'
+        error = 'Could not save there. Choose a different .km filename or use Download.'
     } finally { saving = false }
   }
 </script>
@@ -61,7 +61,7 @@
   <label for="project-name">File name</label>
   <div class="name">
     <input id="project-name" bind:value={title} maxlength="120" disabled={saving} aria-invalid={invalid} />
-    <span>.kerfmesh</span>
+    <span>{projectExtension}</span>
   </div>
   {#if invalid}<p role="alert">Enter a valid file name.</p>{/if}
   {#if manifest}

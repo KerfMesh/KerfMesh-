@@ -2,6 +2,22 @@
 
 ## Main branch
 
+DOC-01 now saves .km and continues to accept .kerfmesh. The unrestricted
+picker and bounded header check cover suffix changes by file providers.
+The project archive version and validation are unchanged. JSON reports
+produce a specific message explaining that a project is required.
+
+The previous deployment sent a real .kerfmesh download with .zip appended
+to the GLB/STL reader. The new build reopened that download as .kerfmesh,
+.kerfmesh.zip, .KM, .km.bin, .km and without a suffix. The new .km copy
+matched the old download byte for byte. The 390 px Chromium STEP round
+trip restored materials, gravity and visibility and rejected a truncated
+file. Node 24 passed 103 tests and the build had zero Svelte diagnostics.
+Standalone HTML grew 833 bytes to 1,053,932 bytes. No physical Android
+device or user project file was available for this reproduction.
+
+## DOC-01 initial portable format
+
 DOC-01 now supports explicit Save As and reopen for version 1 .kerfmesh
 projects. A single local file holds the original STEP, STL or GLB bytes,
 import scale, ordered IDs, applied materials, gravity and current visibility.

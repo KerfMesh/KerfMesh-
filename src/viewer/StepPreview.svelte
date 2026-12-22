@@ -1,17 +1,18 @@
 <script lang="ts">
-  let { start }: { start: (file?: File) => void } = $props()
+  let { start }: { start: (file: File | undefined, project: boolean) => void } = $props()
   let dialog: HTMLDialogElement
   let source = $state.raw<File>()
 
-  const project = $derived(source && /\.kerfmesh$/i.test(source.name))
+  let project = $state(false)
 
-  export function show(file?: File) {
+  export function show(file?: File, isProject = false) {
+    project = isProject
     source = file
     dialog.showModal()
   }
   function accept() {
     dialog.close()
-    start(source)
+    start(source, project)
     source = undefined
   }
 </script>

@@ -394,16 +394,19 @@ endsolid test
         button("Save project as").click()
         dialog = page.get_by_role("dialog", name="Save project as")
         expect(dialog.get_by_label("File name")).to_have_value("Drive")
+        dialog.get_by_label("File name").fill("Drive.KM")
         expect(button("Choose location")).to_have_count(0)
         with page.expect_download() as saved:
             button("Download").click()
-        assert saved.value.suggested_filename == "Drive.kerfmesh"
-        button("Sample").click()
-        files.set_input_files({"name":"Drive.kerfmesh", "mimeType":"application/octet-stream",
-                               "buffer":saved.value.path().read_bytes()})
-        button("Open project").click()
-        expect(page.get_by_role("heading", name="Drive.kerfmesh")).to_be_visible()
-        expect(footer).to_contain_text("65,312 triangles")
+        assert saved.value.suggested_filename == "Drive.km"
+        assert files.get_attribute("accept") is None
+        for name in ["Drive.km", "Drive.kerfmesh", "Drive.km.zip"]:
+            button("Sample").click()
+            files.set_input_files({"name":name, "mimeType":"application/octet-stream",
+                                   "buffer":saved.value.path().read_bytes()})
+            button("Open project").click()
+            expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+            expect(footer).to_contain_text("65,312 triangles")
     expect(button("Measure")).to_have_attribute("aria-pressed", "false")
     button("Sample").click()
     expect(page.get_by_role("heading", name="Drive assembly")).to_be_visible()
@@ -445,11 +448,11 @@ endsolid test
         expect(page.get_by_role("alert")).to_have_count(0)
         button("Choose location").click()
         expect(page.get_by_role("dialog", name="Save project as")).to_be_hidden()
-        assert page.evaluate("savedHandle.name") == "retained.kerfmesh"
+        assert page.evaluate("savedHandle.name") == "retained.km"
         payload = page.evaluate("async () => Array.from(new Uint8Array(await (await savedHandle.getFile()).arrayBuffer()))")
-        files.set_input_files({"name":"retained.kerfmesh", "mimeType":"application/octet-stream","buffer":bytes(payload)})
+        files.set_input_files({"name":"retained.km", "mimeType":"application/octet-stream","buffer":bytes(payload)})
         button("Open project").click()
-        expect(page.get_by_role("heading", name="retained.kerfmesh")).to_be_visible()
+        expect(page.get_by_role("heading", name="retained.km")).to_be_visible()
         # Subsequent vertex picks verify that millimetres survived the round trip.
         page.evaluate("async () => (await navigator.storage.getDirectory()).removeEntry(savedHandle.name)")
     page.get_by_label("Camera view").select_option("front")
@@ -491,7 +494,7 @@ endsolid test
     expect(button("3D Viewer")).to_be_focused()
     expect(button("Switch theme")).to_have_attribute("aria-pressed", "true")
     button("Switch theme").click()
-    expected = "retained.kerfmesh" if backend == "CPU" and width == 1280 else "retained.stl"
+    expected = "retained.km" if backend == "CPU" and width == 1280 else "retained.stl"
     expect(page.get_by_role("heading", name=expected)).to_be_visible()
     if height > 500:
         expect(button("View front")).to_be_visible()

@@ -305,7 +305,7 @@ def check(browser, args):
     project.get_by_label("File name").fill("Drive test")
     with page.expect_download() as captured:
         button("Download").click()
-    assert captured.value.suggested_filename == "Drive test.kerfmesh"
+    assert captured.value.suggested_filename == "Drive test.km"
     with zipfile.ZipFile(captured.value.path()) as archive:
         assert archive.testzip() is None
         assert archive.read("source.step") == (ROOT / "public/step/spacing.step").read_bytes()
@@ -321,9 +321,9 @@ def check(browser, args):
     expect(page.locator("footer")).to_contain_text("6 / 6 parts")
     picker = page.locator("input[type=file]")
     payload = captured.value.path().read_bytes()
-    picker.set_input_files({"name":"Drive test.kerfmesh", "mimeType":"application/octet-stream", "buffer":payload})
+    picker.set_input_files({"name":"Drive test.km", "mimeType":"application/octet-stream", "buffer":payload})
     button("Open project").click()
-    expect(page.get_by_role("heading", name="Drive test.kerfmesh")).to_be_visible(timeout=95000)
+    expect(page.get_by_role("heading", name="Drive test.km")).to_be_visible(timeout=95000)
     expect(footer).to_contain_text("1 / 2 parts")
     expect(button("Undo")).to_be_disabled()
     page.keyboard.press("Shift+b")
@@ -333,7 +333,7 @@ def check(browser, args):
     assembly.locator("summary").click()
     expect(assembly.get_by_label("Gravity Z")).to_have_value("-9.80665")
     button("Cancel").click()
-    picker.set_input_files({"name":"broken.kerfmesh","mimeType":"application/octet-stream","buffer":payload[:-3]})
+    picker.set_input_files({"name":"broken.km","mimeType":"application/octet-stream","buffer":payload[:-3]})
     button("Open project").click()
     expect(page.get_by_role("alert")).to_contain_text("project")
     expect(footer).to_contain_text("1 / 2 parts")

@@ -180,7 +180,13 @@ retains the previous public imports and adapts B-Rep queries to a study.
 Browser worker and destination adapters handle cancellation and user file
 access separately from the codec.
 
-A `.kerfmesh` file is a deterministic ZIP32 subset. The first stored member,
+New projects use `.km`. Legacy `.kerfmesh` files have the same v1 encoding.
+The picker accepts all files. For other suffixes the Viewer reads at most
+42 bytes to check for the initial ZIP header and project.json member name.
+This selects the project confirmation path only. The worker still validates
+the full archive and imported occurrences before replacing a document.
+
+A `.km` file is a deterministic ZIP32 subset. The first stored member,
 `project.json`, is UTF-8 metadata with format KerfMesh, version 1, sourceName,
 scale to metres, ordered occurrenceIds, hidden IDs, assignment pairs keyed by
 ID and gravityMps2 in world coordinates. A second member named `source.step`,

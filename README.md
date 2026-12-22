@@ -12,9 +12,14 @@ After building, open dist/index.html in a modern browser. WebGL 2 is preferred. 
 3. Name the project and choose **Choose location** if available. **Download**
    uses the browser's download settings. On devices supporting file sharing,
    **Share** can send the file to a selected app when a picker is unavailable.
-4. Use **Open file** to select the resulting `.kerfmesh` file, then confirm
+4. Use **Open file** to select the resulting `.km` file, then confirm
    **Open project**. You only need the project file. STEP still requires
    access to the hosted reader.
+
+Older `.kerfmesh` projects still open. If your device changed the extension
+or appended `.zip`, select the original download directly in **Open file**.
+No extraction or renaming is required. Use **Save project as** to create
+a `.km` copy. A JSON report alone cannot restore a model.
 
 The project includes the full original file, even hidden parts, plus scale,
 visibility, material assignments and gravity. Treat it as confidential if

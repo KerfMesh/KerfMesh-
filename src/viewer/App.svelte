@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { MediaQuery } from 'svelte/reactivity'
   import Splitter from '../workspace/Splitter.svelte'
   import LayoutDialog from './LayoutDialog.svelte'
@@ -147,6 +147,7 @@
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
     return () => {
+      selection++
       commands.dispose()
       session.dispose()
       viewer?.dispose()
@@ -184,7 +185,10 @@
     }, doc.name)
   }
 
-  async function open(file?: File, scale = 1, step = false) {
+  let selection = 0
+  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' = 'mesh') {
+    selection++
+    let step = kind === 'step'
     pending = undefined
     let candidate: BRepSession | undefined
     let candidateFile = file
@@ -193,11 +197,11 @@
     error = ''
     try {
       await session.replace(async signal => {
-        const project = file && /\.kerfmesh$/i.test(file.name) ? await openProject(file, signal) : undefined
+        const project = file && kind === 'project' ? await openProject(file, signal) : undefined
         if (project) {
           candidateFile = project.source
           scale = project.state.scale
-          step = project.cad
+          openingStep = step = project.cad
         }
         if (step) {
           if (!openStep) throw Error('Open STEP projects in the hosted Viewer')
@@ -226,13 +230,26 @@
     }
   }
   function cancel() { session.cancel(); busy = false }
-  function choose() {
+  async function choose() {
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
-    if (/\.kerfmesh$/i.test(file.name) || (openStep && /\.st(ep|p)$/i.test(file.name))) stepDialog.show(file)
-    else if (/\.stl$/i.test(file.name)) pending = file
-    else open(file, 1)
+    const token = ++selection
+    error = ''
+    try {
+      const project = await isProject(file)
+      if (token !== selection) return
+      if (project) stepDialog.show(file, true)
+      else if (/\.st(ep|p)$/i.test(file.name)) {
+        if (openStep) stepDialog.show(file)
+        else error = 'Open STEP files in the hosted Viewer.'
+      } else if (/\.stl$/i.test(file.name)) pending = file
+      else if (/\.glb$/i.test(file.name)) void open(file)
+      else if (/\.json$/i.test(file.name)) error = 'JSON reports contain no model. Choose the .km or .kerfmesh project.'
+      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, STL or GLB file.'
+    } catch {
+      if (token === selection) error = 'Cannot read this file. Save a local copy and try again.'
+    }
   }
   let selected = $derived(doc.parts.find((p) => p.id === id))
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
@@ -279,8 +296,9 @@
         {@render icon('M4 3h12l5 5v13H3V3h1ZM8 3v6h8V3M7 21v-8h10v8')}<span>Save as</span>
       </button>
     {/if}
-    <input hidden type="file" accept={openStep ? '.glb,.stl,.step,.stp,.kerfmesh' : '.glb,.stl,.kerfmesh'} bind:this={input} onchange={choose} />
-    <button class="primary" aria-label="Open file" disabled={!ready || busy} onclick={() => input.click()}
+    <!-- Extension filters can hide projects in mobile document providers. -->
+    <input hidden type="file" bind:this={input} onchange={choose} />
+    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, STL or GLB" disabled={!ready || busy} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
@@ -381,7 +399,7 @@
   {#if model}
     {#key model}<AssemblyMass {saveProject} bind:this={mass} {model} {doc} />{/key}
   {/if}
-  <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
+  <StepPreview bind:this={stepDialog} start={(file, project) => open(file, 1, project ? 'project' : 'step')} />
   <footer>
     <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
     <span>{triangles.toLocaleString('en-US')} tri<span class="suffix">angles</span></span>
