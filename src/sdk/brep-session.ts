@@ -15,6 +15,8 @@ function checkGeometry(part: TessellatedPart) {
 }
 
 function indexParts(model: BRepModel) {
+  if (model.omittedParts !== undefined && (!Number.isSafeInteger(model.omittedParts) || model.omittedParts < 0))
+    throw Error('Invalid omitted part count')
   if (!Number.isSafeInteger(model.shapeRevision) || model.shapeRevision < 0 || !model.parts.length)
     throw Error('Invalid B-Rep revision or empty assembly')
   const index = new Map<string, TessellatedPart>()
@@ -97,6 +99,7 @@ export class BRepSession {
   }
 
   get previewWarning() { return this.active?.model.previewWarning }
+  get omittedParts() { return this.active?.model.omittedParts ?? 0 }
 
   /** Borrowed read-only geometry for the renderer. */
   get parts(): readonly TessellatedPart[] { return this.active?.model.parts ?? [] }

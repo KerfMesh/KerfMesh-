@@ -35,10 +35,11 @@ function preview(counts, retry = () => {}) {
 
 test('unmeshed faces are retried without moving triangle picks to the wrong face', () => {
   const counts = [1, null, 2, 0]
-  const { parts, native, previewWarning } = preview(counts, i => {
+  const { parts, native, previewWarning, omittedParts } = preview(counts, i => {
     if (i === 1) counts[i] = 1
   })
   assert.equal(previewWarning, 'Incomplete STEP · 1 of 4 faces missing · 1 part omitted')
+  assert.equal(omittedParts, 1)
   assert.equal(parts.length, 1)
   assert.deepEqual([...parts[0].triangleFaces], [0, 1, 2, 2])
   assert.equal(native.size, 3)

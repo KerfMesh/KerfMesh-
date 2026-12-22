@@ -116,5 +116,5 @@ export function tessellate(oc, root, layout, nativeFaces) {
   if (missing) warnings.push('Incomplete STEP · ' + missing + ' of ' + counts.length + ' faces missing')
   if (omitted) warnings.push(omitted + (omitted === 1 ? ' part omitted' : ' parts omitted'))
   if (reduced) warnings.push('Reduced display detail')
-  return { parts, previewWarning: warnings.join(' · ') || undefined }
+  return { parts, omittedParts: omitted, previewWarning: warnings.join(' · ') || undefined }
 }

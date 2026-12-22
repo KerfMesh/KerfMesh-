@@ -40,6 +40,33 @@ may lie beyond either part. Plane offsets require parallel references.
 Sphere comparisons use center distances. A trimmed face can represent only
 part of a cylinder or sphere. No cylinder is fitted to splines or triangles.
 
+### Estimate assembly mass and center of gravity
+
+Open **STEP → Try STEP sample**, then **Properties → Assembly mass** or
+press **Shift+B**. Enter an optional material name and a positive density
+in kg/m³ for each solid. Material names are labels. Enter measured or
+supplier values for your own parts.
+
+Try **7850** for the guide pin and choose **Use for all**. Both parts together
+should read **36.50 g**. Change the roller to **2700**. With these example
+inputs, the total is **20.64 g** and the world center in millimetres is
+**(14.09, 4.83, 10.00)**. Return to **All parts** to include hidden parts.
+**Visible only** includes the parts shown in Structure, even when the search
+box filters their names. Section cuts have no effect on mass.
+
+**Use for all** overwrites the draft assignment on every included solid,
+including other pages. **Apply** keeps the assignments in this session until
+the model is replaced or the page reloads. Cancel or Escape discards edits.
+The single-part density field in CAD properties remains a separate estimate.
+**Save mass JSON** exports the current calculation and its per-part inputs
+in SI units, including scope, occurrence IDs, paths, kernel and warnings.
+
+The calculation assumes uniform gravity and one uniform density per placed
+solid. Repeated and overlapping parts count separately. Check for overlaps
+before relying on the sum. An open sheet, unverified solid, or missing density
+prevents a mass result for that scope. If parts are omitted from the preview,
+only the explicitly visible subset can be evaluated.
+
 ### Inspect STEP properties
 
 In **STEP → Try STEP sample**, choose **Views → Top**, tap the curved wall
@@ -96,6 +123,7 @@ Choose **Commands** (magnifier on compact screens) or press **Ctrl+K** or **⌘K
 | Shift+P | Toggle structure | Toggle hole inspector |
 | Shift+M / Shift+S | Measure / Section | — |
 | Shift+H / Shift+I / Shift+A | Hide / Isolate / Show all | — |
+| Shift+B | Assembly mass (STEP) | — |
 | Shift+G | CAD properties (STEP) | — |
 | Shift+V | Visibility & history | — |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo visibility | — |

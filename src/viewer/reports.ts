@@ -1,0 +1,13 @@
+export function formatMass(kg: number) {
+  const scaled = kg < 1 ? kg * 1000 : kg
+  return (scaled < 0.005 ? scaled.toExponential(3) : scaled.toLocaleString('en-US',
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + (kg < 1 ? ' g' : ' kg')
+}
+
+export function saveReport(filename: string, record: object) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }))
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}

@@ -90,3 +90,24 @@ are separate from the finite face distance tolerance. Plane offsets require
 parallel references. A reference comparison never replaces trimmed-face
 witnesses. Measurement JSON includes comparison.angleRad, comparison.spacingM
 and each feature's surface when available.
+
+### STEP assembly mass
+
+The SDK reads each placed part through the existing revision-checked B-Rep
+session. The worker caches native whole-part integrations. One request runs at
+a time, so cancellation stops new work and stale replies cannot replace a
+newer scope. The mesher separately reports the number of omitted occurrences.
+A whole-assembly result requires none omitted. The visible subset is restricted
+to displayed instances outside the hidden set. Reduced triangulation alone
+does not alter the native volume.
+
+Each included occurrence contributes its volume times the entered density.
+A running mass-weighted mean combines world centers without storing first
+moments. Missing or invalid density blocks mass and center. A missing solid
+also blocks volume. The report preserves SI values, scope, input paths,
+occurrence IDs, preview warnings and physical assumptions.
+
+The Viewer owns draft and applied assignments keyed by occurrence ID. The
+component is keyed to the loaded B-Rep session, so a replacement with reused
+IDs starts empty. Changes never mutate the source STEP or visibility history.
+The individual CAD properties calculator remains independent.

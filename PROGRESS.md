@@ -2,6 +2,23 @@
 
 ## Main branch
 
+ENG-03 adds Assembly mass to STEP properties, Commands and Shift+B. Assign
+a material label and density per occurrence, copy across included solids or
+study just the visible subset. Assignments survive panel closure after Apply
+and clear on successful replacement. The SI report records the contributing
+parts, volume, mass, center of gravity, scope and assumptions.
+
+Node 24 passed 89 tests with zero Svelte diagnostics. Standalone HTML grew
+14,701 bytes to 1,027,475 bytes. Chromium at 390 px CPU and 1280 px WebGL
+verified the sample's 20.64 g mixed-density estimate and unrounded SI
+coordinates. Isolating the guide pin gave 12.33 g with Visible only. The
+four-part translated fixture at 7,850 kg/m³ gave 73.00 g and world X of
+63.18 mm. This uses the pinned local reader in tests. A physical phone and
+the original rotor file were unavailable. Multi-solid leaves, persistent
+materials, overlap detection and inertia remain open.
+
+## Studio workspace
+
 The Viewer and Drawing use a shared graphite frame around a light or dark
 working surface. Structure has direct hide/show controls with undo and redo.
 Viewer adds a responsive camera rail, projected world axes and a switchable

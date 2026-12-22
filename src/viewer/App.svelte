@@ -5,6 +5,7 @@
   import Splitter from '../workspace/Splitter.svelte'
   import LayoutDialog from './LayoutDialog.svelte'
   import { loadLayout, saveLayout, panelBounds, type Layout } from './layout'
+  import AssemblyMass from './AssemblyMass.svelte'
   import CadPropertiesPanel from './CadPropertiesPanel.svelte'
   import StepPreview from './StepPreview.svelte'
   import CommandPalette from '../workspace/CommandPalette.svelte'
@@ -35,6 +36,7 @@
     layout = next
     if (commit) saved = saveLayout(next)
   }
+  let mass = $state<ReturnType<typeof AssemblyMass>>()
   let properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
   let stepDialog: ReturnType<typeof StepPreview>
@@ -72,6 +74,7 @@
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
+    assemblyMass: () => mass?.show(),
     hasCad: () => !!model,
     properties: () => { if (model) properties.show(model, id, result.cadFaces) },
     history: type => { session.edit(doc, { type }) },
@@ -338,7 +341,10 @@
   </section>
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
-  <CadPropertiesPanel bind:this={properties} />
+  <CadPropertiesPanel bind:this={properties} assembly={() => commands.execute('mass')} />
+  {#if model}
+    {#key model}<AssemblyMass bind:this={mass} {model} {doc} />{/key}
+  {/if}
   <StepPreview bind:this={stepDialog} start={file => open(file, 1, true)} />
   <footer>
     <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts

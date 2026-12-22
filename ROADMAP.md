@@ -63,7 +63,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Broaden STEP assembly coverage across exporters, verify units, preserve names and colors with a full document reader, and add IGES. Verify topology and placement with independent fixtures.
 - [x] ENG-01 STEP preview — native face and occurrence area, single closed-solid volume, uniform-density center of mass, mass from entered density, units and SI JSON export.
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
-- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid aggregation, material assignments, assembly mass, inertia and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
+- [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
+- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, inertia and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)

@@ -3,6 +3,9 @@
   import { uniformMass } from '../sdk'
   import type { BRepSession, CadProperties, FaceRef, TessellatedPart } from '../sdk'
 
+  import { formatMass, saveReport } from './reports'
+  let { assembly }: { assembly: () => void } = $props()
+
   type Target = { part: TessellatedPart; face?: FaceRef; label: string }
   let dialog: HTMLDialogElement
   let model: BRepSession | undefined
@@ -70,21 +73,11 @@
       { minimumFractionDigits: digits, maximumFractionDigits: digits })
   }
 
-  function formatMass(kg: number) {
-    const scaled = kg < 1 ? kg * 1000 : kg
-    return (scaled < 0.005 ? scaled.toExponential(3) : scaled.toLocaleString('en-US',
-      { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + (kg < 1 ? ' g' : ' kg')
-  }
-
   function save() {
     if (!value || invalid) return
     const record = { ...value, ...mass, path: path(targets[index].part), previewWarning: warning,
       coordinateFrame: 'world', densityAssumption: 'uniform', scope: 'whole occurrence' }
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }))
-    link.download = 'KerfMesh-properties.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    saveReport('KerfMesh-properties.json', record)
   }
 </script>
 
@@ -93,6 +86,9 @@
     <div><small>STEP · B-REP</small><h2 id="props-title">CAD properties</h2></div>
     <button aria-label="Close properties" onclick={() => dialog.close()}>×</button>
   </div>
+  <button class="assembly" onclick={() => { dialog.close(); assembly() }}>
+    Assembly mass <span>Assign materials →</span>
+  </button>
   <div class="controls">
     <select aria-label="Part or picked face" value={index} onchange={e => load(Number(e.currentTarget.value))}>
       {#each targets as target, i}<option value={i}>{target.label}</option>{/each}
@@ -164,7 +160,9 @@
   h2 { font-size: 23px; margin: 5px 0 0; }
   h3 { font-size: 14px; margin: 18px 0 10px; }
   h3 span, p { font: 13px/1.45 Arial, sans-serif; color: var(--muted); }
-  .controls { margin: 18px 0; }
+  .assembly { background: var(--canvas); width: 100%; justify-content: space-between; margin-top: 12px; font-weight: 650; }
+  .assembly span { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .controls { margin: 12px 0; }
   select { min-width: 0; border: 1px solid var(--line); height: 41px; }
   select:first-child { flex: 1; width: 100%; }
   select:last-child { width: 70px; }

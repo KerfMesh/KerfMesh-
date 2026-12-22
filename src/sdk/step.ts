@@ -1,6 +1,6 @@
 import { BRepSession, type BRepKernel, type KernelDistance, type KernelProperties, type TessellatedPart } from './kernel'
 
-type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; parts?: TessellatedPart[]; properties?: KernelProperties; result?: KernelDistance; linearBytes?: number }
+type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; omittedParts?: number; parts?: TessellatedPart[]; properties?: KernelProperties; result?: KernelDistance; linearBytes?: number }
 type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
 
 function connect() {
@@ -50,11 +50,12 @@ const reader: BRepKernel = {
   async open(_format, step, signal) {
     const { stop, request } = connect()
     try {
-      const { parts, linearBytes, previewWarning } = await request({ step }, signal, [step])
+      const { parts, linearBytes, previewWarning, omittedParts } = await request({ step }, signal, [step])
+      if (omittedParts === undefined) throw Error('STEP reader changed. Refresh the page and reopen the model.')
       if (!linearBytes || linearBytes > 512 * 1024 * 1024) throw Error('STEP memory limit exceeded')
       if (!parts?.length || parts.length > 1000) throw Error('No STEP geometry')
       return {
-        shapeRevision: 1, parts, previewWarning, dispose: stop,
+        shapeRevision: 1, parts, previewWarning, omittedParts, dispose: stop,
         async properties(partId, faceId, requestSignal) {
           const response = await request({ partId, faceId }, requestSignal)
           if (!response.properties) throw Error('No STEP properties')

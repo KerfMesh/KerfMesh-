@@ -8,6 +8,7 @@ interface ViewerActions {
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
+  assemblyMass(): void
   selected(): string
   measuring(): boolean
   cutting(): boolean
@@ -78,6 +79,12 @@ export function viewerCommands(app: ViewerActions) {
       tool: { slot: 'cad', caption: 'Properties', icon: 'M4 4h16v16H4zM8 9h8M8 13h2m4 0h2M8 16h2m4 0h2' },
       disabled: () => app.hasCad() ? undefined : 'Open a STEP model',
       run: app.properties,
+    },
+    {
+      id: 'mass', label: 'Assembly mass', group: 'Inspect', shortcut: 'Shift+B',
+      keywords: 'material density weight center of gravity volume STEP',
+      disabled: () => app.hasCad() ? undefined : 'Open a STEP model',
+      run: app.assemblyMass,
     },
     {
       id: 'fit', label: 'Fit', group: 'Camera', shortcut: 'Shift+F', keywords: 'zoom extents',

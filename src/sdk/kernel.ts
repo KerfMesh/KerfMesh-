@@ -59,6 +59,8 @@ export interface CadProperties extends KernelProperties {
 export interface BRepModel {
   /** Nonempty when parts of the display are missing or drawn at reduced detail. */
   readonly previewWarning?: string
+  /** Placed parts with no triangles, absent from the display list. */
+  readonly omittedParts?: number
   readonly shapeRevision: number
   readonly parts: readonly TessellatedPart[]
   properties?(partId: string, faceId: string | undefined, signal: AbortSignal): Promise<KernelProperties>
