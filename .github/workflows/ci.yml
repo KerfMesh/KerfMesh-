@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # 08:00 India time (UTC+05:30)
+    - cron: '30 2 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,17 +14,21 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        node: [22, 24]
+        node: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[22,24]' || '[24]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
+      - name: Check the epic register
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: node --test tests/epics.test.mjs
       - run: npm test
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - run: npm run build
       - name: Check standalone desktop and phone viewer
-        if: matrix.node == 24
+        if: matrix.node == 24 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           node --import tsx examples/export.ts
           python -m pip install playwright==1.56.0
