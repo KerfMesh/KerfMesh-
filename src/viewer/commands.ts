@@ -6,6 +6,7 @@ interface ViewerActions {
   document(): DocumentSnapshot
   layout(): void
   saveProject(): void
+  tryVise(): void
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
@@ -66,6 +67,11 @@ const visibility = (app: ViewerActions) => [
 export function viewerCommands(app: ViewerActions) {
   const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
   const definitions = [
+    {
+      id: 'obj-example', label: 'Try bench vise (OBJ, mm)', group: 'File', keywords: 'example sample Wavefront',
+      disabled: () => app.document().sample ? undefined : 'Return to the sample first',
+      run: app.tryVise,
+    },
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',
       disabled: () => app.document().sample ? 'Open a model to save a project' : undefined,

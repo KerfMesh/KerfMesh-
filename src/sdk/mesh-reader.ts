@@ -1,3 +1,4 @@
+import { meshFormats } from '../lib/interchange'
 import type { Part } from './contracts'
 import WorkerClass from './worker?worker&inline'
 
@@ -6,8 +7,7 @@ export async function read(file: File, scale: number, signal: AbortSignal): Prom
   signal.throwIfAborted()
   if (!Number.isFinite(scale) || scale <= 0) throw Error('Invalid model scale')
   if (file.size > 25 * 1024 * 1024) throw Error('Prototype input limit is 25 MiB')
-  const format = file.name.split('.').pop()?.toLowerCase()
-  if (!['glb', 'stl'].includes(format ?? '')) throw Error('Choose STL or GLB')
+  if (!meshFormats.resolve(file.name)) throw Error('Choose STL, OBJ or GLB')
   const bytes = await file.arrayBuffer()
   signal.throwIfAborted()
   const worker = new WorkerClass()
@@ -17,7 +17,7 @@ export async function read(file: File, scale: number, signal: AbortSignal): Prom
     signal.addEventListener('abort', cancel, { once: true })
     worker.onmessage = ({ data }) => (data.parts ? resolve(data.parts) : reject(Error(data.error)))
     worker.onerror = (e) => reject(Error(e.message || 'Worker unavailable'))
-    worker.postMessage({ bytes, format, name: file.name, scale }, [bytes])
+    worker.postMessage({ bytes, name: file.name, scale }, [bytes])
     worker.onmessageerror = () => reject(Error('Unreadable worker response'))
   }).finally(() => {
     signal.removeEventListener('abort', cancel)

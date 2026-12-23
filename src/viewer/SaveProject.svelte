@@ -26,7 +26,7 @@
     const request = job = new AbortController()
     manifest = inputs
     picker = locationPicker()
-    title = projectBase(suggested.replace(/\.(?:step|stp|glb|stl|zip|bin)$/i, '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
+    title = projectBase(suggested.replace(/\.(?:step|stp|glb|stl|obj|zip|bin)$/i, '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
     error = ''
     saving = false
     dialog.showModal()

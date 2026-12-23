@@ -1,3 +1,4 @@
+import { meshFormats } from '../interchange'
 import { checkedMotion, type MotionStudy } from '../motion'
 import { ArchiveReader, archive } from './archive'
 import { PhysicalModel, type Vector3SI } from '../physics'
@@ -25,10 +26,10 @@ function checkIds(ids: readonly string[]) {
 function validate(state: ProjectState) {
   const { sourceName, scale, occurrenceIds, hidden, assignments, gravityMps2 } = state
   if (typeof sourceName !== 'string' || sourceName.length > 512 || /[\\/\u0000-\u001f]/.test(sourceName) ||
-      !/\.(step|stp|glb|stl)$/i.test(sourceName)) throw Error('Invalid embedded model name')
+      !(/\.st(ep|p)$/i.test(sourceName) || meshFormats.resolve(sourceName))) throw Error('Invalid embedded model name')
   const ext = sourceName.split('.').pop()!.toLowerCase()
   const cad = ext === 'step' || ext === 'stp'
-  if (!(ext === 'stl' ? [0.001,0.01,0.0254,1] : [1]).includes(scale)) throw Error('Invalid project scale')
+  if (!(meshFormats.resolve(sourceName)?.units === 'choose' ? [0.001,0.01,0.0254,1] : [1]).includes(scale)) throw Error('Invalid project scale')
   checkIds(occurrenceIds)
   checkIds(hidden)
   const ids = new Set(occurrenceIds)

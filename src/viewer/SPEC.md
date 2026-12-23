@@ -1,4 +1,4 @@
-Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Viewer owns a DocumentSession, which tracks Assembly visibility history.
+Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is local and explicit about STL and OBJ units. Dimensions are world-axis extents in millimetres, never nominal CAD measurements. Theme is a local preference. Viewer owns a DocumentSession, which tracks Assembly visibility history.
 
 The orientation cube projects visible faces from the camera rotation. The Views menu provides all axis directions and the isometric preset. Fit preserves the current orbit angle. Search filters the list only. Desktop properties show the selection or visible assembly triangle count and axis bounds. The compact layout prioritizes bounds. Failed imports retain the current document.
 
@@ -12,7 +12,7 @@ Perpendicular readings render a solid normal, short-dashed offset and long-dashe
 
 The reading identifies mesh estimates with a visible label. Changing camera, method, precision or units preserves the measurement source. Save JSON retains the SDK provenance and expresses unknown mesh tolerance as null. Only a kernel-backed reading may display B-Rep.
 
-In the secure served Viewer, STEP requires explicit confirmation. Open the cylinder example or choose a local file. Start in CAD face mode and measure two distinct bounded faces. Changing to a section clears CAD picks and returns to mesh mode. Cancel, hide, replace and close must suppress stale results. The file-based offline Viewer keeps STL and GLB support.
+In the secure served Viewer, STEP requires explicit confirmation. Open the cylinder example or choose a local file. Start in CAD face mode and measure two distinct bounded faces. Changing to a section clears CAD picks and returns to mesh mode. Cancel, hide, replace and close must suppress stale results. The file-based offline Viewer keeps STL, OBJ and GLB support.
 
 Display a persistent warning for incomplete or reduced-detail previews. Include the warning in JSON, retain it through failed imports and clear it on successful replacement with a complete model.
 
@@ -22,7 +22,7 @@ CAD properties is available on STEP models from the toolbar, command palette and
 
 Viewer obtains services from the browser composition root. A registered application bar permits foreground changes only while the header is interactive. Escape affects the foreground app exclusively. The Viewer remains mounted when the drawing is visible. Returning reveals the same camera, document, undo history and measurement state.
 
-The Viewer registers inspection actions, camera presets, visibility operations, visibility history and a structure toggle with its local command scope. The camera selector and orientation cube target the same presets. Toolbar slots consume live command metadata. A pending import or STL unit prompt blocks the palette and application shortcuts. Escape dismisses the command dialog before it can change an inspection tool.
+The Viewer registers inspection actions, camera presets, visibility operations, visibility history and a structure toggle with its local command scope. The camera selector and orientation cube target the same presets. Toolbar slots consume live command metadata. A pending import or unit prompt blocks the palette and application shortcuts. Escape dismisses the command dialog before it can change an inspection tool.
 
 The footer revision control, Shift+V and the command palette open the same modal visibility draft. Filter by group or part, toggle individual parts or change all matches. The visible count previews changes. Apply commits one edit. Reset or dismissal leaves the document untouched. A pending draft blocks history jumps until applied or reset. Restoring a state retains later entries until the next edit. A conflicting revision requires reopening. Success resets history on replacement. Cancellation and invalid input preserve the old model and revision.
 
@@ -48,7 +48,7 @@ Allow direct inspection of every STEP leaf, including repeated occurrences in ne
 
 ## DOC-01 · Portable projects and reusable engineering libraries
 
-Save an imported STEP, STL or GLB and the bundled STEP example as one
+Save an imported STEP, OBJ, STL or GLB and the bundled STEP example as one
 versioned .km project. Embed the unchanged model bytes, original
 filename and scale, ordered occurrence IDs, hidden IDs, applied materials
 and gravity. Reopen through the existing importers and validate the whole
@@ -160,3 +160,11 @@ witness at its driver angle and return to the previous sample. Unresolved
 intervals cannot be labelled clear. Keep the 30 s worker deadline, existing
 cancellation and project versions. Limit standalone growth to 16 KiB over
 1,139,675 bytes. No continuous playback, solid containment or load solver.
+
+## IO-02 · OBJ inspection
+
+Choose mm, cm, m or in after reviewing the source name and the geometry-only
+warning. Cancel preserves the previous model and visibility. From the Drive
+assembly, Commands → Try bench vise uses the same unit picker. At mm, expect
+14 parts, 968 triangles and a 100 mm Base plate width. A project restores the
+original source scale and hidden IDs without prompting for units again.

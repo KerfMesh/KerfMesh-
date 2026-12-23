@@ -1,4 +1,4 @@
-The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. Only static, self-contained untextured GLB geometry is in scope.
+The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. GLB support covers only static, self-contained untextured geometry.
 
 The optional orientation callback emits projected cube faces. The renderer uses WebGL 2 when available and a Canvas 2D software depth buffer otherwise. Both paths use the same orthographic camera, orbit controls, ray picking and scene geometry. The software rendering path assumes unindexed, monochrome triangle meshes and caps the render target at approximately 1.5 million pixels.
 
@@ -33,3 +33,18 @@ For Part 21 assembly files, match product labels and occurrence paths to placed 
 ## ENG-01 · STEP properties
 
 A current part and optional session-owned face resolve to a cancellable worker request. Report native surface and face areas in m², volume in m³ and uniform-density center of mass in world metres. Restrict volume and center to one closed, validated solid. Reject foreign picks, stale generations, invalid numbers and late results. Keep native handles in the model worker. Do not integrate display triangles or run calculations while rendering. Test cylinders, open geometry, placed copies, cancellation, display units and mobile layout. Compute optional uniform mass in kilograms from a verified volume in m³ and a finite positive density in kg/m³. Budget 15 seconds per request and 15 KiB added entry HTML. No additional dependencies.
+
+## IO-02 / E5 · Local Wavefront OBJ
+
+Expose immutable mesh format discovery without loading parsers. Resolve
+the same format in the Viewer, file reader, worker and project validator.
+Import indexed UTF-8 polygon meshes offline. Support positive and relative
+indices, named objects and groups, texture and normal references and
+planar concave faces. Geometry only, with an explicit warning about
+materials. Never resolve companion paths. Reject invalid or unsupported
+geometry atomically with line numbers. Select source units explicitly
+and preserve them, original bytes and ordered part IDs through .km.
+Test a 100 mm fixture within 0.001 mm, winding, bounds, bad indices,
+cancel and replacement failure. Retain the 25 MiB and 1M triangle limits,
+500 parts and worker teardown. No new dependency. Budget 24 KiB over
+1,143,593 bytes. No STEP behavior or project schema changes.

@@ -289,6 +289,38 @@ def check(browser, backend, width, height):
     assert button("Visibility & history").inner_text() == revision
     expect(button("Undo")).to_be_enabled()
     button("Dismiss error").click()
+    if backend == "CPU" and width in (390, 1280):
+        obj = b"o Clamp\ng Rail\nv 0 0 0\nv 100 0 0\nv 100 60 0\nv 0 60 0\nf 1 2 3 4\ng Lip\nv 0 0 5\nf -1 1 2\n"
+        model = {"name":"fixture.OBJ","mimeType":"model/obj","buffer":obj}
+        files.set_input_files(model)
+        units = page.get_by_role("dialog", name="Choose OBJ units")
+        expect(units).to_contain_text("fixture.OBJ")
+        units.get_by_role("button", name="Cancel").click()
+        expect(footer).to_contain_text("6 / 6 parts")
+        files.set_input_files(model)
+        button("mm").click()
+        expect(footer).to_contain_text("2 / 2 parts")
+        expect(button("Clamp")).to_be_visible()
+        expect(page.locator(".details .row")).to_contain_text("100.00")
+        button("Hide Lip").click()
+        expect(footer).to_contain_text("1 / 2 parts")
+        files.set_input_files({**model,"buffer":obj + b"f 0 1 2"})
+        button("mm").click()
+        expect(page.get_by_role("alert")).to_contain_text("OBJ line 11")
+        expect(footer).to_contain_text("1 / 2 parts")
+        button("Dismiss error").click()
+        button("Save project as").click()
+        expect(page.get_by_label("File name", exact=True)).to_have_value("fixture")
+        with page.expect_download() as saved:
+            button("Download").click()
+        assert saved.value.suggested_filename == "fixture.km"
+        files.set_input_files({"name":"fixture.km","mimeType":"application/octet-stream",
+                               "buffer":Path(saved.value.path()).read_bytes()})
+        button("Open project").click()
+        expect(page.get_by_role("heading", name="fixture.km")).to_be_visible()
+        expect(footer).to_contain_text("1 / 2 parts")
+        expect(button("Show Lip")).to_be_visible()
+        expect(page.locator(".details .row")).to_contain_text("100.00")
     stl = b"""solid test
 facet normal 0 0 1
 outer loop

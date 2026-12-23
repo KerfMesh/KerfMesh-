@@ -47,13 +47,32 @@ The SDK exposes the initial `BRepKernel` contract and `BRepSession` from `src/sd
 
 Face references are local to a session and generation. The adapter receives the original instance and face IDs with the shape revision. A successful replacement invalidates old references and aborts old queries. Discarded candidates and replaced models release their resources. A finite face-distance query returns ordered world-space witnesses and numerical tolerance in metres, or a diagnostic. This tolerance describes the kernel calculation and carries no manufacturing guarantee.
 
-The optional hosted STEP preview implements this contract in a dedicated module worker. It shares native face traversal with the [experiment](experiments/occt/ADR.md). The browser entry supplies the STEP service only in secure served contexts. Each successful replacement hands the new kernel session to the renderer, which disposes the previous session. A failed candidate retains the prior document. See [the preview decision](experiments/occt/PREVIEW.md). STL and GLB still use the mesh worker. CAD face results carry numerical tolerance. Mesh results leave tolerance unknown.
+The optional hosted STEP preview implements this contract in a dedicated module worker. It shares native face traversal with the [experiment](experiments/occt/ADR.md). The browser entry supplies the STEP service only in secure served contexts. Each successful replacement hands the new kernel session to the renderer, which disposes the previous session. A failed candidate retains the prior document. See [the preview decision](experiments/occt/PREVIEW.md). STL, OBJ and GLB use the mesh worker. CAD face results carry numerical tolerance. Mesh results leave tolerance unknown.
 
 The STEP worker reads a bounded product graph and resolves occurrence entities through the OCCT model's original STEP labels. It composes native placements and checks equality against the full translated face list, including multiplicity. Hashes only narrow candidate sets. The original faces supply both world-space triangulation and distance queries. The renderer receives one triangle map per part and a path of groups for the existing document tree. Session-local paths distinguish repeated subassemblies. Unsupported hierarchy can fall back to solids and unmatched surfaces, or one combined model. This integration does not preserve native colors, metadata or edit history.
 
 The lazy Open CASCADE (OCCT) WASM preview remains subject to distribution and license review. It owns exact topology, analytic geometry and modeling operations. Three.js renders transferable tessellation buffers with triangle/edge/face-to-topology mapping. Do not infer exact surfaces from triangles. CAD references carry document/shape revision and topology identity; reject stale references and handle topology changes explicitly.
 
 Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.
+
+### Local mesh formats (IO-02)
+
+The SDK exposes an immutable `meshFormats` registry. The Viewer, mesh
+reader, worker and project validator resolve the filename suffix against
+the same descriptors. GLB uses metres. OBJ and STL require a source unit.
+Hosts can create independent registries. The built-in worker dispatch
+table is fixed at build time and checked against the extension union.
+
+The OBJ reader processes local UTF-8 records in source order. It resolves
+relative indices at each face and validates normal and texture indices.
+It never loads companion URLs. Named group blocks sit under their object.
+Only nonempty blocks receive sequential IDs, so reloading the same bytes
+reproduces the visibility mapping. Positions use Float32 metres. Simple
+polygons are projected onto their dominant plane and triangulated with
+source winding preserved. A point farther from the plane than 0.00001
+times the maximum distance from the first corner rejects the polygon.
+Limits include 128 corners per face and a combined sum of squared face
+corner counts of 16 million. Any failed candidate leaves the session intact.
 
 ### Native property queries
 
@@ -309,7 +328,7 @@ occurrence ID. The reader rejects mismatched versions and mixed encodings.
 The writer chooses the earliest matching format on every save. Removing
 the study returns the next save to version 1.
 No playback state or derived poses are stored. A second member named `source.step`,
-`source.stp`, `source.glb` or `source.stl` carries the original bytes.
+`source.stp`, `source.obj`, `source.glb` or `source.stl` carries the original bytes.
 The writer uses fixed ASCII paths, method 0, 1980-01-01 timestamps and no
 comments, extensions, descriptors or encryption. The reader reconstructs
 the canonical headers and checks CRC-32, offsets and exact file length.

@@ -2,6 +2,28 @@
 
 ## Main branch
 
+### IO-02 · Local OBJ import and mesh format discovery
+
+Motion work is paused. E5 now supports local polygonal OBJ. The Viewer,
+worker and project validator share the SDK format list. The unit chooser
+supports mm, cm, m and in. Each named block can be selected and hidden.
+Projects preserve source bytes, scale and visibility. Existing project
+versions are unchanged. Older builds cannot read embedded OBJ files.
+
+[Bench vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=vise) loaded
+14 parts and 968 triangles on site v30. Chromium CPU preview verified
+cancel, 100.00 mm Base plate width and the save summary with one hidden
+part. Twenty-one focused tests passed across OBJ, projects, Viewer and
+the epic register, including malformed inputs and a .km round trip.
+The build reported zero diagnostics. The standalone file is 1,158,967
+bytes (+15,374 within 24 KiB). No new dependency. Site v29 is the
+previous build.
+
+The scheduled morning run covers the new browser file-picker and download
+cases. Physical phone checks remain open. This reader displays geometry
+only. Next E5 work includes multipart glTF with local companion handling
+and independent round-trip validation. See [the contract](src/sdk/SPEC.md).
+
 ### ASM-07 · First mesh contact through a rotation
 
 Clearance → Motion range checks the whole angle interval for a first

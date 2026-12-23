@@ -246,7 +246,11 @@ footer {
   display: grid;
   place-items: center;
 }
+.dialog .source-name { overflow-wrap: anywhere; font-weight: 600; }
 .dialog {
+  width: min(394px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
   background: var(--bg);
   padding: 24px;
   border-radius: 14px;

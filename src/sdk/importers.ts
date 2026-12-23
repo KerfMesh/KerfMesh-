@@ -1,3 +1,5 @@
+import { obj } from './obj'
+import type { MeshExtension } from '../lib/interchange'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Mesh, LoadingManager } from 'three'
@@ -70,4 +72,4 @@ const glb: Importer = async (bytes) => {
   if (!parts.length) throw Error('No meshes')
   return parts
 }
-export const importers: Record<string, Importer> = { stl, glb }
+export const importers = Object.freeze({ stl, glb, obj } satisfies Record<MeshExtension, Importer>)

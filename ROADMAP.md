@@ -3,7 +3,7 @@
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
 ## v0.1 — Technical prototype
-Existing viewer: static GLB/STL import, selection, isolation, visibility history, sample explosion and worker processing. CI validates Node 22 and 24.
+Existing viewer: static GLB/STL/OBJ import, selection, isolation, visibility history, sample explosion and worker processing. CI validates Node 22 and 24.
 
 ## v0.2 — Pilot foundation
 - [x] CI build and test matrix
@@ -68,6 +68,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ENG-01 STEP preview — native face and occurrence area, single closed-solid volume, uniform-density center of mass, mass from entered density, units and SI JSON export.
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
 - [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
+- [x] E5 / IO-02 — Shared built-in mesh format lookup and offline OBJ import with explicit units, selectable named parts and .km restoration. Companion materials and textures remain open.
 - [x] DOC-01 first slice — one versioned .km project with original STEP/STL/GLB, scale, occurrence materials, gravity and visibility. Save As, download and transactional reopen.
 - [x] Open legacy .kerfmesh files and detect renamed project downloads without relying on MIME filters.
 - [x] Independent materials and physics source libraries, headless project codec and browser worker adapter.

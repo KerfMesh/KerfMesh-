@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { viseFile } from './vise'
+  import { meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -115,7 +116,7 @@
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
-    saveProject,
+    saveProject, tryVise: () => { error = ''; pending = viseFile() },
     layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
     assemblyMass: () => mass?.show(),
@@ -183,7 +184,9 @@
       backend = viewer.backend
       ready = true
       sync()
-      if (new URLSearchParams(location.search).get('demo') === 'gears') void tryGears()
+      const example = new URLSearchParams(location.search).get('demo')
+      if (example === 'gears') void tryGears()
+      if (example === 'vise') void open(viseFile(),0.001)
     } catch {
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
@@ -284,6 +287,7 @@
     }
   }
   function cancel() { session.cancel(); busy = false }
+  const pendingFormat = $derived(pending && meshFormats.resolve(pending.name))
   async function choose() {
     const file = input.files?.[0]
     input.value = ''
@@ -291,16 +295,17 @@
     const token = ++selection
     error = ''
     try {
+      const mesh = meshFormats.resolve(file.name)
       const project = await isProject(file)
       if (token !== selection) return
       if (project) stepDialog.show(file, true)
       else if (/\.st(ep|p)$/i.test(file.name)) {
         if (openStep) stepDialog.show(file)
         else error = 'Open STEP files in the hosted Viewer.'
-      } else if (/\.stl$/i.test(file.name)) pending = file
-      else if (/\.glb$/i.test(file.name)) void open(file)
+      } else if (mesh?.units === 'choose') pending = file
+      else if (mesh) void open(file)
       else if (/\.json$/i.test(file.name)) error = 'JSON reports contain no model. Choose the .km or .kerfmesh project.'
-      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, STL or GLB file.'
+      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, OBJ, STL or GLB file.'
     } catch {
       if (token === selection) error = 'Cannot read this file. Save a local copy and try again.'
     }
@@ -353,7 +358,7 @@
     {/if}
     <!-- Extension filters can hide projects in mobile document providers. -->
     <input hidden type="file" bind:this={input} onchange={choose} />
-    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, STL or GLB" disabled={!ready || busy || !!preview} onclick={() => input.click()}
+    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, OBJ, STL or GLB" disabled={!ready || busy || !!preview} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
@@ -501,10 +506,14 @@
   </footer>
   {#if pending || busy}
     <div class="overlay">
-      <div class="dialog" role="dialog" aria-modal="true" aria-label={pending ? "Choose STL units" : "Opening model"}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label={pendingFormat ? "Choose " + pendingFormat.label + " units" : "Opening model"}>
         {#if pending}
-          <h2>Choose STL units</h2>
+          <h2>Choose {pendingFormat?.label} units</h2>
+          <p class="source-name">{pending.name}</p>
           <p>Which units did the source model use?</p>
+          {#if pendingFormat?.extension === 'obj'}
+            <p>Geometry only. Materials, colors and textures are ignored.</p>
+          {/if}
           {#each [['mm', 0.001], ['cm', 0.01], ['m', 1], ['in', 0.0254]] as unit}
             <button class="primary" onclick={() => pending && open(pending, +unit[1])}>{unit[0]}</button>
           {/each}
