@@ -16,7 +16,7 @@ test('the epic register preserves the original 26 scopes, supplier review and ei
   assert.match(rows[26][1],/Engineering Tool Friction/)
   for (let i=1;i<=4;i++) assert.ok(register.includes('**S26.'+i+' ·'))
   assert.match(rows[28][1], /Interior Designer add-in/)
-  for (const id of ['ADD-01','PHY-01','PHY-02','PHY-03','INT-01','COST-01']) assert.ok(register.includes(id),id)
+  for (const id of ['ADD-01','PHY-01','PHY-02','PHY-03','INT-01','COST-01','LIB-01']) assert.ok(register.includes(id),id)
 })
 
 test('every epic identifies its scope, evidence or dependency, and an exit check', () => {

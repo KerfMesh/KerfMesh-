@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### LIB-01 · Platform component-library toolbar planning
+
+Added P0 generic toolbar/browser and public catalog/placement contracts to E25/E16/E15, before INT-01 and alongside shared physics work. Add-ins supply content and capability-scoped placement adapters, not duplicated UI; acceptance spans mechanical, architectural and 2D fixtures, permissions, undo and offline pinned definitions. Updated design system, architecture, requirements, roadmap and register checks. No runtime toolbar, provider, new dependency or deployment delivered in this planning change. Epic totals remain 35.
+
 ### COST-01 · Material-driven budget planning
 
 Added component-level material quantity takeoff, rate cards, waste and purchase units, live budget rollups, alternatives, target variance and itemized quotations to E34/E28 and the first Interior Designer release path. Generic costing stays in the SDK; add-in owns the UI. Added a synthetic acceptance fixture and documentation checks. No runtime calculator, market pricing data, new dependency or deployment delivered by this planning change. Epic totals unchanged (35).

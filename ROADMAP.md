@@ -7,6 +7,7 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 This priority lane takes precedence over new Viewer-only features, while fixing regressions and completing existing validation gates. It does not cancel the original roadmap or reopen the paused Viewer-specific motion UI work.
 
 - [ ] ADD-01 (E15/E16): versioned add-in manifest, public SDK, lazy load/unload, scoped contributions and permissions, independent app package; host works with no interior add-in.
+- [ ] LIB-01 (E25/E16/E15, P0 shared add-in foundation): platform component-library toolbar and reusable picker, provider registry, scoped search/filter/preview, parameter selection and generic placement transaction with snap/undo, offline pinned definitions. Validate independent mechanical, architectural and 2D fixture providers; deliver before INT-01, in parallel with physics dependencies.
 - [ ] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
 - [ ] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.

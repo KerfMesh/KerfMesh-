@@ -4,6 +4,10 @@ Original premium engineering workspace, not a clone. Black/white/neutral chrome;
 Light: canvas #F4F4F4, panel #FFFFFF, text #171717, border #D4D4D4. Dark: canvas #181818, panel #222222, text #F2F2F2, border #424242. Validate contrast before release. 4px spacing base, restrained radii, consistent original line icons, compact density with touch alternative.
 ## Workspace
 Application launcher, document tabs, split viewports, dockable/resizable panels, contextual tool groups, feature explorer, property inspector, command palette, status/progress, timeline, preferences and saved layouts. App manifests contribute tools and panels rather than hardcoding shell logic. Support keyboard, focus, screen reader labels, reduced motion and responsive layouts.
+## Shared component library
+
+The platform owns a consistent Library toolbar action and dockable/resizable browser, with search, category navigation, compatible-content filters, thumbnail/list modes, recent and favorite items, preview and parameter inspector. Keep original monochrome chrome, accessible labels and keyboard/touch insertion; use hover/selection only where meaningful. Show unavailable compatibility or metadata with text and clear reasons. On selection, delegate placement preview and confirmation to the active registered tool, preserving Escape cancellation and undo. Add-ins provide content rather than separate library toolbar implementations. On narrow screens use a collapsible panel, not permanent viewport obstruction. Support no-provider, loading and failure states.
+
 ## Engineering display
 Thin normal edges; stronger emphasis only on selected geometry. Keep annotation text readable during orbit; show perpendicular, base, diagonal and right-angle symbol, units and extension warnings. Avoid obscuring model; support multiple readings and configurable precision. Distinguish approximate results. Analysis colors have legends.
 ## Acceptance
