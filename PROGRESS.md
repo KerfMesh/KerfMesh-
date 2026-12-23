@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### INPUT-01 · Semantic input registry and Recent Inputs planning
+
+Added P0 shared input registration, origin-based Recent/Frequent/Pinned/All Inputs tree, editable proposals via original commands, revision/permission checks, local usage metadata and AI-ready typed discovery schema to E1/E2/E15/E16/E22. All new controls register; legacy controls migrate incrementally. E22 agent execution remains deferred. Updated roadmap, architecture, requirements, design system, agent instructions and epic checks. No runtime input registry, recent panel or AI execution delivered; no deployment. Epic totals unchanged (35).
+
 ### ADD-02 · Platform Add-in Manager planning
 
 Added P0 requirements for a discoverable Apps/Add-ins entry, generic manifest catalog, installed/available listing, compatibility states, scoped lifecycle actions and application launcher. Trusted local packages first; external distribution remains gated. Updated E15/E16, roadmap, architecture, UI design and register checks. No runtime manager, package installation, external marketplace or deployment delivered by this documentation change. Epic totals remain 35.
