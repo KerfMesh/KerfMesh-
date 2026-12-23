@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### COST-01 · Material-driven budget planning
+
+Added component-level material quantity takeoff, rate cards, waste and purchase units, live budget rollups, alternatives, target variance and itemized quotations to E34/E28 and the first Interior Designer release path. Generic costing stays in the SDK; add-in owns the UI. Added a synthetic acceptance fixture and documentation checks. No runtime calculator, market pricing data, new dependency or deployment delivered by this planning change. Epic totals unchanged (35).
+
 ### E27–E34 · Platform-only and physics priority decision (documentation)
 
 Owner approved prioritizing shared physics and an independent Interior Designer add-in. The register preserves E0–E26 and adds eight Planned scopes (35 total: 19 Partial, 13 Planned, 2 Deferred, 1 Example, 0 Accepted). ADD-01 and PHY-01/02/03 take priority over new Viewer-only features; INT-01 follows the shared dependencies. Existing Viewer/Drawing remain independent, Duct Planner stays in scope, and dedicated server investment remains conditional on customer demand. Viewer-specific prescribed motion work stays paused. No runtime, new dependency, new app, deployment or physics solver is delivered by this planning change. Site v52 remains the preceding runtime release. The register tests now require the added scopes; full regression remains scheduled for morning.

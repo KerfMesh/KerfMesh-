@@ -11,7 +11,8 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 - [ ] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [ ] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
-- [ ] E29/E34: furniture/kitchen add-ins, manufacturing and cost services; E30 Home Designer and E32 MEP reuse architectural entities.
+- [ ] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
+- [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
 - [ ] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
 
 See [epic register](EPICS.md) for professional acceptance criteria. Browser-first and local-only by default; backend investments remain gated by customer demand (E19).
