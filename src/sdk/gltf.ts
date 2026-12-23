@@ -1,3 +1,4 @@
+import { progressStream, type MeshReadOptions } from './import-progress'
 import { imageReader, wrapping, type Appearance, type BaseMap, type Decode } from './texture'
 import { Color, Matrix4, Quaternion, Vector3 } from 'three'
 import { checkSelection, resources, type Companion } from '../lib/interchange/companions'
@@ -231,10 +232,10 @@ function appearances(model:Model, images:DataView[], decode?:Decode) {
 // Match only occurrences of the same primitive with the same linear transform.
 // Validate the Float32 translation against *every* original vertex in the worker.
 // Large coordinates and cancellation must not silently move inspection targets.
-function repeatedPrimitives() {
+export function repeatedPrimitives() {
   type Reference={part:Part;matrix:Matrix4;tolerance?:number}
-  const first=new Map<Primitive,Map<string,Reference>>()
-  return (primitive:Primitive,part:Part,world:Matrix4)=>{
+  const first=new Map<object,Map<string,Reference>>()
+  return (primitive:object,part:Part,world:Matrix4)=>{
     if (part.appearance?.surface?.alphaMode==='BLEND') return
     let transforms=first.get(primitive)
     if (!transforms) first.set(primitive,transforms=new Map())
@@ -266,17 +267,17 @@ function repeatedPrimitives() {
 }
 
 /** No loader sees a user-controlled URL. */
-export const gltf:Importer = async (bytes,name,scale,files=[]) => {
+export const gltf:Importer = async (bytes,name,scale,files=[],progress) => {
   if (scale !== 1) throw Error('glTF uses metres')
   checkSelection(name,files.map(f=>f.name))
   if (files.reduce((n,f)=>n+f.bytes.byteLength,bytes.byteLength)>25*1024*1024) throw Error('glTF set exceeds 25 MiB')
   let model: Model
   try { model = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)) }
   catch { throw Error('Expected UTF-8 glTF JSON') }
-  return readScene(model,files)
+  return readScene(model,files,undefined,undefined,progress)
 }
 
-export async function readScene(model:Model,files:readonly Companion[],binary?:ArrayBuffer,decode?:Decode) {
+export async function readScene(model:Model,files:readonly Companion[],binary?:ArrayBuffer,decode?:Decode,progress?:MeshReadOptions['progress']) {
   if (model?.asset?.version !== '2.0' || model.animations?.length || model.skins?.length || model.extensionsRequired?.length)
     throw Error('Use static glTF 2.0 without skins, animation or required extensions')
   for (const list of [model.scenes,model.nodes,model.meshes,model.buffers,model.bufferViews,model.accessors])
@@ -287,6 +288,7 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
   const colors = appearances(model,imageViews,decode)
   const seen = new Set<number>()
   const parts:Part[] = []
+  const stream=progressStream(progress)
   const match=repeatedPrimitives()
   let remaining = 3_000_000
   function visit(index:number, parent:Matrix4, groups:Group[]) {
@@ -311,6 +313,7 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
         parts.push({id, name:multi ? title+' · '+(i+1) : title, groups:multi ? [...groups,group] : groups,
           positions,uv,surfaceUV,appearance:binding.appearance,shade:0x999999,lift:0})
         match(primitive,parts[parts.length-1],world)
+        stream.append(parts[parts.length-1])
       })
     }
     if (!Array.isArray(node.children ?? [])) throw Error('Invalid glTF children')
@@ -320,6 +323,7 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
   if (!Array.isArray(roots)) throw Error('Missing glTF scene nodes')
   for (const root of roots) visit(root,new Matrix4(),[])
   if (!parts.length) throw Error('No meshes in glTF scene')
+  stream.finish()
   await colors.finish()
   return parts
 }

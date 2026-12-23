@@ -6,6 +6,8 @@ export type Part = {
   positions: Float32Array
   /** Import-only hint. The base is a sibling's world stream in this document. */
   repeat?: { base: Float32Array; offset: [number,number,number] }
+  /** Reduced base triangles for temporary CPU navigation only. */
+  navigation?:Float32Array
   normals?: Float32Array
   uv?: Float32Array
   surfaceUV?: Float32Array
@@ -14,7 +16,7 @@ export type Part = {
   finish?: 'turned'
   lift: number
 }
-export type Importer = (bytes: ArrayBuffer, name: string, scale: number, companions?: readonly Companion[]) => Promise<Part[]>
+export type Importer = (bytes: ArrayBuffer, name: string, scale: number, companions?: readonly Companion[], progress?:import('./import-progress').MeshReadOptions['progress']) => Promise<Part[]>
 export type Action = 'hide' | 'isolate' | 'show'
 export interface VisibilityStep {
   readonly key: number

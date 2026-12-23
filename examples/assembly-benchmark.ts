@@ -4,6 +4,7 @@ import { cpus, totalmem } from 'node:os'
 import { crc32 } from 'node:zlib'
 import { OrthographicCamera, Scene } from 'three'
 import { assemblyFixture } from '../src/sdk/assembly-fixture'
+import { prepareNavigation } from '../src/sdk/navigation-detail'
 import { gltf } from '../src/sdk/gltf'
 import { modelBounds, release, stage } from '../src/sdk/mesh-stage'
 import { softwareRenderer } from '../src/sdk/software'
@@ -21,7 +22,11 @@ async function run(triangles:100000|1000000|10000000) {
   const bytes=await file.arrayBuffer()
   const bin=await files[0].arrayBuffer()
   const start=performance.now()
-  const imported=gltf(bytes,file.name,1,[{name:files[0].name,bytes:bin}])
+  let firstPreviewMs:number|undefined, updates=0
+  const imported=gltf(bytes,file.name,1,[{name:files[0].name,bytes:bin}],()=>{
+    firstPreviewMs??=ms(performance.now()-start)
+    updates++
+  })
   const fileBytes=bytes.byteLength+bin.byteLength
   if (triangles===10000000) {
     await assert.rejects(imported,/one million triangles/)
@@ -31,6 +36,8 @@ async function run(triangles:100000|1000000|10000000) {
   const parsed=performance.now()
   assert.equal(parts.length,500)
   assert.equal(parts.reduce((n,p)=>n+p.positions.length/9,0),triangles)
+  prepareNavigation(parts)
+  const prepared=performance.now()
   const {next,materials}=stage(parts,false)
   const scene=new Scene()
   scene.add(...next)
@@ -41,30 +48,33 @@ async function run(triangles:100000|1000000|10000000) {
     putImageData:(image:ImageData)=>{output=image},
   })} as unknown as HTMLCanvasElement)
   renderer.setSize(width,height)
-  function render(i:number,zoom:number) {
+  function render(i:number,zoom:number,moving=false) {
     camera.position.set(.8*Math.sin(i*.11),.55*Math.cos(i*.13),2)
     camera.lookAt(0,0,0)
     camera.zoom=zoom
     camera.updateProjectionMatrix()
-    renderer.render(scene,camera)
+    return renderer.render(scene,camera,moving ? '' : undefined)
   }
   const staged=performance.now()
   modelBounds(next)
   render(0,1)
   const first=performance.now()
   let sampledBytes=memory(),pixelCRC=0
-  function frames(zoom:number) {
+  function frames(zoom:number,moving=false) {
     const times:number[]=[]
     for (let i=0;i<20;i++) {
       const before=performance.now()
-      render(i,zoom)
+      const reduced=render(i,zoom,moving)
       times.push(performance.now()-before)
       sampledBytes=Math.max(sampledBytes,memory())
-      pixelCRC=crc32(output.data,pixelCRC)
+      if (moving) assert.equal(reduced,500)
+      else pixelCRC=crc32(output.data,pixelCRC)
     }
     return summarize(times)
   }
+  const navigation=frames(1,true)
   const full=frames(1), detail=frames(6)
+  const previewTriangles=parts.reduce((n,p)=>n+(p.navigation ?? p.positions).length/9,0)
   const times:number[]=[]
   for (let i=0;i<20;i++) {
     const before=performance.now()
@@ -78,7 +88,8 @@ async function run(triangles:100000|1000000|10000000) {
   next.forEach(release)
   materials.dispose()
   renderer.dispose()
-  return {triangles,fileBytes,decodeMs:ms(parsed-start),stageMs:ms(staged-parsed),
+  return {triangles,fileBytes,firstPreviewMs,updates,decodeMs:ms(parsed-start),prepareMs:ms(prepared-parsed),
+    stageMs:ms(staged-prepared),navigation,previewTriangles,
     firstDrawMs:ms(first-start),full,detail,bounds:summarize(times),vertexBytes,sampledBytes,pixelCRC}
 }
 console.log(JSON.stringify({node:process.version,cpu:cpus()[0]?.model,ram:totalmem(),width,height}))

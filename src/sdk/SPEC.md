@@ -156,3 +156,16 @@ each occurrence with a 1 µm ceiling. Use the original meshes for cuts,
 other display modes and incompatible instances. No new format, persistent
 field, motion feature or dependency. Budget 12 KiB over 1,248,136 bytes.
 Test selection, hide, restore, precision rejection, disposal and CPU parity.
+
+## E26 / S26.2 · Progressive previews and navigation detail
+
+For glTF and GLB, stream bounded world boxes and actual counts from
+the worker before final validation. Keep preview data separate from the
+session. Cancel, failed import and supersession must preserve the old
+revision. For large shaded CPU assemblies, use a reduced triangle stream
+for small repeated parts only during camera movement. Keep original
+geometry for picks, selected parts, inspection, cuts, zoomed views and
+settled frames. Target fewer than 200k triangles while navigating the
+1M spacer example at 640 × 480, identical settled pixels and 44 mm picks.
+No new dependency, file limit change, STEP or motion work. Limit extra
+proxy storage to 2 MiB and bundle growth to 16 KiB over 1,254,733 bytes.

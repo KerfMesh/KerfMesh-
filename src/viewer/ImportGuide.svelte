@@ -2,7 +2,8 @@
   import { tick } from 'svelte'
   import { formatFor, guideRevision, searchFormats, stepSchema, type DrawStats, type DocumentSnapshot } from '../sdk'
 
-  let {backend,stats,doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+  let {backend,stats,fast,setFast,doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+    fast:boolean;setFast:(enabled:boolean)=>void
     backend:string;stats:()=>DrawStats|undefined
     doc:DocumentSnapshot;source?:File;scale:number;companions:File[];warning?:string
     issue?:{name:string;reason:string};step:boolean;omitted:number;choose:()=>void
@@ -104,6 +105,10 @@
                 <dt>Instance batches</dt><dd>{timing.instanceDraws}</dd>
               {/if}
             {/if}
+            {#if timing.navigationParts}
+              <dt>Preview-ready parts</dt><dd>{timing.navigationParts}</dd>
+              <dt>Reduced draws</dt><dd>{timing.reducedDraws}</dd>
+            {/if}
             {#if timing.drawCalls!==undefined}
               <dt>WebGL draw calls</dt><dd>{timing.drawCalls}</dd>
             {/if}
@@ -114,6 +119,10 @@
           </dl>
           {#if timing.sharedParts}
             <p>{backend==='WebGL'?'Shaded view groups matching copies. Selections and section cuts use individual meshes.':'WebGL can draw matching copies together. CPU mode draws each part individually.'}</p>
+          {/if}
+          {#if timing.navigationParts}
+            <label><input type="checkbox" checked={fast} onchange={e=>setFast(e.currentTarget.checked)} />Fast navigation</label>
+            <p>Temporarily simplify small repeated parts during orbit, pan and zoom in Shaded view. Measurements always use the full mesh.</p>
           {/if}
           <p>Last {timing.samples} {timing.samples===1?'draw':'draws'} · {backend==='WebGL'?'CPU submission time excludes GPU execution.':'CPU rendering time excludes idle periods.'} Orbit or zoom, then reopen this report to update.</p>
         </div>
@@ -167,6 +176,8 @@
   dd { text-align:right; font-weight:600 }
   .performance { background:var(--canvas); border-radius:9px; padding:14px; margin:14px 0; font-variant-numeric:tabular-nums }
   .performance dl { margin:6px 0 }
+  .performance label { display:flex; align-items:center; gap:9px; padding:9px 0; font-size:14px; font-weight:600; cursor:pointer }
+  .performance input { margin:0; width:16px; height:16px }
   summary { cursor:pointer; font-size:13px; margin-bottom:10px }
   @media (max-height:480px) {
     .heading { padding:5px 16px }

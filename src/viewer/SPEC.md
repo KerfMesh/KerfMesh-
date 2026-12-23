@@ -254,3 +254,12 @@ Show the number of matched occurrences including hidden ones. On WebGL
 show the visible instanced count, active batches and last shaded draw
 calls. On CPU explain the individual draw path. Verify selection, isolate,
 undo and section fallback without modifying occurrence IDs or measurements.
+
+## E26 · Assembly loading and fast navigation
+
+Show progressive part bounds separately from the active document, with
+decoded counts and a stable Cancel action. Discard incomplete candidates.
+For eligible CPU scenes show a navigation preview badge, an optional
+Fast navigation switch and the count of reduced draws in the report.
+Return to full resolution when input stops. Measurements, cuts and close
+inspection always use full detail. Test on the 500-spacer fixtures.

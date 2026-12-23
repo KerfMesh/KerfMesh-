@@ -4,8 +4,9 @@ import * as T from 'three'
 import { pickable } from './surface'
 import { materialSet, showAppearance, studioLight } from './display-material'
 import { inspectionLayer, type InstanceBatches } from './instance-batches'
+import { NavigationPulse } from './navigation-detail'
 import { DrawMeter } from './draw-stats'
-import { stage, release, modelBounds, type Mesh } from './mesh-stage'
+import { stage, stageInSteps, release, modelBounds, type Mesh } from './mesh-stage'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
 import { CadInspection } from './cad-inspection'
@@ -14,6 +15,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
 import type { Renderer, Reading, DisplayMode, CapReport } from './contracts'
+import type { BRepSession } from './kernel'
 import { lineStyle } from './display-mode'
 import { HiddenLines, drawingMode } from './hidden-lines'
 import { SectionLayer } from './section-layer'
@@ -28,6 +30,7 @@ export function createViewer(
   orient?: (faces: CubeFace[]) => void,
   report?: (result: Reading) => void,
   reportCaps?: (state:CapReport)=>void,
+  reportNavigation?:(active:boolean)=>void,
 ): Renderer {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
   const renderer = context
@@ -39,6 +42,9 @@ export function createViewer(
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
   const meter = new DrawMeter()
+  const pulse=new NavigationPulse(draw)
+  let navigating=false, simplified=false, allowPreview=true
+  let navigationParts=0,reducedDraws=0
   let batches:InstanceBatches|undefined
   let drawCalls:number|undefined
   const edges = new EdgeCache()
@@ -78,9 +84,16 @@ export function createViewer(
         frame = 0
         const begin=performance.now()
         caps.sync(selected,darkTheme,renderer.getPixelRatio(),display==='wireframe')
-        if (renderer instanceof T.WebGLRenderer && drawingMode(display)) {
-          drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
-        } else renderer.render(scene, camera)
+        let reduced=false
+        if (renderer instanceof T.WebGLRenderer) {
+          if (drawingMode(display)) drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
+          else renderer.render(scene,camera)
+        } else {
+          const preview=pulse.active && canReduce()
+          reduced=renderer.render(scene,camera,preview ? selected : undefined)>0
+        }
+        if (reduced) reducedDraws++
+        if (reduced!==simplified) reportNavigation?.(simplified=reduced)
         meter.record(begin,performance.now())
         drawCalls=renderer instanceof T.WebGLRenderer && display==='shaded' ? renderer.info.render.calls : undefined
         orient?.(cubeFaces(camera.quaternion))
@@ -89,7 +102,17 @@ export function createViewer(
         projectMotion?.()
       })
   }
-  controls.addEventListener('change', draw)
+  function canReduce() {
+    return allowPreview && navigationParts>0 && display==='shaded' && !plane &&
+      !measurement.mode && !cad.active && !moving.size
+  }
+  function navigate() {
+    if (canReduce()) pulse.move()
+    draw()
+  }
+  controls.addEventListener('start',()=>{navigating=true})
+  controls.addEventListener('end',()=>{navigating=false})
+  controls.addEventListener('change',()=>navigating ? navigate() : draw())
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
@@ -106,6 +129,7 @@ export function createViewer(
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   function fit(view?: View | XYZ) {
+    pulse.stop()
     const bounds = modelBounds(meshes)
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
@@ -176,6 +200,8 @@ export function createViewer(
     if (hit) measurement.hit(hit,plane)
   }
   function clear() {
+    pulse.stop()
+    reducedDraws=navigationParts=0
     generation++
     edges.stop()
     display = 'shaded'
@@ -193,7 +219,38 @@ export function createViewer(
     palette.dispose()
     meshes.length = 0
   }
+  function install(prepared:ReturnType<typeof stage>,parts:Part[],model:BRepSession|undefined,startedAtMs:number) {
+    const { next, bounds, materials, batches:nextBatches } = prepared
+    cad.reset()
+    cad.active = false
+    cad.model?.dispose()
+    cad.model = model
+    clear()
+    meter.reset(startedAtMs)
+    navigationParts=context ? 0 : parts.filter(p=>p.navigation).length
+    palette = materials
+    batches=nextBatches
+    batches?.attach(scene)
+    scene.environment = context && parts.some(p=>p.appearance?.surface)
+      ? environment ??= studioLight() : null
+    measurement.choose(null,false)
+    plane = undefined
+    renderer.clippingPlanes = []
+    assembled.copy(bounds)
+    for (const mesh of next) {
+      meshes.push(mesh)
+      scene.add(mesh)
+    }
+    fit('iso')
+  }
   return {
+    setNavigationPreview(enabled) {
+      allowPreview=enabled
+      if (!enabled && pulse.active) {
+        pulse.stop()
+        draw()
+      }
+    },
     async setDisplayMode(mode) {
       const request = ++generation
       edges.stop()
@@ -231,6 +288,10 @@ export function createViewer(
     },
     backend: context ? 'WebGL' : 'CPU',
     measure(next, keepFirst = false) {
+      if (pulse.active) {
+        pulse.stop()
+        draw()
+      }
       cad.reset()
       cad.active = next === 'cad' && !!cad.model && !plane
       measurement.choose(next === 'cad' ? null : next,keepFirst)
@@ -257,32 +318,31 @@ export function createViewer(
       return offset*1000
     },
     drawStats:()=>({
-      ...meter.snapshot(meshes),
+      ...meter.snapshot(meshes),navigationParts,reducedDraws,
       sharedParts:meshes.filter(m=>m.userData.repeat).length,
       instancedParts:batches?.instances,instanceDraws:batches?.draws,drawCalls,
     }),
-    load(parts, model, startedAtMs=performance.now()) {
-      const { next, bounds, materials, batches:nextBatches } = stage(parts,!!context,!!context)
-      cad.reset()
-      cad.active = false
-      cad.model?.dispose()
-      cad.model = model
-      clear()
-      meter.reset(startedAtMs)
-      palette = materials
-      batches=nextBatches
-      batches?.attach(scene)
-      scene.environment = context && parts.some(p=>p.appearance?.surface)
-        ? environment ??= studioLight() : null
-      measurement.choose(null,false)
-      plane = undefined
-      renderer.clippingPlanes = []
-      assembled.copy(bounds)
-      for (const mesh of next) {
-        meshes.push(mesh)
-        scene.add(mesh)
+    async prepareMesh(parts,signal,progress) {
+      const prepared=await stageInSteps(parts,!!context,signal,progress)
+      let pending=true
+      return {
+        commit(start) {
+          signal.throwIfAborted()
+          if (!pending) throw Error('Mesh preparation already consumed')
+          pending=false
+          install(prepared,parts,undefined,start)
+        },
+        dispose() {
+          if (!pending) return
+          pending=false
+          prepared.batches?.dispose()
+          prepared.materials.dispose()
+          prepared.next.forEach(release)
+        },
       }
-      fit('iso')
+    },
+    load(parts,model,startedAtMs=performance.now()) {
+      install(stage(parts,!!context,!!context),parts,model,startedAtMs)
     },
     sync(hidden, id, dark, lift, sourceColors = true) {
       selected = id
@@ -303,7 +363,7 @@ export function createViewer(
       if (!Number.isFinite(factor) || factor <= 0) return
       camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.01, 500)
       camera.updateProjectionMatrix()
-      draw()
+      navigate()
     },
     size(id) {
       return modelBounds(meshes,id).getSize(new T.Vector3()).multiplyScalar(1000).toArray()

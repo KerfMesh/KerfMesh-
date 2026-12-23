@@ -2,6 +2,53 @@
 
 ## Main branch
 
+### E26 / S26.2 · Progressive loading and CPU navigation
+
+Site v41 adds a non-interactive bounds preview during large glTF and GLB
+imports. Counts reflect decoded parts and triangles. Staging yields for
+input between groups. The previous document and history remain active
+until a complete candidate commits. Fixed missing repeated-geometry
+recognition in the image-free GLB adapter. No change to file limits,
+project schema, dependencies or motion. Redeploy v40 to roll back.
+
+Fast navigation is on by default for eligible CPU assemblies. Use
+Formats → Import report to turn it off. The temporary clustered mesh
+can lose small features. Shaded navigation restores full detail after
+160 ms of inactivity plus scheduling and drawing time. Sections, selected
+parts, close-ups, measurements and the pick ray keep the original meshes.
+
+Ran the [CPU benchmark](examples/assembly-benchmark.ts) on Linux Node
+24.24.0, AMD EPYC 7763, 10,451,402,752 bytes reported RAM, 640 × 480 at
+DPR 1. Twenty camera poses per mode on each 500-spacer fixture. Times
+are milliseconds, with median and p95 separated by a slash.
+
+| Triangles | Preview triangles | Full draw | Navigation draw | First bounds callback |
+| --- | --- | --- | --- | --- |
+| 100k | 56,000 | 46.9 / 67.0 | 38.8 / 70.0 | 34.7 |
+| 1M | 64,000 | 244.7 / 436.8 | 33.6 / 64.4 | 58.9 |
+
+One run per size. The smaller fixture's navigation p95 increased.
+Both settled pixel checksums matched v40, and 10M stopped at the import
+limit. The callback starts from in-memory bytes and excludes browser
+delivery and painting. This benchmark exercises synchronous staging to
+preserve the earlier comparison. It cannot establish first interactive
+view, frame rate on a pilot laptop or device-specific cancellation latency.
+
+68 focused checks passed, including cancellation during partial staging,
+recovery, GLB reuse, 44 mm picks, close-up detail and pixel restoration.
+Production build passed with zero errors or warnings. Standalone HTML is
+1,262,817 bytes (+8,084 within 16 KiB). No full regression rerun.
+
+Chromium CPU preview showed 128 decoded parts and 256,000 triangles
+mid-import. Early Cancel and Escape after the preview preserved the
+previous hidden gear, 5/6 visibility and R1. Automated pointer attempts
+after the preview sometimes reached the viewer after commit. Cancellation
+is available only during loading. A fully deterministic late-click test
+and measured latency on target devices remain open. The report counted
+one reduced zoom and no additional reduced draw after disabling Fast
+navigation. GPU, physical mobile and customer assembly validation remain
+pending. Motion stays paused.
+
 ### E26 / S26.2 · Shared WebGL geometry for repeated parts
 
 Site v40 adds shaded WebGL instancing for compatible static glTF and

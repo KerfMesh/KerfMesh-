@@ -1,4 +1,4 @@
-import { Box3, Frustum, Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
+import { BufferAttribute, Box3, Frustum, Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
 import type { BaseMap, Surface } from './texture'
 import { coverage, pixel } from './surface'
 import type { CapPaint } from './section-layer'
@@ -213,6 +213,8 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const normal = new Vector3(), edge = new Vector3()
   const light = new Vector3(-0.45, 0.8, 0.55).normalize()
   const half = light.clone().add(new Vector3(0,0,1)).normalize()
+  const proxies=new WeakMap<Float32Array,BufferAttribute>()
+  const translation=new Matrix4()
   const sorted:Mesh[] = []
   const distances = new WeakMap<Mesh,number>()
   const modelView = new Matrix4(), projection = new Matrix4(), screen = new Matrix4()
@@ -230,8 +232,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       depth = new Float32Array(width * height)
       projection.makeScale(width / 2, -height / 2, 1).setPosition((width - 1) / 2, (height - 1) / 2, 0)
     },
-    render(scene: Scene, camera: OrthographicCamera) {
-      if (!image) return
+    render(scene: Scene, camera: OrthographicCamera, navigationSelection?:string) {
+      if (!image) return 0
+      let reduced=0
       image.data.fill(0)
       depth.fill(Infinity)
       scene.updateMatrixWorld()
@@ -281,12 +284,13 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       }
       sorted.length = 0
       ctx.putImageData(image,0,0)
+      return reduced
 
       function drawMesh(mesh:Mesh, target:ImageData, side:number, concealed=false) {
         if (Array.isArray(mesh.material) || !('color' in mesh.material)) return
         const material = mesh.material as import('./display-material').DisplayMaterial
         const surface:Surface|undefined = material.userData.surface
-        const positions = mesh.geometry.getAttribute('position')
+        let positions = mesh.geometry.getAttribute('position')
         const cap:CapPaint|undefined = material.userData.cap
         const stroke:Stroke|undefined = material.userData.stroke
         const line = stroke?.mode==='shaded' ? undefined : stroke
@@ -297,6 +301,23 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
         const part = mesh.userData as Part
         const map = material.map ? part.appearance?.map : undefined
         modelView.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)
+        // Use the reduced stream only for small, unselected occurrences.
+        // The original geometry and world transform always remain pickable.
+        if (navigationSelection!==undefined && part.navigation && part.repeat &&
+            mesh.name!==navigationSelection && !line && !cap && !cut && !side &&
+            !map && !surface?.map && mesh.geometry.boundingBox) {
+          const size=mesh.geometry.boundingBox.getSize(edge).length()
+          if (size*Math.abs(screen.elements[0])<=48*ratio) {
+            let attr=proxies.get(part.navigation)
+            if (!attr) {
+              attr=new BufferAttribute(part.navigation,3)
+              proxies.set(part.navigation,attr)
+            }
+            positions=attr
+            modelView.multiply(translation.makeTranslation(...part.repeat.offset))
+            reduced++
+          }
+        }
         for (let i = 0; i < positions.count; i += 3) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
           b.fromBufferAttribute(positions, i + 1).applyMatrix4(modelView)

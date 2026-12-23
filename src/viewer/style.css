@@ -295,3 +295,16 @@ article.demo.wireframe canvas { filter:none; }
   background:var(--bg); border:1px solid var(--line); border-radius:8px;
   padding:8px 12px; font-size:12px; box-shadow:var(--float);
 }
+.navigation-preview {
+  position: absolute;
+  pointer-events: none;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  padding: 6px 11px;
+  color: var(--bg);
+  background: var(--fg);
+  font-size: 12px;
+  white-space: nowrap;
+}

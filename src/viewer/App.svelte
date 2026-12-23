@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
+  import AssemblyProgress from './AssemblyProgress.svelte'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -79,6 +80,9 @@
     backend = $state(''),
     collapsed = $state(false),
     ready = $state(false)
+  let progress=$state.raw<ImportProgress>()
+  let streaming=$state(false), staged=$state(0)
+  let reduced=$state(false), fast=$state(true)
   let grid = $state(true)
   let display = $state<DisplayMode>('shaded'), preparing = $state<DisplayMode>()
   let displayRequest = 0
@@ -223,7 +227,7 @@
         if (preview) return
         id = x
         sync()
-      }, (next) => (faces = next), (value) => (result = value), (state) => (caps = state))
+      }, (next) => (faces = next), (value) => (result = value), (state) => (caps = state),active=>reduced=active)
       viewer.load(doc.parts)
       backend = viewer.backend
       ready = true
@@ -310,10 +314,16 @@
     issue = undefined
     let step = kind === 'step'
     pending = undefined
+    let prepared:PreparedMesh|undefined
+    let latest:ImportProgress|undefined
+    let frame=0
     let candidate: BRepSession | undefined
     let nextStudy: MotionStudy | undefined
     let candidateFile = file
     openingStep = step
+    progress=undefined
+    streaming=false
+    staged=0
     busy = true
     error = ''
     try {
@@ -332,12 +342,31 @@
           candidateFile ??= await stepSample(signal)
           candidate = await openStep(candidateFile, signal)
         }
+        signal.throwIfAborted()
         if (!candidateFile) return initial()
-        const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal, files)
+        streaming=!candidate && /\.gl(tf|b)$/i.test(candidateFile.name)
+        const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal, files,{
+          navigation:backend==='CPU',
+          progress:update=>{
+            if (signal.aborted) return
+            latest=update
+            if (!frame) frame=requestAnimationFrame(()=>{
+              frame=0
+              if (!signal.aborted) progress=latest
+            })
+          },
+        })
         const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
+        signal.throwIfAborted()
+        if (latest && !candidate && viewer.prepareMesh) {
+          cancelAnimationFrame(frame)
+          progress=latest
+          prepared=await viewer.prepareMesh(parts,signal,n=>{staged=n})
+        }
         return { name: archive?.name ?? file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
-        viewer.load(parts, candidate,startedAtMs)
+        if (prepared) prepared.commit(startedAtMs)
+        else viewer.load(parts, candidate,startedAtMs)
         study = nextStudy
         source = candidateFile
         companions = files ?? []
@@ -359,11 +388,14 @@
       const reason = e instanceof Error ? e.message : 'Cannot read model'
       importFailure(file?.name ?? candidateFile?.name ?? 'Sample',reason)
     } finally {
+      cancelAnimationFrame(frame)
+      prepared?.dispose()
       candidate?.dispose()
       busy = session.loading
+      if (!busy) progress=undefined
     }
   }
-  function cancel() { session.cancel(); busy = false }
+  function cancel() { session.cancel(); busy = false; progress=undefined }
   const pendingFormat = $derived(pending && meshFormats.resolve(pending.file.name))
   async function choose() {
     const chosen = Array.from(input.files ?? [])
@@ -497,6 +529,7 @@
     {/if}
     <article class={{ grid, demo, wireframe:display==='wireframe' || display==='hlr' || display==='hlv', inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
+      {#if reduced}<span class="navigation-preview">Navigation preview</span>{/if}
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       {#if preview}
         <svg class="joint-guides" aria-hidden="true">
@@ -637,7 +670,10 @@
         {#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
-  <ImportGuide bind:this={guide} {backend} stats={()=>viewer?.drawStats?.()} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
+  <ImportGuide bind:this={guide} {backend} {fast} setFast={enabled=>{
+    fast=enabled
+    viewer.setNavigationPreview?.(enabled)
+  }} stats={()=>viewer?.drawStats?.()} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
     omitted={model?.omittedParts ?? 0} {issue} step={!!openStep} choose={()=>input.click()} />
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
@@ -680,7 +716,11 @@
             <button class="primary" onclick={() => pending && open(pending.file, +unit[1], 'mesh', geometryOnly ? undefined : pending.files)}>{unit[0]}</button>
           {/each}
           <button onclick={() => (pending = undefined)}>Cancel</button>
-        {:else}{openingStep ? 'Loading STEP engine and model…' : 'Opening locally…'} <button onclick={() => cancel()}>Cancel</button>{/if}
+        {:else}
+          {#if streaming}<AssemblyProgress {progress} {staged} />
+          {:else}{openingStep ? 'Loading STEP engine and model…' : 'Opening locally…'}{/if}
+          <button onclick={() => cancel()}>Cancel</button>
+        {/if}
       </div>
     </div>
   {/if}

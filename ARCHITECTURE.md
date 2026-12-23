@@ -108,6 +108,35 @@ be culled. The call count covers the last shaded frame. Vertex storage
 includes inspection positions and allocated normals, excluding placement
 matrices. These metrics cannot establish GPU memory or frame rate.
 
+#### Progressive loading and CPU navigation
+
+An optional mesh read callback receives decoded part and triangle counts
+plus world bounds in metres. Static glTF and both GLB readers send a
+snapshot every 32 parts or 100k additional triangles and a final update
+when the threshold was reached. The UI keeps the latest snapshot per
+animation frame. These boxes supply a non-interactive loading sketch.
+File validation and material resolution can still fail. The GLB path
+without embedded images now recognizes repeated geometry with the same
+material and linear transform.
+
+The Viewer asks the renderer to prepare large mesh candidates in steps,
+yielding after 48 parts or approximately 6 ms between part boundaries.
+A single heavy part, final instancing and publication remain synchronous.
+Only the current session can install prepared resources. Aborted jobs
+discard staged meshes, materials and any batches without editing history.
+
+The CPU worker clusters corners into a 6 × 6 × 6 grid per repeated
+definition in assemblies of at least 32 parts and 100k triangles.
+Only opaque untextured candidates of at least 160 triangles qualify.
+Discard collapsed triangles and skip empty results or savings below 30%.
+The extra shared triangle streams have a 2 MiB total limit. They may omit
+fine features. Only shaded camera navigation draws them, with a maximum
+projected box diagonal of 48 CSS pixels. Exclude selected parts, sections,
+measurements and active poses. Request full detail after 160 ms without
+camera input. Original meshes stay attached to all picking and geometry
+queries. Turning Fast navigation off forces full drawing without unloading
+the cached streams. Closing the viewer cancels pending redraws.
+
 ### File compatibility and import diagnostics (S26.1)
 
 The framework-neutral SDK exposes a versioned guide derived from the mesh

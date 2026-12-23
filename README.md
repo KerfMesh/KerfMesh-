@@ -35,6 +35,18 @@ From the built-in drive sample, search **Commands** for **Try 500 parts**.
 Each example generates 20 trays of 25 spacers locally. The larger example
 can be slow on a phone or with CPU rendering.
 
+For large glTF and GLB files, the loading window sketches the bounds of
+decoded parts and shows the triangle count. The sketch is approximate
+and unavailable for inspection. **Cancel** while loading to keep the
+previous document. Full file validation still runs before replacement.
+
+In CPU mode, **Fast navigation** reduces small repeated parts temporarily
+during orbit, pan and zoom. The **Navigation preview** badge identifies
+simplified frames. Pause to see full geometry. Selection, measurements,
+cuts and close-ups retain full detail. For eligible models, switch this
+off or back on under **Formats → Import report**. The setting lasts until
+the viewer closes. **Reduced draws** counts frames that used a preview.
+
 Orbit or zoom, then select **Formats → Import report** or search Commands
 for **Viewport performance**. Reopen the report to refresh the snapshot.
 It shows time from opening the model through the first draw, vertex buffer

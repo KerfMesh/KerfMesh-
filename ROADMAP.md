@@ -113,7 +113,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] S26.1 — Verify a permitted assembly against its STEP export. Compare units, occurrence paths, transforms, missing references and lost data. Gate native translation on a licensed adapter and consent.
 - [x] S26.2 — Add 500-part glTF examples, local draw statistics, a repeatable CPU benchmark, cached bounds and conservative culling. Check 10M rejection.
 - [x] S26.2 — Match translated copies of glTF and GLB primitives, reuse geometry in shaded WebGL batches and retain independent inspection meshes. Report active instance counts and shaded draw calls.
-- [ ] S26.2 — Verify submitted calls and visual parity on WebGL devices. Test progressive loading and detail reduction against full-resolution picks. Qualify cold and warm first views, frame times, peak and released memory, cancellation and recovery on named devices.
+- [x] S26.2 — Stream decoded glTF and GLB bounds, stage large scenes in cancellable groups and reduce small repeated CPU parts during navigation. Check full-detail picks and settled pixels.
+- [ ] S26.2 — Verify submitted calls and visual parity on WebGL devices. Qualify cold and warm first views, frame times, peak and released memory, cancellation and recovery on named devices.
 - [ ] S26.3 — Validate dimensions, section views and clearance checks in a supplier review without a full CAD seat.
 - [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.
 

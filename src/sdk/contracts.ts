@@ -1,3 +1,5 @@
+import type { MeshReadOptions } from './import-progress'
+export type { MeshReadOptions, ImportProgress } from './import-progress'
 import type { JointPose } from '../lib/motion'
 import type { Part } from './document'
 import type { MeasurementProvenance, BRepSession, FaceRef, AnalyticSurface, ReferenceComparison } from './kernel'
@@ -66,6 +68,8 @@ export type DisplayMode = 'shaded' | 'edges' | 'wireframe' | 'hlr' | 'hlv'
 
 export interface DrawStats {
   readonly vertexBytes:number
+  readonly navigationParts?:number
+  readonly reducedDraws?:number
   /** Matching occurrences in the document, including hidden ones. */
   readonly sharedParts?:number
   readonly instancedParts?:number
@@ -78,9 +82,18 @@ export interface DrawStats {
   readonly p95Ms?:number
 }
 
+/** A staged mesh document belongs to its caller until commit or disposal. */
+export interface PreparedMesh {
+  commit(startedAtMs:number):void
+  dispose():void
+}
+
 export interface Renderer {
+  prepareMesh?(parts:Part[],signal:AbortSignal,progress:(count:number)=>void):Promise<PreparedMesh>
   /** Recent CPU draw or WebGL submission durations. Excludes idle time. */
   drawStats?():DrawStats
+  /** Enable temporary lower detail while navigating dense CPU scenes. */
+  setNavigationPreview?(enabled:boolean):void
   /** Switch this viewport only. A superseded request returns false. Loading resets to shaded. */
   setDisplayMode?(mode:DisplayMode): Promise<boolean>
   /** Rest-pose world bounds center in metres. */
@@ -114,9 +127,9 @@ export interface Renderer {
 export interface ViewerServices<Target, Source> {
   /** Attach a renderer to an application-owned surface. */
   createViewer(target: Target, pick: (id: string) => void, orient?: (faces: CubeFace[]) => void,
-    report?: (reading: Reading) => void, caps?: (state:CapReport)=>void): Renderer
+    report?: (reading: Reading) => void, caps?: (state:CapReport)=>void, navigation?:(active:boolean)=>void): Renderer
   /** Parse local model data with explicit metres per source unit. */
-  read(source: Source, scale: number, signal: AbortSignal, companions?: readonly Source[]): Promise<Part[]>
+  read(source: Source, scale: number, signal: AbortSignal, companions?: readonly Source[], options?:MeshReadOptions): Promise<Part[]>
   /** Start an optional CAD worker after consent. */
   openStep?(source: Source | undefined, signal: AbortSignal): Promise<BRepSession>
   /** Create a fresh sample assembly. */

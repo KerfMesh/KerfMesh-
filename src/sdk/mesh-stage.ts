@@ -24,12 +24,12 @@ export function release(mesh: Mesh): void {
 }
 
 // Build all resources before removing the existing renderable document.
-export function stage(parts: Part[], gpu=true, instancing=false) {
+function builder(gpu:boolean,instancing:boolean) {
   const materials = materialSet()
   const next: Mesh[] = []
   const bounds = new T.Box3()
-  try {
-    for (const part of parts) {
+  return {
+    add(part:Part) {
       const mesh = new T.Mesh(geometry(part,gpu && !(instancing && part.repeat)), materials.create(part))
       next.push(mesh)
       if (part.finish === 'turned' && mesh.material instanceof T.MeshPhongMaterial) turnedFinish(mesh.material)
@@ -37,14 +37,49 @@ export function stage(parts: Part[], gpu=true, instancing=false) {
       mesh.name = part.id
       mesh.userData = part
       bounds.union(mesh.geometry.boundingBox!)
-    }
-    if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
-      throw Error('Invalid mesh bounds')
-    const batches=gpu && instancing ? new InstanceBatches(next) : undefined
-    return { next, bounds, materials, batches }
+    },
+    finish() {
+      if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
+        throw Error('Invalid mesh bounds')
+      const batches=gpu && instancing ? new InstanceBatches(next) : undefined
+      return {next,bounds,materials,batches}
+    },
+    discard() {
+      materials.dispose()
+      next.forEach(release)
+    },
+  }
+}
+
+export function stage(parts: Part[], gpu=true, instancing=false) {
+  const build=builder(gpu,instancing)
+  try {
+    parts.forEach(build.add)
+    return build.finish()
   } catch (error) {
-    materials.dispose()
-    next.forEach(release)
+    build.discard()
+    throw error
+  }
+}
+
+/** Yield to pending input between bounded groups, including before commit. */
+export async function stageInSteps(parts:Part[],gpu:boolean,signal:AbortSignal,progress:(count:number)=>void) {
+  const build=builder(gpu,gpu)
+  try {
+    let start=performance.now()
+    for (let i=0;i<parts.length;i++) {
+      signal.throwIfAborted()
+      build.add(parts[i])
+      if ((i+1)%48===0 || i+1===parts.length || performance.now()-start>=6) {
+        progress(i+1)
+        await new Promise<void>(resolve=>setTimeout(resolve,0))
+        start=performance.now()
+      }
+    }
+    signal.throwIfAborted()
+    return build.finish()
+  } catch (error) {
+    build.discard()
     throw error
   }
 }

@@ -1,5 +1,6 @@
-import { baseAppearance, gltf, readScene } from './gltf'
-import { obj } from './obj'
+import { progressStream } from './import-progress'
+import { baseAppearance, gltf, readScene, repeatedPrimitives } from './gltf'
+import { obj as readObj } from './obj'
 import type { MeshExtension } from '../lib/interchange'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -25,7 +26,7 @@ const stl: Importer = async (bytes, name, scale) => {
     },
   ]
 }
-const glb: Importer = async (bytes) => {
+const glb: Importer = async (bytes,_name,_scale,_files,progress) => {
   const h = new DataView(bytes)
   if (bytes.byteLength < 20 || h.getUint32(0, true) !== 0x46546c67 || h.getUint32(4, true) !== 2) throw Error('Expected GLB 2.0')
   const size = h.getUint32(12, true)
@@ -47,7 +48,7 @@ const glb: Importer = async (bytes) => {
         h.getUint32(start,true) !== bytes.byteLength-start-8 || Math.ceil(length/4)*4 !== bytes.byteLength-start-8 ||
         json.images.some((image:{uri?:string})=>image.uri !== undefined))
       throw Error('Use a GLB with one embedded binary chunk and embedded image views')
-    return readScene(json,[],bytes.slice(start+8,start+8+length))
+    return readScene(json,[],bytes.slice(start+8,start+8+length),undefined,progress)
   }
   const manager = new LoadingManager().setURLModifier(() => {
     throw Error('External resource blocked')
@@ -55,6 +56,8 @@ const glb: Importer = async (bytes) => {
   const { scene, parser } = await new GLTFLoader(manager).parseAsync(bytes, '')
   scene.updateMatrixWorld(true)
   const parts: Part[] = []
+  const stream=progressStream(progress)
+  const matches=new Map<object,ReturnType<typeof repeatedPrimitives>>()
   const branches = new Map<number, Group>()
   let count = 0
   scene.traverse((m) => {
@@ -81,8 +84,17 @@ const glb: Importer = async (bytes) => {
     const index = Array.isArray(material) ? undefined : parser.associations.get(material)?.materials
     const appearance = index === undefined ? undefined : baseAppearance(json.materials[index],index)
     parts.push({ id, appearance, groups: groups.reverse(), name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
+    const part=parts[parts.length-1]
+    if (!Array.isArray(material)) {
+      let match=matches.get(material)
+      if (!match) matches.set(material,match=repeatedPrimitives())
+      match(source,part,m.matrixWorld)
+    }
+    stream.append(part)
   })
+  stream.finish()
   if (!parts.length) throw Error('No meshes')
   return parts
 }
+const obj:Importer=(bytes,name,scale,files)=>readObj(bytes,name,scale,files)
 export const importers = Object.freeze({ stl, glb, obj, gltf } satisfies Record<MeshExtension, Importer>)
