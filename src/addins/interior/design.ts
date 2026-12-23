@@ -1,10 +1,11 @@
+import type {Observation} from '../../sdk/capture'
 import type { Field,Changes,Definition } from '../../sdk/studio'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
 import { roomAreas,separation,overlaps,footprint,rotateXZ,type Room } from '../../sdk/space'
 import type { Box,Study } from '../../sdk/dynamics'
 export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'
 const sources=['Design','Tape','Laser']
-type Measurement={source:string;uncertainty:number}
+type Measurement={source:string;uncertainty:number;observations?:Record<string,Observation>}
 const manual=():Measurement=>({source:'Design',uncertainty:0})
 const massDefaults:Record<Kind,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Table:20}
 function physical(kind:Kind,load=3){
@@ -30,7 +31,7 @@ const rates={
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
 type SKU=keyof typeof rates
-const roomDefaults=()=>({...manual(),decor:true,doorWidth:.92,doorHeight:2.18,doorRight:.36,
+const roomDefaults=()=>({...manual(),referenceMm:1000,decor:true,doorWidth:.92,doorHeight:2.18,doorRight:.36,
   windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
 export type Design={version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
 const defaultRoom=()=>({...roomDefaults(),width:5.6,depth:4.4,height:2.85})
@@ -79,6 +80,7 @@ export function fields(d:Design):Field[]{
      num(target+'.uncertainty','Uncertainty','mm',0,500,path,1))
  }
  measured('room',['Room','Measurement'])
+ fs.push(num('room.referenceMm','Reference length','mm',50,10000,['Room','Camera ruler'],1))
  fs.push({id:'room.decor',target:'room',type:'boolean',unit:'',label:'Rug and staging',path:['Interior','Room']})
  const gate=['Room','Door'],win=['Room','Window']
  fs.push(num('room.doorWidth','Door width','m',.6,1.5,gate),num('room.doorHeight','Door height','m',1.8,3,gate),
@@ -118,7 +120,24 @@ function owner(d:Design,key:string){
  return {obj:obj as unknown as Changes,key:k??id}
 }
 export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]}
-export function change(d:Design,v:Changes){for(const [id,val] of Object.entries(v)){const a=owner(d,id);a.obj[a.key]=val}}
+export const measurable=(f:Field)=>f.unit==='m'&&!/\.(x|z)$/.test(f.id)
+export function change(d:Design,v:Changes,capture?:{id:string;reading:Observation}){
+ for(const [id,val] of Object.entries(v)){
+   const a=owner(d,id),subject=a.obj as unknown as Measurement
+   if(subject.observations&&a.obj[a.key]!==val){
+     delete subject.observations[a.key]
+     if(!Object.keys(subject.observations).length)delete subject.observations
+   }
+   a.obj[a.key]=val
+ }
+ if(capture){
+   const {id,reading}=capture
+   const {obj,key}=owner(d,id),subject=obj as unknown as Measurement
+   if(v[id]!==reading.metres||v['room.referenceMm']!==Math.round(reading.referenceM*1000)||
+     !fields(d).some(f=>f.id===id&&measurable(f)))throw Error('Invalid measurement target')
+   subject.observations={...subject.observations,[key]:{...reading}}
+ }
+}
 export function fits(d:Design,p:Item){
  if(p.height>d.room.height||Object.values(distances(d,p)).some(v=>v< -1e-7))return false
  const candidate=box(p)
@@ -129,12 +148,26 @@ export function validate(d:Design){
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
  for(const p of d.parts)if((p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
     ['room','prices','budget','tax','labor','waste','sheet','delivery','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
- for(const f of fields(d)){
+ const schema=fields(d)
+ for(const subject of [d.room,...d.parts]){
+   const records=subject.observations
+   if(records===undefined)continue
+   if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid observations')
+   for(const [key,o] of Object.entries(records)){
+     const id=(subject===d.room?'room':(subject as Item).id)+'.'+key
+     if(!schema.some(f=>f.id===id&&measurable(f))||!o||Object.keys(o).length!==6||
+        (o.source!=='Camera'&&o.source!=='Photo')||!Number.isSafeInteger(o.at)||o.at<=0||o.at>8640000000000000||
+        !Number.isFinite(o.referenceM)||o.referenceM<.05||o.referenceM>10||
+        o.metres!==read(d,id)||o.quality!=='approximate'||o.uncertaintyM!==null)throw Error('Invalid camera reading')
+   }
+ }
+ for(const f of schema){
   const v=read(d,f.id)
   if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
     throw Error('Invalid '+f.label)
  }
  const r=d.room
+ if(!Number.isInteger(r.referenceMm))throw Error('Use whole millimetres for the reference length.')
  if(r.doorWidth+r.doorRight>r.width-.1+1e-8||r.doorHeight>r.height-.08+1e-8)
    throw Error('Door must leave 100 mm at each side and 80 mm above.')
  if(r.windowBack+r.windowWidth>r.depth-.25+1e-8||r.sill+r.windowHeight>r.height-.025+1e-8)

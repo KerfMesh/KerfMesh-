@@ -2,6 +2,24 @@
 
 ## Main branch
 
+### E5, E12, E28 · Interior Designer 0.6.0 · CAP-01 preview
+
+Design now offers a lazy camera ruler for room dimensions, openings and
+the selected component. A granted host provider requests video on demand.
+Measure against a known reference on a flat surface. The user reviews
+each estimate before a single Inputs transaction updates its field,
+provenance and budget. Raw frames stay local and out of the project.
+Manual corrections remove the affected reading. Other fields retain
+their own source. Tracked scanning and physical accuracy are unverified.
+
+33 focused capture, Interior, Studio and epic checks passed on Node 24.
+The browser photo fixture gave 1.80 m from a 300 px reference of 1 m
+and a 540 px target. Applying it to Cabinet 1 changed the illustrative
+total from ₹125,361.78 to ₹126,206.90. Undo restored width and cost.
+Camera lifecycle tests used mock streams. The full suite remains on the
+08:00 IST schedule. The preceding scheduled run failed at the standalone
+desktop and phone Viewer smoke step on an earlier commit.
+
 ### v58 · E9, E28 · Interior Designer 0.5.0
 
 Physics follows the active occurrence. All five component kinds support

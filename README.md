@@ -4,7 +4,23 @@ Use the hosted build for optional applications. Open **Apps → Interior Designe
 or launch with `?app=kerfmesh.interior`. The shell starts only the requested
 application. Run `npm run build` for both hosted/ and the standalone viewer.
 
-### Interior Designer · 0.5.0 preview
+### Interior Designer · 0.6.0 preview
+
+**Camera ruler** estimates distances on a flat surface. In **Design**,
+select **Living room** or a piece of furniture, then **Camera ruler**.
+Pick the dimension and enter the actual length of a visible reference in
+millimetres. For example, mark 1 m on the wall and enter 1000. Face the
+wall straight on. Use **Start camera → Take photo** or **Choose photo**.
+Tap both ends of the reference, then both ends of the dimension on the
+same plane. Review the estimate and apply it to the design. Undo restores
+the previous value. Manual edits remain available without camera access.
+
+The image stays local and is discarded on close. The project stores the
+source, time, reference length and approximate reading per dimension.
+The general source and uncertainty fields describe other dimensions.
+Perspective and lens distortion affect scale. Verify with a tape before
+using a measurement for purchases or construction. Automatic scanning
+and depth tracking are still planned.
 
 Use **Design → New room** to start empty or measure the current layout.
 Tap the plan dimension labels to locate width and depth. Edit the back door,

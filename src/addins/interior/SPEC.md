@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.5.0
+# INT-01 · Interior Designer 0.6.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -65,3 +65,24 @@ Other occurrences are static boxes. The final placement excludes penetration,
 rounds toward the starting position to a millimetre and requires explicit
 acceptance. Use measured masses for comparisons. This approximation does
 not model tipping, strength, moving neighboring bodies or floor coverings.
+
+## CAP-01 · Camera ruler
+
+Launch Design, choose Living room or one item, then Camera ruler. The
+dialog must open without a permission prompt. Enter the measured length
+of a visible reference. Face a flat wall directly, with the reference
+flush to it. Take a still or choose a local JPEG, PNG or WebP up to
+15 MB. The first two taps set the scale and the next two set the target.
+Verify point placement in portrait and landscape. Arrow keys move the
+cursor, Shift increases the step and Enter marks a point.
+
+Use a 300 pixel reference of 1000 mm and a 540 pixel span for 1.80 m.
+Reject it for room width. Check a cabinet with space around it. Apply,
+undo, redo, save, reopen, check cost and change the reading manually.
+Only that field's observation should clear. Test both permission denial
+and closing before permission resolves. Check the camera indicator on
+freeze, page hide, dialog close and app disposal. Inspect storage and
+network for raw images. A project stores only scalar observation data.
+Do not infer accuracy from on-screen rounding. No pose tracking, surface
+detection, depth, lens or perspective correction. Physical validation
+against a tape or laser on representative phones remains open.

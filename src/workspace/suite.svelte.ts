@@ -5,7 +5,7 @@ import { Theme } from './theme.svelte'
 import type { BrowserTarget } from './browser'
 
 type Package={meta:Manifest;mount:(target:BrowserTarget,studio:Studio)=>Promise<()=>void|Promise<void>>}
-const policy:Grant[]=['library','inputs','local-files','worker']
+const policy:Grant[]=['library','inputs','local-files','worker','camera']
 export class Suite {
   packages:Package[]=[]
   registry=new ApplicationRegistry<BrowserTarget>()
@@ -45,6 +45,11 @@ export class Suite {
       let inputs:Inputs|undefined
       const studio:Studio={
         instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library')),
+        camera:meta.grants.includes('camera')?async signal=>{
+          const provider=await import('../sdk/capture')
+          if(!live()||this.active!==id||document.hidden)throw Error('Inactive camera session')
+          return provider.openCamera(AbortSignal.any([signal,ctl.signal]))
+        }:undefined,
         get inputs(){return inputs},
         bind:source=>{
           if(!live()||!meta.grants.includes('inputs'))throw Error('Inputs unavailable')

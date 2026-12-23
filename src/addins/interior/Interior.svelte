@@ -3,7 +3,8 @@
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import {simulate,reactions,type Result} from '../../sdk/dynamics'
- import {fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
+ import type {Observation} from '../../sdk/capture'
+ import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
  import {csv,inventory,download,money,precision} from './quote'
  import type {Pose} from './scene'
  import {directions,pushStudy,position,safePosition,type Direction} from './push'
@@ -20,6 +21,21 @@
  const images=$state<Record<string,string>>({})
  let entries=$state.raw<ReturnType<Studio['catalog']['search']>>([])
  let tool=$state<Tool>('Move'),percent=$state(100),dragging=$state(false)
+ let measuring=$state.raw<{proposal:Proposal;target:string}>()
+ let observation:{id:string;reading:Observation}|undefined
+ function openRuler(){
+   if(busyEdit)return
+   measuring={target:selected,proposal:inputs.propose({})}
+ }
+ function acceptReading(id:string,reading:Observation){
+   if(!measuring||selected!==measuring.target||busyEdit||
+     !params.some(f=>f.id===id&&f.target===selected&&measurable(f)))throw Error('Selection changed. Reopen the ruler.')
+   observation={id,reading}
+   try{
+     inputs.apply({...measuring.proposal,changes:{[id]:reading.metres,'room.referenceMm':Math.round(reading.referenceM*1000)}})
+     measuring=undefined
+   }finally{observation=undefined}
+ }
  let replacing=$state(false),manualMenu=$state(false)
  const sides:Side[]=['Left','Back','Right','Front','Centre']
  let incoming:Item|undefined
@@ -102,7 +118,7 @@
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
   inputs=host.bind({document:doc.id,revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
-    commit:v=>transact(d=>change(d,v)),undo:()=>step(-1),redo:()=>step(1),
+    commit:v=>transact(d=>change(d,v,observation)),undo:()=>step(-1),redo:()=>step(1),
     locate:id=>{
       const f=params.find(f=>f.id===id)
       if(!f)return
@@ -348,7 +364,7 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v)resetStudy()})
+   host.visible(v=>{scene?.visible(v);if(!v){measuring=undefined;resetStudy()}})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
@@ -372,6 +388,18 @@
  </label>
 {/snippet}
 <div class={['interior',{night}]}>
+ {#if measuring}
+  {#await import('./Ruler.svelte')}
+   <span role="status">Loading camera ruler…</span>
+  {:then module}
+   <module.default camera={host.camera} title={part?targetName:'Living room'}
+    targets={params.filter(f=>f.target===measuring?.target&&measurable(f))}
+    reference={params.find(f=>f.id==='room.referenceMm')!}
+    current={id=>Number(read(doc,id))} accept={acceptReading} close={()=>measuring=undefined}/>
+  {:catch}
+   <button onclick={()=>measuring=undefined}>Ruler unavailable · Return to manual editing</button>
+  {/await}
+ {/if}
  <div class="topline">
   <button class="brand" aria-label="Apps and add-ins" onclick={()=>panel('Apps')}><Icon name="mesh" size={25}/> <span>KerfMesh</span></button>
   <div class="name">Interior Designer</div>
@@ -485,6 +513,7 @@
      <div class="eyebrow">{part?.kind??'Room'} properties
       {#if part}<small>{part.existing?'Existing':money(total.allocation.get(part.id)??0)}</small>{/if}
      </div>
+     <button class="wide" disabled={busyEdit||!!measuring} onclick={openRuler}><Icon name="camera"/>Camera ruler</button>
      {#if !part}
       <p>Rectangular room · {precision(areas.floor)} m² floor · {precision(areas.wall)} m² paintable wall</p>
      {/if}
@@ -516,10 +545,14 @@
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
      {#each params.filter(f=>f.target===selected&&f.path[1]!=='Simulation').sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
-      {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>{/if}
+      {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
+       {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a camera or photo reading.</p>{/if}
+      {/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}
+      {const record=$derived((part??doc.room).observations?.[f.id.split('.')[1]])}
+      {#if record}<small>{record.source} · Approximate · {Math.round(record.referenceM*1000)} mm reference · {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
      {/each}
      {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>

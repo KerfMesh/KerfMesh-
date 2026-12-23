@@ -1,6 +1,6 @@
 import type { ApplicationManifest, ApplicationMode } from '../platform'
 
-export type Grant='inputs'|'library'|'worker'|'local-files'
+export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'
 export interface Manifest extends ApplicationManifest {
   version:string; sdk:number; publisher:string; description:string; category:string
   grants:readonly Grant[]; planned?:boolean; builtin?:boolean
@@ -153,6 +153,7 @@ export type Panel='Apps'|'Inputs'|'Library'
 export interface Studio {
   readonly instance:string
   readonly signal:AbortSignal
+  readonly camera?:import('./capture').CameraProvider
   readonly catalog:Catalog
   readonly inputs?:Inputs
   bind(source:Binding):Inputs
