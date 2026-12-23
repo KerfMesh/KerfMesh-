@@ -288,3 +288,10 @@ footer {
   .appearance { bottom:9px; flex-direction:column-reverse; gap:3px; max-width:calc(100% - 146px); }
   .appearance span { max-width:100%; padding:3px 3px 0; }
 }
+
+article.demo.wireframe canvas { filter:none; }
+.edge-status {
+  position:absolute; top:25%; left:50%; transform:translateX(-50%); pointer-events:none;
+  background:var(--bg); border:1px solid var(--line); border-radius:8px;
+  padding:8px 12px; font-size:12px; box-shadow:var(--float);
+}

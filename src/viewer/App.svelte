@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -73,6 +73,21 @@
     collapsed = $state(false),
     ready = $state(false)
   let grid = $state(true)
+  let display = $state<DisplayMode>('shaded'), preparing = $state<DisplayMode>()
+  let displayRequest = 0
+  async function setDisplay(mode:DisplayMode) {
+    if (!viewer?.setDisplayMode) return
+    const request = ++displayRequest
+    preparing = mode==='shaded' ? undefined : mode
+    try {
+      const applied = await viewer.setDisplayMode(mode)
+      if (applied && request===displayRequest) display = mode
+    } catch {
+      if (request===displayRequest) error = 'Cannot prepare display mode. Try Shaded.'
+    } finally {
+      if (request===displayRequest) preparing = undefined
+    }
+  }
   let measuring = $state(false), cutting = $state(false)
   let snap = $state<ViewerSnap>('surface')
   let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
@@ -126,6 +141,7 @@
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    display:()=>display, setDisplay:mode=>{ void setDisplay(mode) },
     sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
     saveProject, tryMaterials, tryConveyor: () => {
       const {file,files} = conveyorFiles(true)
@@ -198,7 +214,10 @@
       backend = viewer.backend
       ready = true
       sync()
-      const example = new URLSearchParams(location.search).get('demo')
+      const params = new URLSearchParams(location.search)
+      const example = params.get('demo')
+      const style = params.get('display')
+      if (!example && (style==='edges' || style==='wireframe')) void setDisplay(style)
       if (example === 'gears') void tryGears()
       if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
@@ -215,6 +234,7 @@
     }
     return () => {
       selection++
+      displayRequest++
       commands.dispose()
       session.dispose()
       viewer?.dispose()
@@ -232,6 +252,9 @@
     viewer?.fit(v)
   }
   function resetView() {
+    displayRequest++
+    display = 'shaded'
+    preparing = undefined
     sourceColors = true
     snap = cad ? 'cad' : 'surface'
     cutting = flipped = false
@@ -459,7 +482,7 @@
           resize={(size, commit) => applyLayout({ ...layout, [stacked ? 'height' : 'width']: size }, commit)} />
       {/key}
     {/if}
-    <article class={{ grid, demo, inspecting: measuring || cutting }}>
+    <article class={{ grid, demo, wireframe:display==='wireframe', inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       {#if preview}
@@ -488,9 +511,10 @@
           {/each}
         </svg>
       {/if}
+      {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if ready}<Orientation {faces} bind:grid zoom={factor => viewer.zoom?.(factor)} onview={view => commands.execute(`view.${view}`)} />{/if}
-      <ViewportTools moving={!!preview} {layout} {commands} {ready} {cad} />
+      <ViewportTools {display} {preparing} moving={!!preview} {layout} {commands} {ready} {cad} />
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}

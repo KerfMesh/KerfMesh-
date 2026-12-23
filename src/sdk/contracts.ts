@@ -60,7 +60,11 @@ export interface JointGuide {
   readonly pivot: readonly [number, number]
   readonly tip: readonly [number, number]
 }
+export type DisplayMode = 'shaded' | 'edges' | 'wireframe'
+
 export interface Renderer {
+  /** Switch this viewport only. A superseded request returns false. Loading resets to shaded. */
+  setDisplayMode?(mode:DisplayMode): Promise<boolean>
   /** Rest-pose world bounds center in metres. */
   center?(id: string): XYZ
   /** Temporary display-only poses. Passing an empty list restores the assembly. */

@@ -117,6 +117,32 @@ occurrence in traversal order. Nodes can reuse mesh data. World transforms
 are applied in metres and negative determinants reverse winding. Output
 is limited to 500 parts and one million expanded triangles.
 
+### Viewport display modes (VIEW-01)
+
+The renderer owns display state. `setDisplayMode` changes the current
+viewport without editing the document, rebuilding the camera or replacing
+pick targets. The Viewer exposes the same actions through its layout,
+palette and shortcuts. A successful model replacement resets to Shaded.
+A superseded request returns false.
+
+The first edge or wire request starts a disposable worker. It processes
+one position buffer at a time, matching exact Float32 endpoint pairs
+within each part. Mark open edges, non-manifold edges and folds of 25°
+or more. Ignore degenerate triangles. Cache one byte per triangle corner
+on the staged geometry. Changing mode, replacing the model or disposing
+the renderer cancels outstanding work. Completed flags are reusable
+until geometry disposal. The worker never detaches source positions.
+
+Both renderers convert barycentric coordinates to distances in pixels.
+CPU rendering uses projected triangle altitudes. The WebGL 2 shader uses
+screen derivatives on the original non-indexed triangle stream. The
+shaded overlay suppresses smooth seams and respects material alpha and
+section clipping. Wireframe discards triangle interiors and places
+feature lines ahead of the lighter triangulation in the depth buffer.
+Camera rays continue to test the original retained surfaces, including
+texture cutouts. There are no synthetic line objects to intercept picks.
+This display does not compute analytic silhouettes or hidden-line prints.
+
 ### Source appearance (IO-04)
 
 The optional Part appearance holds a display name, sRGB base tint and

@@ -1,6 +1,7 @@
 import { Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
 import type { BaseMap, Surface } from './texture'
 import { coverage, pixel } from './surface'
+import type { Stroke } from './display-mode'
 import type { Part } from './document'
 
 function sample(map:BaseMap, uv:Float32Array, i:number, u:number, v:number) {
@@ -18,6 +19,7 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
   shade: number, da = 0, db = 0, dc = 0, green = shade, blue = shade, specular = 0,
   map?:BaseMap, uv?:Float32Array, offset = 0,
   surface?:Surface, surfaceUV?:Float32Array, highlight = 0,
+  line?:Stroke, flags?:ArrayLike<number>,
 ) {
   const { width, height, data } = image
   const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y
@@ -28,6 +30,13 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
   const top = Math.max(0, Math.ceil(Math.min(a.y, b.y, c.y)))
   const bottom = Math.min(height - 1, Math.floor(Math.max(a.y, b.y, c.y)))
   const du = cy / area, dv = -by / area
+  const wire = line?.mode==='wireframe'
+  const ink = line?.rgb ?? 0
+  const vertex = offset/2
+  // Multiply each barycentric coordinate by the altitude to its opposite side.
+  const ha = line && (wire || flags?.[vertex]) ? Math.abs(area)/Math.hypot(cx-bx,cy-by) : 0
+  const hb = line && (wire || flags?.[vertex+1]) ? Math.abs(area)/Math.hypot(cx,cy) : 0
+  const hc = line && (wire || flags?.[vertex+2]) ? Math.abs(area)/Math.hypot(bx,by) : 0
   const blend = surface?.alphaMode === 'BLEND'
   const ab = blend && !inclusive(bx,by,area)
   const ac = blend && !inclusive(-cx,-cy,area)
@@ -39,10 +48,28 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
       if (u < -1e-8 || v < -1e-8 || u + v > 1.00000001) continue
       // Signed plane distances interpolate linearly under orthographic projection.
       if (da + u * (db - da) + v * (dc - da) < 0) continue
-      const z = a.z + u * (b.z - a.z) + v * (c.z - a.z)
+      let z = a.z + u * (b.z - a.z) + v * (c.z - a.z)
       const i = y * width + x
-      if (z < -1 || z > 1 || z >= depth[i]) continue
+      if (z < -1 || z > 1 || (!wire && z >= depth[i])) continue
       if (blend && ((ab && v<1e-8) || (ac && u<1e-8) || (bc && 1-u-v<1e-8))) continue
+      let weight = 0, strokeRGB = ink
+      if (line) {
+        const distance = Math.min(ha ? (1-u-v)*ha : Infinity,hb ? u*hb : Infinity,hc ? v*hc : Infinity)
+        if (wire) {
+          const feature = Math.min(flags?.[vertex] ? (1-u-v)*ha : Infinity,
+            flags?.[vertex+1] ? u*hb : Infinity,flags?.[vertex+2] ? v*hc : Infinity)
+          // Keep the structural wires in front of the lighter tessellation.
+          z = z*.5-.5
+          if (feature>line.width) {
+            z += 1
+            if (distance>line.width*.52) continue
+            strokeRGB = line.meshRGB
+          }
+          if (z>=depth[i]) continue
+        }
+        const t = Math.max(0,Math.min(1,line.width+.5-distance))
+        weight = wire ? 1 : t*t*(3-2*t)
+      }
       let red = shade, g = green, bValue = blue, alpha = 255, shine = specular
       if (map && uv) {
         const rgba = map.image.data
@@ -72,6 +99,12 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
         bValue *= tint
         shine = (1-metallic)*strength*88
       }
+      if (weight) {
+        red = (red+shine)*(1-weight)+(strokeRGB>>16)*weight
+        g = (g+shine)*(1-weight)+((strokeRGB>>8)&255)*weight
+        bValue = (bValue+shine)*(1-weight)+(strokeRGB&255)*weight
+        shine = 0
+      }
       const k = i*4
       if (blend) {
         const behind = (1-opacity)*data[k+3]/255
@@ -96,6 +129,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error('Canvas unavailable')
   let image: ImageData | undefined
+  let ratio = 1
   let depth = new Float32Array()
   const a = new Vector3(), b = new Vector3(), c = new Vector3()
   const normal = new Vector3(), edge = new Vector3()
@@ -106,8 +140,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const modelView = new Matrix4(), projection = new Matrix4()
   return {
     clippingPlanes: [] as Plane[],
+    getPixelRatio:()=>ratio,
     setSize(w: number, h: number) {
-      const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(1500000 / (w * h)))
+      ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(1500000 / (w * h)))
       const width = Math.max(1, Math.round(w * ratio)), height = Math.max(1, Math.round(h * ratio))
       if (image?.width === width && image.height === height) return
       canvas.width = width
@@ -149,6 +184,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
         const material = mesh.material as import('./display-material').DisplayMaterial
         const surface:Surface|undefined = material.userData.surface
         const positions = mesh.geometry.getAttribute('position')
+        const stroke:Stroke|undefined = material.userData.stroke
+        const line = stroke?.mode==='shaded' ? undefined : stroke
+        const flags = mesh.geometry.getAttribute('kmEdge')?.array
         const rgb = material.color.getHex()
         const red = rgb >> 16, green = (rgb>>8)&255, blue = rgb&255
         const part = mesh.userData as Part
@@ -168,7 +206,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           const diffuse = 0.42 + 0.68 * Math.max(0, light.dot(normal))
           rasterize(target, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen),
             red*diffuse, da, db, dc, green*diffuse, blue*diffuse, surface ? 0 : 18*normal.z**12, map, part.uv, 2*i,
-            surface,part.surfaceUV,Math.max(0,normal.dot(half)))
+            surface,part.surfaceUV,Math.max(0,normal.dot(half)),line,flags)
         }
       }
     },

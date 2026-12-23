@@ -205,3 +205,12 @@ intact. Geometry only discards all companions. The textured bench vise
 uses two companions. Select Fixed insert and expand Grip stripes for
 a 32 × 32 px map. Select Base plate for Blue enamel and a 100 mm width.
 Save and reopen to restore the same colors, scale and visibility.
+
+## VIEW-01 · Display mode control
+
+Start in Shaded. Switch to Shaded with edges or Wireframe via the
+toolbar, Commands or Shift+E and Shift+W. Shift+D restores Shaded.
+The toolbar item is movable and optional. Its compact cube opens the
+same native selector. Keep selection, visible sets, measurements,
+section position and history unchanged. A later mode request supersedes
+pending work. A successful file replacement starts in Shaded.

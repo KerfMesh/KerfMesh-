@@ -2,6 +2,30 @@
 
 ## Main branch
 
+### VIEW-01 · Viewport display modes
+
+Site v35 adds [Shaded with edges](https://kerfmesh.ideallily8192.chatgpt.site/?display=edges)
+and [Wireframe](https://kerfmesh.ideallily8192.chatgpt.site/?display=wireframe)
+beside default Shaded. Select the cube menu next to Views, use Commands
+or press Shift+D, Shift+E or Shift+W. A new model opens in Shaded.
+Wireframe prioritizes open and sharp edges over lighter triangle lines.
+Picking still uses the nearest retained surface. The 25° crease threshold
+is a mesh display choice. Exact silhouettes and hidden-line views remain
+open. Motion stays paused. Site v34 is the previous build.
+
+29 focused tests passed for display, commands, layout, camera, surface,
+inspection and epic tracking. The production build reported no diagnostics.
+Standalone HTML is 1,208,929 bytes (+9,399 within 20 KiB). No dependencies
+added. The full suite remains scheduled for the morning.
+
+Reviewed the CPU output for the 65,312-triangle assembly in all modes.
+Chromium CPU preview retained the selected gear, cut and visibility
+through display changes. Undo restored the hidden part in Wireframe.
+The live edges URL loaded all six parts after a refresh. Isolated shader
+snippets compiled and linked under Mesa OpenGL ES 3.2. Full browser WebGL
+and physical phone checks remain open. Extended the scheduled smoke test
+and checked its syntax.
+
 ### IO-06 · Local OBJ materials and textures
 
 The [textured vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=mtl)

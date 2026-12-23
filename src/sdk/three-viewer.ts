@@ -11,7 +11,10 @@ import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
-import type { Renderer, Reading } from './contracts'
+import type { Renderer, Reading, DisplayMode } from './contracts'
+import { installDisplayMode, lineStyle } from './display-mode'
+import { EdgeCache } from './edge-cache'
+import EdgeWorker from './edge-worker?worker&inline'
 
 function geometry(p: Part) {
   const g = new T.BufferGeometry()
@@ -39,6 +42,7 @@ function stage(parts: Part[]) {
       const mesh = new T.Mesh(geometry(part), materials.create(part))
       next.push(mesh)
       if (part.finish === 'turned' && mesh.material instanceof T.MeshPhongMaterial) turnedFinish(mesh.material)
+      installDisplayMode(mesh.material)
       mesh.name = part.id
       mesh.userData = part
       bounds.expandByObject(mesh, true)
@@ -69,6 +73,9 @@ export function createViewer(
     camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
+  const edges = new EdgeCache()
+  let display:DisplayMode = 'shaded', selected = '', darkTheme = false, generation = 0
+  const updateLine = (mesh:Mesh) => lineStyle(mesh.material,display,mesh.name===selected,darkTheme,renderer.getPixelRatio())
   let palette = materialSet()
   let environment:T.DataTexture|undefined
   const key = new T.DirectionalLight(0xffffff, 2.25)
@@ -109,6 +116,7 @@ export function createViewer(
       h = canvas.clientHeight
     if (!w || !h) return
     renderer.setSize(w, h, false)
+    if (display!=='shaded') meshes.forEach(updateLine)
     camera.right = span * Math.max(1, w / h)
     camera.top = span * Math.max(1, h / w)
     camera.left = -camera.right
@@ -189,6 +197,10 @@ export function createViewer(
     if (hit) measurement.hit(hit,plane)
   }
   function clear() {
+    generation++
+    edges.stop()
+    display = 'shaded'
+    selected = ''
     rest()
     for (const m of meshes) {
       scene.remove(m)
@@ -198,6 +210,18 @@ export function createViewer(
     meshes.length = 0
   }
   return {
+    async setDisplayMode(mode) {
+      const request = ++generation
+      edges.stop()
+      if (mode!=='shaded') {
+        const complete = await edges.prepare(meshes.map(m=>m.geometry),()=>new EdgeWorker())
+        if (!complete || generation!==request) return false
+      }
+      display = mode
+      meshes.forEach(updateLine)
+      draw()
+      return true
+    },
     center(id) {
       const mesh = meshes.find(m => m.name === id)
       if (!mesh) throw Error('Unknown occurrence')
@@ -262,13 +286,15 @@ export function createViewer(
       fit('iso')
     },
     sync(hidden, id, dark, lift, sourceColors = true) {
+      selected = id
+      darkTheme = dark
       cad.sync(hidden)
       measurement.sync(hidden,lift)
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
         if (!moving.has(m)) m.position.y = m.userData.lift * lift
         showAppearance(m.material, m.userData as Part, sourceColors, m.name === id, dark)
-        m.material.wireframe = false
+        updateLine(m)
       }
       draw()
     },

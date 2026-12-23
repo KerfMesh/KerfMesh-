@@ -4,6 +4,24 @@ See [the 26-epic register and release checks](EPICS.md) for tested capabilities,
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
+## Change the display mode
+
+Use **Display mode** next to **Camera view**, or search **Commands**.
+The cube menu collapses to an icon on narrow screens. Workspace layout
+lets you move or hide it.
+
+| Display mode | Shortcut | What you see |
+|---|---|---|
+| [Shaded](https://kerfmesh.ideallily8192.chatgpt.site/) | Shift+D | Solid surfaces with their current material settings |
+| [Shaded with edges](https://kerfmesh.ideallily8192.chatgpt.site/?display=edges) | Shift+E | Thin outlines at open boundaries and sharp folds, without flat diagonals |
+| [Wireframe](https://kerfmesh.ideallily8192.chatgpt.site/?display=wireframe) | Shift+W | Front and rear mesh lines with lighter triangulation |
+
+A mode change keeps the camera, section, selection, hidden parts and
+measurements. Even in Wireframe, a click picks the nearest retained surface.
+Hide the foreground part to pick through it. Open another model to start
+in Shaded. Display edges come from the mesh and can differ from native CAD
+curves. A smooth silhouette may have no sharp edge.
+
 ## Open a multipart glTF assembly
 
 Choose **Open file** and select one `.gltf` with its binary buffers and

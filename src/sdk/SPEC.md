@@ -95,3 +95,14 @@ libraries and images, ambiguous paths, units, palette switching, project
 round trips and cancellation. Use existing worker, texture and archive
 limits. Target 24 KiB over 1,192,213 standalone bytes. No dependencies,
 network requests, shader scripts, bump maps or specular maps.
+
+## VIEW-01 / E3 · Display modes
+
+Expose shaded, shaded with edges and wireframe through the renderer.
+Classify open and sharp mesh edges lazily in a cancellable worker.
+Suppress coplanar diagonals in the shaded overlay and show the triangle
+network in wireframe. Preserve source alpha tests, visibility, cuts,
+camera, measurement geometry and face IDs. Support CPU and WebGL.
+Test seams, scale, winding, clipping, selection, replacement and UI.
+Target 20 KiB over 1,199,530 standalone bytes. No new dependencies.
+Hidden-line drawings and exact B-Rep outlines are separate work.

@@ -9,7 +9,7 @@
   let modal: HTMLDialogElement
   let draft = $state(defaults())
   const enabled = (id: Tool) => !draft.hidden.includes(id)
-  const name = (id: Tool) => id === 'views' ? 'Views menu' : commands.items.find(item => item.id === id)!.label
+  const name = (id: Tool) => id === 'views' ? 'Views menu' : id === 'display' ? 'Display mode' : commands.items.find(item => item.id === id)!.label
   const position = $derived(stacked ? draft.stack : draft.side)
   export function show() {
     draft = { ...layout }

@@ -1,5 +1,5 @@
 import { CommandScope } from '../platform/commands'
-import type { Action, DocumentSnapshot, View } from '../sdk'
+import type { Action, DocumentSnapshot, View, DisplayMode } from '../sdk'
 
 interface ViewerActions {
   available(): boolean
@@ -9,6 +9,8 @@ interface ViewerActions {
   tryVise(): void
   tryConveyor(): void
   tryMaterials(): void
+  display(): DisplayMode
+  setDisplay(mode:DisplayMode): void
   sourceColors(): boolean
   toggleColors(): void
   manageVisibility(): void
@@ -28,6 +30,12 @@ interface ViewerActions {
   history(action: 'undo' | 'redo'): void
   fit(view?: View): void
 }
+
+export const displayModes = {
+  shaded: {label:'Shaded',shortcut:'Shift+D'},
+  edges: {label:'Shaded with edges',shortcut:'Shift+E'},
+  wireframe: {label:'Wireframe',shortcut:'Shift+W'},
+} as const satisfies Record<DisplayMode,{label:string;shortcut:string}>
 
 export const views = {
   iso: 'Isometric', front: 'Front', back: 'Back', left: 'Left',
@@ -138,6 +146,11 @@ export function viewerCommands(app: ViewerActions) {
       tool: { slot: 'extra', icon: 'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2' },
       keywords: 'bulk hide show restore revision timeline', run: app.manageVisibility },
     ...visibility(app), ...history(app),
+    ...(Object.keys(displayModes) as DisplayMode[]).map(mode=>({
+      id: `display.${mode}` as const, ...displayModes[mode], group:'Display',
+      keywords:'display mode render style mesh',
+      pressed:()=>app.display()===mode, run:()=>app.setDisplay(mode),
+    })),
     ...(Object.keys(views) as View[]).map(view => ({
       id: `view.${view}` as const, label: views[view] + ' view', group: 'Camera',
       disabled: empty, run: () => app.fit(view),

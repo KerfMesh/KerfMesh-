@@ -1,4 +1,4 @@
-const tools = ['undo', 'redo', 'fit', 'views', 'measure', 'section', 'properties', 'motion', 'visibility'] as const
+const tools = ['undo', 'redo', 'fit', 'views', 'display', 'measure', 'section', 'properties', 'motion', 'visibility'] as const
 export type Tool = typeof tools[number]
 export interface Layout {
   side: 'left' | 'right'
