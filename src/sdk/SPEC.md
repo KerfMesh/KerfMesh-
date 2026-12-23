@@ -239,3 +239,11 @@ angular types, stale occurrences and incompatible connectivity. Preserve
 the chosen projection, limits, visibility and notes across compatible
 edits. Exercise angle, extension, projection failure and cancellation.
 Reuse the existing worker and bound each query to two occurrence copies.
+
+## MEAS-02 · Manual mesh reference repair
+
+Accept a current reading from the active model and a validated linked mesh
+dimension. Reject missing links, cuts, native readings, mismatched quantities,
+ordered snaps, methods and angular references. Preserve the recorded row,
+limits, notes and visibility. Verify both single and paired repairs remain
+remeasurable after exchange. Never infer identity across a remesh.

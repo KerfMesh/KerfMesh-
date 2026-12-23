@@ -7,7 +7,7 @@
   import type { XYZ, ReviewView } from '../sdk'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type SavedDimension, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -106,6 +106,11 @@
   let snap = $state<ViewerSnap>('surface')
   let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
   let book=$state.raw<ReturnType<typeof DimensionBook>>()
+  let repair=$state.raw<SavedDimension>()
+  function resetPick(kind:ViewerSnap) {
+    snap=kind
+    viewer.measure(kind)
+  }
   let savedCount=$state(0)
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
@@ -256,6 +261,7 @@
   }
   function toggleMeasure() {
     assemble()
+    if (repair) book?.finishRepair(false,false)
     measuring = !measuring
     viewer.measure(measuring ? snap : null)
   }
@@ -332,6 +338,7 @@
     viewer?.fit(v)
   }
   function resetView() {
+    repair=undefined
     reviewing=reviewExample=false
     displayRequest++
     display = 'shaded'
@@ -508,6 +515,7 @@
   else if (pending) pending = undefined
   else if (error) error = ''
   else if (preview) finishMotion('cancel')
+  else if (repair) book?.finishRepair(false)
   else if (measuring) toggleMeasure()
   else if (cutting) toggleCut()
   else if (reviewing) toggleReview()
@@ -627,7 +635,7 @@
       {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
       {#if ready}
         {#key doc.generation}
-          <DimensionBook {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
+          <DimensionBook bind:repair {snap} {resetPick} {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
             tray={measuring?tray:0} bind:count={savedCount} bind:this={book} />
         {/key}
       {/if}
@@ -640,7 +648,7 @@
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
-            <MeasurePanel {savedCount} dimensions={add=>book?.open(add)} {previewWarning} bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel {repair} {cutting} finish={use=>book?.finishRepair(use)} {savedCount} dimensions={add=>book?.open(add)} {previewWarning} bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

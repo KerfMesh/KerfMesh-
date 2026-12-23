@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte'
-  import { saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
+  import { onDestroy, tick } from 'svelte'
+  import { proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
   import { formatArea, formatLength, type Unit } from './dimensions'
 
-  let {doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
+  let {repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
+    repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
   }=$props()
   let modal:HTMLDialogElement
@@ -26,7 +27,9 @@
   let feature=$state<FeatureKind>()
   const featureNames={length:'Edge length',area:'Face area',radius:'Radius',diameter:'Diameter'}
   const snapNames={edge:'Edge',midpoint:'Midpoint',face:'Face',circle:'Circle',vertex:'Vertex',surface:'Surface',part:'Part'}
-  const pairLabel=(d:SavedDimension)=>d.pair?.map((ref,i)=>snapNames[ref.snap]+' · '+names.get(d.witnesses[i].part)).join(' ↔ ')
+  const referenceLabel=(d:SavedDimension)=>d.pair
+    ? d.pair.map((ref,i)=>snapNames[ref.snap]+' · '+referenceName(d,i===0?0:1)).join(' ↔ ')
+    : referenceName(d,0)
   const symbols={length:'L ',area:'A ',radius:'R ',diameter:'Ø '}
   const choices=$derived(result.single?.choices??[])
   const selected=$derived(choices.find(c=>c.kind===feature))
@@ -42,6 +45,36 @@
   let changed=$state.raw<SavedDimension[]>()
   let review=$state.raw<RevisionRow[]>()
   let accepted=$state<number[]>([])
+  let previousSnap:ViewerSnap
+  let repairIndex:number
+  function startRepair(i:number) {
+    if (!review || cutting) return
+    const {before}=review[i]
+    repairIndex=i
+    previousSnap=snap
+    error=notice=''
+    repair=before
+    resetPick(before.pair?.[0].snap??(before.feature==='length'?'edge':before.feature==='area'?'face':'circle'))
+    modal.close()
+  }
+  export function finishRepair(use:boolean,resume=true) {
+    if (!repair || !review) return
+    const index=repairIndex
+    if (use) {
+      try {
+        const proposed=proposeRepair(doc.parts,repair,result,cutting)
+        review=review.map((row,i)=>i===index?proposed:row)
+        accepted=accepted.filter(i=>i!==index)
+        notice='Check the replacement and tick Include to add it.'
+      } catch(e) {error=(e as Error).message}
+    }
+    repair=undefined
+    resetPick(previousSnap==='cad' && cutting?'surface':previousSnap)
+    if (!resume) return discard()
+    opened=true
+    modal.showModal()
+    tick().then(()=>modal?.querySelector<HTMLElement>('[data-row="'+index+'"]')?.focus())
+  }
   function discard() {
     changed=review=undefined
     accepted=[]
@@ -65,7 +98,7 @@
     try {
       commit([...rows,...added])
       discard()
-      notice='Added '+added.length+' remeasured dimensions. Undo to remove them.'
+      notice=added.length===1?'Added one remeasured dimension. Undo to remove it.':'Added '+added.length+' remeasured dimensions. Undo to remove them.'
     } catch(e) {error=(e as Error).message}
   }
   const names=$derived(new Map(doc.parts.map(p=>[p.id,p.name])))
@@ -179,7 +212,7 @@
     {/each}
   </svg>
 {/if}
-<dialog aria-label="Saved dimensions" bind:this={modal} onclose={()=>{opened=false;job?.abort();job=undefined;discard()}}>
+<dialog aria-label="Saved dimensions" bind:this={modal} onclose={()=>{if (modal.open || repair) return; opened=false;job?.abort();job=undefined;discard()}}>
   {#if opened}
     <div class="heading">
       <h2>{changed ? 'Review changed model' : editing===undefined ? 'Saved dimensions' : editing===rows.length ? 'Save dimension' : 'Edit dimension'}</h2>
@@ -193,11 +226,14 @@
       {#if review}
         <p>Check the part and feature before choosing a result. The same mesh layout can represent a different feature after an edit.</p>
         <div class="list">
-          {#each review as {before,after,reason},i}
-            <div class="item">
+          {#each review as {before,after,reason,manual},i}
+            <div class="item" tabindex="-1" data-row={i}>
               <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?angleNames[before.angular.kind]:methods[before.method]}</b>
+              {#if before.pair || before.link}
+                <p>Original · {referenceLabel(before)}</p>
+              {/if}
               {#if after}
-                <p>{pairLabel(after)??names.get(after.witnesses[0].part)} · Mesh estimate{after.extended?' · On extension':''}</p>
+                <p>{manual?'Manually picked · ':''}{referenceLabel(after)} · Mesh estimate{after.extended?' · On extension':''}</p>
                 <p>Recorded {value(before)} → Current <strong>{value(after)}</strong> · {dimensionStatus(after)}</p>
                 {#if after.triangle}
                   <p>Offset {format(after.offsetMM!)} · Diagonal {format(after.diagonalMM!)}</p>
@@ -205,6 +241,10 @@
                 <label class="include"><input type="checkbox" value={i} bind:group={accepted} /> Include {before.title}</label>
               {:else}
                 <p>Recorded {value(before)} · {reason}</p>
+              {/if}
+              {#if before.link || before.pair}
+                {#if cutting}<p>Turn off Section to repair references.</p>
+                {:else}<button onclick={()=>startRepair(i)}>{after?'Pick again':'Repair'}</button>{/if}
               {/if}
             </div>
           {/each}

@@ -137,6 +137,18 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Manual mesh reference repair (MEAS-02)
+
+The viewer suspends review, clears pending picks and starts a new measurement
+on the active document. It holds the original row separately from the draft.
+The SDK checks the quantity, ordered snap types, projection method and angle
+kind. It builds the candidate through the ordinary save path using fresh
+witnesses and links. Only descriptive fields, limits and visibility carry
+over. The recorded occurrence name is for comparison only. Cancel retains
+the draft. A replacement clears approval for that row, and Add selected
+commits all approved rows together. Switching documents drops the draft.
+The existing v4 and v5 file formats and worker budgets are unchanged.
+
 ### Two-feature revision review (MEAS-02)
 
 The geometry worker captures two ordered references during a mesh

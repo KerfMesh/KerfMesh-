@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { repairIssue, type SavedDimension } from '../sdk'
   import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
   import { formatArea, formatLength, type Unit } from './dimensions'
-  let { savedCount, dimensions, previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+  let { repair, cutting, finish, savedCount, dimensions, previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+    repair?:SavedDimension; cutting:boolean; finish:(use:boolean)=>void
     savedCount:number; dimensions:(add:boolean)=>void
     previewWarning?: string
     cad: boolean
@@ -26,6 +28,7 @@
     ['toB','⊥ to B','Perpendicular from A to B'],
     ['common','⊥ both','Common perpendicular to both lines'],
   ] as const
+  const issue=$derived(repair && repairIssue(repair,result,cutting))
   const format = (mm: number) => formatLength(mm,unit,digits)
   let target = $derived(snap === 'cad' ? 'CAD face' : snap === 'surface' || snap === 'vertex' ? 'point' : snap)
   let prompt = $derived(result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
@@ -42,6 +45,16 @@
     first?.length ? 'Length ' + format(first.length*1000) + ' ' + unit : ''))
 </script>
 
+{#if repair}
+  <div class="toolrow repair">
+    <div role="status">
+      <b>Repair · {repair.title}</b>
+      <div>{repair.pair ? 'A · '+repair.pair[0].snap+' → B · '+repair.pair[1].snap+' · '+methods.find(m=>m[0]===repair.method)?.[1]+(repair.angular?' · Angle':'') : 'Single feature · '+repair.feature}</div>
+      {#if issue}<div>{issue}</div>{/if}
+    </div>
+    <button onclick={()=>finish(false)}>Back to review</button>
+  </div>
+{/if}
 <div class="toolrow">
   <select aria-label="Snap to" title={tips[snap]} value={snap}
     onchange={(e) => choose(e.currentTarget.value as Snap)}>
@@ -61,7 +74,9 @@
     {#if result.angle !== undefined && result.mm !== undefined}<span> · {result.angle.toFixed(digits)}°</span>{/if}
     {#if result.extended}<strong>On extension</strong>{/if}
   </div>
-  {#if result.single?.choices.length || (result.witnesses && result.mm!==undefined)}
+  {#if repair}
+    <button class="save" aria-label="Review repair" disabled={!!issue} onclick={()=>finish(true)}>Review</button>
+  {:else if result.single?.choices.length || (result.witnesses && result.mm!==undefined)}
     <button class="save" aria-label="Save dimension" onclick={()=>dimensions(true)}>Save</button>
   {:else}
     <button class="save" aria-label="Saved dimensions" onclick={()=>dimensions(false)}>Saved {savedCount}</button>
@@ -112,11 +127,13 @@
 {/if}
 {#if first && !result.error}
   <MeasureDetails {previewWarning} {result} {format} bind:unit bind:digits />
-{:else if !result.markers.length && snap !== 'cad'}
+{:else if !repair && !result.markers.length && snap !== 'cad'}
   <div class="hintline">Pick an edge, face or circle to save it, or pick two features for distance</div>
 {/if}
 
 <style>
+  .repair { justify-content:space-between; font-size:12px; overflow-wrap:anywhere }
+  .repair button { flex:none; font-size:12px }
   .save { font-size:12px; padding-inline:7px; white-space:nowrap }
   @container (max-width:370px) {
     .toolrow select { width:72px }

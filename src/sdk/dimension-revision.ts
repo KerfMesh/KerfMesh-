@@ -1,10 +1,57 @@
-import type { Part } from './contracts'
+import type { Part, Reading } from './contracts'
 import type { Recheck, RevisionQuery, RevisionResult } from './geometry/feature-link'
 import type { PairQuery, PairAnswer } from './geometry/pair-link'
 import { meshProvenance } from './kernel'
 import { occurrence, saveDimension, saveFeature, dimensionText, type SavedDimension } from './annotations'
 
-export type RevisionRow={before:SavedDimension;after?:SavedDimension;reason?:string}
+export type RevisionRow={before:SavedDimension;after?:SavedDimension;reason?:string;manual?:boolean}
+
+/** Read a display name from the recorded occurrence, even if the part has since been removed. */
+export function referenceName(d:SavedDimension,index:0|1) {
+  const id=d.witnesses[index].part
+  const record=d.pair?.[index]??d.link
+  if (record) {
+    try {
+      const fields:unknown=JSON.parse(record.occurrence)
+      if (Array.isArray(fields) && fields[0]===id && typeof fields[1]==='string' && fields[1] && fields[1]!==id)
+        return fields[1]+' ('+id+')'
+    } catch { /* Opaque references fall back to the recorded part ID. */ }
+  }
+  return id
+}
+
+/** Repair is a new measurement, never an edit of old coordinates or signatures. */
+export function repairIssue(before:SavedDimension,reading:Reading,sectioned=false) {
+  if (sectioned || before.sectioned) return 'Turn off Section and pick on the full mesh.'
+  if (before.provenance.source!=='mesh' || !(before.link || before.pair))
+    return 'Only linked mesh dimensions can be repaired.'
+  if (reading.calculating) return 'Calculating…'
+  if (reading.error || reading.unavailable) return reading.error || reading.unavailable
+  if (reading.single?.kernel || reading.provenance?.source==='brep') return 'Use mesh picks for this repair.'
+  if (before.feature) {
+    if (reading.witnesses || !reading.single?.choices.some(c=>c.kind===before.feature))
+      return 'Pick one feature for '+before.feature+'.'
+    if (!reading.single.link) return 'This feature has no reusable mesh reference.'
+  } else {
+    const pair=before.pair
+    if (!pair || !reading.witnesses) return 'Pick both features in order.'
+    if (!reading.pairLinks) return 'Both picks need reusable mesh references.'
+    if (pair.some((anchor,i)=>anchor.snap!==reading.pairLinks![i].snap)) return 'Clear and repeat the original snap types in order.'
+    if ((reading.method??'minimum')!==before.method) return 'Select the original distance method.'
+    if (before.angular && reading.angleReference?.kind!==before.angular.kind) return 'Match the original angle type.'
+  }
+}
+
+export function proposeRepair(parts:readonly Part[],before:SavedDimension,reading:Reading,sectioned=false):RevisionRow {
+  const issue=repairIssue(before,reading,sectioned)
+  if (issue) throw Error(issue)
+  const text=dimensionText(before)
+  const updated=before.feature ? saveFeature(parts,reading,before.feature,text)
+    : saveDimension(parts,reading,text,false,before.angular?'angle':'distance')
+  if (!updated.pair && !updated.link) throw Error('Replacement could not be linked to this model.')
+  return {before,after:{...updated,shown:before.shown},manual:true}
+}
+
 type Check=(query:RevisionQuery,signal:AbortSignal)=>Promise<RevisionResult[]>
 
 type PairCheck=(query:PairQuery,signal:AbortSignal)=>Promise<PairAnswer>

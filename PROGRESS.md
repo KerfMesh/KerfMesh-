@@ -2,6 +2,32 @@
 
 ## Main branch
 
+### MEAS-02 · Manual mesh reference repair
+
+Site v49 allows fresh picks for failed links or a questionable automatic
+match after Open JSON → Remeasure. Select Repair or Pick again, use the
+same feature or ordered pair and method, then choose Review. Verify the
+parts and readings, tick Include and choose Add selected. Replacements
+preserve the annotation text, visibility and limits. A new pick removes
+previous approval for that row. Cancel keeps the previous proposal.
+No dependency, archive, dimension schema or motion changes. Redeploy
+v48 to roll back.
+
+31 distinct focused tests passed for annotation exchange, linked features,
+paired revisions, repair and the epic register. The production build had
+zero type errors or warnings. Standalone HTML is 1,336,060 bytes
+(+4,454 within 16 KiB). Full regression remains on the morning schedule.
+
+Chromium preview detected a change from two triangles to four. Repair
+changed a 6,000 mm² area to 7,500 mm² and flagged it outside 6,000 ± 5 mm².
+Cancel retained selection, a second pick cleared approval, and Add selected,
+Undo and Redo moved the count through one, zero and one. Paired repair
+has SDK coverage. Physical devices and large assemblies remain unverified.
+
+Only linked unsectioned mesh measurements qualify. Next MEAS-02 work is
+manual native CAD face replacement with kernel and tolerance checks.
+Persistent CAD identity remains open. Keep motion deferred.
+
 ### MEAS-02 · Linked mesh pairs
 
 Site v48 adds revision review for distance and angle annotations with

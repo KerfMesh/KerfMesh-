@@ -328,3 +328,12 @@ and part names in review. Show any new extension, perpendicular legs and
 current tolerance status. Keep selection explicit and undoable. No native
 CAD remapping, section restoration, motion or new dependency. Keep the
 standalone build within 16 KiB of 1,324,905 bytes.
+
+## MEAS-02 · Manual mesh reference repair
+
+On changed geometry offer Repair for a failed link and Pick again for an
+existing proposal. Start with no active pick. Show the original order and
+method, gate Review on valid replacements and return to the same row.
+Cancel preserves the previous selection. New picks require fresh approval.
+Compare both part identities, values and current limit status, then verify
+Add selected, Undo and Redo. Keep growth within 16 KiB of 1,331,606 bytes.

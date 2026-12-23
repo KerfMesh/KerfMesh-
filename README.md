@@ -56,12 +56,20 @@ margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
    as the record of the previous revision.
 3. Load the revised model at the intended scale. Choose **Measure → Saved
    → Open JSON** and select the previous file.
-4. On a geometry change, choose **Remeasure**. Compare the recorded and
-   current values and check the part and feature. Tick the results to
-   keep and choose **Add selected**. Undo removes the whole addition.
+4. On a geometry change, choose **Remeasure**. Check the original and
+   current parts and values. If a link failed, choose **Repair**. If a
+   proposed match looks wrong, choose **Pick again**.
+5. Pick the replacement feature on the full mesh. For pairs, pick both
+   features in A then B order. Switch **Snap to** between picks if the
+   types differ. Choose the original distance method. **Back to review**
+   or Escape cancels the pick and keeps your previous proposal.
+6. Choose **Review** and compare the recorded and current readings and
+   limit status. Every replacement starts unchecked. Tick **Include** for
+   each result to keep, then **Add selected**. Undo removes the whole
+   addition. Save a new JSON file to keep the updated references.
 
 Geometry changes never import old markers automatically. Matching models
-restore the recorded list normally. Linked features require the same
+restore the recorded list normally. Automatic matching requires the same
 part ID, name, assembly path, ordered mesh connectivity and corresponding
 boundary. Check the feature before accepting, especially on symmetric
 parts where a different edit could produce identical connectivity.
@@ -75,8 +83,9 @@ missing reference or unavailable projection leaves that reading unchecked
 and unavailable for import. Save angles separately from distances.
 
 Sectioned picks, native CAD readings and older files without references
-remain snapshots. Pick again after a remesh, a lost reference or a change
-in part identity. Linked pairs require v48 or later.
+remain snapshots and need new measurements on a changed model.
+Manual repair requires a linked mesh dimension and v49 or later.
+Linked pairs require v48 or later to read.
 
 ## Save a single feature
 
