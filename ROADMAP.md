@@ -4,6 +4,8 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+- [x] Selected component support estimates — Cover load balance, rotated bases, drawer travel and independent settings.
+
 - [x] Supplier comparison and project charges — Cover price provenance, charge order and offline totals.
 
 - [x] Tracked measurements and scan merging — Cover two-point readings, room tracing, placement and metric rescan review.

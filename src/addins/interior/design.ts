@@ -11,9 +11,9 @@ const manual=():Measurement=>({source:'Design',uncertainty:0})
 const massDefaults:Record<Kind,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Chair:7,Object:15,Table:20}
 function physical(kind:Kind,load=3){
  const mass=massDefaults[kind]
- return {mass,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
+ return {mass,forceHeight:50,insetMm:kind==='Cabinet'?64:0,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
 }
-export type Item=Measurement & {definition?:{id:string;version:string};mass:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export type Item=Measurement & {definition?:{id:string;version:string};mass:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak'],
  Chair:[.5,.88,.55,'Walnut'],Object:[.65,.8,.65,'Stone']
@@ -98,7 +98,9 @@ export function fields(d:Design):Field[]{
   measured(p.id,path)
   const simulation=['Simulation',...path]
   fs.push(num(p.id+'.mass','Mass','kg',p.kind==='Cabinet'?5:2,500,simulation,.1),
-    num(p.id+'.pushForce','Push force','N',0,1500,simulation,1))
+    num(p.id+'.pushForce','Push force','N',0,1500,simulation,1),
+    num(p.id+'.forceHeight','Static push height','%',0,100,simulation,1),
+    num(p.id+'.insetMm','Support inset','mm',0,140,simulation,1))
   if(p.kind==='Cabinet')fs.push(num(p.id+'.load','Drawer payload','kg',0,35,simulation,.5))
   fs.push(num(p.id+'.rotation','Rotation','°',0,360,path,.1))
   for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){

@@ -5,7 +5,13 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.10.0 preview
+### Interior Designer · 0.11.0 preview
+
+Select a component in **Physics**. Scroll to **Static support estimate**
+to compare weight alone with a horizontal push. Adjust the static push
+height as a percentage of the item height and the support inset from
+each side in millimetres. Use **Slide drawer** for a cabinet to see how
+extension affects the result. These are illustrative estimates only.
 
 Open **Budget** and choose **Save rates** for a complete local .kmr
 template. Edit its JSON supplier, source, effective date and unit prices

@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.10.0
+# INT-01 · Interior Designer 0.11.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -124,3 +124,14 @@ reduced amount and finally tax. Each adjustment rounds to the nearest
 paisa with half rounded up. Percentages allow two decimals. Rates loaded
 from a file remain unverified supplier claims. Editing one flags the card
 as locally changed. See tests/interior-costing.test.ts.
+
+## PHY-03 · Static support preview
+
+Use tests/interior-stability.test.ts. A synthetic 100 N centred weight,
+1 m front-to-back span and 20 N forward force at 1 m above the floor
+produce projected reactions of 30 N rear and 70 N front. Check the 50 N
+boundary, reversed directions, 90 degree rotation and excess friction
+demand. Compare a cabinet before and after drawer extension. Reaction
+pairs project the same load onto two axes. Never sum all four numbers.
+The assumed support rectangle, centred mass and friction require separate
+validation. The tool makes no strength or safety determination.

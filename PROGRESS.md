@@ -2,6 +2,19 @@
 
 ## Main branch
 
+### v64 · E9, E25, E28 · Selected component support estimates
+
+A separate static preview projects a selected component’s weight and
+horizontal force onto the assumed rectangular support area. It reports
+friction and edge margins, including loss of contact. Each component and
+library copy stores its own support inset and static push height.
+
+68 focused tests passed. Both builds passed. Browser checks covered a
+cabinet at rest, the forward load warning and switching to a sofa.
+The 120 Hz slide model still locks rotation. No structural checking,
+dynamic tip simulation or independent validation is claimed. E10 stays
+planned until structural analysis work begins.
+
 ### v63 · E11, E25, E28, E34 · Supplier comparison and project charges
 
 Budget loads on demand. Review a complete local INR rate card, then apply

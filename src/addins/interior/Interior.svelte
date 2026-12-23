@@ -2,7 +2,7 @@
  import {onMount,untrack} from 'svelte'
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
- import {simulate,reactions,type Result} from '../../sdk/dynamics'
+ import {simulate,type Result} from '../../sdk/dynamics'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
  import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
@@ -382,13 +382,6 @@
    const key=p.x!==part.x?'x':'z'
    attempt(()=>inputs.apply(inputs.propose({[p.id+'.'+key]:p[key]})))
  }
- const support=$derived.by(()=>{
-   if(!isCabinet||!part)return
-   const p=part,d=p.depth,drawerKg=4+(p.load??0),loaded=p.mass+(p.load??0)
-   const travel=pose?.id===p.id&&pose.kind==='slide'?pose.value:0
-   const offset=(d-.128)/2+drawerKg*travel/loaded
-   return reactions(loaded*9.80665,d-.128,offset)
- })
  function keys(e:KeyboardEvent){
   if(!canvas?.clientWidth||document.querySelector('dialog[open]'))return
   if(e.key==='Escape'){scene?.abort();cancel();drawer=false}
@@ -693,12 +686,18 @@
      {:else}
       <p>Select furniture in the room or from the list above to test it.</p>
      {/if}
-     {#if support}
-      <div class="eyebrow">ESTIMATED SUPPORT LOADS</div>
-      <p>Rear {support.left.toFixed(1)} N · Front {support.right.toFixed(1)} N</p>
-      <p>{support.outside?'Resultant outside base. Check tipping.':'Resultant inside base.'} Static two-support approximation. Mass includes a 4 kg empty drawer. Payload adds to it.</p>
+     {#if part&&!draft}
+      {#await import('./Stability.svelte')}
+       <p>Loading support estimate…</p>
+      {:then stability}
+       {#key part.id}
+        <stability.default {part} travel={pose?.id===part.id&&pose.kind==='slide'?pose.value:0}/>
+       {/key}
+      {:catch}
+       <p role="alert">Static estimate unavailable. Reopen Physics to retry.</p>
+      {/await}
      {/if}
-     <p>Box colliders exclude decorative details and fittings. This preview does not test tipping or structural strength.</p>
+     <p>Box colliders exclude decorative details and fittings. Push playback keeps rotation fixed.</p>
     {:else}
      {#await import('./Budget.svelte')}
       <p>Loading estimate…</p>

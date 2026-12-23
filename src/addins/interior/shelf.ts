@@ -1,13 +1,13 @@
 import {make,sample,validate,type Item} from './design'
 import type {Definition} from '../../sdk/studio'
 
-type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'pushForce'|'load'>
+type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'pushForce'|'forceHeight'|'insetMm'|'load'>
 type Saved=Definition & {recipe:Recipe}
 const key='kerfmesh.interior.library.1'
 function recipe(p:Recipe):Recipe{
- const {kind,width,depth,height,finish,mass,pushForce,load}=p
+ const {kind,width,depth,height,finish,mass,pushForce,forceHeight=50,insetMm=kind==='Cabinet'?64:0,load}=p
  if(kind==='Object')throw Error('Choose a library definition before saving a generic shape.')
- return {kind,width,depth,height,finish,mass,pushForce,...(kind==='Cabinet'?{load}:{})}
+ return {kind,width,depth,height,finish,mass,pushForce,forceHeight,insetMm,...(kind==='Cabinet'?{load}:{})}
 }
 export function restore(item:Saved,x:number,z:number){
  return {...make(item.recipe.kind,x,z),...recipe(item.recipe),definition:{id:item.id,version:item.version}}
