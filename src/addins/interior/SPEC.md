@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.11.0
+# INT-01 · Interior Designer 0.12.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -135,3 +135,14 @@ demand. Compare a cabinet before and after drawer extension. Reaction
 pairs project the same load onto two axes. Never sum all four numbers.
 The assumed support rectangle, centred mass and friction require separate
 validation. The tool makes no strength or safety determination.
+
+## E3 / E4 · Perspective
+
+Check Lens at fit, then zoom around an off-centre pointer. Pick furniture
+before and after orbit and verify the selected footprint, handle and
+floor drop target. Exercise portrait and landscape layouts, grazing angles
+and the horizon. Tests in tests/interior-interaction.test.ts cover the
+inverse projection and moving versus settled IDs. The perspective eye
+remains outside the scene. Fit uses the room diagonal to avoid automatic
+zoom during orbit. Compare thumbnails, plan dimensions and shadows after
+returning to the orthographic views.

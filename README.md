@@ -5,7 +5,11 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.11.0 preview
+### Interior Designer · 0.12.0 preview
+
+Choose **Lens** for perspective or **Room** for an orthographic view.
+Drag empty space to orbit. Scroll or pinch to zoom, and choose **Fit**
+to restore the current view. Plan and Front stay orthographic.
 
 Select a component in **Physics**. Scroll to **Static support estimate**
 to compare weight alone with a horizontal push. Adjust the static push

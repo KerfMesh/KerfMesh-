@@ -334,7 +334,7 @@
    }catch{error='Cannot open this design. Check the file version, dimensions and clearances.'}
    finally{file.value=''}
  }
- function changeView(mode:string){if(mode!=='Room'&&tool==='Orbit')tool='Move';view=mode;scene?.view(mode)}
+ function changeView(mode:string){if(mode!=='Room'&&mode!=='Lens'&&tool==='Orbit')tool='Move';view=mode;scene?.view(mode)}
  function panel(page:Panel){if(running)resetStudy();host.open(page)}
  async function test(kind:Pose['kind']|Direction){
    if(draft||preview||running||tab!=='Physics')return
@@ -478,7 +478,7 @@
    <div class="hud">
     <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={()=>openScan()}><Icon name="camera"/><span>Scan room</span></button>
     <div class="pills">
-     {#each ['Room','Plan','Front'] as mode}<button aria-pressed={view===mode} onclick={()=>changeView(mode)}>{mode}</button>{/each}
+     {#each ['Room','Lens','Plan','Front'] as mode}<button title={mode==='Lens'?'Perspective view':mode} aria-pressed={view===mode} onclick={()=>changeView(mode)}>{mode}</button>{/each}
     </div>
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
@@ -532,7 +532,7 @@
    <div class="zoom" role="group" aria-label="Room navigation">
     {#each tools as t}
      <button title={t==='Move'?'Move furniture or orbit on empty space':t} aria-label={t+' tool'}
-      aria-pressed={tool===t} disabled={(view!=='Room'||!!preview)&&t==='Orbit'}
+      aria-pressed={tool===t} disabled={((view!=='Room'&&view!=='Lens')||!!preview)&&t==='Orbit'}
       onclick={()=>tool=t}><Icon name={t}/><span>{t}</span></button>
     {/each}
     <i></i>
@@ -543,7 +543,7 @@
     <button aria-label="Fit" title="Fit room (0)" onclick={()=>changeView(view)}><Icon name="fit"/><span>Fit</span></button>
    </div>
    {#if !preview&&!dragging}
-    <div class="footnote">{tab==='Physics'&&tool==='Move'?'Select a component to test · Drag empty space to orbit':tool==='Pan'?'Drag to pan':tool==='Orbit'?'Drag to orbit':view!=='Room'?'Drag furniture or pan on empty space':'Drag furniture to move · Drag empty space to orbit'} · Scroll or pinch to zoom</div>
+    <div class="footnote">{tab==='Physics'&&tool==='Move'?'Select a component to test · Drag empty space to orbit':tool==='Pan'?'Drag to pan':tool==='Orbit'?'Drag to orbit':view!=='Room'&&view!=='Lens'?'Drag furniture or pan on empty space':'Drag furniture to move · Drag empty space to orbit'} · Scroll or pinch to zoom</div>
    {/if}
    {#if tab!=='Physics'&&!preview&&!dragging&&!drawer}<div class="touchHint">Drag a piece into the room · Pinch to zoom</div>{/if}
    {#if error}<div role="alert"><button class="issue" onclick={()=>error=''}>{error} ×</button></div>{/if}

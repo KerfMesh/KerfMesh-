@@ -22,7 +22,7 @@ test('Orbit keeps a fixed physical scale and contains the room at fit',()=>{
 })
 test('Cursor zoom and two-finger zoom/pan preserve the world anchor in all views',()=>{
  const {room}=sample()
- for(const view of ['Room','Plan','Front']){
+ for(const view of ['Room','Lens','Plan','Front']){
   const camera={...home(view),panX:.12,panY:-.06},w=400,h=560
   const point=projection(room,camera,w,h).pick(150,280)
   const zoom=zoomAt(camera,1.25,{x:150/w,y:.5})
@@ -30,6 +30,7 @@ test('Cursor zoom and two-finger zoom/pan preserve the world anchor in all views
   const next=pinch(camera,[{x:100,y:280},{x:200,y:280}],[{x:100,y:320},{x:300,y:320}],w,h)
   assert.equal(next.zoom,2)
   for(const a of [projection(room,zoom,w,h).pick(150,280),projection(room,next,w,h).pick(200,320)]){
+   assert.ok(a&&point)
    assert.ok(Math.hypot(a.x-point.x,a.z-point.z)<1e-10)
   }
   assert.equal(zoomAt(camera,99,{x:.5,y:.5}).zoom,6)
@@ -75,4 +76,36 @@ test('Floor drop snaps after grab offset, checks doorway, walls and furniture, a
  j.move(-1)
  assert.equal(quote(j.value).total,before)
  assert.equal(j.value.parts.length,4)
+})
+
+test('Lens projects and picks the same floor through orbit, fit and aspect changes',()=>{
+ for(const room of [sample().room,{width:10,depth:2,height:5},{width:2,depth:9,height:2.1}]){
+  for(const [w,h] of [[350,660],[1080,460]])for(const angle of [0,.46,1.57])for(const pitch of [.23,.55,1.55]){
+   const p=projection(room,{...home('Lens'),angle,pitch},w,h)
+   for(const x of [0,room.width/3,room.width])for(const z of [0,room.depth/2,room.depth]){
+    for(const y of [0,room.height]){
+     const pos=p.project(x,y,z)
+     assert.ok(pos.x>0&&pos.x<w&&pos.y>0&&pos.y<h)
+     if(y===0){
+      const point=p.pick(pos.x,pos.y)
+      assert.ok(point&&Math.hypot(point.x-x,point.z-z)<1e-9)
+     }
+    }
+   }
+   assert.equal(p.pick(w/2,-1e7),undefined)
+  }
+ }
+})
+test('Lens has foreshortening and identical component IDs in motion and at rest',()=>{
+ const d=sample(),camera={...home('Lens'),angle:0},width=300,height=240
+ const p=projection(d.room,camera,width,height)
+ const length=(z:number)=>p.project(2,0,z).x-p.project(1,0,z).x
+ assert.ok(length(4)>length(0)*1.15)
+ const frame={camera,room:d.room,width,height,shapes:compose(d),night:false,revision:1}
+ const a=raster({...frame,fast:true}),b=raster({...frame,fast:false})
+ assert.deepEqual(a.ids,b.ids)
+ for(const [i,item] of d.parts.entries()){
+  const pos=p.project(item.x,item.height/2,item.z)
+  if(item.kind!=='Planter')assert.equal(b.ids[Math.round(pos.y)*width+Math.round(pos.x)],i+1)
+ }
 })

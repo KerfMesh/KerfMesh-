@@ -2,6 +2,19 @@
 
 ## Main branch
 
+### v65 · E3, E4, E18, E28 · Perspective room view
+
+Lens adds a perspective camera with a fixed eye distance relative to
+the room. The renderer corrects depth, normals and surface sampling.
+Furniture grain follows the object. Plan, Front and Room retain their
+previous projections. The same camera drives the selection overlay.
+
+70 focused tests passed. Both builds passed. Desktop preview selected
+the sofa directly in Lens and retained selection after orbit and 125%
+zoom. Entry JS measured 30.58 kB gzip, the renderer worker 86.66 kB raw.
+Phone frame timing, touch gestures and cross-device visual checks remain
+open. No calibrated camera matching or walkthrough mode.
+
 ### v64 · E9, E25, E28 · Selected component support estimates
 
 A separate static preview projects a selected component’s weight and

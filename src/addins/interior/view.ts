@@ -8,19 +8,32 @@ export function projection(r:Room,c:Camera,w:number,h:number) {
  const plan=c.fit==='Plan',front=c.fit==='Front',tile=c.fit==='Tile'
  const span=plan||front?r.width:Math.hypot(r.width+.13,r.depth+.13)
  const extent=plan?r.depth:front?r.height+.11*r.depth:tile?(r.depth*b+r.width*a)*s+r.height*t:Math.hypot(span,r.height+.13)
- const scale=Math.min(w/(tile?r.width*b+r.depth*a:span),h/extent)*.958*c.zoom
+ // In Lens, use a fixed eye distance outside the room sphere. Zoom
+ // changes focal length only, preserving the cursor and pinch anchors.
+ const inv=c.fit==='Lens'?1/(1.65*extent):0
+ const scale=inv?.92*Math.min(w,h)/extent*c.zoom:Math.min(w/(tile?r.width*b+r.depth*a:span),h/extent)*.958*c.zoom
  const cx=w*(.5+c.panX),cy=h*(.5+c.panY)
  const X=r.width/2,Y=r.height/2,Z=r.depth/2
- return {scale,a,b,s,t,cx,cy,X,Y,Z,
+ return {scale,a,b,s,t,cx,cy,X,Y,Z,inv,
+  project(x:number,y:number,z:number){
+   const u=b*(x-X)-a*(z-Z),l=a*(x-X)+b*(z-Z),d=t*l+s*(y-Y)
+   const factor=scale/(1-d*inv)
+   return {x:cx+u*factor,y:cy+(s*l-t*(y-Y))*factor}
+  },
   pick(x:number,y:number){
-   const u=(x-cx)/scale,v=((y-cy)/scale-Y*t)/s
-   return {x:X+b*u+a*v,z:Z-a*u+b*v}
+   const v=(y-cy)/scale
+   // Intersect the ray with y=0. Points beyond the horizon have no floor hit.
+   const denominator=s+t*v*inv
+   if(denominator<=1e-6)return
+   const d=(t*v-Y)/denominator,k=1-d*inv
+   const u=(x-cx)/scale*k,l=s*v*k+t*d
+   return {x:X+b*u+a*l,z:Z-a*u+b*l}
   }}
 }
 
 export type Point={x:number;y:number}
 export function home(fit='Room'):Camera{
- const angle=fit==='Room'?.51:0,pitch=fit==='Plan'?Math.PI/2:fit==='Front'?.103:.48
+ const angle=fit==='Room'||fit==='Lens'?.51:0,pitch=fit==='Plan'?Math.PI/2:fit==='Front'?.103:.48
  return {angle,pitch,fit,zoom:1,panX:0,panY:0}
 }
 // Normalized canvas anchors keep the same scene point under the pointer or pinch midpoint.

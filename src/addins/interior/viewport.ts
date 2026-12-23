@@ -125,17 +125,18 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    if(!placing&&tool==='Move'&&image?.revision!==revision&&!item){down=undefined;return}
    if(!placing&&item&&tool==='Move'){
     const anchor=floor(origin)
-    if(!ui.begin(item)){down=undefined;return}
+    if(!anchor||!ui.begin(item)){down=undefined;return}
     down.offset={x:item.x-anchor.x,z:item.z-anchor.z}
    }
   }
   if(placing||down.offset){
-   const v=snap(floor(p),down.offset);ui.move(v.x,v.z)
+   const point=floor(p)
+   if(point){const v=snap(point,down.offset);ui.move(v.x,v.z)}
   }else if(tool==='Pan'||plan||start.fit==='Front'){
    camera={...start,panX:start.panX+dx/canvas.clientWidth,panY:start.panY+dy/canvas.clientHeight}
    draw(true)
   }else{
-   camera={...start,angle:Math.max(0,Math.min(1.57,start.angle+dx*.006)),pitch:Math.max(.08,Math.min(1.55,start.pitch+dy*.006))}
+   camera={...start,angle:Math.max(0,Math.min(1.57,start.angle+dx*.006)),pitch:Math.max(start.fit==='Lens'?.23:.08,Math.min(1.55,start.pitch+dy*.006))}
    draw(true)
   }
  }
@@ -156,9 +157,9 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   update(p)
   const action=down;down=undefined
   if(!action)return
-  if(action.offset){ui.drop(inside(p));return}
+  if(action.offset){ui.drop(inside(p)&&!!floor(p));return}
   if(action.drag||!inside(p))return
-  if(action.placing){const v=snap(floor(p));ui.move(v.x,v.z)}
+  if(action.placing){const point=floor(p);if(!point)return;const v=snap(point);ui.move(v.x,v.z)}
   else if((ui.physics()&&image)||(action.tool==='Move'&&image?.revision===revision))ui.select(hit(p)?.id??'room')
  },{signal})
  function zoom(factor:number,anchor={x:.5,y:.5}){
@@ -186,11 +187,10 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   outline(item:Item){
    if(!data||!canvas.clientWidth||!canvas.clientHeight)return
    const w=canvas.clientWidth,h=canvas.clientHeight
-   const {a,b,s,t,cx,cy,X,Y,Z,scale}=projection(data.room,camera,w,h)
+   const {project:screen,scale}=projection(data.room,camera,w,h)
    function project(p:{x:number;z:number},height=0){
-    const x=p.x-X,z=p.z-Z
-    return {x:canvas.offsetLeft+cx+(b*x-a*z)*scale,
-     y:canvas.offsetTop+cy+(s*(a*x+b*z)-t*(height-Y))*scale}
+    const {x,y}=screen(p.x,height,p.z)
+    return {x:canvas.offsetLeft+x,y:canvas.offsetTop+y}
    }
    const center=project(item,item.height*.5)
    const ring=corners(box(item)).map(p=>project(p))
@@ -200,7 +200,8 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   },
   target(x:number,y:number){
    const p=local(x,y)
-   return inside(p)?snap(floor(p)):undefined
+   const point=inside(p)?floor(p):undefined
+   return point&&snap(point)
   },
   view(mode:string){
    abort();plan=mode==='Plan';camera=home(mode);ui.magnify(100);draw(true)

@@ -212,3 +212,9 @@
 @container (max-width:350px){
  .interior .pills button{padding:6px}
 }
+@media(max-width:560px){
+ .interior .hud .pills button{padding:6px;font-size:12px}
+ .interior .hud .scanEntry span{display:none}
+ .interior .hud .scanEntry svg{display:block}
+ .interior .hud .scanEntry{padding:10px}
+}

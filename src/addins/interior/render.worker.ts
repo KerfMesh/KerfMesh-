@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { projection,type Render } from './view'
 import type { Shape } from './scene'
 
-// Orthographic software rasterizer with depth-tested picking, sun visibility
+// Orthographic and perspective software rasterizer with depth-tested picking, sun visibility
 // and screen-space ambient occlusion. Runs on devices without WebGL.
 const cube=new BoxGeometry(),ball=new SphereGeometry(.5,20,14),leaf=new SphereGeometry(.5,7,5)
 const tube=new CylinderGeometry(.5,.5,1,24)
@@ -84,7 +84,7 @@ function* render(input:Render){
  // Projection bounds must include both signs of the light azimuth.
  S.scale=sw/(Math.hypot(room.width,room.depth,room.height)*1.05)
  for(let pass=cached?1:0;pass<2;pass++){
-  const light=pass===0,{a,b,s,t,scale,cx,cy,X,Y,Z}=light?S:P
+  const light=pass===0,{a,b,s,t,scale,cx,cy,X,Y,Z,inv}=light?S:P
   const W=light?sw:w,H=light?sw:h,buffer=light?shadow:depth
   for(let id=0;id<shapes.length;id++){
    const o=shapes[id]
@@ -97,8 +97,9 @@ function* render(input:Render){
     const px=pos.getX(i)*(soft?1:o.w),py=pos.getY(i)*(soft?1:o.h),pz=pos.getZ(i)*(soft?1:o.d)
     const u=B*px-D*py
     const x=o.x-X+C*u+A*pz,y=o.y-Y+D*px+B*py,z=o.z-Z-A*u+C*pz
-    vertices[k]=cx+(b*x-a*z)*scale;vertices[k+1]=cy+(s*(a*x+b*z)-t*y)*scale
-    vertices[k+2]=t*(a*x+b*z)+s*y
+    const d=t*(a*x+b*z)+s*y,factor=scale/(1-inv*d)
+    vertices[k]=cx+(b*x-a*z)*factor;vertices[k+1]=cy+(s*(a*x+b*z)-t*y)*factor
+    vertices[k+2]=d
     const l=nor.getX(i),m=nor.getY(i),n=nor.getZ(i)
     vertices[k+3]=C*(B*l-D*m)+A*n;vertices[k+4]=D*l+B*m;vertices[k+5]=-A*(B*l-D*m)+C*n
    }
@@ -108,12 +109,19 @@ function* render(input:Render){
     const v=vertices,x0=v[i0],x1=v[i1],x2=v[i2],y0=v[i0+1],y1=v[i1+1],y2=v[i2+1]
     const xa=x1-x0,xb=x2-x0,ya=y1-y0,yb=y2-y0,det=xa*yb-xb*ya
     if(det>=-1e-7)continue
+    // Homogeneous weights correct both depth and interpolated normals.
+    const w0=1/(1-inv*v[i0+2]),w1=1/(1-inv*v[i1+2]),w2=1/(1-inv*v[i2+2])
+    if(inv&&Math.min(w0,w1,w2)<=0)continue
     const l=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),r=Math.min(W-1,Math.max(x0,x1,x2))
     const bottom=Math.min(H-1,Math.max(y0,y1,y2))
     for(let y=Math.max(0,Math.ceil(Math.min(y0,y1,y2)));y<=bottom;y++){
      for(let x=l;x<=r;x++){
-      const u=((x-x0)*yb-(y-y0)*xb)/det,q=((y-y0)*xa-(x-x0)*ya)/det,f=1-u-q
+      let u=((x-x0)*yb-(y-y0)*xb)/det,q=((y-y0)*xa-(x-x0)*ya)/det,f=1-u-q
       if(Math.min(u,q,f)<-1e-5)continue
+      if(inv){
+       const k=1/(f*w0+u*w1+q*w2)
+       f*=w0*k;u*=w1*k;q*=w2*k
+      }
       const z=f*v[i0+2]+u*v[i1+2]+q*v[i2+2],idx=y*W+x
       if(z<=buffer[idx])continue
       buffer[idx]=z
@@ -127,7 +135,8 @@ function* render(input:Render){
  }
  if(!cached&&sw===1280)sunCache={key,map:shadow}
  const pixels=new Uint8ClampedArray(size*4)
- const {a,b,s,t,scale,cx,cy,X,Y,Z}=P
+ const {a,b,s,t,scale,cx,cy,X,Y,Z,inv}=P
+ const frames=shapes.map(o=>({c:Math.cos(o.ry),s:Math.sin(o.ry),b:Math.cos(o.rz),a:Math.sin(o.rz)}))
  const offsets:Array<[number,number]>=[]
  const samples=fast?7:30
  for(let i=0;i<samples;i++){
@@ -140,7 +149,7 @@ function* render(input:Render){
   for(let k=row*w,end=k+w;k<end;k++){
   const id=object[k]
   if(id<0)continue
-  const o=shapes[id],i=k%w,j=k/w|0,d=depth[k],u=(i-cx)/scale,v=(j-cy)/scale
+  const o=shapes[id],i=k%w,j=k/w|0,d=depth[k],kz=1-inv*d,u=(i-cx)*kz/scale,v=(j-cy)*kz/scale
   const x=X+b*u+a*(s*v+t*d),y=Y-t*v+s*d,z=Z-a*u+b*(s*v+t*d)
   const nx=normal[k*3],ny=normal[k*3+1],nz=normal[k*3+2]
   const L=S.a*(x-X)+S.b*(z-Z)
@@ -154,21 +163,28 @@ function* render(input:Render){
   for(let index=0;index<offsets.length;index++){
     const du=offsets[index][0],dv=offsets[index][1]
     if(i+du<0||i+du>=w)continue
-    const delta=(depth[k+dv*w+du]-d)*scale
+    const diff=depth[k+dv*w+du]-d,delta=diff*scale
     if(!(Math.abs(delta)<scale*.6))continue
-    const len=Math.sqrt(du*du+dv*dv+delta*delta)
-    ao+=Math.max(0,(du*nu+dv*nv+nd*delta-.17)/len)*(1-clamp(len/(scale*.58)))
+    const dx=inv?du*kz-(i+du-cx)*inv*diff:du,dy=inv?dv*kz-(j+dv-cy)*inv*diff:dv
+    const len=Math.sqrt(dx*dx+dy*dy+delta*delta)
+    if(len>0)ao+=Math.max(0,(dx*nu+dy*nv+nd*delta-.17)/len)*(1-clamp(len/(scale*.58)))
   }
   const ambient=Math.exp(-2.8*ao/offsets.length)
   const side=1-clamp(x/room.width)
   const lamp=1/(1+((x-.52)**2+(y-1.76)**2+(z-.16)**2)*3)
   const base=night?.39+.2*side+.95*lamp:.69+.21*side+.16*ny+.06*nz+.14*lamp
   const ray=sun*cosine*(night?.12:.74)
-  const [color,grain]=surface(o,x,y,z,nx,ny,nz)
+  // Keep furniture finishes fixed to the mesh during placement and orbit.
+  const F=frames[id],lx=F.c*(x-o.x)-F.s*(z-o.z),ln=F.c*nx-F.s*nz
+  const [color,grain]=o.owner===0?surface(o,x,y,z,nx,ny,nz):
+   surface(o,F.b*lx+F.a*(y-o.y),-F.a*lx+F.b*(y-o.y),F.s*(x-o.x)+F.c*(z-o.z),
+    F.b*ln+F.a*ny,-F.a*ln+F.b*ny,F.s*nx+F.c*nz)
   let intensity=grain*(base*ambient+ray*(ambient*.8+.2))
   if(o.mat==='Sky')intensity=night?.26:1.1
   if(o.mat==='Glow')intensity=1.3
-  const rim=(o.mat==='Brass'?44:o.mat==='Stone'||o.mat==='Floor'?22:8)*(1-clamp(nd))**3
+  const facing=inv?(nd*scale*kz-inv*((i-cx)*nu+(j-cy)*nv))/
+   Math.hypot(scale*kz,inv*(i-cx),inv*(j-cy)):nd
+  const rim=(o.mat==='Brass'?44:o.mat==='Stone'||o.mat==='Floor'?22:8)*(1-clamp(facing))**3
   const at=k*4
   pixels[at]=(color>>16)*intensity*(1+lamp*.19)+rim
   pixels[at+1]=((color>>8)&255)*intensity*(night?.91:1)+rim
