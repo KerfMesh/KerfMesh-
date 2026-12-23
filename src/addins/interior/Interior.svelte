@@ -6,7 +6,7 @@
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
  import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
- import {csv,inventory,download,money,precision} from './quote'
+ import {download,money,precision} from './format'
  import type {Pose} from './scene'
  import {directions,pushStudy,position,safePosition,type Direction} from './push'
  import {viewport,type Tool} from './viewport'
@@ -38,16 +38,23 @@
  let tool=$state<Tool>('Move'),percent=$state(100),dragging=$state(false)
  let scanning=$state.raw<Proposal>()
  let scanCommit:{layout?:DraftRoom;palette?:Palette}|undefined
- function openScan(){
-   if(busyEdit||measuring)return
+ let positioning=$state(false)
+ function openScan(position=false){
+   if((busyEdit&&!(position&&preview))||measuring)return
+   positioning=position
    resetStudy();manualMenu=false;scanning=inputs.propose({})
+ }
+ function positionScan(item:Item){
+   if(!scanning||scanning.revision!==revision||focus?.id!==item.id||scanning.document!==doc.id)
+    throw Error('Layout changed. Start again.')
+   scanning=undefined;drawer=false;stagePiece(item)
  }
  function acceptScan(layout?:DraftRoom,palette?:Palette){
    if(!scanning||busyEdit||(!layout&&!palette))throw Error('Room changed. Start another scan.')
    const {width,depth,height}=layout?.room??doc.room
    scanCommit={layout,palette}
    try{
-    inputs.apply({...scanning,changes:layout?{'room.width':width,'room.depth':depth,'room.height':height,'room.openings':false,'room.decor':false}:
+    inputs.apply({...scanning,changes:layout?{'room.width':width,'room.depth':depth,'room.height':height,'room.openings':layout.room.openings,'room.decor':layout.room.decor}:
      {'room.useColours':true}})
     scanning=undefined
     if(layout){select('room',false);changeView('Room')}
@@ -64,7 +71,7 @@
      !params.some(f=>f.id===id&&f.target===selected&&measurable(f)))throw Error('Selection changed. Reopen the ruler.')
    observation={id,reading}
    try{
-     inputs.apply({...measuring.proposal,changes:{[id]:reading.metres,'room.referenceMm':Math.round(reading.referenceM*1000)}})
+     inputs.apply({...measuring.proposal,changes:reading.source==='Tracked AR'?{[id]:reading.metres}:{[id]:reading.metres,'room.referenceMm':Math.round(reading.referenceM*1000)}})
      measuring=undefined
    }finally{observation=undefined}
  }
@@ -314,6 +321,13 @@
    error='';preview={...preview,x:+x.toFixed(2),z:+z.toFixed(2)}
    if(preview)scene?.update(doc,preview,undefined,true)
  }
+ async function exportReport(kind:'estimate'|'inventory'){
+   const snapshot=doc
+   try{
+    const {csv,inventory}=await import('./quote')
+    if(!host.signal.aborted)download('Room-'+kind+'.csv',kind==='estimate'?csv(snapshot):inventory(snapshot))
+   }catch{error='Could not export the report. Please retry.'}
+ }
  function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}download('Interior.kmi',JSON.stringify(doc,null,2));saved=doc}
  async function open(f?:File){
    if(!f)return
@@ -443,7 +457,7 @@
   {#await import('./Scan.svelte')}
    <span role="status">Loading scanner…</span>
   {:then module}
-   <module.default studio={host} {doc} accept={acceptScan} close={()=>scanning=undefined}/>
+   <module.default studio={host} {doc} item={positioning?focus:undefined} arrange={positionScan} accept={acceptScan} close={()=>scanning=undefined}/>
   {:catch}
    <button onclick={()=>scanning=undefined}>Scanner unavailable · Return to manual editing</button>
   {/await}
@@ -452,7 +466,7 @@
   {#await import('./Ruler.svelte')}
    <span role="status">Loading camera ruler…</span>
   {:then module}
-   <module.default camera={host.camera} title={part?targetName:'Living room'}
+   <module.default {doc} tracker={host.tracker} camera={host.camera} title={part?targetName:'Living room'}
     targets={params.filter(f=>f.target===measuring?.target&&measurable(f))}
     reference={params.find(f=>f.id==='room.referenceMm')!}
     current={id=>Number(read(doc,id))} accept={acceptReading} close={()=>measuring=undefined}/>
@@ -475,7 +489,7 @@
   <ComponentTray catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
   <div class="stage">
    <div class="hud">
-    <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={openScan}><Icon name="camera"/><span>Scan room</span></button>
+    <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={()=>openScan()}><Icon name="camera"/><span>Scan room</span></button>
     <div class="pills">
      {#each ['Room','Plan','Front'] as mode}<button aria-pressed={view===mode} onclick={()=>changeView(mode)}>{mode}</button>{/each}
     </div>
@@ -518,7 +532,8 @@
    {:else if preview}
     <div class="placingBar">
      <span>{valid?preview.kind:'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
-     <button aria-label="Turn preview" onclick={()=>rotate(90)}><Icon name="rotate"/></button>
+     {#if host.tracker&&navigator.xr}<button onclick={()=>openScan(true)}>AR</button>{/if}
+     <button aria-label="Turn preview"  onclick={()=>rotate(90)}><Icon name="rotate"/></button>
      {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
      <button aria-label="Left" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
      <button aria-label="Back" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
@@ -558,7 +573,7 @@
      </div>
      {#if manualMenu}
       <div class="manualMenu">
-       <button class="wide primaryKM" aria-label="Scan new room" onclick={openScan}><Icon name="camera"/> Scan room</button>
+       <button class="wide primaryKM" aria-label="Scan new room" onclick={()=>openScan()}><Icon name="camera"/> Scan room</button>
        <b>Manual room</b>
        <p>Start empty or measure this layout. Both keep your rates and budget. Undo restores the previous layout.</p>
        <button class="wide primaryKM" onclick={()=>manual(true)}>Start empty room</button>
@@ -598,6 +613,9 @@
         {/each}
        </div>
       {/if}
+      {#if host.tracker&&navigator.xr}
+       <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Position in AR</button>
+      {/if}
       {#if part.kind!=='Object'}
        <button class="wide" disabled={busyEdit} onclick={saveDefinition}>Save to my components</button>
        {#if part.definition}<small>Independent copy · v{part.definition.version} · {part.definition.id.slice(0,8)}</small>{/if}
@@ -619,7 +637,7 @@
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}
       {const record=$derived((part??doc.room).observations?.[f.id.split('.')[1]])}
-      {#if record}<small>{record.source} · Approximate · {#if record.source!=='Depth scan'}{Math.round(record.referenceM*1000)} mm reference ·{/if} {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
+      {#if record}<small>{record.source} · Approximate · {#if record.referenceM>0}{Math.round(record.referenceM*1000)} mm reference ·{/if} {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
      {/each}
      {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
@@ -691,8 +709,8 @@
      <div class="eyebrow">ROOM ESTIMATE · INR</div>
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
-     <button class="wide primaryKM" disabled={!!draft} onclick={()=>download('Room-estimate.csv',csv(doc))}>Export itemized CSV</button>
-     <button class="wide" disabled={!!draft} onclick={()=>download('Room-inventory.csv',inventory(doc))}>Export furniture CSV</button>
+     <button class="wide primaryKM" disabled={!!draft} onclick={()=>exportReport('estimate')}>Export itemized CSV</button>
+     <button class="wide" disabled={!!draft} onclick={()=>exportReport('inventory')}>Export furniture CSV</button>
      {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}
      <button class="wide" disabled={!!draft} onclick={()=>window.print()}>Print estimate</button>
      <div class="eyebrow">PURCHASE QUANTITIES</div>

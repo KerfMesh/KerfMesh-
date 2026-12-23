@@ -1,7 +1,7 @@
 // A single front-facing plane only. No depth, pose or perspective correction.
 export type Pixel = {x:number;y:number}
 export type Observation = {
-  source:'Camera'|'Photo'|'Depth scan'
+  source:'Camera'|'Photo'|'Depth scan'|'Tracked AR'
   at:number
   referenceM:number
   metres:number

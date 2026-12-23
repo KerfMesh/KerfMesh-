@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.8.0
+# INT-01 · Interior Designer 0.9.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -102,3 +102,14 @@ A depth reading uses referenceM zero to indicate no planar calibration.
 Generic boxes remain existing until replaced. Shapes, orientations, finishes
 and mass values are estimates. No opening or rug is included by default.
 Test the undo history, Inputs corrections, rendering and budget after reopen.
+
+## CAP-01 / CAP-03 / CAP-05 · Tracked preview
+
+The planar ruler remains separate from hit testing. On a compatible device
+allow immersive AR after tapping a tracking control. Hold the reticle still
+for five samples within 4 cm. Verify tracking interruption, cancellation,
+Back and closing the add-in. Check all corners, heights, two-point distances
+and the floor outline against independent references. Limits on drift between
+marks remain unverified. Tracked AR readings use zero referenceM.
+Check the .kms round trip with tests/interior-tracked.test.ts and verify
+alignment manually before merging. Geometry exports can reveal a floor plan.

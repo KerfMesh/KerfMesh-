@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v62 · E5, E12, E25, E28 · Tracked measurements and scan merging
+
+AR hit testing supports a two-point ruler, three floor marks and a ceiling
+mark for a rectangular room, or a projected furniture outline with model
+clearance checks. Versioned .kms files transfer geometry and observations
+only. Review the orientation, then merge new objects or replace the layout.
+CSV generation loads on demand.
+
+60 focused tests passed. Both builds passed. The Interior entry is under
+30 KiB gzip. Tracking, drift, privacy indicators and placement accuracy on
+phones remain unverified. No arbitrary-room or full object recognition claim.
+
 ### v61 · E1, E2, E15, E16, E25, E28 · Reusable components and scoped edits
 
 The launcher filters by category and running status. Library adds grid and

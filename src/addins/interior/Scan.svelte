@@ -4,9 +4,38 @@
  import type {Survey} from '../../sdk/survey'
  import {supported,trackDepth,tone} from '../../sdk/depth'
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
- import type {Design} from './design'
+ import {download} from './format'
+ import {mergeScan,readScan,encodeScan,turnScan} from './scan-file'
+ import Tracked from './Tracked.svelte'
+ import type {Design,Item} from './design'
  import Icon from './Icon.svelte'
- let {studio,doc,accept,close}:{studio:Studio;doc:Design;accept:(layout?:DraftRoom,palette?:Palette)=>void;close:()=>void}=$props()
+ let {studio,doc,accept,close,item,arrange}:{studio:Studio;doc:Design;item?:Item;arrange:(p:Item)=>void;accept:(layout?:DraftRoom,palette?:Palette)=>void;close:()=>void}=$props()
+ let scanFile=$state<HTMLInputElement>()
+ let merging=$state(false)
+ let candidate=$state.raw<Item>()
+ const result=$derived.by(()=>{
+  if(!layout)return
+  try{
+   if(merging){
+    const merged=mergeScan(doc,layout)
+    if(!merged.added.length)return {error:'No new items fit. Check alignment and remove duplicates.'}
+    return {draft:merged,added:merged.added.length}
+   }
+   if(layout.room.depth>9||layout.room.width>10)return {error:'Rotate the plan to fit the supported room size.'}
+   return {draft:layout,added:layout.parts.length}
+  }catch(e){return {error:(e as Error).message}}
+ })
+ async function loadScan(){
+  const file=scanFile!.files?.[0]
+  scanFile!.value=''
+  if(!file)return
+  try{
+   if(file.size>60000)throw Error()
+   const content=await file.text()
+   if(!dialog.open||mode!=='intro'||session)return
+   layout=readScan(doc,content);back()
+  }catch{failure='Select a valid .kms scan in metres, up to 60 KB.'}
+ }
  let dialog:HTMLDialogElement,overlay:HTMLDivElement,video:HTMLVideoElement
  let capable=$state<boolean>(),available=$state(false)
  let mode=$state<'intro'|'depth'|'colour'|'review'>('intro')
@@ -23,7 +52,7 @@
   stop();failure='';mode=layout||palette?'review':'intro'
  }
  function restart(){
-  layout=palette=survey=undefined;back()
+  merging=false;layout=palette=survey=undefined;back()
  }
  async function scan(){
   if(!studio.depth||session)return
@@ -92,7 +121,7 @@
   ctl.signal.addEventListener('abort',()=>clearInterval(timer),{once:true})
  }
  function apply(){
-  try{accept(layout,palette)}catch(e){failure=(e as Error).message}
+  try{if(!result?.error)accept(result?.draft,palette)}catch(e){failure=(e as Error).message}
  }
  onMount(()=>{
   dialog.showModal()
@@ -112,8 +141,17 @@
 <dialog bind:this={dialog} onclose={close} aria-label="Scan room">
  <div bind:this={overlay} class="scanOverlay">
   <div class="scanBody">
-   <div class="scanTop"><strong><Icon name="camera"/> {mode==='review'?'Review scan':'Scan room'}</strong><button onclick={close}>Close</button></div>
-   {#if mode==='intro'}
+   <div class="scanTop"><strong><Icon name="camera"/> {item?'AR placement':mode==='review'?'Review scan':'Scan room'}</strong><button onclick={close}>Close</button></div>
+   {#if item}
+    {#if candidate}
+     <h3>{item.kind} · {candidate.rotation}°</h3>
+     <p>Centre {candidate.x} m from the left and {candidate.z} m from the back. Check the preview before placing.</p>
+     <div class="row"><button onclick={()=>candidate=undefined}>Retry</button>
+      <button class="solid" onclick={()=>{try{arrange(candidate!)}catch(e){failure=(e as Error).message}}}>Preview position</button></div>
+    {:else if capable&&studio.tracker}
+     <Tracked tracker={studio.tracker} {doc} {item} place={p=>candidate=p}/>
+    {:else}<p>{capable===undefined?'Checking AR support…':'AR unavailable. Drag the item in Plan view instead.'}</p>{/if}
+   {:else if mode==='intro'}
     <div class="illustration">
      <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
       <path d="M52 80V32L155 9 266 35V83L164 119Z" fill="#fefefe"/>
@@ -133,7 +171,12 @@
      <h3>Depth scanning unavailable</h3>
      <p>This browser can’t start tracked AR. Automatic walls and furniture need a compatible phone with WebXR depth. You can still enter dimensions in Design.</p>
     {/if}
-    {#if available}<button class="full" onclick={colours}>Scan wall and floor colours</button>
+    {#if capable&&studio.tracker}
+     <Tracked tracker={studio.tracker} {doc} room={value=>{layout=value;back()}}/>
+    {/if}
+    <input hidden type="file" accept=".kms" bind:this={scanFile} onchange={loadScan}/>
+    <button class="full" onclick={()=>scanFile?.click()}>Import scan (.kms)</button>
+    {#if available}<button class="full"  onclick={colours}>Scan wall and floor colours</button>
     {:else if !capable}<p>Live camera access is unavailable here.</p>{/if}
     <small>Processed on this device. No audio, uploads or saved video.</small>
    {:else if mode==='depth'}
@@ -148,26 +191,38 @@
      <h3>≈ {r.width} × {r.depth} × {r.height} m</h3>
      <svg class="plan" role="img" aria-label="Proposed room plan" viewBox={'0 0 '+r.width+' '+r.depth}>
       <rect width={r.width} height={r.depth} fill={palette?.floorTone??'#eeeae3'} stroke="#363635" stroke-width=".05"/>
+      {#if merging}
+       {#each doc.parts as original}
+        <rect x={original.x-original.width/2} y={original.z-original.depth/2} width={original.width} height={original.depth} transform={'rotate('+original.rotation+' '+original.x+' '+original.z+')'} fill="#8eacbd" stroke="#264557" stroke-width=".03"/>
+       {/each}
+      {/if}
       {#each layout.parts as part,i}
        <g transform={'translate('+part.x+' '+part.z+')'}>
-        <rect x={-part.width/2} y={-part.depth/2} width={part.width} height={part.depth} transform={'rotate('+part.rotation+')'} fill="#222" rx=".05"/>
+        <rect x={-part.width/2} y={-part.depth/2} width={part.width} height={part.depth} transform={'rotate('+part.rotation+')'} fill={merging&&!result?.draft?.parts.some(p=>p.id===part.id)?'#bb6442':'#222'} rx=".05" />
         <text y=".06" text-anchor="middle" fill="white" font-size=".2">{i+1}</text>
        </g>
       {/each}
      </svg>
+     <div class="row">
+      <button onclick={()=>layout=turnScan(layout!)}>Rotate 90°</button>
+      <button disabled={!merging&&!layout.parts.length} aria-pressed={merging} onclick={()=>merging=!merging}>{merging?'Replace layout':'Merge items'}</button>
+      <button disabled={r.depth>9} onclick={()=>{try{download('Room.kms',encodeScan(doc,layout!))}catch{failure='Cannot export this orientation.'}}}>Save scan</button>
+     </div>
+     {#if result?.error}<p role="alert">{result.error}</p>{/if}
+     {#if merging}<p>Align the back-left corners. Blue shows current items. Orange items will be skipped. Keep the current room and add {result?.added??0} objects.</p>{/if}
      {#each layout.parts as part,i (part.id)}
       <div class="row"><span>{i+1} · Possible {part.kind.toLowerCase()} · {part.width} × {part.depth} m</span>
        <button onclick={()=>layout=layout&&{...layout,parts:layout.parts.filter(p=>p!==part)}}>Remove</button></div>
      {/each}
      {#if layout.skipped}<p>{layout.skipped} conflicting or unsupported shapes excluded.</p>{/if}
-     <p>Replaces this layout. Furniture labels are tentative. Objects are editable and marked existing. Check dimensions and orientation. Add openings manually. Finishes and rates are placeholders. Undo restores the previous layout.</p>
+     <p>{merging?'Keep existing edits.':'Replaces this layout.'} Furniture labels are tentative. Objects are editable and marked existing. Check dimensions and orientation. Add openings manually. Finishes and rates are placeholders. Undo restores the previous layout.</p>
      {#if available&&!palette}<button class="full" onclick={colours}>Scan wall and floor colours</button>{/if}
     {:else}<p>Keep the current room and furniture. Only surface colours will change.</p>{/if}
     {#if palette}
      <div class="row"><span><i style:background={palette.wallTone}></i>Wall</span><span><i style:background={palette.floorTone}></i>Floor</span></div>
      <small>Lighting affects colour. Materials and rates stay unchanged.</small>
     {/if}
-    <div class="row"><button onclick={restart}>Start over</button><button class="solid" onclick={apply}>{layout?'Create room':'Apply colours'}</button></div>
+    <div class="row"><button onclick={restart}>Start over</button><button class="solid" disabled={!!result?.error} onclick={apply}>{merging?'Add to room':layout?'Create room':'Apply colours'}</button></div>
    {/if}
    <div hidden={mode!=='colour'}>
     <p role="status">{!running?'Waiting for live camera…':collecting?hint:'Aim the centre at a clear area of the '+surface+'.'}</p>
@@ -185,7 +240,7 @@
  .scanBody{padding:20px;display:block}
  .scanTop,.row,strong{display:flex;align-items:center;justify-content:space-between;gap:9px}
  strong{font-size:18px;letter-spacing:-.4px}
- .row{margin-top:10px;font-size:13px}
+ .row{flex-wrap:wrap;margin-top:10px;font-size:13px}
  dialog button{justify-content:center;border:1px solid #d7d7d7;min-height:40px;padding:8px 13px;flex-shrink:0}
  .full,.solid{width:100%;margin:6px 0}
  .row .solid{width:auto;flex:1}

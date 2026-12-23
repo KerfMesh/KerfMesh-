@@ -138,7 +138,8 @@ export function change(d:Design,v:Changes,capture?:{id:string;reading:Observatio
  if(capture){
    const {id,reading}=capture
    const {obj,key}=owner(d,id),subject=obj as unknown as Measurement
-   if(reading.source==='Depth scan'||v[id]!==reading.metres||v['room.referenceMm']!==Math.round(reading.referenceM*1000)||
+   if(reading.source==='Depth scan'||v[id]!==reading.metres||
+     (reading.source==='Tracked AR'?reading.referenceM!==0:v['room.referenceMm']!==Math.round(reading.referenceM*1000))||
      !fields(d).some(f=>f.id===id&&measurable(f)))throw Error('Invalid measurement target')
    subject.observations={...subject.observations,[key]:{...reading}}
  }
@@ -163,8 +164,8 @@ export function validate(d:Design){
    for(const [key,o] of Object.entries(records)){
      const id=(subject===d.room?'room':(subject as Item).id)+'.'+key
      if(!schema.some(f=>f.id===id&&measurable(f))||!o||Object.keys(o).length!==6||
-        (o.source!=='Camera'&&o.source!=='Photo'&&o.source!=='Depth scan')||!Number.isSafeInteger(o.at)||o.at<=0||o.at>8640000000000000||
-        (o.source==='Depth scan'?o.referenceM!==0:!Number.isFinite(o.referenceM)||o.referenceM<.05||o.referenceM>10)||
+        (o.source!=='Camera'&&o.source!=='Photo'&&o.source!=='Depth scan'&&o.source!=='Tracked AR')||!Number.isSafeInteger(o.at)||o.at<=0||o.at>8640000000000000||
+        ((o.source==='Depth scan'||o.source==='Tracked AR')?o.referenceM!==0:!Number.isFinite(o.referenceM)||o.referenceM<.05||o.referenceM>10)||
         o.metres!==read(d,id)||o.quality!=='approximate'||o.uncertaintyM!==null)throw Error('Invalid camera reading')
    }
  }

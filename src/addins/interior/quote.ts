@@ -1,6 +1,6 @@
 import {quote,type Design} from './design'
-export const money=(n:number|null)=>n===null?'Incomplete':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n/100)
-export const precision=(v:number)=>+v.toFixed(4)
+import {precision} from './format'
+export {money,precision,download} from './format'
 export function csv(d:Design){
  const q=quote(d)
  const data=[['KerfMesh Interior','Local illustrative rates',d.date,'INR'],['SKU','Unit','Net','Billable','Rate INR','Amount INR'],
@@ -10,13 +10,6 @@ export function csv(d:Design){
   ['Component','Allocated materials INR'],...[...q.allocation].map(([id,v])=>[id,v/100])]
  return '\uFEFF'+data.map(row=>row.join(',')).join('\r\n')
 }
-export function download(name:string,data:string){
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.csv')?'text/csv':'application/json'}))
- link.download=name;link.click()
- setTimeout(()=>URL.revokeObjectURL(link.href),10000)
-}
-
 export function inventory(d:Design){
  const {allocation}=quote(d)
  const rows=[

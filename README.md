@@ -5,7 +5,7 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.8.0 preview
+### Interior Designer · 0.9.0 preview
 
 **Scan room** opens a local guided scan without requesting a file. On a phone
 with immersive WebXR, CPU depth and DOM overlay, choose **Start room scan**.
@@ -14,6 +14,17 @@ walls, furniture and ceiling. Review the plan, remove unwanted candidates
 and choose **Create room**. This replaces the current layout in one undoable
 edit, preserves rates and budget, and excludes detected items from purchasing.
 Check dimensions manually and add openings. Use Replace to choose furniture.
+
+With WebXR hit testing, use **Trace room in AR** for three floor corners
+and the ceiling. Use **Measure in AR** for a two-point reading. For
+**Position in AR**, mark the back-left and back-right corners, aim at
+the floor and review the outline. Confirm with **Place** in the editor.
+Clearance checks consider only modelled obstacles.
+
+Use **Save scan** to transfer a metric .kms file without video or prices.
+Choose **Scan room** then **Import scan**. Rotate the plan until the
+back-left corners align. **Merge items** keeps the current room and
+skips conflicting items. All room dimensions must agree within 12 cm.
 
 The preview estimates rectangular rooms 2–10 m wide, 2–9 m deep and
 2.1–5 m high. It suggests chairs, sofas, tables and generic boxes by shape.

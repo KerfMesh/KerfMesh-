@@ -1,11 +1,15 @@
 <script lang="ts">
+ import Tracked from './Tracked.svelte'
+ import type {Tracker} from '../../sdk/tracking'
+ import type {Design} from './design'
  import {onMount} from 'svelte'
  import {ruler,type Observation,type Pixel,type CameraProvider} from '../../sdk/capture'
  import type {Field} from '../../sdk/studio'
- let {camera,title,targets,reference,current,accept,close}:{
-   camera?:CameraProvider;title:string;targets:Field[];reference:Field
+ let {camera,tracker,doc,title,targets,reference,current,accept,close}:{
+   tracker?:Tracker;doc:Design;camera?:CameraProvider;title:string;targets:Field[];reference:Field
    current:(id:string)=>number;accept:(id:string,reading:Observation)=>void;close:()=>void
  }=$props()
+ let tracked=$state.raw<Observation>()
  let connecting=$state(false)
  let dialog:HTMLDialogElement,video:HTMLVideoElement,frame:HTMLCanvasElement
  let session:AbortController|undefined
@@ -105,9 +109,21 @@
  <p>{title} · {field.label} currently {current(field.id)} m</p>
  <div class="targets">
   {#each targets as f}
-   <button aria-pressed={field.id===f.id} onclick={()=>{chosen=f.id;failure=''}}>{f.label}</button>
+   <button aria-pressed={field.id===f.id} onclick={()=>{chosen=f.id;failure='';tracked=undefined}}>{f.label}</button>
   {/each}
  </div>
+ {#if tracker&&navigator.xr&&!image&&!live&&!pending}
+  {#if tracked}
+   <p>Approximate {field.label.toLowerCase()} · {tracked.metres} m. Verify the tracked measurement with a tape.</p>
+   <div class="actions">
+    <button onclick={()=>{tracked=undefined;failure=''}}>Measure again</button>
+    <button class="solid" onclick={()=>{try{accept(field.id,tracked!)}catch(e){failure=(e as Error).message}}}>Apply to {field.label}</button>
+   </div>
+  {:else}
+   <Tracked {tracker} {doc} distance={value=>{tracked=value;failure=''}}/>
+  {/if}
+ {/if}
+ <div hidden={!!tracked}>
  <p>Face the surface straight on. Keep the reference and both ends of the measurement on the same flat surface.</p>
  <label>{reference.label} (mm)
   <input type="number" inputmode="numeric" min={reference.min} max={reference.max} step={reference.step}
@@ -165,6 +181,7 @@
    {:else}<button class="solid" onclick={apply}>Apply {field.label.toLowerCase()} to {title}</button>{/if}
   {/if}
  {/if}
+ </div>
  {#if failure}<p role="alert">{failure}</p>{/if}
 </dialog>
 <style>

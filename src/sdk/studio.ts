@@ -203,6 +203,7 @@ export type Panel='Apps'|'Inputs'|'Library'
 export interface Studio {
   readonly instance:string
   readonly signal:AbortSignal
+  readonly tracker?:import('./tracking').Tracker
   readonly depth?:import('./depth').DepthProvider
   readonly camera?:import('./capture').CameraProvider
   readonly catalog:Catalog

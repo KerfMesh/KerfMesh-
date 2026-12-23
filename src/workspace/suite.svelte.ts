@@ -45,6 +45,17 @@ export class Suite {
       let inputs:Inputs|undefined
       const studio:Studio={
         instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id),
+        tracker:meta.grants.includes('camera')?async(root,signal)=>{
+          if(!live()||this.active!==id||document.hidden||!target.target.contains(root)||!navigator.xr)
+            throw Error('Inactive tracking session')
+          signal.throwIfAborted()
+          const session=await navigator.xr.requestSession('immersive-ar',{
+            requiredFeatures:['dom-overlay','hit-test'],domOverlay:{root}
+          })
+          if(!live()||this.active!==id||signal.aborted){await session.end();throw Error('Inactive tracking session')}
+          ctl.signal.addEventListener('abort',()=>void session.end().catch(()=>{}),{once:true,signal})
+          return session
+        }:undefined,
         depth:meta.grants.includes('camera')&&meta.grants.includes('worker')?async(root,signal)=>{
           if(!live()||this.active!==id||document.hidden||!target.target.contains(root)||!navigator.xr)
             throw Error('Inactive depth session')
