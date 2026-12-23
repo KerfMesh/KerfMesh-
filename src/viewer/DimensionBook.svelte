@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { revisionCSV, cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
+  import DimensionRecovery from './DimensionRecovery.svelte'
+  import { revisionSummary, matchesDimension, limitMargin, unitOf, revisionCSV, cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
@@ -49,6 +50,11 @@
   const cadCount=$derived(changed?.filter(d=>d.cad).length??0)
   const hasCad=$derived(changed?.some(d=>d.provenance.source==='brep'))
   let replacing=$state<number>()
+  let query=$state(''),filter=$state('')
+  let scope=$state<''|'changed'|'outside'|'unresolved'>('')
+  const summary=$derived(revisionSummary(review??[]))
+  const filtered=$derived(rows.map((d,i)=>({d,i})).filter(({d})=>matchesDimension(d,query,filter,names)))
+  function signed(n:number) {return (n>0?'+':'')+(+n.toPrecision(6))}
   let accepted=$state<number[]>([])
   function repairSaved(index:number) {
     if (job || cutting || cadRepairBlock(rows[index],model)) return
@@ -85,6 +91,7 @@
         const proposed=native ? await proposeCadRepair(model!,before,reading,controller.signal,cutting)
           : proposeRepair(doc.parts,before,reading,cutting)
         if (controller.signal.aborted || !modal.open) return
+        scope=''
         review=review.map((row,i)=>i===index?proposed:row)
         accepted=accepted.filter(i=>i!==index)
         notice=replacing===undefined?'Check the replacement and tick Include to add it.':'Check the new reading before replacing the saved dimension.'
@@ -95,6 +102,7 @@
     tick().then(()=>modal?.querySelector<HTMLElement>('[data-row="'+index+'"]')?.focus())
   }
   function discard() {
+    scope=''
     replacing=undefined
     changed=review=undefined
     accepted=[]
@@ -152,6 +160,7 @@
     tolerance=d?.toleranceMM2??d?.toleranceDeg??d?.toleranceMM
   }
   export function open(add:boolean) {
+    query=filter=''
     opened=true
     edit(add ? rows.length : undefined)
     modal.showModal()
@@ -207,6 +216,15 @@
   }
 </script>
 
+{#snippet margin(d:SavedDimension)}
+  {#each [limitMargin(d)] as result}
+    {#if result}
+      <p>Deviation {signed(result.deviation)} {result.unit} · Margin <b>{signed(result.margin)} {result.unit}</b></p>
+      {#if result.nearSolver}<p><b>Margin is within the distance solver tolerance. Verify in CAD.</b></p>{/if}
+    {/if}
+  {/each}
+{/snippet}
+
 {#if visible.length}
   <svg class="pins" aria-label="Saved dimension markers" width="100%" height="100%" bind:clientWidth={width} bind:clientHeight={height}>
     {#each badges as {a,b,x,y,text,w,index,diagram,arc}}
@@ -256,9 +274,18 @@
       <p role="status">{replacing!==undefined?'Your saved reading stays unchanged until you confirm.':'Geometry changed. No readings have been imported.'}</p>
       {#if review}
         <p>Check each part and feature before choosing a result. {hasCad?'Face IDs apply only to the open CAD model.':'The same mesh layout can represent a different feature after an edit.'}</p>
+        {#if review.length>1}
+          <div class="line" role="group" aria-label="Review results">
+            <button aria-pressed={scope===''} onclick={()=>scope=''}>All {review.length}</button>
+            <button aria-pressed={scope==='changed'} onclick={()=>scope='changed'}>Changed {summary.changed}</button>
+            <button aria-pressed={scope==='outside'} onclick={()=>scope='outside'}>Outside {summary.outside}</button>
+            <button aria-pressed={scope==='unresolved'} onclick={()=>scope='unresolved'}>Unresolved {summary.unresolved}</button>
+          </div>
+          {#if scope}<p>Selections and CSV include hidden rows. Changed uses a 0.0005 threshold in mm, mm² or degrees.</p>{/if}
+        {/if}
         <div class="list">
           {#each review as {before,after,reason,manual,cadLabels},i}
-            <div class="item" tabindex="-1" data-row={i}>
+            <div class="item" hidden={!!scope && !summary.stats[i][scope]} tabindex="-1" data-row={i}>
               <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?angleNames[before.angular.kind]:methods[before.method]}</b>
               {#if before.provenance.source==='brep'}
                 <p>Original · {before.cad?before.cad.map(r=>r.path.join(' / ')).join(' ↔ '):before.feature?before.witnesses[0].part:before.witnesses.map(w=>w.part).join(' ↔ ')} · {before.provenance.kernel}</p>
@@ -278,6 +305,8 @@
                   <p>{manual?'Manually picked · ':''}{referenceLabel(after)} · Mesh estimate{after.extended?' · On extension':''}</p>
                 {/if}
                 <p>Recorded {value(before)} → Current <strong>{value(after)}</strong> · {dimensionStatus(after)}</p>
+                <p>Change {signed(summary.stats[i].delta!)} {unitOf(after)}</p>
+                {@render margin(after)}
                 {#if after.triangle}
                   <p>Offset {format(after.offsetMM!)} · Diagonal {format(after.diagonalMM!)}</p>
                 {/if}
@@ -366,8 +395,18 @@
         <button class="primary" disabled={!!job || !rows.length} onclick={csv}>Export CSV</button>
         {#if job}<button onclick={()=>job?.abort()}>Cancel</button>{/if}
       </div>
+      {#if rows.length}
+        <div class="line find">
+          <input type="search" aria-label="Search dimensions" placeholder="Title, note, part or feature" bind:value={query} />
+          <select aria-label="Filter dimensions" bind:value={filter}>
+            <option value="">All readings</option>
+            {#each ['Outside limit','At limit','Within limit','Unchecked','Hidden'] as label}<option>{label}</option>{/each}
+          </select>
+        </div>
+        {#if query || filter}<p>{filtered.length} of {rows.length} shown · Exports include all readings.</p>{/if}
+      {/if}
       <div class="list">
-        {#each rows as d,i}
+        {#each filtered as {d,i}}
           <div class="item">
             <div class="line"><b>{i+1} · {d.title}</b><strong>{value(d)}</strong></div>
             <p>{d.feature?names.get(d.witnesses[0].part):d.witnesses.map(w=>names.get(w.part)).join(' ↔ ')} · {d.feature?featureNames[d.feature]:d.angular?angleNames[d.angular.kind]:methods[d.method]}{d.extended?' on extension':''}{d.sectioned?' · Section active at capture':''}</p>
@@ -379,6 +418,7 @@
               {:else if d.nominalMM2!==undefined} · {d.nominalMM2} ± {d.toleranceMM2} mm² · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
             </p>
+            {@render margin(d)}
             {#if d.note}<div class="note">{d.note}</div>{/if}
             <div class="line">
               {#if !cadRepairBlock(d,model)}
@@ -390,15 +430,22 @@
             </div>
           </div>
         {:else}
-          <p>Pick an edge, face, circle or pair of features in Measure and choose Save, or open an existing dimensions file.</p>
+          <p>{rows.length?'No matching dimensions.':'Pick a feature in Measure and choose Save, or open an existing dimensions file.'}</p>
         {/each}
       </div>
       <p>Save a project or JSON before leaving this model. Open JSON restores matching models or offers a review when geometry changes. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
     {/if}
   {/if}
+  <DimensionRecovery parts={doc.parts} {rows} shown={opened && !changed && editing===undefined} busy={!!job}
+    restore={items=>{query=filter='';commit(items);notice='Restored local copy. Undo to return to the previous list.'}} />
 </dialog>
 
 <style>
+  .find { margin-top:10px }
+  .find input,.find select { padding:8px; border:1px solid var(--line); background:var(--canvas); color:inherit; border-radius:6px; font-size:13px; min-width:0 }
+  .find input { flex:1 1 150px }
+  .line button[aria-pressed=true] { background:var(--fg);color:var(--bg) }
+
   .item .include { display:flex; align-items:center; gap:8px; cursor:pointer; padding-block:6px }
   .item .include input { width:18px; height:18px; margin:0; accent-color:var(--fg) }
   .pins { position:absolute; inset:0; pointer-events:none; font:12px Arial; font-variant-numeric:tabular-nums }

@@ -264,3 +264,16 @@ sizes, reordered occurrences and faces, ambiguity, cancellation and v6
 validation. Report every result, including unavailable ones, in canonical
 units with a signed difference. Protect spreadsheet text. Check v4 project
 envelopes and reject mismatched geometry before document replacement.
+
+## Local STEP references and engineering inspection
+
+Validate rigid placements before creating local bounds. Keep v6 world
+references readable. Round-trip v7 hints and reject mismatched wire
+counts, changes to the number of edge uses, missing frames and malformed
+packets. Test a moved and rotated occurrence and a changed cutout.
+
+Return sorted principal moments, suppress nonunique axes and check a
+rotated tensor. Parts CSV keeps one row per occurrence and retains preview
+warnings. Protect spreadsheet text and leave unavailable quantities blank.
+Test revision deltas and margin units separately for distances, angles
+and areas. A solver proximity warning applies only to native gaps.

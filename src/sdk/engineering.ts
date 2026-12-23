@@ -2,8 +2,8 @@
 export * from './kernel'
 export { MissingCompanions, type Companion } from '../lib/interchange/companions'
 export { createMeshRegistry, meshFormats, type MeshFormat, type MeshExtension } from '../lib/interchange'
-export { readMassStudy, assemblyMass, type MassStudy, type Occurrence, type MassScope, type Material } from './assembly-mass'
-export { PhysicalModel, standardGravity, bodyProperties, momentAboutAxis, validVector,
+export { partsCSV, readMassStudy, assemblyMass, type MassStudy, type Occurrence, type MassScope, type Material } from './assembly-mass'
+export { principalInertia, PhysicalModel, standardGravity, bodyProperties, momentAboutAxis, validVector,
   type Tensor, type RigidBody, type Vector3SI } from './physics'
 export { MaterialAssignments, materialValue } from '../lib/materials'
 export { packProject, unpackProject, projectLimit } from '../lib/project'
@@ -20,3 +20,5 @@ export { packReview, openReview, type ReviewCamera, type ReviewView, type Review
 export type { FeatureKind, FeatureMeasure, SinglePick } from './feature-dimensions'
 export { inspectDimensions, saveFeature, dimensionText, dimensionStatus, saveDimension, openDimensions, packDimensions, dimensionsCSV,
   maxDimensions, type SavedDimension, type DimensionText } from './annotations'
+export { dimensionWriter } from './annotations'
+export { matchesDimension, limitMargin, revisionSummary, unitOf } from './dimension-inspection'

@@ -78,7 +78,45 @@ function placedShape(reader, number, parent) {
   try { return shape.Moved(parent) } finally { shape.delete() }
 }
 
-function namedParts(reader, model, bytes, index) {
+// A placed leaf already includes every parent transformation. OCCT uses mm.
+function placement(oc, shape) {
+  const location = shape.Location()
+  try {
+    const tr = location.Transformation()
+    try {
+      if (typeof tr.Value === 'function') {
+        const column = j => [1,2,3].map(i => tr.Value(i,j))
+        return { originM: column(4).map(n => n * .001), axes: [column(1),column(2),column(3)] }
+      }
+      // Some bindings expose only point transforms.
+      const point = (x,y,z) => {
+        const p = new oc.gp_Pnt_3(x,y,z)
+        try {
+          p.Transform(tr)
+          return [p.X(),p.Y(),p.Z()].map(n => n * .001)
+        } finally { p.delete() }
+      }
+      const originM = point(0,0,0)
+      const axes = [point(1000,0,0),point(0,1000,0),point(0,0,1000)]
+        .map(v => v.map((n,i) => n-originM[i]))
+      return { originM, axes }
+    } finally { tr.delete() }
+  } finally { location.delete() }
+}
+
+// Count edge uses in each native wire. Seam edges can occur twice.
+function boundary(oc, face) {
+  const loops = []
+  walk(oc, face, 'TopAbs_WIRE', wire => {
+    let edges = 0
+    walk(oc, wire, 'TopAbs_EDGE', () => { edges++ })
+    if (loops.length <= 64) loops.push(edges)
+  })
+  return loops.length && loops.length <= 64 && loops.every(n => n>0 && n<=10000)
+    ? loops.sort((a,b) => a-b) : null
+}
+
+function namedParts(oc, reader, model, bytes, index) {
   const roots = products(bytes, rootIds(reader, model))
   if (!roots) throw new Unmapped()
   const numbers = entityNumbers(model, roots)
@@ -88,7 +126,9 @@ function namedParts(reader, model, bytes, index) {
     const shape = placedShape(reader, numbers.get(node.entity), parent)
     try {
       if (!children.length) {
-        parts.push({ id, name, groups, indices: index.match(shape, used),
+        const indices = index.match(shape, used)
+        parts.push({ id, name, groups, indices, placement: placement(oc, shape),
+          boundaries: indices.map(i => boundary(oc, index.faces[i])),
           nativeShape: shape.Oriented(shape.Orientation()) })
         return
       }
@@ -136,7 +176,7 @@ export function assembly(oc, reader, root, bytes) {
   const index = faceIndex(oc, root)
   const model = reader.StepModel()
   try {
-    return { faces: index.faces, parts: namedParts(reader, model, bytes, index) }
+    return { faces: index.faces, parts: namedParts(oc, reader, model, bytes, index) }
   } catch (error) {
     if (!(error instanceof Unmapped)) throw error
   } finally { model.delete() }

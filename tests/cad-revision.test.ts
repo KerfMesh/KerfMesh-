@@ -147,3 +147,35 @@ test('annotated project v4 carries links and visibility, rejects bad packets and
   const old=unpackProject(await packProject({...state,annotations:undefined},bytes).arrayBuffer())
   assert.equal(old.state.annotations,undefined)
 })
+
+test('v7 resolves a rotated and translated occurrence, but rejects a changed native cutout',async()=>{
+  const base=await fixture()
+  const axes:[[number,number,number],[number,number,number],[number,number,number]]=[[1,0,0],[0,1,0],[0,0,1]]
+  function placed(p:TessellatedPart,rotate:boolean,cut=false):TessellatedPart {
+    const positions=p.positions.map((v,i)=>i%3===0?v+12:i%3===1?-p.positions[i+1]+4:p.positions[i-1]+2)
+    return {...p,positions:rotate?positions:p.positions,
+      placement:rotate?{axes:[[1,0,0],[0,0,1],[0,-1,0]],originM:[12,4,2]}:{axes,originM:[0,0,0]},
+      boundaries:[cut?[1,4]:[4],[1]]}
+  }
+  const model=async(rotate:boolean,cut=false)=>{
+    const session=new BRepSession({name:'verified',formats:['step'],async open(){
+      return {...base.adapter,parts:base.parts.map(p=>placed(p,rotate,cut))}
+    }})
+    await session.open('step',new ArrayBuffer(1))
+    return session
+  }
+  const source=await model(false)
+  const r=await cadPairReading(source,source.face(base.left.id,0)!,source.face(base.right.id,0)!,signal)
+  const before=saveDimension(source.parts,r,text)
+  const packet=await packDimensions(source.parts,[before],signal)
+  assert.equal(packet.version,7)
+  assert.deepEqual(await openDimensions(source.parts,blob(packet),signal),[before])
+  await assert.rejects(openDimensions(source.parts,blob({...packet,version:6}),signal),/local reference/)
+  const [ok]=await reviewCad(await model(true),[{before}],signal)
+  assert.equal(ok.after?.distanceMM,25,ok.reason)
+  const [bad]=await reviewCad(await model(true,true),[{before}],signal)
+  assert.equal(bad.after,undefined)
+  assert.match(bad.reason!,/boundary changed/)
+  packet.dimensions[0].cad![0].loops=[-1]
+  await assert.rejects(openDimensions(source.parts,blob(packet),signal),/CAD reference/)
+})

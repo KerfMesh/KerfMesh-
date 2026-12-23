@@ -44,7 +44,13 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] MEAS-02 — Remeasure eligible native areas, radii and diameters on revised STEP files.
 - [x] MEAS-02 — Recompute eligible native minimum distances and angles in pick order with explicit approval.
 - [x] MEAS-02 — Export recorded and proposed values, changes, limits, selection and unresolved reasons to CSV.
-- [ ] MEAS-02 — Broaden matching beyond axis-aligned placement changes with verified local frames and native topology. Validate across independent exporters.
+- [x] MEAS-02 — Match rotated STEP components using verified local frames.
+- [x] MEAS-02 — Reject changes in native face loop and edge counts.
+- [x] E24 — Show placed origins and local axes in world coordinates and part JSON.
+- [x] MEAS-02 — Search saved readings and filter by limit status or visibility.
+- [x] MEAS-02 — Summarize changed, outside and unresolved revision rows.
+- [x] MEAS-02 — Show signed deviations, remaining margins and CAD gap solver warnings.
+- [ ] MEAS-02 — Validate local references with independent STEP exporters, including repeated names, changed seams and different assembly frames.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations
@@ -94,9 +100,13 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Open legacy .kerfmesh files and detect renamed project downloads without relying on MIME filters.
 - [x] Independent materials and physics source libraries, headless project codec and browser worker adapter.
 - [x] DOC-01 — Save committed measurements and reference hints inside .km projects and restore only on matching geometry.
-- [ ] Extend persistence to document migrations, autosave and recovery. Verify native mobile pickers on devices.
+- [x] DOC-01 — Recover the last nonempty dimension list on matching geometry with explicit browser storage opt-in.
+- [ ] Extend persistence to document migrations, full project autosave and recovery. Verify native mobile pickers on devices.
 - [x] ENG-04 Shared STEP leaf and assembly properties, configurable gravity, force and weight, centroidal inertia, shaft moment and headless SDK example.
-- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, principal axes and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
+- [x] E9 / E24 — Compute principal moments and unique axes for parts and assemblies.
+- [x] E11 — Reuse named density presets stored locally for parts and assembly studies.
+- [x] E24 — Export a scoped parts CSV with missing values and omissions.
+- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, versioned material sources and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)

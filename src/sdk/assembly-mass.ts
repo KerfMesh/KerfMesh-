@@ -26,3 +26,15 @@ export async function readMassStudy(model: BRepSession, scope: MassScope, hidden
   if (model.parts !== parts) throw Error('The STEP model changed')
   return { scope, previewWarning, omittedParts, occurrences }
 }
+
+import { assemblyMass } from '../lib/physics'
+import { cell } from './annotations'
+
+/** One row per placed occurrence. Unsupported solids retain explicit missing values. */
+export function partsCSV(report:ReturnType<typeof assemblyMass<Occurrence>>) {
+  const header='Scope,Part ID,Assembly path,Material,Density kg/m³,Volume m³,Mass kg,Weight N,Center X m,Center Y m,Center Z m,Status,Omitted occurrences,Preview warning'
+  const rows=report.parts.map(p=>[report.scope,p.partId,p.path,p.material,p.densityKgM3,p.solid?.volumeM3,
+    p.massKg,p.weightN??undefined,...(p.solid?.centerM??[undefined,undefined,undefined]),
+    !p.solid?'No verified solid':!p.massKg?'Missing or invalid density':'Calculated',report.omittedParts,report.previewWarning].map(cell).join(','))
+  return [header,...rows].join('\r\n')+'\r\n'
+}

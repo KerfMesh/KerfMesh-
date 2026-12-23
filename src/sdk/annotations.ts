@@ -236,8 +236,18 @@ function checkRows(parts:readonly Part[]|undefined,rows:SavedDimension[]) {
 }
 
 export async function packDimensions(parts:readonly Part[],items:SavedDimension[],signal:AbortSignal) {
+  return dimensionPacket(parts,items,await fingerprint(parts,signal))
+}
+
+/** Bind one validated writer to this immutable document, hashing geometry only once. */
+export async function dimensionWriter(parts:readonly Part[],signal:AbortSignal) {
+  const geometry=await fingerprint(parts,signal)
+  return {geometry,encode:(items:SavedDimension[])=>dimensionPacket(parts,items,geometry)}
+}
+
+function dimensionPacket(parts:readonly Part[],items:SavedDimension[],geometry:string) {
   const dimensions=checkRows(parts,items)
-  const data={format:'KerfMesh Dimensions',version:dimensions.some(d=>d.cad)?6:dimensions.some(d=>d.pair)?5:dimensions.some(d=>d.link)?4:dimensions.some(d=>d.feature)?3:2,geometry:await fingerprint(parts,signal),dimensions}
+  const data={format:'KerfMesh Dimensions',version:dimensions.some(d=>d.cad?.some(r=>r.local))?7:dimensions.some(d=>d.cad)?6:dimensions.some(d=>d.pair)?5:dimensions.some(d=>d.link)?4:dimensions.some(d=>d.feature)?3:2,geometry,dimensions}
   if (new Blob([JSON.stringify(data,null,2)]).size>limit) throw Error('Dimensions exceed 1 MiB.')
   return data
 }
@@ -248,9 +258,10 @@ export async function inspectDimensions(parts:readonly Part[],file:Blob,signal:A
   let data
   try { data=JSON.parse(await file.text()) } catch { throw Error('Invalid dimensions file.') }
   signal.throwIfAborted()
-  if (data?.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6].includes(data.version) || !plain(data.geometry,64) || !/^[a-f0-9]{64}$/.test(data.geometry)) throw Error('Choose a KerfMesh dimensions JSON file.')
+  if (data?.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6,7].includes(data.version) || !plain(data.geometry,64) || !/^[a-f0-9]{64}$/.test(data.geometry)) throw Error('Choose a KerfMesh dimensions JSON file.')
   const changed=data.geometry!==await fingerprint(parts,signal)
   const rows=checkRows(changed?undefined:parts,data.dimensions)
+  if ((data.version===7)!==rows.some(d=>d.cad?.some(r=>r.local))) throw Error('Invalid KerfMesh local reference version.')
   if (data.version===6 && !rows.some(d=>d.cad)) throw Error('Missing KerfMesh CAD references.')
   if (data.version<6 && rows.some(d=>d.cad)) throw Error('Invalid CAD reference version.')
   if (data.version<5 && rows.some(d=>d.pair)) throw Error('Invalid pair reference version.')

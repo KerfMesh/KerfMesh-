@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { momentAboutAxis, bodyProperties, standardGravity, validVector, type Vector3SI, type PhysicalModel } from '../sdk'
+  import MaterialLibrary from './MaterialLibrary.svelte'
+  import { principalInertia, validPlacement, momentAboutAxis, bodyProperties, standardGravity, validVector, type Vector3SI, type PhysicalModel } from '../sdk'
   import type { JointFrame, BRepSession, CadProperties, FaceRef, TessellatedPart } from '../sdk'
 
   import PhysicsDetails from './PhysicsDetails.svelte'
@@ -17,6 +18,10 @@
   let warning = $state<string>()
   let error = $state('')
   let density = $state<number | undefined>()
+  const frame=$derived.by(()=>{
+    const placement=targets[index]?.part.placement
+    return validPlacement(placement)?placement:undefined
+  })
   const surface = $derived(value?.surface)
   let material = $state('')
   let gravity = $state.raw<Vector3SI>(standardGravity)
@@ -106,7 +111,7 @@
 
   function save() {
     if (!value || invalid) return
-    const record = { ...value, ...mass, axisMomentKgM2, path: path(targets[index].part), previewWarning: warning,
+    const record = { ...value, ...mass, principal:principalInertia(mass.inertiaKgM2), placement:frame, axisMomentKgM2, path: path(targets[index].part), previewWarning: warning,
       coordinateFrame: 'world', densityAssumption: 'uniform', scope: 'whole occurrence' }
     saveReport('KerfMesh-properties.json', record)
   }
@@ -133,6 +138,17 @@
   <div aria-live="polite">
     {#if error}<p role="alert">{error}</p>
     {:else if value}
+      {#if frame}
+        <details class="placement">
+          <summary>Component placement · world axes</summary>
+          <dl>
+            <dt>Origin · {unit}</dt><dd>{frame.originM.map(n=>format(n)).join(', ')}</dd>
+            {#each frame.axes as axis,i}
+              <dt>Local {'XYZ'[i]} axis</dt><dd>{axis.map(n=>+n.toFixed(6)).join(', ')}</dd>
+            {/each}
+          </dl>
+        </details>
+      {/if}
       <dl>
         {#if surface}
           <dt>Face geometry</dt><dd>{surface.kind === 'plane' ? 'Plane' : surface.kind === 'sphere' ? 'Sphere' : 'Cylinder'}</dd>
@@ -185,6 +201,7 @@
           </div>
         </div>
         {#if density != null && !mass.massKg}<p role="alert">Enter a positive density or clear the field.</p>{/if}
+        <MaterialLibrary input={{name:material,densityKgM3:density}} use={m=>{material=m.name;density=m.densityKgM3}} />
         <PhysicsDetails {axisMomentKgM2} inertia={mass.inertiaKgM2} force={mass.gravityForceN} bind:gravity />
         <p>{dirty ? 'Apply changes before switching parts. Closing discards edits.' : 'Uniform density for this occurrence. Section cuts have no effect.'}</p>
       {:else}
@@ -206,6 +223,8 @@
 </dialog>
 
 <style>
+  .placement { font-size:13px; margin-top:12px }
+  .placement summary { cursor:pointer; font-weight:600 }
   dialog { width: min(460px, 95vw); max-height: 94dvh; padding: clamp(14px,4vw,24px);
     border-radius: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); }
   dialog[open] { display: flex; flex-direction: column; }

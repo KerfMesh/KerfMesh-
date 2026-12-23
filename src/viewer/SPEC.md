@@ -354,3 +354,17 @@ pick. Export the entire draft comparison. Save committed dimensions and
 notes with the project, show the count in Save As and reopen with a clean
 history. Preserve older files and exclude pending picks. Keep standalone
 growth within 16 KiB of 1,342,612 bytes.
+
+## STEP inspection, saved readings and engineering reports
+
+Save a gap and axis angle on the spacing sample. In the revised STEP,
+move placement #20 to (0, 0, 22) mm and point #21 along Y. Expect two
+unchecked suggestions at 23 mm and 90°. Verify Changed 2, Outside 0,
+Unresolved 0. Filters preserve original list indices and selections.
+Search hidden and out-of-limit readings. Restore a local copy only for
+matching geometry. A changed copy or unavailable storage stops autosave.
+
+Verify the roller's local Z points along world Y. Apply a saved density
+to both solids, check principal moments and export both CSV rows. Removing
+a preset leaves both assignments intact. Allow 24 KiB over 1,349,805
+bytes for this batch and 4 KiB additional STEP worker source.

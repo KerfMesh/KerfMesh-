@@ -1,5 +1,6 @@
 """Browser acceptance for the opt-in STEP path with pinned, locally supplied upstream assets."""
 import argparse
+import csv
 import json
 import math
 import zipfile
@@ -168,7 +169,7 @@ def check(browser, args):
     expect(props).to_contain_text("12.33 g")
     props.get_by_label("Material", exact=True).fill("Grade A")
     expect(props.get_by_label("Part or picked face")).to_be_disabled()
-    props.locator("summary").click()
+    props.get_by_text("Inertia & gravity", exact=True).click()
     expect(props).to_contain_text("Moment of inertia")
     expect(props).to_contain_text("1.5413e-7")
     button("Zero").click()
@@ -189,6 +190,8 @@ def check(browser, args):
     assert math.isclose(saved["surface"]["radiusM"], 0.005)
     assert math.isclose(saved["faceAreaM2"], 200 * math.pi * 1e-6)
     assert math.isclose(saved["axisMomentKgM2"], saved["inertiaKgM2"]["zz"])
+    assert len(saved["placement"]["axes"]) == 3
+    assert math.isclose(saved["principal"][0]["momentKgM2"], saved["axisMomentKgM2"], rel_tol=1e-6)
     assert saved["material"] == "Grade A"
     assert saved["gravityMps2"] == [0, 0, -9.80665]
     assert math.isclose(saved["weightN"], saved["massKg"] * 9.80665)
@@ -241,6 +244,14 @@ def check(browser, args):
     assert math.isclose(study["inertiaKgM2"]["zz"], (a*0.005**2+b*0.007**2)/2+a*b/(a+b)*0.037**2)
     assert study["scope"] == "all" and len(study["parts"]) == 2
     assert math.isclose(study["massKg"], a + b)
+    assert math.isclose(sum(m["momentKgM2"] for m in study["principal"]),
+                        sum(study["inertiaKgM2"][k] for k in ("xx", "yy", "zz")))
+    with page.expect_download() as parts_download:
+        button("Export parts CSV").click()
+    with parts_download.value.path().open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert [r["Material"] for r in rows] == ["Grade A", "Grade B"]
+    assert math.isclose(sum(float(r["Mass kg"]) for r in rows), a + b)
     assert math.isclose(study["volumeM3"], 1480 * math.pi * 1e-9)
     assert math.dist(study["centerM"], [0.035*b/(a+b), 0.012*b/(a+b), 0.01]) < 1e-9
     assert [p["material"] for p in study["parts"]] == ["Grade A", "Grade B"]
@@ -342,7 +353,7 @@ def check(browser, args):
     expect(pin).to_have_value("7850")
     expect(roller).to_have_value("2700")
     expect(assembly).to_contain_text("20.64 g")
-    assembly.locator("summary").click()
+    assembly.get_by_text("Inertia & gravity", exact=True).click()
     expect(assembly.get_by_label("Gravity Z")).to_have_value("-9.80665")
     button("Cancel").click()
     page.keyboard.press("Shift+j")

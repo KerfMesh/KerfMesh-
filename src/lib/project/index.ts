@@ -45,7 +45,7 @@ function validate(state: ProjectState) {
   physics.apply(0, new Map(assignments), gravityMps2)
   const snapshot = physics.snapshot()
   const a=state.annotations
-  if (a!==undefined && (!a || a.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6].includes(a.version) ||
+  if (a!==undefined && (!a || a.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6,7].includes(a.version) ||
       typeof a.geometry!=='string' || !/^[a-f0-9]{64}$/.test(a.geometry) ||
       !Array.isArray(a.dimensions) || !a.dimensions.length || a.dimensions.length>100))
     throw Error('Invalid project dimensions')

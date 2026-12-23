@@ -98,6 +98,7 @@ export function tessellate(oc, root, layout, nativeFaces) {
     if (!size) continue
     const part = { ...meta, shade: 0x999999, lift: 0, faceIds: [],
       positions: new Float32Array(size * 9), triangleFaces: new Uint32Array(size) }
+    if (part.boundaries) part.boundaries = part.boundaries.filter((_,i) => counts[indices[i]])
     let offset = 0
     for (const i of indices) {
       if (!counts[i]) continue

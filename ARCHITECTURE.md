@@ -139,6 +139,16 @@ the cached streams. Closing the viewer cancels pending redraws.
 
 ### Reviewable STEP face references (MEAS-02)
 
+Dimension JSON v7 adds occurrence-local face hints. The STEP worker
+extracts the cumulative origin in metres and the world directions of
+the three local axes. Accept only finite right-handed orthonormal frames.
+Project world vertices onto those axes relative to the origin before
+normalizing. Keep separate world and local caches. Require matching
+sorted counts of edge uses for each native wire, including seams. Reject
+local hints with missing boundaries, over 64 wires or over 10,000 edge
+uses per wire. These checks cannot distinguish every shape change.
+Project v4 accepts embedded v7 packets. Retain older coordinate semantics.
+
 Dimension format v6 stores one or two ordered hints on eligible native
 readings. A hint contains the path of occurrence names, surface family,
 face count and six axis-aligned face extents in thousandths of the part
@@ -156,6 +166,22 @@ establish design intent. Suggestions are unchecked, manually replaceable
 and subject to a shared review timeout. The comparison CSV contains all
 rows, including failures, in canonical units and neutralizes formula-like
 text. Manual review remains available for legacy snapshots.
+
+### Local recovery and physical properties
+
+The viewer binds an opt-in dimension writer to one document generation.
+Cache the geometry fingerprint and revalidate each nonempty packet before
+writing. Check for a changed storage value before replacing it or clearing
+it. This is a best-effort check across tabs. Restore through the standard
+reader and commit a single list edit. Storage errors stop autosave. The
+separate browser material library stores only names and SI densities.
+Use copies for assignments so removal never changes an existing study.
+
+Diagonalize each valid symmetric centroidal inertia tensor using scaled
+Jacobi rotations. Return ascending moments in kg·m² and world directions,
+with null directions for values within 1e-9 of one another relative to
+the largest diagonal entry. The scoped CSV keeps repeated occurrences
+separate, guards spreadsheet text and leaves unavailable quantities blank.
 
 ### Manual native CAD repair (MEAS-02)
 

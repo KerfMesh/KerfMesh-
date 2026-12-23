@@ -47,6 +47,38 @@ snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
 margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
+## Review and recover dimensions
+
+In **Measure → Saved**, search by part, title, note, feature or source
+(STEP or mesh). Filter by limit result or hidden labels. Exports keep
+the complete list. Deviation is the measured value minus nominal.
+Margin is the tolerance minus absolute deviation. A negative margin
+indicates an overrun before display rounding. When a CAD gap is within
+the solver tolerance of a limit, verify it in the source model.
+
+**Local recovery → Enable autosave** keeps the last nonempty list in
+this browser while this document is open. This includes notes and hidden
+labels. Reopen matching geometry, then choose **Restore list**. Undo
+reverses the replacement. **Stop autosave** retains the copy until you
+choose **Delete local copy** or clear browser data. On shared devices,
+consider who can access the copy. Keep a project or JSON file separately.
+Recovery excludes the model and other project settings.
+
+## Inspect STEP parts and mass
+
+Open **CAD properties → Component placement** for the origin and local
+axis directions in world coordinates when a rigid placement is available.
+Enter a material name and density in kg/m³. In **Material library**,
+save up to 100 presets on this browser. Use one for the current part
+or for included solids in **Assembly mass**. Check the draft and choose
+**Apply**. Removing a preset leaves existing assignments intact.
+
+Expand **Inertia & gravity** for principal moments through the center
+of mass and their directions. Repeated moments have no unique axis.
+**Assembly mass → Export parts CSV** lists each included occurrence
+separately with its path, material, SI values and missing inputs. Check
+the chosen scope and preview warnings before using totals.
+
 ## Repair native CAD measurements
 
 For the STEP viewer, use **CAD face** to save a trimmed face area, a
@@ -69,8 +101,16 @@ Look for **Linked CAD faces** in Saved. The viewer can suggest matches
 for planes, cylinders and spheres on uniquely named STEP assembly paths.
 It checks the face count and position within the part before querying the
 current CAD kernel. Names and bounds can coincide after a design change.
-Verify every suggestion. Renamed, rotated or ambiguous parts, partial
+New STEP readings use the component coordinate system when available.
+A rotated component can still match if the local bounds and counts of
+edges per boundary loop agree. Two different features can pass these
+checks. Verify every suggestion. Renamed or ambiguous parts, partial
 previews and parts over 100,000 triangles may need manual picks.
+
+For multiple readings, filter by **Changed**, **Outside** or **Unresolved**.
+Changed counts differences of at least 0.0005 mm, mm² or degrees. A row
+can be both changed and outside its limits. Filtering retains selections
+even when hidden. Return to **All** to check your choices before adding.
 
 **Revision CSV** downloads the entire comparison before acceptance. It
 includes unresolved rows and reasons, old and new results, signed change
@@ -161,7 +201,7 @@ even when lengths display in inches. The angle is unsigned from 0° to 90°.
 The arc illustrates the directions at the midpoint between the witnesses.
 Use the numeric reading for the actual 3D angle.
 
-**Saved → Save JSON** writes version 6 for linked STEP faces, version 5 for linked mesh pairs, version 4 for single-feature links, version 3 for unlinked single features and version 2 for unlinked pairs alone. Older files reopen with their
+**Saved → Save JSON** writes version 7 for local STEP links, version 6 for older world-frame STEP links, version 5 for linked mesh pairs, version 4 for single-feature links, version 3 for unlinked single features and version 2 for unlinked pairs alone. Older files reopen with their
 recorded lengths but cannot reconstruct the missing triangle corner.
 Use **Export CSV** to compare angular and linear checks in separate columns.
 

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { validVector, standardGravity, type Vector3SI, assemblyMass, readMassStudy, type BRepSession, type DocumentSnapshot,
+  import MaterialLibrary from './MaterialLibrary.svelte'
+  import { principalInertia, partsCSV, validVector, standardGravity, type Vector3SI, assemblyMass, readMassStudy, type BRepSession, type DocumentSnapshot,
     type Material, type MassScope, type MassStudy } from '../sdk'
   import PhysicsDetails from './PhysicsDetails.svelte'
-  import { formatWeight, formatMass, saveReport } from './reports'
+  import { downloadBlob, formatWeight, formatMass, saveReport } from './reports'
 
   let { saveProject, model, doc }: { saveProject: () => void; model: BRepSession; doc: DocumentSnapshot } = $props()
   let modal: HTMLDialogElement
@@ -62,7 +63,11 @@
 
   function copy(id: string) {
     const source = draft.get(id)
-    if (!source || !report) return
+    if (source) assign(source)
+  }
+
+  function assign(source:Material) {
+    if (!report) return
     const next = new Map(draft)
     for (const part of report.parts) if (part.solid) next.set(part.partId, source)
     draft = next
@@ -87,7 +92,7 @@
 
   function save() {
     if (report?.massKg == null) return
-    saveReport('KerfMesh-assembly.json', { ...report, document: doc.name, visibilityRevision: doc.revision })
+    saveReport('KerfMesh-assembly.json', { ...report, principal:principalInertia(report.inertiaKgM2), document: doc.name, visibilityRevision: doc.revision })
   }
 </script>
 
@@ -135,6 +140,7 @@
         <p role="alert">Values exceed the calculation range.</p>
       {/if}
       <div class="sub"><h3>Materials</h3><span>{report.parts.length} included · {doc.hidden.size} hidden in view</span></div>
+      <MaterialLibrary use={assign} />
       <div class="parts">
         {#each items as part, i (part.partId)}
           <div class="part">
@@ -170,6 +176,9 @@
         </div>
       {/if}
       {#if invalidEntry}<p role="alert">Check gravity and all densities, including hidden parts.</p>{/if}
+      <button class="export" disabled={invalidEntry} onclick={()=>{
+        if (report) downloadBlob('KerfMesh-parts.csv',new Blob(['\uFEFF',partsCSV(report)],{type:'text/csv;charset=utf-8'}))
+      }}>Export parts CSV</button>
       <button class="export" disabled={report.massKg == null || invalidEntry} onclick={save}>Export mass JSON</button>
       <p>Apply keeps entries for this model. Each part has uniform density. Overlaps count separately. Section cuts have no effect.</p>
     {/if}

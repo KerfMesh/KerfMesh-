@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { standardGravity, validVector, type Vector3SI, type Tensor } from '../sdk'
+  import { principalInertia, standardGravity, validVector, type Vector3SI, type Tensor } from '../sdk'
   let { axisMomentKgM2, inertia, gravity = $bindable(), force }: {
     axisMomentKgM2?: number | null; inertia: Tensor | null; gravity: Vector3SI; force: Vector3SI | null
   } = $props()
+  const principal=$derived(principalInertia(inertia))
   const entries = ['xx', 'yy', 'zz', 'xy', 'xz', 'yz'] as const
 
   function update(i: number, value: number) {
@@ -23,6 +24,12 @@
       {/each}
     </div>
     <p>About the center of mass, aligned with world axes. Off-diagonal values are signed matrix entries.</p>
+    {#if principal}
+      <h4>Principal moments · kg·m²</h4>
+      {#each principal as result,i}
+        <p>I{i+1} · <strong>{result.momentKgM2.toExponential(5)}</strong> · {result.direction?'XYZ '+result.direction.map(x=>+x.toFixed(5)).join(', '):'Repeated moment · axis not unique'}</p>
+      {/each}
+    {/if}
   {:else}
     <p>Requires density and a reliable solid inertia tensor for every included part.</p>
   {/if}

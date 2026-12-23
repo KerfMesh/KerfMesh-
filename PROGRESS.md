@@ -2,6 +2,39 @@
 
 ## Main branch
 
+### MEAS-02, DOC-01, E9, E11 and E24 · Engineering inspection
+
+Site v52 delivers ten increments.
+
+1. Match eligible rotated STEP occurrences using local bounds in v7.
+2. Check native face boundary loop and edge counts before proposing.
+3. Inspect component origin and axes in CAD properties and JSON.
+4. Search saved dimensions and filter by status or visibility.
+5. Filter revision results by changes, limit failures or unresolved rows.
+6. Show signed deviations, margins and solver proximity for native gaps.
+7. Opt in to a local recovery copy of the last nonempty dimension list.
+8. Show principal moments and unique directions for parts and assemblies.
+9. Reuse browser-local material names and densities in either panel.
+10. Export included occurrences and missing inputs as a parts CSV.
+
+Chromium preview matched both cylinders after the roller turned 90°.
+Open CASCADE returned 23 mm and 90° against 25 mm and 0°. Both proposals
+remained unchecked. Verified the rotated placement, principal values,
+bulk preset application, CSV download and removal without losing either
+assignment. Focused tests passed (59). Svelte reported zero errors and
+warnings. Production HTML is 1,366,333 bytes (+16,528), with 1,558 more
+bytes of STEP scripts. No dependencies added. Full regression stays on
+the morning schedule. The expanded Python STEP scenario was syntax checked.
+
+Unique paths and comparable local geometry are still required. Confirm
+all suggestions. Keep JSON and project backups separately. Recovery is
+limited to dimensions on this browser. Redeploy v51 to roll back, retaining
+v7 measurement files and projects containing them for v52 or later.
+
+Next validate independent STEP exports and ambiguous repeated parts.
+Physical mobile devices and industrial assemblies remain unverified.
+Motion remains deferred.
+
 ### MEAS-02 and DOC-01 · STEP revision review and portable dimensions
 
 Site v51 delivers five increments.
