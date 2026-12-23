@@ -40,6 +40,7 @@ export type AngleReference = {
   directions:[XYZ,XYZ]
 }
 export type Reading = {
+  pairLinks?:import('./feature-dimensions').PairLinks
   single?: import('./feature-dimensions').SinglePick
   angleReference?:AngleReference
   /** Absent on empty readings and legacy adapters. Decimal precision is independent. */

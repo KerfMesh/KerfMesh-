@@ -137,6 +137,25 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Two-feature revision review (MEAS-02)
+
+The geometry worker captures two ordered references during a mesh
+comparison. Each identifies the occurrence, snap mode, seed and ordered
+connectivity. A boundary pick includes its resolved outline. Edge picks
+retain a segment fraction. Faces, surface points, vertices and viewport
+part picks use barycentric coordinates on a seed triangle. A tree part
+pick recomputes the box center and nearest surface. Midpoints and rim
+centers come from the revised geometry.
+
+Review resolves both picks on the current geometry, verifies both
+references, then uses the same minimum, projection, common normal and
+angle calculations as live measurement. Unavailable projections stay
+unavailable. Results preserve the original order, method, units and
+limits. New positions, triangle legs and angular directions replace the
+previous geometry only in accepted proposals. One pair at a time uses
+up to two worker-owned position copies. Both picks share a copy when
+they use the same stream. The review timeout covers the entire list.
+
 ### Explicit mesh revision review (MEAS-02)
 
 The mesh worker assigns exact welded vertices first-appearance indices
@@ -154,7 +173,7 @@ reader validates recorded data for comparison and never writes it into
 the current document. Only approved, freshly computed candidates can
 enter the list. Each preserves its title, notes, visibility and limits.
 A failed check or cancellation leaves the open list untouched. The
-source file stays unchanged. Linked rows require dimension JSON v4.
+source file stays unchanged. Single links require dimension JSON v4, paired links v5.
 
 ### Single feature annotations (MEAS-02)
 
@@ -174,7 +193,7 @@ does not infer one from the display mesh. No native references enter the
 saved dimensions file.
 
 The optional feature field identifies length, radius, diameter or area.
-A file with single features and no mesh links uses version 3. Pair-only files remain
+A file with single features and no mesh links uses version 3. Unlinked pair-only files remain
 version 2. The reader verifies witness lengths, occurrence identity,
 quantity and limit units before appending the list. Areas are snapshots
 checked for validity, without reconstructing the original face. The

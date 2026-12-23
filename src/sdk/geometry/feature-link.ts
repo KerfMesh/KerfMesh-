@@ -10,7 +10,7 @@ export type RevisionResult={choices:Preview['choices']}|{reason:string}
 const key=(x:number,y:number,z:number)=>x+','+y+','+z
 // Number vertices by first appearance. Compare the entire ordered weld pattern,
 // then the seed triangle and selected boundary, independently of world coordinates.
-function topology(data:Float32Array) {
+export function topology(data:Float32Array) {
   if (!data.length || data.length%9 || data.length>9*triangleLimit) return
   const first=new Map<string,number>()
   const stream=new Uint32Array(data.length/3)
@@ -36,12 +36,16 @@ async function linkFor(t:Topology,seed:number,result:Preview):Promise<MeshLink|u
   for(let i=0;i<ids.length;i+=2) outline.push(Math.min(ids[i],ids[i+1])+':'+Math.max(ids[i],ids[i+1]))
   const edge:[number,number]|undefined=result.choices[0].kind==='area'?undefined:[ids[0],ids[1]]
   const boundary=new TextEncoder().encode(JSON.stringify([seed,result.choices[0].kind,outline.sort()]))
+  const signature=await topologySignature(t,boundary)
+  return {seed,edge,signature}
+}
+
+export async function topologySignature(t:Topology,boundary:Uint8Array) {
   const bytes=new Uint8Array(t.stream.byteLength+boundary.length)
   bytes.set(new Uint8Array(t.stream.buffer))
   bytes.set(boundary,t.stream.byteLength)
   const digest=await crypto.subtle.digest('SHA-256',bytes)
-  const signature=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
-  return {seed,edge,signature}
+  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
 }
 
 export async function linkedPreview(pick:Pick,cut?:Parameters<typeof preview>[1]) {

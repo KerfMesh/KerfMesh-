@@ -54,7 +54,7 @@ test('rejects a bad second record, unknown IDs, changed numeric values and overs
   for (const patch of [{distanceMM:3},{provenance:{}},{witnesses:[{part:'x',pointM:[0,0,0]},row.witnesses[1]]},
     {title:'x'.repeat(65)},{note:1},{method:'raw'},{nominalMM:null},{shown:0}])
     await assert.rejects(openDimensions(parts,blob({...data,dimensions:[row,{...second,...patch}]}),signal))
-  await assert.rejects(openDimensions(parts,blob({...data,version:5}),signal),/KerfMesh/)
+  await assert.rejects(openDimensions(parts,blob({...data,version:6}),signal),/KerfMesh/)
   await assert.rejects(openDimensions(parts,new Blob(['x'.repeat(1048577)]),signal),/1 MiB/)
   await assert.rejects(packDimensions(parts,Array(101).fill(row),signal),/100/)
 })

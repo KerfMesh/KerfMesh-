@@ -320,3 +320,11 @@ Show old and new readings, recalculated limits and part identity. Start
 unchecked and append accepted proposals in a single undo step. Do not
 alter existing labels on discard or cancel. No new dependencies, motion
 or native CAD links. Budget 18 KiB over the v46 standalone build.
+
+## MEAS-02 · Linked mesh pairs
+
+Show Linked mesh pair in Saved. Display the method, both snap modes
+and part names in review. Show any new extension, perpendicular legs and
+current tolerance status. Keep selection explicit and undoable. No native
+CAD remapping, section restoration, motion or new dependency. Keep the
+standalone build within 16 KiB of 1,324,905 bytes.

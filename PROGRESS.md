@@ -2,6 +2,36 @@
 
 ## Main branch
 
+### MEAS-02 · Linked mesh pairs
+
+Site v48 adds revision review for distance and angle annotations with
+two compatible mesh references. Save an unsectioned measurement, verify
+Linked mesh pair in Saved and export the list. On a changed model, use
+Open JSON, Remeasure and Add selected. Original part order, snap modes,
+anchor locations relative to each feature, method, limits, notes and
+visibility carry forward. Missing projections remain unavailable.
+Version 5 carries paired references. Versions 1–4 remain readable.
+No new dependencies, project archive changes or motion work. Redeploy
+v47 to roll back and keep v5 files for v48 or later.
+
+39 distinct focused checks passed across paired and single revision
+review, annotations, mesh features, projections, dimension layout and
+epic registration. Production build and type checks passed with zero
+diagnostics. Standalone HTML is 1,331,606 bytes (+6,701 within 16 KiB).
+No full suite rerun.
+
+Chromium preview saved a 29.93 mm perpendicular and a 90° line angle
+on a 100 × 60 mm rectangle. The same JSON on a skewed 145 × 90 mm
+bounding box yielded 44.89 mm on extension, 89.46 mm offset, 100.09 mm
+diagonal and 63.43°. No rows were preselected. Undo and Redo changed the
+list count from two to zero and back to two.
+
+Check symmetric features manually. Remeshed models, native CAD identity,
+sectioned picks and older snapshot-only pairs require a fresh pick.
+Physical phone and large-assembly performance remain unverified.
+Next MEAS-02 work is manual reference repair after incompatible edits
+with an explicit before and after review. Keep motion deferred.
+
 ### MEAS-02 · Explicit remeasurement of linked mesh features
 
 Site v47 gives new unsectioned mesh edge lengths, planar face areas,

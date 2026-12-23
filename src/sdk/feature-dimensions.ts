@@ -8,6 +8,13 @@ export type FeatureMeasure = {
   ends: [XYZ, XYZ]
   value: number // mm or mm² for area
 }
+export type PairAnchor = MeshLink & {
+  snap:Snap
+  /** Triangle weights or position along the selected boundary segment. */
+  weights?:XYZ
+  fraction?:number
+}
+export type PairLinks = [PairAnchor,PairAnchor]
 export type MeshLink = {seed:number;edge?:[number,number];signature:string}
 export type SinglePick = { link?:MeshLink; part:string; choices:FeatureMeasure[]; kernel?:string }
 

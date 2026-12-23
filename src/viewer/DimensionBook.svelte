@@ -25,6 +25,8 @@
   let angular=$state(false)
   let feature=$state<FeatureKind>()
   const featureNames={length:'Edge length',area:'Face area',radius:'Radius',diameter:'Diameter'}
+  const snapNames={edge:'Edge',midpoint:'Midpoint',face:'Face',circle:'Circle',vertex:'Vertex',surface:'Surface',part:'Part'}
+  const pairLabel=(d:SavedDimension)=>d.pair?.map((ref,i)=>snapNames[ref.snap]+' · '+names.get(d.witnesses[i].part)).join(' ↔ ')
   const symbols={length:'L ',area:'A ',radius:'R ',diameter:'Ø '}
   const choices=$derived(result.single?.choices??[])
   const selected=$derived(choices.find(c=>c.kind===feature))
@@ -193,10 +195,13 @@
         <div class="list">
           {#each review as {before,after,reason},i}
             <div class="item">
-              <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?'Angle':'Distance'}</b>
+              <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?angleNames[before.angular.kind]:methods[before.method]}</b>
               {#if after}
-                <p>{names.get(after.witnesses[0].part)} · Mesh estimate</p>
+                <p>{pairLabel(after)??names.get(after.witnesses[0].part)} · Mesh estimate{after.extended?' · On extension':''}</p>
                 <p>Recorded {value(before)} → Current <strong>{value(after)}</strong> · {dimensionStatus(after)}</p>
+                {#if after.triangle}
+                  <p>Offset {format(after.offsetMM!)} · Diagonal {format(after.diagonalMM!)}</p>
+                {/if}
                 <label class="include"><input type="checkbox" value={i} bind:group={accepted} /> Include {before.title}</label>
               {:else}
                 <p>Recorded {value(before)} · {reason}</p>
@@ -209,14 +214,14 @@
           <button class="primary" disabled={!accepted.length} onclick={accept}>Add selected ({accepted.length})</button>
         </div>
       {:else}
-        <p>{changed.filter(d=>d.link).length} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary. Other readings need a fresh pick.</p>
+        <p>{changed.filter(d=>d.link||d.pair).length} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary. Other readings need a fresh pick.</p>
         <div class="line">
           {#if job}
             <span role="status">Remeasuring…</span>
             <button onclick={()=>job?.abort()}>Cancel</button>
           {:else}
             <button onclick={discard}>Back</button>
-            {#if changed.some(d=>d.link)}<button class="primary" onclick={remeasure}>Remeasure</button>{/if}
+            {#if changed.some(d=>d.link||d.pair)}<button class="primary" onclick={remeasure}>Remeasure</button>{/if}
           {/if}
         </div>
       {/if}
@@ -276,7 +281,7 @@
             {#if d.offsetMM!==undefined && d.diagonalMM!==undefined}
               <p>{d.triangle?.facet?'Plane offset':'Offset'} {format(d.offsetMM)} · Diagonal {format(d.diagonalMM)}{d.triangle?'':' · Legacy values only'}</p>
             {/if}
-            <p>{d.link?'Linked mesh feature':'Snapshot'} · {d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
+            <p>{d.pair?'Linked mesh pair':d.link?'Linked mesh feature':'Snapshot'} · {d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
               {#if d.nominalDeg!==undefined} · {d.nominalDeg} ± {d.toleranceDeg}° · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM2!==undefined} · {d.nominalMM2} ± {d.toleranceMM2} mm² · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}

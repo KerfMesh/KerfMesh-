@@ -49,8 +49,9 @@ margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
 ## Remeasure a revised mesh
 
-1. In **Measure**, save an edge length, planar face area, fitted radius
-   or diameter. Choose **Clear → Saved** and look for **Linked mesh feature**.
+1. In **Measure**, save a single mesh measurement or a distance or angle
+   between two mesh features. Choose **Clear → Saved** and look for
+   **Linked mesh feature** or **Linked mesh pair**.
 2. Choose **Save JSON** before leaving the original model. Keep that file
    as the record of the previous revision.
 3. Load the revised model at the intended scale. Choose **Measure → Saved
@@ -67,10 +68,15 @@ parts where a different edit could produce identical connectivity.
 Mesh readings remain estimates.
 
 Links support unsectioned mesh picks on parts up to 100,000 triangles
-and outlines up to 2,048 segments. Sectioned picks, native CAD properties,
-pairs and older files remain snapshots. Pick again after a remesh, a lost
-reference or a change in part identity. JSON containing links requires
-v47 or later.
+and outlines up to 2,048 segments per feature. Both picks must qualify.
+For pairs the viewer preserves the method, including **⊥ to A**, **⊥ to B**
+and **⊥ both**. It rebuilds the offset, diagonal and extension flag. A
+missing reference or unavailable projection leaves that reading unchecked
+and unavailable for import. Save angles separately from distances.
+
+Sectioned picks, native CAD readings and older files without references
+remain snapshots. Pick again after a remesh, a lost reference or a change
+in part identity. Linked pairs require v48 or later.
 
 ## Save a single feature
 
@@ -109,7 +115,7 @@ even when lengths display in inches. The angle is unsigned from 0° to 90°.
 The arc illustrates the directions at the midpoint between the witnesses.
 Use the numeric reading for the actual 3D angle.
 
-**Saved → Save JSON** writes version 2 for pairs alone, version 3 for single features without links or version 4 when any row has a mesh link. Older files reopen with their
+**Saved → Save JSON** writes version 5 for linked pairs, version 4 for single-feature links, version 3 for unlinked single features and version 2 for unlinked pairs alone. Older files reopen with their
 recorded lengths but cannot reconstruct the missing triangle corner.
 Use **Export CSV** to compare angular and linear checks in separate columns.
 

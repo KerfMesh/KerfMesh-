@@ -6,7 +6,7 @@ import type { linkedPreview } from './geometry/feature-link'
 import type { Pick, Result } from './geometry/features'
 import { anchorAt, reading, type Anchor, type Metric, type Reading, type Snap } from './inspection'
 
-type Selection = Anchor & { input: Pick; label: string }
+type Selection = Anchor & { source?:Float32Array; input: Pick; label: string }
 type Reply = Result | Awaited<ReturnType<typeof linkedPreview>>
 type Pair = Exclude<Result,{error: string}>
 
@@ -52,7 +52,7 @@ export class Measurement {
       ? { name: 'Minimum distance', ends } : analysis[method]
     if (!choice) return
     this.triangle = method === 'minimum' ? undefined : dimensionTriangle(analysis,method)
-    this.status = { angle, angleReference:this.pair.angleReference, method, features: analysis.features, common: !!analysis.common,
+    this.status = { angle, pairLinks:this.pair.pairLinks, angleReference:this.pair.angleReference, method, features: analysis.features, common: !!analysis.common,
       reference: choice.name, extended: choice.extended, unavailable: choice.explanation }
     this.picks.forEach((p,i) => p.position.fromArray(choice.ends?.[i] ?? analysis.features[i].anchor))
     if (choice.ends) {
@@ -123,11 +123,17 @@ export class Measurement {
       input.normal = new Vector3().subVectors(tri[1],tri[0])
         .cross(tri[2].clone().sub(tri[0])).normalize().toArray()
     }
-    if (kind !== 'vertex' && kind !== 'surface') input.positions = mesh.userData.positions
+    const positions:Float32Array|undefined=mesh.userData.positions
+    if (kind !== 'vertex' && kind !== 'surface') input.positions = positions
+    const source=!plane && positions && positions.length<=900_000 ? positions : undefined
     const label = kind + ' · ' + mesh.userData.name
-    this.picks.push({ position, part: mesh.name, input, label })
+    this.picks.push({ position, part: mesh.name, input, label, source })
     const [a,b] = this.picks
     this.status = {}
+    if (b && !plane && a.source && b.source) {
+      a.input.positions=a.source
+      b.input.positions=b.source
+    }
     if (b && !a.input.positions && !b.input.positions) {
       const analysis = analyze(a.input,b.input,{pieces:[[a.position]]},{pieces:[[b.position]]},plane)
       return this.finish({ ends:[a.input.point,b.input.point], analysis, lines:[] })

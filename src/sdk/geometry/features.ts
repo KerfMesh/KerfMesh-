@@ -6,9 +6,9 @@ import { circleAt } from './circle'
 
 import type { Snap as Kind, XYZ, AngleReference } from '../contracts'
 export type { Snap as Kind, XYZ } from '../contracts'
-export type Pick = { kind: Kind; point: XYZ; index: number; positions?: Float32Array; normal?: XYZ; triangle?: XYZ[] }
+export type Pick = { locate?:XYZ; kind: Kind; point: XYZ; index: number; positions?: Float32Array; normal?: XYZ; triangle?: XYZ[] }
 export type Request = { a: Pick; b: Pick; cut?: { normal: XYZ; constant: number } }
-export type Result = { ends: [XYZ, XYZ]; angle?: number; angleReference?:AngleReference; lines: XYZ[]; analysis: Analysis } | { error: string }
+export type Result = { pairLinks?:import('../feature-dimensions').PairLinks; ends: [XYZ, XYZ]; angle?: number; angleReference?:AngleReference; lines: XYZ[]; analysis: Analysis } | { error: string }
 export type Shape = { pieces: Primitive[]; direction?: Vector3; outline?: Line3[]; circle?: { radius: number; residual: number } }
 type Resolver = (pick: Pick, plane?: Plane) => Shape
 
@@ -93,9 +93,9 @@ const face: Resolver = ({ positions, index }, plane) => {
   return { pieces, direction: normal, outline: boundary }
 }
 
-const edge: Resolver = ({ positions, index, point }, plane) => {
+const edge: Resolver = ({ positions, index, point, locate }, plane) => {
   if (!positions) throw Error('Missing edge geometry.')
-  const hit = new Vector3().fromArray(point)
+  const hit = new Vector3().fromArray(locate??point)
   let best: Line3 | undefined, gap = Infinity
   for (const line of patch(positions,index).boundary) {
     if (plane) {
@@ -158,7 +158,7 @@ export function preview(pick: Pick, cut?: Request['cut']) {
 }
 
 /** Compare finite features in model metres. Like edges or faces also give an unsigned acute angle. */
-export function evaluate({ a,b,cut }: Request): Result {
+export function evaluate({ a,b,cut }: Request, capture?:(a:XYZ[],b:XYZ[])=>void): Result {
   const plane = cut && new Plane(new Vector3(...cut.normal),cut.constant)
   const left = resolvers[a.kind](a,plane), right = resolvers[b.kind](b,plane)
   const pair = closest(left.pieces,right.pieces)
@@ -172,6 +172,8 @@ export function evaluate({ a,b,cut }: Request): Result {
     angleReference={kind:mixed?'line-plane':isLine(a)?'lines':'planes',
       directions:mixed && isLine(b)?[y,x]:[x,y]}
   }
-  const lines = segments(left,plane).concat(segments(right,plane))
+  const first=segments(left,plane), second=segments(right,plane)
+  capture?.(first,second)
+  const lines = first.concat(second)
   return { ends: [pair.a.toArray(),pair.b.toArray()], angle, angleReference, lines, analysis: analyze(a,b,left,right,plane) }
 }

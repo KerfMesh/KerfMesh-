@@ -225,8 +225,17 @@ invalid values, mixed units and mismatched witness points.
 Compute a reference only for an unsectioned mesh feature within the
 100,000 triangle and 2,048 outline segment budgets. Bound file review
 to the existing 100 rows and 1 MiB. Group compatible requests by part,
-transfer a copy of one position stream at a time, terminate the worker
+transfer one stream per distinct occurrence in the current query, terminate the worker
 on cancellation and set a 30 second review timeout. Reject invalid links.
 Use changed file rows for comparison only. Retain the strict restore API.
 Test changed sizes, distorted rims, missing parts, changes in topology,
 old versions and cancellation.
+
+## MEAS-02 · Linked mesh pairs
+
+Store two ordered references together or leave the pair as a snapshot.
+Require JSON v5 for linked pairs. Reject invalid anchors, mismatched
+angular types, stale occurrences and incompatible connectivity. Preserve
+the chosen projection, limits, visibility and notes across compatible
+edits. Exercise angle, extension, projection failure and cancellation.
+Reuse the existing worker and bound each query to two occurrence copies.
