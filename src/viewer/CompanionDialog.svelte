@@ -1,12 +1,13 @@
 <script lang="ts">
-  let { resume }: { resume:(source:File, files:File[])=>void } = $props()
+  let { resume }: { resume:(source:File, scale:number, files?:File[])=>void } = $props()
   let dialog: HTMLDialogElement
   let picker = $state.raw<HTMLInputElement>()!
-  let request = $state.raw<{source:File; selected:File[]; missing:string[]; sample?:File[]}>()
+  let request = $state.raw<{source:File; scale:number; selected:File[]; missing:string[]; sample?:File[]}>()
+  const obj = $derived(request && /\.obj$/i.test(request.source.name))
   let warning = $state('')
 
-  export function show(source:File, selected:File[], missing:string[], sample?:File[]) {
-    request = {source,selected,missing,sample}
+  export function show(source:File, scale:number, selected:File[], missing:string[], sample?:File[]) {
+    request = {source,scale,selected,missing,sample}
     warning = ''
     dialog.showModal()
   }
@@ -21,25 +22,33 @@
       }
       seen.add(file.name)
     }
-    const {source,selected} = request
+    complete([...request.selected,...files])
+  }
+
+  function complete(files?:File[]) {
+    if (!request) return
+    const {source,scale} = request
     dialog.close()
     request = undefined
-    resume(source,[...selected,...files])
+    resume(source,scale,files)
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="gltf-title" oncancel={() => request=undefined}>
-  <small>glTF 2.0 · LOCAL IMPORT</small>
-  <h2 id="gltf-title">Add companion files</h2>
+<dialog bind:this={dialog} aria-labelledby="companion-title" oncancel={() => request=undefined}>
+  <small>{obj ? 'WAVEFRONT OBJ' : 'glTF 2.0'} · LOCAL IMPORT</small>
+  <h2 id="companion-title">Add companion files</h2>
   {#if request}
     <p><b>{request.source.name}</b> needs {request.missing.length === 1 ? 'one more file' : request.missing.length+' more files'}.</p>
     <ul>
       {#each request.missing as name}<li>{name}</li>{/each}
     </ul>
-    <p class="note">Files stay on this device. The 25 MiB limit includes all files. Images are saved with the project. The Viewer displays base colors and PNG or JPEG textures.</p>
+    <p class="note">Files stay on this device and are saved with the project. Total limit 25 MiB.
+      {#if obj}Material libraries may request PNG or JPEG textures next.{/if}
+    </p>
     {#if warning}<p role="alert">{warning}</p>{/if}
     <div>
       <button onclick={() => { dialog.close(); request=undefined }}>Cancel</button>
+      {#if obj}<button onclick={() => complete()}>Geometry only</button>{/if}
       {#if request.sample}
         <button class="primary" onclick={() => add(request?.sample ?? [])}>Use sample files</button>
       {:else}
@@ -65,5 +74,5 @@
   ul { list-style:none; padding:0; border:1px solid var(--line); border-radius:8px; max-height:30dvh; overflow:auto }
   li { padding:10px 12px; font:13px monospace }
   li+li { border-top:1px solid var(--line) }
-  div { display:flex; justify-content:flex-end; gap:8px; margin-top:18px }
+  div { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:18px }
 </style>

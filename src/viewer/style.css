@@ -246,6 +246,7 @@ footer {
   display: grid;
   place-items: center;
 }
+.dialog .geometry-only { display:flex; gap:8px; align-items:center; padding:8px 0 14px; font-size:14px; }
 .dialog .source-name { overflow-wrap: anywhere; font-weight: 600; }
 .dialog {
   width: min(394px, calc(100vw - 24px));

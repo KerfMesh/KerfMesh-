@@ -85,3 +85,13 @@ inspection mode. Validate range errors, depth and ordering, map channels,
 selection, project reopen and resource disposal. Target 40 KiB additional
 standalone HTML over 1,183,750 bytes. No new dependencies. The fallback
 estimates highlights. Refraction and exact intersecting layers are out of scope.
+
+## IO-06 / E5 · Local Wavefront materials
+
+Read local mtllib and usemtl assignments with RGB Kd, d or Tr opacity and
+PNG/JPEG map_Kd textures. Track OBJ corner UVs through triangulation.
+Preserve the geometry-only path for earlier projects. Exercise missing
+libraries and images, ambiguous paths, units, palette switching, project
+round trips and cancellation. Use existing worker, texture and archive
+limits. Target 24 KiB over 1,192,213 standalone bytes. No dependencies,
+network requests, shader scripts, bump maps or specular maps.

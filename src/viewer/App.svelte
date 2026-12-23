@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { viseFile } from './vise'
+  import { viseFile, viseFiles } from './vise'
   import CompanionDialog from './CompanionDialog.svelte'
   import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
@@ -45,7 +45,7 @@
   let properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
   let saveDialog: ReturnType<typeof SaveProject>
-  let source: File | undefined
+  let source = $state.raw<File>()
   let sourceScale = 1
   let sourceColors = $state(true)
   let companions:File[] = []
@@ -65,7 +65,8 @@
     demo = $derived(doc.sample)
   let dimensions: number[] = $state([]),
     error = $state(''),
-    pending: File | undefined = $state(),
+    pending = $state.raw<{file:File;files:File[]}>(),
+    geometryOnly = $state(false),
     busy = $state(false)
   let faces = $state.raw<CubeFace[]>([]),
     backend = $state(''),
@@ -129,7 +130,7 @@
     saveProject, tryMaterials, tryConveyor: () => {
       const {file,files} = conveyorFiles(true)
       void open(file,1,'mesh',[],files)
-    }, tryVise: () => { error = ''; pending = viseFile() },
+    }, tryVise: () => { error = ''; geometryOnly = false; pending = viseFiles() },
     layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
     assemblyMass: () => mass?.show(),
@@ -204,6 +205,10 @@
         const {file,files} = conveyorFiles(true)
         void open(file,1,'mesh',files)
       }
+      if (example === 'mtl') {
+        const {file,files} = viseFiles()
+        void open(file,.001,'mesh',files)
+      }
       if (example === 'vise') void open(viseFile(),0.001)
     } catch {
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
@@ -255,7 +260,7 @@
     return open(undefined, 1, 'gears')
   }
   async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh',
-      files:File[] = [], sampleFiles?:File[]) {
+      files?:File[], sampleFiles?:File[]) {
     selection++
     let step = kind === 'step'
     pending = undefined
@@ -272,7 +277,7 @@
         if (project) {
           nextStudy = project.state.motion
           candidateFile = project.source
-          files = project.companions
+          files = project.companions.length ? project.companions : undefined
           scale = project.state.scale
           openingStep = step = project.cad
         }
@@ -289,7 +294,7 @@
         viewer.load(parts, candidate)
         study = nextStudy
         source = candidateFile
-        companions = files
+        companions = files ?? []
         sourceScale = scale
         model = candidate
         previewWarning = candidate?.previewWarning
@@ -302,7 +307,7 @@
       }
     } catch (e) {
       if (e instanceof MissingCompanions && kind === 'mesh' && file) {
-        companionDialog.show(file,files,e.names,sampleFiles)
+        companionDialog.show(file,scale,files ?? [],e.names,sampleFiles)
         return
       }
       const reason = e instanceof Error ? e.message : 'Cannot read model'
@@ -313,10 +318,10 @@
     }
   }
   function cancel() { session.cancel(); busy = false }
-  const pendingFormat = $derived(pending && meshFormats.resolve(pending.name))
+  const pendingFormat = $derived(pending && meshFormats.resolve(pending.file.name))
   async function choose() {
     const chosen = Array.from(input.files ?? [])
-    const roots = chosen.filter(f=>meshFormats.resolve(f.name)?.extension === 'gltf')
+    const roots = chosen.filter(f=>/\.(gltf|obj)$/i.test(f.name))
     const file = roots[0] ?? chosen[0]
     input.value = ''
     if (!file) return
@@ -324,10 +329,10 @@
     error = ''
     try {
       if (chosen.length > 1 && roots.length !== 1) {
-        error = 'Select one .gltf file with its companions, or open one model at a time.'
+        error = 'Select one .obj or .gltf with its companions, or open one model at a time.'
         return
       }
-      if (roots.length) {
+      if (roots.length && /\.gltf$/i.test(file.name)) {
         void open(file,1,'mesh',chosen.filter(f=>f!==file))
         return
       }
@@ -338,7 +343,10 @@
       else if (/\.st(ep|p)$/i.test(file.name)) {
         if (openStep) stepDialog.show(file)
         else error = 'Open STEP files in the hosted Viewer.'
-      } else if (mesh?.units === 'choose') pending = file
+      } else if (mesh?.units === 'choose') {
+        geometryOnly = false
+        pending = {file,files:chosen.filter(f=>f!==file)}
+      }
       else if (mesh) void open(file)
       else if (/\.json$/i.test(file.name)) error = 'JSON reports contain no model. Choose the .km or .kerfmesh project.'
       else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, OBJ, STL, glTF or GLB file.'
@@ -350,6 +358,7 @@
   let selected = $derived(doc.parts.find((p) => p.id === id))
   const look = $derived(selected?.appearance)
   const surface = $derived(look?.surface)
+  const objLook = $derived(source && meshFormats.resolve(source.name)?.extension === 'obj')
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
     doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
@@ -397,7 +406,7 @@
     {/if}
     <!-- Extension filters can hide projects in mobile document providers. -->
     <input hidden multiple type="file" bind:this={input} onchange={choose} />
-    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, OBJ, STL, GLB or glTF with companion files" disabled={!ready || busy || !!preview} onclick={() => input.click()}
+    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, STL, GLB or OBJ and glTF with companion files" disabled={!ready || busy || !!preview} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
@@ -519,21 +528,30 @@
               {look.name}{look.map ? ' · Texture' : ''}
             </span>
             {/snippet}
-            {#if surface}
+            {#if surface || objLook}
               <details class="finish-info">
                 <summary>{@render swatch()}</summary>
                 <div class="finish-values">
-                  <strong>Source factors</strong>
-                  <div>Metallic <b>{Math.round(surface.metallic*100)}%</b></div>
-                  <div>Roughness <b>{Math.round(surface.roughness*100)}%</b></div>
-                  {#if surface.alphaMode === 'MASK'}
-                    <div>Alpha cutoff <b>{surface.cutoff}</b></div>
-                  {:else if surface.alphaMode === 'BLEND'}
-                    <div>Opacity <b>{Math.round(surface.alpha*100)}%</b></div>
-                  {:else}
-                    <div>Alpha mode <b>Opaque</b></div>
+                  {#if objLook}
+                    <strong>Wavefront material</strong>
+                    <div>Diffuse <b>#{look.color.toString(16).padStart(6,'0').toUpperCase()}</b></div>
+                    <div>Opacity <b>{Math.round((surface?.alpha ?? 1)*100)}%</b></div>
+                    {#if look.map}
+                      <div>Texture <b>{look.map.image.width} × {look.map.image.height} px</b></div>
+                    {/if}
+                  {:else if surface}
+                    <strong>Source factors</strong>
+                    <div>Metallic <b>{Math.round(surface.metallic*100)}%</b></div>
+                    <div>Roughness <b>{Math.round(surface.roughness*100)}%</b></div>
+                    {#if surface.alphaMode === 'MASK'}
+                      <div>Alpha cutoff <b>{surface.cutoff}</b></div>
+                    {:else if surface.alphaMode === 'BLEND'}
+                      <div>Opacity <b>{Math.round(surface.alpha*100)}%</b></div>
+                    {:else}
+                      <div>Alpha mode <b>Opaque</b></div>
+                    {/if}
+                    {#if surface.map}<small>Metallic and roughness texture</small>{/if}
                   {/if}
-                  {#if surface.map}<small>Metallic and roughness texture</small>{/if}
                 </div>
               </details>
             {:else}
@@ -565,7 +583,7 @@
   {#if model}
     {#key model}<AssemblyMass {saveProject} bind:this={mass} {model} {doc} />{/key}
   {/if}
-  <CompanionDialog bind:this={companionDialog} resume={(file,files)=>void open(file,1,'mesh',files)} />
+  <CompanionDialog bind:this={companionDialog} resume={(file,scale,files)=>void open(file,scale,'mesh',files)} />
   <StepPreview bind:this={stepDialog} start={(file, project) => open(file, 1, project ? 'project' : 'step')} />
   <footer>
     <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts
@@ -585,13 +603,14 @@
       <div class="dialog" role="dialog" aria-modal="true" aria-label={pendingFormat ? "Choose " + pendingFormat.label + " units" : "Opening model"}>
         {#if pending}
           <h2>Choose {pendingFormat?.label} units</h2>
-          <p class="source-name">{pending.name}</p>
+          <p class="source-name">{pending.file.name}</p>
           <p>Which units did the source model use?</p>
           {#if pendingFormat?.extension === 'obj'}
-            <p>Geometry only. Materials, colors and textures are ignored.</p>
+            <p>{pending.files.length ? pending.files.length+' companion '+(pending.files.length === 1 ? 'file' : 'files')+' selected.' : 'Add missing MTL files and textures after choosing units.'}</p>
+            <label class="geometry-only"><input type="checkbox" bind:checked={geometryOnly} /> Geometry only · skip materials</label>
           {/if}
           {#each [['mm', 0.001], ['cm', 0.01], ['m', 1], ['in', 0.0254]] as unit}
-            <button class="primary" onclick={() => pending && open(pending, +unit[1])}>{unit[0]}</button>
+            <button class="primary" onclick={() => pending && open(pending.file, +unit[1], 'mesh', geometryOnly ? undefined : pending.files)}>{unit[0]}</button>
           {/each}
           <button onclick={() => (pending = undefined)}>Cancel</button>
         {:else}{openingStep ? 'Loading STEP engine and model…' : 'Opening locally…'} <button onclick={() => cancel()}>Cancel</button>{/if}

@@ -1,5 +1,8 @@
 import { Vector3 } from 'three'
-import type { Group, Importer, Part } from './document'
+import type { Group, Part } from './document'
+import { checkSelection, type Companion } from '../lib/interchange/companions'
+import { objMaterials } from './obj-material'
+import type { Appearance, Decode } from './texture'
 import { triangulateFace } from './geometry/obj-face'
 
 const limit = 1_000_000
@@ -8,7 +11,7 @@ const limit = 1_000_000
 class Coordinates {
   private data = new Float32Array(384)
   length = 0
-  add(x:number,y:number,z:number) {
+  add(x:number,y:number,z?:number) {
     if (this.length + 3 > this.data.length) {
       const next = new Float32Array(Math.min(this.data.length*2,limit*9))
       next.set(this.data)
@@ -16,7 +19,10 @@ class Coordinates {
     }
     this.data[this.length++] = x
     this.data[this.length++] = y
-    this.data[this.length++] = z
+    if (z !== undefined) this.data[this.length++] = z
+  }
+  copyUV(source:Coordinates,index:number) {
+    this.add(source.data[2*index],source.data[2*index+1])
   }
   point(index:number) { return new Vector3().fromArray(this.data,3*index) }
   take() {
@@ -42,30 +48,39 @@ function index(token: string, count: number) {
 function reference(token:string,vertices:Coordinates,uv:number,normals:number) {
   const fields = token.split('/')
   if (fields.length > 3 || (fields.length > 1 && !fields.at(-1))) throw Error('Invalid face reference')
-  if (fields[1]) index(fields[1],uv)
+  const tex = fields[1] ? index(fields[1],uv) : undefined
   if (fields[2]) index(fields[2],normals)
-  return vertices.point(index(fields[0],vertices.length/3))
+  return {point:vertices.point(index(fields[0],vertices.length/3)),tex}
 }
 
-/** Polygonal OBJ only. Material and texture paths are inert text. */
-export const obj: Importer = async (bytes,name,scale) => {
-  if (bytes.byteLength > 25*1024*1024) throw Error('OBJ exceeds 25 MiB')
+/** Omitting companions preserves geometry-only import and pre-IO-06 projects. */
+export async function obj(bytes:ArrayBuffer,name:string,scale:number,files?:readonly Companion[],decode?:Decode) {
+  checkSelection(name,files?.map(f=>f.name) ?? [])
+  if ((files ?? []).reduce((n,f)=>n+f.bytes.byteLength,bytes.byteLength) > 25*1024*1024)
+    throw Error('OBJ and companions exceed 25 MiB')
+  if (files?.some(f=>!f.bytes.byteLength)) throw Error('Empty OBJ companion')
   if (!Number.isFinite(scale) || scale <= 0) throw Error('Invalid model scale')
   let text: string
   try { text = new TextDecoder('utf-8',{fatal:true}).decode(bytes) }
   catch { throw Error('Use UTF-8 text for OBJ') }
   if (text.includes('\0')) throw Error('Use a text OBJ without null bytes')
   const parts: Part[] = []
-  const vertices = new Coordinates(), output = new Coordinates()
+  const vertices = new Coordinates(), texcoords = new Coordinates()
+  const materials = files && objMaterials(text,files,decode)
+  const batches = new Map<Appearance|undefined,{positions:Coordinates;uv?:Coordinates}>()
+  let material = ''
   let object: Group | undefined, group = '', serial = 0
-  let uv = 0, normals = 0, triangles = 0, work = 0
+  let normals = 0, triangles = 0, work = 0
 
   function flush() {
-    if (!output.length) return
-    if (parts.length >= 500) throw Error('OBJ exceeds 500 parts')
-    const groups = group && object ? [object] : []
-    parts.push({id:String(parts.length+1), name:group || object?.name || name,
-      groups, positions:output.take(), shade:0x999999, lift:0})
+    const label = group || object?.name || name
+    for (const [appearance,batch] of batches) {
+      const suffix = batches.size>1 ? ' · '+(appearance?.name ?? 'Default') : ''
+      parts.push({id:String(parts.length+1), name:label+suffix,
+        groups:group && object ? [object] : [], positions:batch.positions.take(),
+        ...(appearance && {appearance}), ...(batch.uv && {uv:batch.uv.take()}), shade:0x999999, lift:0})
+    }
+    batches.clear()
   }
 
   function face(tokens:string[]) {
@@ -75,10 +90,22 @@ export const obj: Importer = async (bytes,name,scale) => {
     if (triangles > limit) throw Error('OBJ exceeds one million triangles')
     work += n*n
     if (work > 16_000_000) throw Error('Too many polygon corners. Triangulate before export.')
-    const points = tokens.map(t => reference(t,vertices,uv,normals))
-    for (const tri of triangulateFace(points)) for (const i of tri) {
-      const p = points[i]
-      output.add(p.x,p.y,p.z)
+    const paint = materials?.resolve(material)
+    const appearance = paint?.appearance
+    let batch = batches.get(appearance)
+    if (!batch) {
+      if (parts.length+batches.size >= 500) throw Error('OBJ exceeds 500 parts')
+      batch = {positions:new Coordinates(),uv:paint?.diffuse ? new Coordinates() : undefined}
+      batches.set(appearance,batch)
+    }
+    const refs = tokens.map(t => reference(t,vertices,texcoords.length/2,normals))
+    for (const tri of triangulateFace(refs.map(r=>r.point))) for (const i of tri) {
+      const {point:p,tex} = refs[i]
+      batch.positions.add(p.x,p.y,p.z)
+      if (batch.uv) {
+        if (tex===undefined) throw Error('Textured face needs UVs on all corners')
+        batch.uv.copyUV(texcoords,tex)
+      }
     }
   }
 
@@ -98,9 +125,19 @@ export const obj: Importer = async (bytes,name,scale) => {
       vertices.add(x,y,z)
     } else if (op === 'vn' || op === 'vt') {
       if (args.length < (op === 'vn' ? 3 : 1) || args.length > 3) throw Error('Invalid normal or texture coordinate')
-      args.forEach(scalar)
+      const [u,v=0] = args.map(scalar)
       if (op === 'vn') normals++
-      else uv++
+      else {
+        if (texcoords.length>=limit*2) throw Error('OBJ exceeds one million texture coordinates')
+        // OBJ uses a bottom-left origin. Both renderers expect top-left image rows.
+        if (![Math.fround(u),Math.fround(1-v)].every(Number.isFinite)) throw Error('Invalid texture coordinates')
+        texcoords.add(u,1-v)
+      }
+    } else if (op === 'usemtl') {
+      material = args.join(' ')
+      if (materials && material.length>256) throw Error('Material name exceeds 256 characters')
+    } else if (op === 'mtllib') {
+      if (materials && !args.length) throw Error('Expected a local .mtl library')
     } else if (op === 'o' || op === 'g') {
       flush()
       const label = args.join(' ')
@@ -109,7 +146,7 @@ export const obj: Importer = async (bytes,name,scale) => {
         object = label ? {id:'g'+(++serial),name:label} : undefined
         group = ''
       } else group = label === 'off' ? '' : label
-    } else if (!['s','mtllib','usemtl'].includes(op)) {
+    } else if (op !== 's') {
       throw Error('Unsupported OBJ record ' + op.slice(0,32) + '. Export polygon faces only.')
     }
   }
@@ -128,5 +165,6 @@ export const obj: Importer = async (bytes,name,scale) => {
     throw Error('OBJ line ' + lineNumber + ' · ' + (e instanceof Error ? e.message : 'Invalid data'))
   }
   if (!parts.length) throw Error('No polygon faces in OBJ')
+  await materials?.finish()
   return parts
 }

@@ -72,7 +72,7 @@ export function viewerCommands(app: ViewerActions) {
   const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
   const definitions = [
     {
-      id: 'obj-example', label: 'Try bench vise (OBJ, mm)', group: 'File', keywords: 'example sample Wavefront',
+      id: 'obj-example', label: 'Try bench vise (OBJ, mm)', group: 'File', keywords: 'example sample Wavefront MTL material texture',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
       run: app.tryVise,
     },

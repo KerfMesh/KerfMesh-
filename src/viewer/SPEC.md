@@ -164,7 +164,7 @@ cancellation and project versions. Limit standalone growth to 16 KiB over
 ## IO-02 · OBJ inspection
 
 Choose mm, cm, m or in after reviewing the source name and the geometry-only
-warning. Cancel preserves the previous model and visibility. From the Drive
+option. Cancel preserves the previous model and visibility. From the Drive
 assembly, Commands → Try bench vise uses the same unit picker. At mm, expect
 14 parts, 968 triangles and a 100 mm Base plate width. A project restores the
 original source scale and hidden IDs without prompting for units again.
@@ -196,3 +196,12 @@ Clear blue to inspect the source factors. Expect 22% opacity and 15%
 roughness. Select Roller 5 to inspect 85% metallic and 23% roughness.
 Neutral shading and the selection highlight remain opaque. Clear the
 selection and enable Source colors to inspect translucent parts.
+
+## IO-06 · OBJ materials
+
+Select a single OBJ and its local MTL and diffuse images in any order.
+Preserve units through partial retries. Cancel leaves the current session
+intact. Geometry only discards all companions. The textured bench vise
+uses two companions. Select Fixed insert and expand Grip stripes for
+a 32 × 32 px map. Select Base plate for Blue enamel and a 100 mm width.
+Save and reopen to restore the same colors, scale and visibility.

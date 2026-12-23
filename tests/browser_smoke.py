@@ -1,5 +1,6 @@
 """Exercise the standalone build in Chromium with and without WebGL."""
 import argparse
+import base64
 import struct
 import zipfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -367,6 +368,37 @@ def check(browser, backend, width, height):
         expect(page.get_by_role("heading",name="plates.km")).to_be_visible()
         expect(button("Show Lower")).to_be_visible()
         expect(footer).to_contain_text("1 / 2 parts")
+        # Retry OBJ twice and preserve the explicitly chosen centimetres.
+        panel = {**model, "buffer":b"mtllib panel.mtl\nusemtl Hatch\nvt 0 0\nvt 1 0\nvt 1 1\n"
+                 b"v 0 0 0\nv 10 0 0\nv 10 6 0\nf 1/1 2/2 3/3"}
+        library = {"name":"panel.mtl", "mimeType":"text/plain",
+                   "buffer":b"newmtl Hatch\nKd 1 1 1\nmap_Kd stripe.png"}
+        texture = {"name":"stripe.png","mimeType":"image/png","buffer":base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAk0lEQVR4nLXVOwoAIRRDURc0heWs2f3ZzwiCKOr7JZD63DKplmzak1/TElWvJRsCDt0Q8OnagFtXBSK6HAjqQiCu3wIQ/RhA6fsAUN8EsPoagOtTgKGPAEnvAZ7eAlTdHLDq7XCouiHg07UBt64KRHQ5ENSFQFy/BSD6MYDS9wGgvglg9TUA16cAQx8Bkt4DPP0PfJBdxj3QFvo6AAAAAElFTkSuQmCC")}
+        files.set_input_files(panel)
+        button("cm").click()
+        expect(missing).to_contain_text("panel.mtl")
+        missing.get_by_role("button",name="Cancel").click()
+        expect(button("Show Lower")).to_be_visible()
+        files.set_input_files(panel)
+        button("cm").click()
+        expect(missing).to_contain_text("panel.mtl")
+        missing.locator('input[type=file]').set_input_files(library)
+        expect(missing).to_contain_text("stripe.png")
+        missing.locator('input[type=file]').set_input_files(texture)
+        expect(button("Source colors")).to_be_visible()
+        expect(page.locator(".details .row")).to_contain_text("100.00")
+        button("fixture.OBJ").click()
+        page.locator(".finish-info summary").click()
+        expect(page.locator(".finish-values")).to_contain_text("32 × 32 px")
+        files.set_input_files([texture,panel,library])
+        expect(units).to_contain_text("2 companion files selected")
+        button("mm").click()
+        expect(page.locator(".details .row")).to_contain_text("10.00")
+        files.set_input_files(panel)
+        button("mm").click()
+        missing.get_by_role("button", name="Geometry only").click()
+        expect(button("Source colors")).to_have_count(0)
     stl = b"""solid test
 facet normal 0 0 1
 outer loop

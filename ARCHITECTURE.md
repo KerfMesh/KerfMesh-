@@ -74,6 +74,30 @@ times the maximum distance from the first corner rejects the polygon.
 Limits include 128 corners per face and a combined sum of squared face
 corner counts of 16 million. Any failed candidate leaves the session intact.
 
+### Wavefront companions (IO-06)
+
+The OBJ worker treats an omitted companion argument as geometry-only
+for compatibility with older hosts and projects. Passing an array,
+including an empty one, enables local material resolution. The Viewer
+keeps the selected scale through each retry. Missing MTL libraries
+are reported before images. Project reopen supplies the original
+companions or omits the argument for a geometry-only archive.
+
+Resolve `mtllib` relative to the OBJ and `map_Kd` relative to the MTL.
+Accept literal local filenames, normalize separators and validate the
+path before matching a case-sensitive basename. Never fetch a URL.
+Reject duplicate names, conflicting paths and unreferenced files.
+At most 4,096 material definitions are accepted. Only maps used by
+faces are decoded, within the same image limits as glTF.
+
+Within each object or group block, batch faces by material in order
+of first use. Repeated assignments reuse the same batch. Triangulation
+copies the matching corner UV, flipping V for top-left image rows.
+Interpret RGB `Kd` as an sRGB display tint. Use `d` when present,
+otherwise one minus `Tr`. Texture alpha multiplies that opacity.
+The inspector shows diffuse tint, opacity and decoded dimensions.
+These appearance values do not change physical properties.
+
 ### Multipart glTF (IO-03)
 
 The SDK accepts an optional companion list on mesh read and project

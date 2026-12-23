@@ -1,5 +1,5 @@
 /** Original schematic bench vise. Produce plain OBJ in mm and use the regular mesh reader. */
-export function viseFile() {
+function viseRows() {
   const rows = ['# KerfMesh · bench vise · millimetres']
   let count = 0
   type Point = [number,number,number]
@@ -45,5 +45,35 @@ export function viseFile() {
   shaft('Handle hub',[58,23,0],14,7)
   shaft('Crossbar',[58,23,0],59,2,true)
   for (const y of [-8,54]) shaft(y>0?'Upper stop':'Lower stop',[58,y,0],4,3.5,true)
-  return new File([rows.join('\n')],'Bench vise.obj',{type:'model/obj'})
+  return rows
+}
+
+export function viseFile() {
+  return new File([viseRows().join('\n')],'Bench vise.obj',{type:'model/obj'})
+}
+
+/** Each vertex receives one planar UV. The insert pattern repeats every 12 mm. */
+export function viseFiles() {
+  const rows = ['mtllib finishes.mtl']
+  for (const row of viseRows()) {
+    if (row.startsWith('f ')) {
+      rows.push('f '+row.slice(2).split(' ').map(i=>i+'/'+i).join(' '))
+      continue
+    }
+    rows.push(row)
+    if (row.startsWith('v ')) {
+      const [,x,y,z] = row.split(' ').map(Number)
+      rows.push('vt '+((x+z)/12).toFixed(6)+' '+(y/12).toFixed(6))
+    } else if (row.startsWith('g ')) {
+      const name = row.slice(2)
+      rows.push('usemtl '+(name.endsWith('insert') ? 'Grip stripes'
+        : /jaw|Base plate|Screw support/.test(name) ? 'Blue enamel' : 'Satin steel'))
+    }
+  }
+  const library = ['newmtl Blue enamel','Kd .12 .36 .52','newmtl Satin steel','Kd .72 .76 .81',
+    'newmtl Grip stripes','Kd 1 1 1','map_Kd grip.png'].join('\n')
+  // Original 32 × 32 amber and graphite diagonal stripes.
+  const texture = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAk0lEQVR4nLXVOwoAIRRDURc0heWs2f3ZzwiCKOr7JZD63DKplmzak1/TElWvJRsCDt0Q8OnagFtXBSK6HAjqQiCu3wIQ/RhA6fsAUN8EsPoagOtTgKGPAEnvAZ7eAlTdHLDq7XCouiHg07UBt64KRHQ5ENSFQFy/BSD6MYDS9wGgvglg9TUA16cAQx8Bkt4DPP0PfJBdxj3QFvo6AAAAAElFTkSuQmCC'),c=>c.charCodeAt(0))
+  return {file:new File([rows.join('\n')],'Bench vise.obj',{type:'model/obj'}),
+    files:[new File([library],'finishes.mtl'),new File([texture],'grip.png',{type:'image/png'})]}
 }

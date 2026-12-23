@@ -58,22 +58,30 @@ A material name or tint conveys no validated engineering properties.
 
 ## Inspect a Wavefront OBJ
 
-[Open the bench vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=vise)
+[Open the textured bench vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=mtl)
 or choose **Commands → Try bench vise (OBJ, mm)** and select **mm**.
-In Structure, select **Base plate** to check its 100 mm width. Hide a
-part, save the project and reopen it to restore the same visibility.
+Select **Fixed insert** and expand **Grip stripes** to check the 32 × 32
+texture. The **Base plate** is 100 mm wide. Toggle **Source colors** to
+compare the neutral view.
 
-For your own file, choose **Open file** and select the original units
-(mm, cm, m or in). OBJ has no standard length unit. Check a known
-dimension before measuring. If the scale is wrong, reopen the original
-file and choose the correct units.
+Choose **Open file** and select one OBJ with its MTL libraries and
+referenced PNG or JPEG diffuse textures in any order. You can also open
+the OBJ alone and add the named files when prompted. Choose the source
+units once (mm, cm, m or in). Check a known dimension before measuring.
+Use **Geometry only** to skip all materials, for example when the exporter
+included an absolute path. Cancel keeps the current model open.
 
-The local reader accepts UTF-8 polygon meshes up to 25 MiB, 500 parts,
-one million vertices and one million triangles. Each nonempty object or
-group block becomes a selectable part. Export curves, non-planar faces
-and faces larger than 128 corners as triangles first. Textures, materials,
-vertex colors and shading normals are ignored. Companion files are never
-requested. Older builds cannot open projects containing OBJ geometry.
+The reader supports UTF-8 polygon meshes, RGB `Kd`, opacity (`d` or
+`Tr`) and `map_Kd` with optional `-clamp on` or `-clamp off`. Bake UV
+transforms before export. Match local filenames exactly. Keep basenames
+unique and avoid parent paths. Projects retain the original OBJ and
+included companions. Earlier geometry-only projects reopen without prompts.
+
+Each nonempty object or group block becomes a selectable part per material.
+Limits are 25 MiB combined, 64 companions, 500 parts, one million vertices
+and one million triangles. Triangulate non-planar faces and faces with
+more than 128 corners before export. Vertex colors, imported shading
+normals, bump maps and specular maps are ignored.
 
 ## Save and reopen a KerfMesh project
 

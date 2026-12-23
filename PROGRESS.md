@@ -2,6 +2,28 @@
 
 ## Main branch
 
+### IO-06 · Local OBJ materials and textures
+
+The [textured vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=mtl)
+is live on v34. OBJ imports accept local MTL libraries and PNG/JPEG
+diffuse maps in one selection or in stages. Geometry only remains
+available. Projects retain the original companions. See the
+[contract](ARCHITECTURE.md#wavefront-companions-io-06). Motion remains
+paused. Roll back to Site v33 if needed.
+
+28 focused tests passed across OBJ, MTL, glTF, projects and epic tracking.
+A separate worker handler check exercised both missing-file stages,
+material transfer, legacy geometry and centimetre scale. Build diagnostics
+were clean. Standalone HTML is 1,199,530 bytes (+7,317 within 24 KiB).
+No new dependencies.
+
+Chromium CPU preview reported 100.00 mm for the base, 32 × 32 px for the
+insert texture and two companion files in the prepared save. The public
+demo opened with 14 parts and 968 triangles. Screenshot capture timed
+out. Physical devices, GPU rendering and independent exports remain
+unverified. Browser picker and cancel cases were added to the scheduled
+morning checks and syntax checked here. The full suite was not rerun.
+
 ### IO-05 · glTF and GLB surface shading
 
 [Guarded conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=materials)
@@ -83,9 +105,9 @@ bytes (+15,374 within 24 KiB). No new dependency. Site v29 is the
 previous build.
 
 The scheduled morning run covers the new browser file-picker and download
-cases. Physical phone checks remain open. This reader displays geometry
-only. Next E5 work includes multipart glTF with local companion handling
-and independent round-trip validation. See [the contract](src/sdk/SPEC.md).
+cases. Physical phone checks remain open. IO-03 added multipart glTF
+and IO-06 subsequently added OBJ material support. Independent
+round-trip validation remains open. See [the contract](src/sdk/SPEC.md).
 
 ### ASM-07 · First mesh contact through a rotation
 

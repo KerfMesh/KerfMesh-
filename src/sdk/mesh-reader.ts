@@ -4,11 +4,11 @@ import type { Part } from './contracts'
 import WorkerClass from './worker?worker&inline'
 
 /** Parse a local mesh with a cancellable worker. */
-export async function read(file: File, scale: number, signal: AbortSignal, companions: readonly File[] = []): Promise<Part[]> {
+export async function read(file: File, scale: number, signal: AbortSignal, companions?: readonly File[]): Promise<Part[]> {
   signal.throwIfAborted()
   if (!Number.isFinite(scale) || scale <= 0) throw Error('Invalid model scale')
-  checkSelection(file.name,companions.map(f=>f.name))
-  if (companions.reduce((n,f)=>n+f.size,file.size) > 25 * 1024 * 1024) throw Error('Combined file limit is 25 MiB')
+  checkSelection(file.name,companions?.map(f=>f.name) ?? [])
+  if ((companions ?? []).reduce((n,f)=>n+f.size,file.size) > 25 * 1024 * 1024) throw Error('Combined file limit is 25 MiB')
   if (!meshFormats.resolve(file.name)) throw Error('Choose STL, OBJ, glTF or GLB')
   const worker = new WorkerClass()
   let cancel: () => void

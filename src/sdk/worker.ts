@@ -1,11 +1,11 @@
 import { MissingCompanions } from '../lib/interchange/companions'
 import { meshFormats } from '../lib/interchange'
 import { importers } from './importers'
-self.onmessage = async ({ data }: MessageEvent<{file:File;scale:number;companions:File[]}>) => {
+self.onmessage = async ({ data }: MessageEvent<{file:File;scale:number;companions?:File[]}>) => {
   try {
     const format = meshFormats.resolve(data.file.name)
     if (!format) throw Error('Unsupported mesh format')
-    const files = await Promise.all(data.companions.map(async f=>({name:f.name,bytes:await f.arrayBuffer()})))
+    const files = data.companions && await Promise.all(data.companions.map(async f=>({name:f.name,bytes:await f.arrayBuffer()})))
     const parts = await importers[format.extension](await data.file.arrayBuffer(), data.file.name, data.scale, files)
     const buffers = new Set<Transferable>()
     for (const part of parts) {

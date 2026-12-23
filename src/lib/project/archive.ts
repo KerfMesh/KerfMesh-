@@ -1,4 +1,4 @@
-// Deterministic ZIP32 with two stored members plus indexed glTF companions.
+// Deterministic ZIP32 with two stored members plus indexed mesh companions.
 // Reconstructing each header also checks sizes, flags, names, CRCs and offsets.
 // Never traverse arbitrary archive paths or inflate caller-supplied data.
 const table = Uint32Array.from({ length: 256 }, (_, value) => {
