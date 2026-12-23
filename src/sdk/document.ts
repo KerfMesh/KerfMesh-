@@ -4,6 +4,8 @@ export type Part = {
   id: string
   name: string
   positions: Float32Array
+  /** Import-only hint. The base is a sibling's world stream in this document. */
+  repeat?: { base: Float32Array; offset: [number,number,number] }
   normals?: Float32Array
   uv?: Float32Array
   surfaceUV?: Float32Array

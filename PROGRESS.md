@@ -2,6 +2,47 @@
 
 ## Main branch
 
+### E26 / S26.2 · Shared WebGL geometry for repeated parts
+
+Site v40 adds shaded WebGL instancing for compatible static glTF and
+GLB placements. The worker compares each proposed copy against original
+world coordinates. Selection stays independent, with full-resolution
+meshes retained for inspection. Formats → Import report identifies
+repeated parts, active WebGL batches and the last shaded draw count.
+CPU rendering remains individual. No format, dependency or project
+schema change. Motion remains paused. Roll back by redeploying v39.
+
+Ran `node --expose-gc --import tsx examples/instance-benchmark.ts` on
+the Node 24.24.0 EPYC 7763 host. Both paths used the same decoded parts.
+Medians cover six preparations per path after one warmup pair with
+alternating order. Initial model vertex buffers include retained world
+positions and computed normals. Each batch also holds 32,000 matrix
+bytes. Individual normals are allocated as needed when leaving shaded
+mode, making the initial savings workload-dependent.
+
+| 500 parts | Individual preparation | Instanced preparation | Initial vertex buffers |
+| --- | --- | --- | --- |
+| 100k triangles | 71.33 ms | 30.60 ms | 7,200,000 → 3,607,200 B |
+| 1M triangles | 353.84 ms | 111.33 ms | 72,000,000 → 36,072,000 B |
+
+Each spacer assembly produced one Three.js batch. These are CPU-side
+preparation times. The benchmark excludes parsing, driver calls and
+GPU execution. The CPU render benchmark matched both v39 pixel CRCs
+and rejected 10M triangles. Its 1M decode took 305 ms versus 197 ms in
+the earlier v39 run. Worker validation adds a scan and the runs were
+not paired. No end-to-end speed claim follows from these figures.
+
+67 focused checks passed including a 44 mm measurement, the farthest
+instance triangle, isolated and hidden copies, transparent exclusions,
+a textured conveyor, precision fallback, cleanup and the epic register.
+Production build reported zero errors and warnings. HTML is 1,254,733
+bytes (+6,597 within 12 KiB). Chromium preview used CPU and showed 500
+matches. Verified neighbor hide, independent selection, isolation and
+undo. The available browser lacked WebGL. Added a scheduled SwiftShader
+check for actual draw calls, pending the next morning run. No full
+regression rerun. Real GPU performance, device validation, progressive
+loading and detail reduction remain open.
+
 ### E26 / S26.2 · Large assemblies, first CPU baseline
 
 Site v39 adds [500 spacers](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly)

@@ -247,3 +247,10 @@ backend, sample count and model vertex storage for the current document.
 Refresh when the user reopens the report. Keep WebGL submission distinct
 from GPU execution and exclude idle time. Expose the report in Commands
 and Formats. No background stress tests or automatic uploads.
+
+## E26 · Repeated parts in the performance report
+
+Show the number of matched occurrences including hidden ones. On WebGL
+show the visible instanced count, active batches and last shaded draw
+calls. On CPU explain the individual draw path. Verify selection, isolate,
+undo and section fallback without modifying occurrence IDs or measurements.

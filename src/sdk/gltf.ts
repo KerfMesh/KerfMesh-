@@ -228,6 +228,43 @@ function appearances(model:Model, images:DataView[], decode?:Decode) {
   return {resolve, async finish() { for (const load of pending) await load() }}
 }
 
+// Match only occurrences of the same primitive with the same linear transform.
+// Validate the Float32 translation against *every* original vertex in the worker.
+// Large coordinates and cancellation must not silently move inspection targets.
+function repeatedPrimitives() {
+  type Reference={part:Part;matrix:Matrix4;tolerance?:number}
+  const first=new Map<Primitive,Map<string,Reference>>()
+  return (primitive:Primitive,part:Part,world:Matrix4)=>{
+    if (part.appearance?.surface?.alphaMode==='BLEND') return
+    let transforms=first.get(primitive)
+    if (!transforms) first.set(primitive,transforms=new Map())
+    const linear=world.elements.slice(0,12).join(',')
+    const prior=transforms.get(linear)
+    if (!prior) {
+      transforms.set(linear,{part,matrix:world})
+      return
+    }
+    const a=prior.matrix.elements,b=world.elements
+    const base=prior.part.positions
+    const offset:[number,number,number]=[Math.fround(b[12]-a[12]),Math.fround(b[13]-a[13]),Math.fround(b[14]-a[14])]
+    if (!offset.every(Number.isFinite)) return
+    if (prior.tolerance===undefined) {
+      let extent=0
+      for (let i=3;i<base.length;i++) extent=Math.max(extent,Math.abs(base[i]-base[i%3]))
+      prior.tolerance=Math.min(1e-6,extent*1e-5)
+    }
+    for (let i=0;i<base.length;i++) {
+      const projected=Math.fround(base[i]+offset[i%3])
+      if (Math.abs(projected-part.positions[i])>prior.tolerance) return
+    }
+    prior.part.repeat ??= {base,offset:[0,0,0]}
+    part.repeat={base,offset}
+    // Identical primitive, material binding and triangle winding.
+    part.uv=prior.part.uv
+    part.surfaceUV=prior.part.surfaceUV
+  }
+}
+
 /** No loader sees a user-controlled URL. */
 export const gltf:Importer = async (bytes,name,scale,files=[]) => {
   if (scale !== 1) throw Error('glTF uses metres')
@@ -250,6 +287,7 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
   const colors = appearances(model,imageViews,decode)
   const seen = new Set<number>()
   const parts:Part[] = []
+  const match=repeatedPrimitives()
   let remaining = 3_000_000
   function visit(index:number, parent:Matrix4, groups:Group[]) {
     const node = at(model.nodes,index)
@@ -272,6 +310,7 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
         const title = label(node.name,label(mesh.name,'Part '+id))
         parts.push({id, name:multi ? title+' · '+(i+1) : title, groups:multi ? [...groups,group] : groups,
           positions,uv,surfaceUV,appearance:binding.appearance,shade:0x999999,lift:0})
+        match(primitive,parts[parts.length-1],world)
       })
     }
     if (!Array.isArray(node.children ?? [])) throw Error('Invalid glTF children')

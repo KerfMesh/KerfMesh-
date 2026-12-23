@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { InstanceBatches } from './instance-batches'
 import { materialSet, type DisplayMaterial } from './display-material'
 import { turnedFinish } from './turned-finish'
 import { installDisplayMode } from './display-mode'
@@ -23,13 +24,13 @@ export function release(mesh: Mesh): void {
 }
 
 // Build all resources before removing the existing renderable document.
-export function stage(parts: Part[], gpu=true) {
+export function stage(parts: Part[], gpu=true, instancing=false) {
   const materials = materialSet()
   const next: Mesh[] = []
   const bounds = new T.Box3()
   try {
     for (const part of parts) {
-      const mesh = new T.Mesh(geometry(part,gpu), materials.create(part))
+      const mesh = new T.Mesh(geometry(part,gpu && !(instancing && part.repeat)), materials.create(part))
       next.push(mesh)
       if (part.finish === 'turned' && mesh.material instanceof T.MeshPhongMaterial) turnedFinish(mesh.material)
       installDisplayMode(mesh.material)
@@ -39,7 +40,8 @@ export function stage(parts: Part[], gpu=true) {
     }
     if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
       throw Error('Invalid mesh bounds')
-    return { next, bounds, materials }
+    const batches=gpu && instancing ? new InstanceBatches(next) : undefined
+    return { next, bounds, materials, batches }
   } catch (error) {
     materials.dispose()
     next.forEach(release)

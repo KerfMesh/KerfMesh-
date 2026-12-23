@@ -757,6 +757,52 @@ endsolid test
     assert not errors, errors
     page.close()
     print(f"Passed {backend} {width}x{height}")
+    if backend == "WebGL" and width == 1280:
+        check_instance_draws(browser)
+
+
+def check_instance_draws(browser):
+    """Assert submitted draw calls separately from the SDK batch count."""
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.set_default_timeout(15000)
+    page.goto((ROOT / "dist" / "index.html").as_uri() + "?demo=assembly")
+    footer = page.locator("main:has(canvas) > footer")
+    expect(footer).to_contain_text("Local · WebGL")
+    expect(footer).to_contain_text("500 / 500 parts")
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def report(copies, calls):
+        # The report snapshots the last completed on-demand frame.
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+        button("File formats and import report").click()
+        button("Import report").click()
+        stats = page.locator("dialog[open] .performance")
+        for label, value in [("Repeated parts", 500), ("Instanced parts", copies),
+                             ("Instance batches", int(copies > 0)), ("WebGL draw calls", calls)]:
+            if value is not None:
+                expect(stats.locator(f'dt:text-is("{label}") + dd')).to_have_text(str(value))
+        button("Close file guide").click()
+
+    report(500, 1)
+    button("Spacer 1").click()
+    report(499, 2)
+    button("Isolate").click()
+    expect(footer).to_contain_text("1 / 500 parts")
+    report(0, 1)
+    button("Undo").click()
+    expect(footer).to_contain_text("500 / 500 parts")
+    button("Section").click()
+    report(0, None)
+    button("Section").click()
+    expect(button("Spacer 1")).to_have_attribute("aria-pressed", "true")
+    report(499, 2)
+    assert not errors, errors
+    page.close()
 
 
 def check_gear_train(browser, width, height):

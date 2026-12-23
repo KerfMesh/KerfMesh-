@@ -97,11 +97,24 @@
           <dl>
             <dt>Load to first draw</dt><dd>{timing.firstDrawMs===undefined ? 'Pending' : timing.firstDrawMs.toFixed(1)+' ms'}</dd>
             <dt>Vertex buffers</dt><dd>{size(timing.vertexBytes)}</dd>
+            {#if timing.sharedParts}
+              <dt>Repeated parts</dt><dd>{timing.sharedParts}</dd>
+              {#if timing.instancedParts!==undefined}
+                <dt>Instanced parts</dt><dd>{timing.instancedParts}</dd>
+                <dt>Instance batches</dt><dd>{timing.instanceDraws}</dd>
+              {/if}
+            {/if}
+            {#if timing.drawCalls!==undefined}
+              <dt>WebGL draw calls</dt><dd>{timing.drawCalls}</dd>
+            {/if}
             {#if timing.medianMs!==undefined && timing.p95Ms!==undefined}
               <dt>Median draw</dt><dd>{timing.medianMs.toFixed(2)} ms</dd>
               <dt>95th percentile</dt><dd>{timing.p95Ms.toFixed(2)} ms</dd>
             {/if}
           </dl>
+          {#if timing.sharedParts}
+            <p>{backend==='WebGL'?'Shaded view groups matching copies. Selections and section cuts use individual meshes.':'WebGL can draw matching copies together. CPU mode draws each part individually.'}</p>
+          {/if}
           <p>Last {timing.samples} {timing.samples===1?'draw':'draws'} · {backend==='WebGL'?'CPU submission time excludes GPU execution.':'CPU rendering time excludes idle periods.'} Orbit or zoom, then reopen this report to update.</p>
         </div>
       {/if}

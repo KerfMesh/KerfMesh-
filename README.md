@@ -42,6 +42,19 @@ storage and the median and 95th percentile for up to 60 recent draws.
 Idle time is excluded. WebGL records CPU submission only. Vertex buffers
 are one component of memory use.
 
+With **Shaded** and WebGL, the viewer can draw matching glTF or GLB
+copies together. Select a spacer to highlight it independently. Hide or
+isolate it as usual. **Repeated parts** includes hidden copies. **Instanced
+parts** counts visible copies grouped for drawing. **WebGL draw calls**
+reports the last shaded frame. Section cuts, other display modes and
+transparent blends use individual meshes. Mesh measurements still use
+each occurrence's full geometry. This optimization works with ordinary
+repeated glTF nodes. Expand EXT_mesh_gpu_instancing before export.
+
+Run `node --expose-gc --import tsx examples/instance-benchmark.ts`
+to compare scene preparation with and without batching. The script
+does not require a GPU or measure GPU rendering.
+
 For a repeatable software rendering check on Node 24, run
 `node --expose-gc --import tsx examples/assembly-benchmark.ts`.
 It also checks that the 10 million triangle stress case is rejected.
@@ -559,6 +572,9 @@ Add `--width 1280 --webgl` for desktop. These tests use upstream reader files
 locally and do not bundle them with the app.
 
 ## Browser smoke tests
+
+The desktop WebGL scenario checks submitted draw calls on 500 repeated
+parts, a selection, isolation, undo and a section cut.
 
 The browser regression suite runs all twelve scenarios. Six exercise the
 viewer across WebGL and CPU, two check linked gears and project reopening,

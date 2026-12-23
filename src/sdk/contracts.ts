@@ -66,6 +66,12 @@ export type DisplayMode = 'shaded' | 'edges' | 'wireframe' | 'hlr' | 'hlv'
 
 export interface DrawStats {
   readonly vertexBytes:number
+  /** Matching occurrences in the document, including hidden ones. */
+  readonly sharedParts?:number
+  readonly instancedParts?:number
+  readonly instanceDraws?:number
+  /** WebGL calls in the last shaded frame, including independent draws. */
+  readonly drawCalls?:number
   readonly samples:number
   readonly firstDrawMs?:number
   readonly medianMs?:number

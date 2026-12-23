@@ -77,6 +77,37 @@ driver allocations and other application memory. WebGL timing ends at
 submission. CPU timing includes software rasterization. Neither measures
 display presentation. No background rendering or telemetry is required.
 
+#### Translated occurrences in shaded WebGL
+
+The glTF and GLB decoder groups placements by primitive identity and the
+linear part of their world transform. This preserves material, texture
+coordinates and winding. It skips alpha blending to preserve sorting.
+The worker checks the translated Float32 result against every world
+coordinate before sharing a definition. The maximum accepted per-axis
+error is the smaller of 1 µm and 0.001% of the largest coordinate span
+from the first corner. A failed match keeps its own draw path. The
+worker transfers each buffer once. Matching UV channels share storage.
+The repeat hint references the first occurrence's positions and a
+translation in metres. Reloading the source rebuilds these transient
+hints. File limits still count the full expanded triangle total.
+
+For shaded WebGL the renderer creates one Three.js InstancedMesh per
+compatible set. It borrows the first geometry and a visible unselected
+member's material. Visibility changes compact the instance matrices and
+refresh the bounding sphere. The camera skips batched originals, while
+picking rays see individual full-resolution meshes on both layers.
+The selected occurrence draws independently. A cut, a non-shaded mode
+or an active pose restores individual drawing. Normals are generated
+on first use and retained until disposal, so entering these modes can
+increase memory. Replacing the model releases instance matrices before
+the occurrence geometries and materials. CPU drawing stays individual.
+
+The import report distinguishes matching parts in the document, visible
+batched parts, active batches and submitted WebGL calls. A whole batch can
+be culled. The call count covers the last shaded frame. Vertex storage
+includes inspection positions and allocated normals, excluding placement
+matrices. These metrics cannot establish GPU memory or frame rate.
+
 ### File compatibility and import diagnostics (S26.1)
 
 The framework-neutral SDK exposes a versioned guide derived from the mesh

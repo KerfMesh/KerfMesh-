@@ -145,3 +145,14 @@ bounded and local. No idle render loop or automatic stress test. Target
 lower median bounds and zoom times at 1M, with no new dependency and at
 most 14 KiB over 1,242,896 standalone bytes. GPU timing, progressive
 loading, shared GPU instances and physical-device qualification stay open.
+
+## E26 / S26.2 · Repeated glTF components
+
+On the 500-spacer assembly, target one shaded WebGL draw for all 500
+visible copies, two with an independent selection and zero with all hidden.
+Keep world-space Float32 positions, IDs, triangle order, measurements and
+visibility unchanged. Validate translations in the import worker against
+each occurrence with a 1 µm ceiling. Use the original meshes for cuts,
+other display modes and incompatible instances. No new format, persistent
+field, motion feature or dependency. Budget 12 KiB over 1,248,136 bytes.
+Test selection, hide, restore, precision rejection, disposal and CPU parity.

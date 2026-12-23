@@ -3,6 +3,7 @@ import type { XYZ } from './contracts'
 import * as T from 'three'
 import { pickable } from './surface'
 import { materialSet, showAppearance, studioLight } from './display-material'
+import { inspectionLayer, type InstanceBatches } from './instance-batches'
 import { DrawMeter } from './draw-stats'
 import { stage, release, modelBounds, type Mesh } from './mesh-stage'
 import { sectionPlane } from './inspection'
@@ -38,6 +39,8 @@ export function createViewer(
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
   const meter = new DrawMeter()
+  let batches:InstanceBatches|undefined
+  let drawCalls:number|undefined
   const edges = new EdgeCache()
   const drawing = new HiddenLines()
   const caps = new SectionLayer(scene,draw,()=>new SectionWorker(),reportCaps)
@@ -55,6 +58,9 @@ export function createViewer(
   let plane: T.Plane | undefined
   const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
   let projectMotion: (() => void) | undefined
+  function updateBatches() {
+    batches?.sync(display==='shaded' && !plane && !moving.size,selected)
+  }
   function rest() {
     for (const mesh of moving.keys()) {
       mesh.position.set(0,0,0)
@@ -76,6 +82,7 @@ export function createViewer(
           drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
         } else renderer.render(scene, camera)
         meter.record(begin,performance.now())
+        drawCalls=renderer instanceof T.WebGLRenderer && display==='shaded' ? renderer.info.render.calls : undefined
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
         cad.project()
@@ -153,6 +160,7 @@ export function createViewer(
     camera.updateMatrixWorld()
     const r = canvas.getBoundingClientRect(),
       ray = new T.Raycaster()
+    ray.layers.enable(inspectionLayer)
     ray.setFromCamera(
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
       camera,
@@ -173,6 +181,9 @@ export function createViewer(
     display = 'shaded'
     selected = ''
     rest()
+    batches?.dispose()
+    batches=undefined
+    drawCalls=undefined
     for (const m of meshes) {
       scene.remove(m)
       release(m)
@@ -192,6 +203,7 @@ export function createViewer(
       }
       display = mode
       meshes.forEach(updateLine)
+      updateBatches()
       draw()
       return true
     },
@@ -214,6 +226,7 @@ export function createViewer(
       } else if (project) {
         projectMotion = () => project([...moving.values()].map(g => projectGuide(g, camera)))
       }
+      updateBatches()
       draw()
     },
     backend: context ? 'WebGL' : 'CPU',
@@ -239,12 +252,17 @@ export function createViewer(
       const offset = plane && cut ? -plane.constant * plane.normal[cut.axis] : 0
       if (cut) caps.set(meshes,'xyz'.indexOf(cut.axis),offset,cut.fill ?? 'open')
       else caps.clear()
+      updateBatches()
       draw()
       return offset*1000
     },
-    drawStats:()=>meter.snapshot(meshes),
+    drawStats:()=>({
+      ...meter.snapshot(meshes),
+      sharedParts:meshes.filter(m=>m.userData.repeat).length,
+      instancedParts:batches?.instances,instanceDraws:batches?.draws,drawCalls,
+    }),
     load(parts, model, startedAtMs=performance.now()) {
-      const { next, bounds, materials } = stage(parts,!!context)
+      const { next, bounds, materials, batches:nextBatches } = stage(parts,!!context,!!context)
       cad.reset()
       cad.active = false
       cad.model?.dispose()
@@ -252,6 +270,8 @@ export function createViewer(
       clear()
       meter.reset(startedAtMs)
       palette = materials
+      batches=nextBatches
+      batches?.attach(scene)
       scene.environment = context && parts.some(p=>p.appearance?.surface)
         ? environment ??= studioLight() : null
       measurement.choose(null,false)
@@ -275,6 +295,7 @@ export function createViewer(
         showAppearance(m.material, m.userData as Part, sourceColors, m.name === id, dark)
         updateLine(m)
       }
+      updateBatches()
       draw()
     },
     fit,
