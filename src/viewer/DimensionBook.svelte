@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { saveDimension, dimensionText, dimensionStatus, dimensionsCSV, openDimensions, packDimensions,
+  import { saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, openDimensions, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
-  import { formatLength, type Unit } from './dimensions'
+  import { formatArea, formatLength, type Unit } from './dimensions'
 
   let {doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
@@ -23,10 +23,17 @@
   let title=$state(''),note=$state(''),error=$state(''),notice=$state('')
   let nominal=$state<number|undefined>(),tolerance=$state<number|undefined>()
   let angular=$state(false)
+  let feature=$state<FeatureKind>()
+  const featureNames={length:'Edge length',area:'Face area',radius:'Radius',diameter:'Diameter'}
+  const symbols={length:'L ',area:'A ',radius:'R ',diameter:'Ø '}
+  const choices=$derived(result.single?.choices??[])
+  const selected=$derived(choices.find(c=>c.kind===feature))
+  const limitUnit=$derived(angular?'°':feature==='area'?'mm²':'mm')
+  const featureValue=(kind:FeatureKind,n:number)=>kind==='area'?formatArea(n,unit,digits):format(n)
   const angle=$derived(result.comparison?.angleRad===undefined ? result.angle : result.comparison.angleRad*180/Math.PI)
   const angleNames={lines:'Line angle',planes:'Plane angle',axes:'Axis angle','line-plane':'Line to plane','axis-plane':'Axis to plane'}
   const degrees=(value:number)=>value.toFixed(digits)+'°'
-  const value=(d:SavedDimension)=>d.angular?degrees(d.angleDegrees!):format(d.distanceMM)
+  const value=(d:SavedDimension)=>d.feature?symbols[d.feature]+featureValue(d.feature,d.areaMM2??d.distanceMM):d.angular?degrees(d.angleDegrees!):format(d.distanceMM)
   const plan=$derived(projectionPlan(visible.map(row=>row.d)))
   let job=$state.raw<AbortController>()
   let opened=$state(false)
@@ -50,8 +57,9 @@
     title=d?.title??'Dimension '+(rows.length+1)
     note=d?.note??''
     angular=!!d?.angular
-    nominal=d?.nominalDeg??d?.nominalMM
-    tolerance=d?.toleranceDeg??d?.toleranceMM
+    feature=d ? d.feature : i===rows.length ? choices[0]?.kind : undefined
+    nominal=d?.nominalMM2??d?.nominalDeg??d?.nominalMM
+    tolerance=d?.toleranceMM2??d?.toleranceDeg??d?.toleranceMM
   }
   export function open(add:boolean) {
     opened=true
@@ -67,10 +75,11 @@
   function apply() {
     if (editing===undefined) return
     try {
-      const text=dimensionText(angular ? {title,note,nominalDeg:nominal,toleranceDeg:tolerance}
+      const text=dimensionText(feature==='area' ? {title,note,nominalMM2:nominal,toleranceMM2:tolerance}
+        : angular ? {title,note,nominalDeg:nominal,toleranceDeg:tolerance}
         : {title,note,nominalMM:nominal,toleranceMM:tolerance})
       if (editing===rows.length) {
-        commit([...rows,saveDimension(doc.parts,result,text,cutting,angular?'angle':'distance')])
+        commit([...rows,feature ? saveFeature(doc.parts,result,feature,text,cutting) : saveDimension(doc.parts,result,text,cutting,angular?'angle':'distance')])
         modal.close()
       } else commit(rows.map((d,i)=>i===editing ? {...d,...text} : d))
     } catch (e) {error=(e as Error).message}
@@ -146,13 +155,25 @@
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if editing!==undefined}
       <form onsubmit={e=>{e.preventDefault();apply()}}>
-        {#if !current && result.angleReference && angle!==undefined}
+        {#if !current && choices.length>1}
+          <div class="choices" role="group" aria-label="Annotation type">
+            {#each choices as c}
+              <button type="button" aria-pressed={feature===c.kind}
+                onclick={()=>{if(feature!==c.kind){feature=c.kind;nominal=tolerance=undefined;error=''}}}>
+                {featureNames[c.kind]} · {featureValue(c.kind,c.value)}
+              </button>
+            {/each}
+          </div>
+        {:else if !current && result.angleReference && angle!==undefined}
           <div class="choices" role="group" aria-label="Annotation type">
             <button type="button" aria-pressed={!angular} onclick={()=>{if(angular){angular=false;nominal=tolerance=undefined;error=''}}}>Distance · {format(result.mm!)}</button>
             <button type="button" aria-pressed={angular} onclick={()=>{if(!angular){angular=true;nominal=tolerance=undefined;error=''}}}>Angle · {degrees(angle)}</button>
           </div>
         {/if}
-        {#if angular}
+        {#if feature}
+          <b>{featureNames[feature]} · {featureValue(feature,current?.areaMM2??current?.distanceMM??selected?.value??0)}</b>
+          <p>{(current?current.provenance.source==='brep':result.single?.kernel) ? 'CAD face property · full face' : 'Mesh estimate · retained geometry'}</p>
+        {:else if angular}
           <b>{degrees(current?.angleDegrees??angle!)} · {angleNames[(current?.angular??result.angleReference!).kind]}</b>
         {:else}
           <b>{format(current?.distanceMM??result.mm??0)} · {methods[current?.method??result.method??'minimum']}</b>
@@ -160,10 +181,10 @@
         <label>Dimension title<input maxlength="64" required bind:value={title} /></label>
         <label>Note<textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
         <div class="limits">
-          <label>Nominal ({angular?'°':'mm'})<input type="number" min="0" max={angular?90:undefined} step="any" placeholder="Optional" bind:value={nominal} /></label>
-          <label>± Tolerance ({angular?'°':'mm'})<input type="number" min="0" step="any" placeholder="Optional" bind:value={tolerance} /></label>
+          <label>Nominal ({limitUnit})<input type="number" min="0" max={angular?90:undefined} step="any" placeholder="Optional" bind:value={nominal} /></label>
+          <label>± Tolerance ({limitUnit})<input type="number" min="0" step="any" placeholder="Optional" bind:value={tolerance} /></label>
         </div>
-        <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use mm.'} Save JSON before closing or replacing the model to keep your annotations.</p>
+        <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use '+limitUnit+'.'} Save JSON before closing or replacing the model to keep your annotations.</p>
         <div class="line">
           <button type="button" onclick={()=>edit()}>All dimensions</button>
           <button class="primary" type="submit">{current?'Apply changes':'Add dimension'}</button>
@@ -184,12 +205,13 @@
         {#each rows as d,i}
           <div class="item">
             <div class="line"><b>{i+1} · {d.title}</b><strong>{value(d)}</strong></div>
-            <p>{d.witnesses.map(w=>names.get(w.part)).join(' ↔ ')} · {d.angular?angleNames[d.angular.kind]:methods[d.method]}{d.extended?' on extension':''}{d.sectioned?' · Section active at capture':''}</p>
+            <p>{d.feature?names.get(d.witnesses[0].part):d.witnesses.map(w=>names.get(w.part)).join(' ↔ ')} · {d.feature?featureNames[d.feature]:d.angular?angleNames[d.angular.kind]:methods[d.method]}{d.extended?' on extension':''}{d.sectioned?' · Section active at capture':''}</p>
             {#if d.offsetMM!==undefined && d.diagonalMM!==undefined}
               <p>{d.triangle?.facet?'Plane offset':'Offset'} {format(d.offsetMM)} · Diagonal {format(d.diagonalMM)}{d.triangle?'':' · Legacy values only'}</p>
             {/if}
-            <p>{d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+' · tolerance '+d.provenance.toleranceMetres+' m'}
+            <p>{d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
               {#if d.nominalDeg!==undefined} · {d.nominalDeg} ± {d.toleranceDeg}° · <b>{dimensionStatus(d)}</b>
+              {:else if d.nominalMM2!==undefined} · {d.nominalMM2} ± {d.toleranceMM2} mm² · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
             </p>
             {#if d.note}<div class="note">{d.note}</div>{/if}
@@ -200,10 +222,10 @@
             </div>
           </div>
         {:else}
-          <p>Pick two features in Measure and choose Save, or open an existing dimensions file.</p>
+          <p>Pick an edge, face, circle or pair of features in Measure and choose Save, or open an existing dimensions file.</p>
         {/each}
       </div>
-      <p>Save JSON before leaving this model. Open JSON adds recorded values to the list. Check critical readings against the original. At limit means a margin below 0.0005 mm or 0.0005° in magnitude.</p>
+      <p>Save JSON before leaving this model. Open JSON adds recorded values to the list. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
     {/if}
   {/if}
 </dialog>
@@ -223,7 +245,7 @@
   form { display:grid; min-width:0; gap:12px; margin-top:16px }
   label { all:unset; display:grid; gap:6px; min-width:0; font-size:13px }
   label input,textarea { padding:10px; width:100%; min-width:0; font:inherit; color:inherit; border-radius:7px; background:var(--canvas); border:1px solid var(--line); cursor:text }
-  .choices { display:flex; gap:6px; flex-wrap:wrap }
+  .choices { display:flex; flex-wrap:wrap; gap:6px }
   .choices button { flex:1 }
   .choices [aria-pressed=true] { background:var(--fg); color:var(--bg) }
   .limits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }

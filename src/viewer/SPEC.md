@@ -301,3 +301,13 @@ a right-angle mark, a degree badge, separate limits and the CSV header.
 Clear the live pair. Orbit, hide and restore a part, and reopen the v2
 file on matching geometry. A v1 file must keep numeric values without
 adding a triangle at an arbitrary point.
+
+## MEAS-02 · Single feature annotations
+
+Enable Save for one Edge, Midpoint, Face, Circle or supported CAD face.
+Show one value or offer the valid choices. Clear limits on choice change.
+Use R, Ø, L and A prefixes. Project the saved endpoints or area anchor
+after Clear and camera changes. Allow edit, hide, undo and exchange with
+the existing list. Keep area comparisons in mm² with mm² or in² display.
+Budget 16 KiB growth over 1,310,349 bytes. No new dependencies or
+automatic remeasurement.

@@ -1,6 +1,7 @@
 import { Line3, Plane, Triangle, Vector3 } from 'three'
 import { closest, type Primitive } from './closest'
 import { analyze, describe, type Analysis } from './projection'
+import { meshMeasures } from '../feature-dimensions'
 import { circleAt } from './circle'
 
 import type { Snap as Kind, XYZ, AngleReference } from '../contracts'
@@ -149,7 +150,11 @@ export function outline(pick: Pick, cut?: Request['cut']): XYZ[] {
 export function preview(pick: Pick, cut?: Request['cut']) {
   const plane = cut && new Plane(new Vector3(...cut.normal),cut.constant)
   const shape = resolvers[pick.kind](pick,plane)
-  return { outline: segments(shape,plane), info: describe(pick,shape) }
+  const info = describe(pick,shape)
+  // Keep the measurement even when the display outline exceeds the line budget.
+  const segment = shape.outline?.[0]
+  const choices = meshMeasures(pick.kind,info,segment ? [segment.start.toArray(),segment.end.toArray()] : [])
+  return { outline: segments(shape,plane), info, choices }
 }
 
 /** Compare finite features in model metres. Like edges or faces also give an unsigned acute angle. */

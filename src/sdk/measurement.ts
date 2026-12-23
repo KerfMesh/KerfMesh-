@@ -165,6 +165,9 @@ export class Measurement {
     else if ('outline' in reply) {
       this.lines = reply.outline.map(v => new Vector3(...v))
       this.status.features = [reply.info]
+      const pick = this.picks[0]
+      const choices = reply.choices
+      if (choices.length) this.status.single = { part:pick.part, choices }
       this.picks[0].position.fromArray(reply.info.anchor)
     } else {
       this.pair = reply

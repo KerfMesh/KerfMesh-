@@ -137,6 +137,30 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Single feature annotations (MEAS-02)
+
+Mesh preview produces SI feature information and dimension choices in
+display-independent mm or mm². The worker captures the selected edge
+endpoints or a rim direction before applying the outline display budget.
+A fitted radius uses a point on the fit. Diameter spans opposing points.
+Area uses a single pick anchor, represented by coincident endpoints for
+the projector. Only the face resolver can offer a mesh area annotation.
+
+The first CAD face requests its properties through the existing session.
+An additional pick, reset or hide cancels pending results. A failed
+property lookup still allows two-face comparison. Cylinder and sphere
+sizes use the analytic surface, with the displayed hit determining radial
+direction. CAD face properties report no solver tolerance. The renderer
+does not infer one from the display mesh. No native references enter the
+saved dimensions file.
+
+The optional feature field identifies length, radius, diameter or area.
+A file containing any such row uses version 3. Pair-only files remain
+version 2. The reader verifies witness lengths, occurrence identity,
+quantity and limit units before appending the list. Areas are snapshots
+checked for validity, without reconstructing the original face. The
+project archive and document history are unchanged.
+
 ### Saved angle and triangle geometry (MEAS-02)
 
 Version 2 of the local dimensions JSON adds a perpendicular foot index,

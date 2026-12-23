@@ -10,7 +10,7 @@
     const t = result.triangle
     const triangle = t && { foot:t.foot ? 'B' : 'A', baseMetres:t.base, facet:t.facet,
       perpendicularMM:mm, offsetMM:t.offsetMM, diagonalMM:t.diagonalMM }
-    const record = { previewWarning, provenance: result.provenance, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
+    const record = { previewWarning, provenance: result.provenance, propertyKernel: result.single?.kernel, labels, method, reference, extended, unavailable, distanceMM:mm, deltaMM, triangle,
       comparison: result.comparison, angleDegrees:angle, featureUnits:'m, m²', features }
     const link = document.createElement('a')
     link.download = 'KerfMesh-measurement.json'
@@ -60,14 +60,16 @@
         {/if}
       {/if}
       {#if f.length}<div>Edge length {format(f.length*1000)} {unit}</div>{/if}
-      {#if f.area}<div>Retained area {(f.area*factor*factor).toFixed(digits)} {unit}²</div>{/if}
+      {#if f.area}<div>{f.cadFace ? "CAD face area" : "Retained area"} {(f.area*factor*factor).toFixed(digits)} {unit}²</div>{/if}
       {#if f.radius}
         <div>Diameter {format(f.radius*2000)} · Radius {format(f.radius*1000)} {unit}</div>
         <div>Max radial error {format((f.residual ?? 0)*1000)} {unit}</div>
       {/if}
       <div>Anchor ({f.anchor.map(n => format(n*1000)).join(', ')}) {unit}</div>
     {/each}
-    {#if result.provenance?.source === 'brep'}
+    {#if result.single?.kernel}
+      <p>{result.single.kernel} · Native face property. Sections do not trim CAD area.</p>
+    {:else if result.provenance?.source === 'brep'}
       <p>{result.provenance.kernel} · Kernel tolerance {result.provenance.toleranceMetres} m</p>
     {:else}
       <p>Mesh accuracy depends on the triangles in the model. More decimal places only change the display.</p>

@@ -2,6 +2,33 @@
 
 ## Main branch
 
+### MEAS-02 · Single feature annotations
+
+Site v46 adds Save after one supported feature pick. Edge and Midpoint
+use a mesh boundary segment. Circle offers radius and diameter. Face
+saves a connected flat mesh area. CAD face uses the full native face
+area and supports radii and diameters of cylinders and spheres. CAD
+properties do not expose a distance solver tolerance. Captures share
+the existing list, overlay, visibility and undo history. Save JSON
+before leaving. Lists with features use v3, pair-only lists remain v2.
+CSV keeps area and length columns separate. No changes to motion, project
+archives or dependencies. Redeploy v45 to roll back and keep v3 files
+for v46 or later.
+
+39 focused checks passed across single features, annotations, CAD
+inspection, dimension layout, mesh geometry, projection and epic status.
+Production build and type checks passed with zero diagnostics. Standalone
+HTML is 1,316,176 bytes (+5,827 within 16 KiB). No full suite rerun.
+
+Chromium preview on a 64-sided disc OBJ showed R 50.00 mm, Ø 100.00 mm,
+A 7841.37 mm² and L 4.91 mm together after Clear. File and tolerance
+logic were tested through the SDK. CAD properties were checked with a
+fixture adapter. Physical phones and live STEP remain unverified.
+
+Next MEAS-02 work is associating saved readings with stable features
+and detecting changes before explicit remeasurement. Current annotations
+are snapshots. Keep motion deferred.
+
 ### MEAS-02 · Persistent perpendicular triangles and angle annotations
 
 Site v45 retains the third point and foot of new perpendicular triangles.

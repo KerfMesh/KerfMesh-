@@ -47,6 +47,28 @@ snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
 margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
+## Save a single feature
+
+Choose **Measure**, set **Snap to**, then pick one feature and choose
+**Save**. Pick a second feature instead to continue measuring a pair.
+
+| Snap to | What you can save |
+| --- | --- |
+| Edge or Midpoint | Length of the selected mesh boundary segment |
+| Circle | Radius or diameter of a fitted closed rim. Pick the flat face near the rim. |
+| Face or Mesh face | Area of the connected flat mesh patch |
+| CAD face | Trimmed face area, plus radius or diameter for a cylinder or sphere when reported by the kernel |
+
+Sections clip mesh lengths and areas. A section that splits a rim prevents
+a circle fit. CAD area uses the complete trimmed face. A radial line shows
+the supporting circle, which can extend beyond the visible face.
+
+Use mm for length limits and mm² for area limits, even with inch display.
+**Clear** removes active picks. Open **Saved → Save JSON** before leaving.
+Reopen the same model at the same scale and use **Saved → Open JSON**.
+Files with single features require v46 or later. CSV has separate area
+columns. Values are recorded snapshots and updates require a fresh pick.
+
 ## Save perpendicular triangles and angles
 
 In **Measure**, use **Edge** and pick two edges. Select **⊥ to A**,
@@ -62,7 +84,7 @@ even when lengths display in inches. The angle is unsigned from 0° to 90°.
 The arc illustrates the directions at the midpoint between the witnesses.
 Use the numeric reading for the actual 3D angle.
 
-**Saved → Save JSON** writes version 2. Older files reopen with their
+**Saved → Save JSON** writes version 2 for pairs alone or version 3 when the list includes single features. Older files reopen with their
 recorded lengths but cannot reconstruct the missing triangle corner.
 Use **Export CSV** to compare angular and linear checks in separate columns.
 

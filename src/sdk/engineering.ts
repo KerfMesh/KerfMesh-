@@ -17,5 +17,6 @@ export type { SlideSweep } from './geometry/slide-sweep'
 export type { RotationSweep } from './geometry/rotation-sweep'
 export { formatFor, guideRevision, importFormats, searchFormats, stepSchema, planImport, type FormatInfo } from '../lib/interchange/compatibility'
 export { packReview, openReview, type ReviewCamera, type ReviewView, type ReviewDraft, type ReviewAnchor } from './review-package'
-export { dimensionText, dimensionStatus, saveDimension, openDimensions, packDimensions, dimensionsCSV,
+export type { FeatureKind, FeatureMeasure, SinglePick } from './feature-dimensions'
+export { saveFeature, dimensionText, dimensionStatus, saveDimension, openDimensions, packDimensions, dimensionsCSV,
   maxDimensions, type SavedDimension, type DimensionText } from './annotations'

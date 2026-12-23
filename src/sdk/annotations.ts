@@ -1,3 +1,4 @@
+import type { FeatureKind } from './feature-dimensions'
 import type { DistanceWitness, Metric, Part, Reading, AngleReference, DimensionTriangle, XYZ } from './contracts'
 import { meshProvenance, type MeasurementProvenance } from './kernel'
 import { comparison } from './review'
@@ -8,6 +9,8 @@ export interface DimensionText {
   note:string
   nominalMM?:number
   toleranceMM?:number
+  nominalMM2?:number
+  toleranceMM2?:number
   nominalDeg?:number
   toleranceDeg?:number
 }
@@ -17,7 +20,10 @@ export interface SavedDimension extends DimensionText {
   distanceMM:number
   method:Metric
   extended:boolean
-  provenance:MeasurementProvenance
+  feature?:FeatureKind
+  areaMM2?:number
+  // A CAD property has no reported distance solver tolerance.
+  provenance:MeasurementProvenance | {source:'brep';accuracy:'kernel';kernel:string;toleranceMetres:null}
   shown:boolean
   sectioned:boolean
   offsetMM?:number
@@ -34,17 +40,22 @@ const invalid='Invalid saved dimension.'
 const nonnegative=(n:unknown):n is number=>typeof n==='number' && Number.isFinite(n) && n>=0
 const plain=(s:unknown,n:number):s is string=>typeof s==='string' && s.length<=n
 
-export function dimensionText({title,note,nominalMM,toleranceMM,nominalDeg,toleranceDeg}:DimensionText):DimensionText {
+export function dimensionText({title,note,nominalMM,toleranceMM,nominalDeg,toleranceDeg,nominalMM2,toleranceMM2}:DimensionText):DimensionText {
   if (!plain(title,64) || !title.trim() || !plain(note,500)) throw Error('Enter a title up to 64 characters and a note up to 500.')
   if ((nominalMM!==undefined || toleranceMM!==undefined) && (!nonnegative(nominalMM) || !nonnegative(toleranceMM)))
     throw Error('Enter both nominal and ± tolerance in mm, or leave both empty.')
   if ((nominalDeg!==undefined || toleranceDeg!==undefined) &&
       (!nonnegative(nominalDeg) || nominalDeg>90 || !nonnegative(toleranceDeg)))
     throw Error('Enter a nominal angle from 0 to 90° and a non-negative tolerance, or leave both empty.')
-  return {title:title.trim(),note,nominalMM,toleranceMM,nominalDeg,toleranceDeg}
+  if ((nominalMM2!==undefined || toleranceMM2!==undefined) &&
+      (!nonnegative(nominalMM2) || !nonnegative(toleranceMM2)))
+    throw Error('Enter both nominal and ± tolerance in mm², or leave both empty.')
+  return {title:title.trim(),note,nominalMM,toleranceMM,nominalDeg,toleranceDeg,nominalMM2,toleranceMM2}
 }
 
 export function dimensionStatus(d:SavedDimension) {
+  if (d.feature==='area') return d.nominalMM2===undefined || d.toleranceMM2===undefined ? 'Unchecked'
+    : comparison(d.toleranceMM2-Math.abs(d.areaMM2!-d.nominalMM2))
   if (d.angular) return d.nominalDeg===undefined || d.toleranceDeg===undefined ? 'Unchecked'
     : comparison(d.toleranceDeg-Math.abs(d.angleDegrees!-d.nominalDeg))
   if (d.nominalMM===undefined || d.toleranceMM===undefined) return 'Unchecked'
@@ -103,15 +114,25 @@ function validated(d:SavedDimension,ids:Set<string>):SavedDimension {
   if (!close(distance,d.distanceMM))
     throw Error('Dimension does not match the saved points.')
   const p=d.provenance
-  let provenance:MeasurementProvenance
+  const {feature,areaMM2}=d
+  if (feature!==undefined && (!['length','radius','diameter','area'].includes(feature) ||
+      a.part!==b.part || d.method!=='minimum' || d.extended || d.angular!==undefined ||
+      d.angleDegrees!==undefined || d.triangle!==undefined || d.offsetMM!==undefined ||
+      (feature!=='area' && !(distance>0 && d.distanceMM>0)))) throw Error(invalid)
+  if (feature==='area') {
+    if (!nonnegative(areaMM2) || !areaMM2 || distance!==0 || d.distanceMM!==0 ||
+        d.nominalMM!==undefined || d.toleranceMM!==undefined) throw Error('Invalid face area.')
+  } else if (areaMM2!==undefined || d.nominalMM2!==undefined || d.toleranceMM2!==undefined) throw Error(invalid)
+  let provenance:SavedDimension['provenance']
   if (p?.source==='mesh' && p.accuracy==='approximate' && p.toleranceMetres===null) provenance=meshProvenance
-  else if (p?.source==='brep' && p.accuracy==='kernel' && plain(p.kernel,120) && p.kernel.trim() && nonnegative(p.toleranceMetres))
+  else if (p?.source==='brep' && p.accuracy==='kernel' && plain(p.kernel,120) && p.kernel.trim() &&
+      (feature ? p.toleranceMetres===null && feature!=='length' : nonnegative(p.toleranceMetres)))
     provenance={source:'brep',accuracy:'kernel',kernel:p.kernel,toleranceMetres:p.toleranceMetres}
   else throw Error('Missing or invalid measurement source.')
   const {offsetMM,diagonalMM,angleDegrees}=d
   if ((angleDegrees!==undefined && !Number.isFinite(angleDegrees)) ||
     ((offsetMM!==undefined || diagonalMM!==undefined) && (!nonnegative(offsetMM) || !nonnegative(diagonalMM)))) throw Error(invalid)
-  return {...dimensionText(d),witnesses:[a,b],distanceMM:d.distanceMM,method:d.method,extended:d.extended,
+  return {...dimensionText(d),feature,areaMM2,witnesses:[a,b],distanceMM:d.distanceMM,method:d.method,extended:d.extended,
     shown:d.shown,sectioned:d.sectioned,provenance,offsetMM,diagonalMM,angleDegrees,triangle:triangleData(d),angular:angleData(d)}
 }
 
@@ -129,6 +150,21 @@ export function saveDimension(parts:readonly Part[],reading:Reading,text:Dimensi
     offsetMM:legs?.offsetMM,diagonalMM:legs?.diagonalMM},new Set(parts.map(p=>p.id)))
 }
 
+export function saveFeature(parts:readonly Part[],reading:Reading,kind:FeatureKind,text:DimensionText,sectioned=false):SavedDimension {
+  const single=reading.single
+  const measure=single?.choices.find(c=>c.kind===kind)
+  if (!single || !measure || reading.witnesses || reading.error || reading.unavailable || reading.calculating)
+    throw Error('Pick one supported feature first.')
+  const {part,kernel}=single
+  const [a,b]=measure.ends
+  const area=kind==='area'
+  return validated({...text,feature:kind,method:'minimum',extended:false,shown:true,sectioned,
+    distanceMM:area?0:measure.value,areaMM2:area?measure.value:undefined,
+    witnesses:[{part,pointM:a},{part,pointM:b}],
+    provenance:kernel ? {source:'brep',accuracy:'kernel',kernel,toleranceMetres:null} : meshProvenance
+  },new Set(parts.map(p=>p.id)))
+}
+
 function checkRows(parts:readonly Part[],rows:SavedDimension[]) {
   if (!Array.isArray(rows) || !rows.length || rows.length>maxDimensions) throw Error('Choose a file with 1 to 100 dimensions.')
   const ids=new Set(parts.map(p=>p.id))
@@ -137,7 +173,7 @@ function checkRows(parts:readonly Part[],rows:SavedDimension[]) {
 
 export async function packDimensions(parts:readonly Part[],items:SavedDimension[],signal:AbortSignal) {
   const dimensions=checkRows(parts,items)
-  const data={format:'KerfMesh Dimensions',version:2,geometry:await fingerprint(parts,signal),dimensions}
+  const data={format:'KerfMesh Dimensions',version:dimensions.some(d=>d.feature)?3:2,geometry:await fingerprint(parts,signal),dimensions}
   if (new Blob([JSON.stringify(data,null,2)]).size>limit) throw Error('Dimensions exceed 1 MiB.')
   return data
 }
@@ -148,8 +184,9 @@ export async function openDimensions(parts:readonly Part[],file:Blob,signal:Abor
   let data
   try { data=JSON.parse(await file.text()) } catch { throw Error('Invalid dimensions file.') }
   signal.throwIfAborted()
-  if (data?.format!=='KerfMesh Dimensions' || ![1,2].includes(data.version)) throw Error('Choose a KerfMesh dimensions JSON file.')
+  if (data?.format!=='KerfMesh Dimensions' || ![1,2,3].includes(data.version)) throw Error('Choose a KerfMesh dimensions JSON file.')
   const rows=checkRows(parts,data.dimensions)
+  if (data.version<3 && rows.some(d=>d.feature)) throw Error('Invalid KerfMesh dimensions version.')
   if (data.version===1 && rows.some(d=>d.angular || d.triangle)) throw Error('Invalid legacy dimensions file.')
   if (data.geometry!==await fingerprint(parts,signal)) throw Error('Geometry changed. Open the original model and try again.')
   return rows
@@ -168,12 +205,14 @@ export function dimensionsCSV(parts:readonly Part[],items:SavedDimension[]) {
   const lines=checkRows(parts,items).map((d,i)=>{
     const [a,b]=d.witnesses
     const p=d.provenance
-    return [i+1,d.title,a.part,names.get(a.part),b.part,names.get(b.part),d.method,d.sectioned?'Yes':'No',d.extended?'Yes':'No',
-      d.angular?undefined:d.distanceMM,d.nominalMM,d.toleranceMM,d.nominalMM===undefined?undefined:d.distanceMM-d.nominalMM,
+    const single=!!d.feature
+    return [i+1,d.title,a.part,names.get(a.part),single?undefined:b.part,single?undefined:names.get(b.part),d.feature??d.method,d.sectioned?'Yes':'No',d.extended?'Yes':'No',
+      d.angular||d.feature==='area'?undefined:d.distanceMM,d.nominalMM,d.toleranceMM,d.nominalMM===undefined?undefined:d.distanceMM-d.nominalMM,
       dimensionStatus(d),d.offsetMM,d.diagonalMM,d.angleDegrees,p.source,p.source==='brep'?p.kernel:undefined,
-      p.toleranceMetres??undefined,d.note,...a.pointM,...b.pointM,d.angular?'Angle':'Distance',d.angular?.kind,
+      p.toleranceMetres??undefined,d.note,...a.pointM,...(d.feature==='area'?[undefined,undefined,undefined]:b.pointM),d.feature??(d.angular?'Angle':'Distance'),d.angular?.kind,
       d.nominalDeg,d.toleranceDeg,d.nominalDeg===undefined?undefined:d.angleDegrees!-d.nominalDeg,
-      d.triangle ? (d.triangle.foot?'B':'A') : undefined,...(d.triangle?.base??[undefined,undefined,undefined])].map(cell).join(',')
+      d.triangle ? (d.triangle.foot?'B':'A') : undefined,...(d.triangle?.base??[undefined,undefined,undefined]),
+      d.areaMM2,d.nominalMM2,d.toleranceMM2,d.nominalMM2===undefined?undefined:d.areaMM2!-d.nominalMM2].map(cell).join(',')
   })
-  return ['No,Title,Part A ID,Part A,Part B ID,Part B,Method,Section active,On extension,Distance mm,Nominal mm,Tolerance +/- mm,Deviation mm,Result,Offset mm,Diagonal mm,Angle deg,Source,Kernel,Kernel tolerance m,Note,Ax m,Ay m,Az m,Bx m,By m,Bz m,Annotation,Angle reference,Nominal deg,Tolerance +/- deg,Deviation deg,Foot,Base X m,Base Y m,Base Z m',...lines].join('\r\n')+'\r\n'
+  return ['No,Title,Part A ID,Part A,Part B ID,Part B,Method,Section active,On extension,Distance mm,Nominal mm,Tolerance +/- mm,Deviation mm,Result,Offset mm,Diagonal mm,Angle deg,Source,Kernel,Kernel tolerance m,Note,Ax m,Ay m,Az m,Bx m,By m,Bz m,Annotation,Angle reference,Nominal deg,Tolerance +/- deg,Deviation deg,Foot,Base X m,Base Y m,Base Z m,Area mm²,Nominal mm²,Tolerance +/- mm²,Deviation mm²',...lines].join('\r\n')+'\r\n'
 }

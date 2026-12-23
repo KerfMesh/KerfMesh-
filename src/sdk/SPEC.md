@@ -210,3 +210,12 @@ limits and source directions. Validate lengths, directions and units.
 Read v1 dimensions without synthesizing missing geometry. Write v2 and
 keep the existing size and count limits. Budget 14 KiB over v44
 (1,302,099 bytes). No new dependency or change to motion.
+
+## MEAS-02 · Single feature annotations
+
+After a supported single pick, expose choices with world endpoints,
+occurrence ID, value and quantity. Save only a current choice. Preserve
+the mesh or kernel source, cancel stale CAD responses and never publish
+whole part area as face area. Keep pair measurements available. Check
+JSON v1 through v3, separate CSV area columns and atomic rejection of
+invalid values, mixed units and mismatched witness points.

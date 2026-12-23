@@ -1,3 +1,4 @@
+import { cadMeasures } from './feature-dimensions'
 import { compareSurfaces } from './analytic'
 import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
 import type { Reading, AngleReference } from './contracts'
@@ -40,6 +41,7 @@ export class CadInspection {
     const ref = this.model?.face(hit.object.name, hit.faceIndex ?? -1)
     if (!ref) return
     if (this.picks.length === 2) this.reset()
+    this.request?.abort()
     const first = this.picks[0]?.ref
     if (first && first.partId === ref.partId && first.faceId === ref.faceId) {
       this.status = { error: 'Pick a different CAD face' }
@@ -48,6 +50,24 @@ export class CadInspection {
       const label = part ? part.name + ' · ' + ref.faceId : ref.faceId
       this.picks.push({ ref, label, position: hit.point.clone() })
       if (first) void this.calculate(first, ref)
+      else if (part && this.model) {
+        const job = this.request = new AbortController()
+        const anchor = hit.point.toArray()
+        void this.model.properties(part,ref,job.signal).then(properties=>{
+          if (job.signal.aborted) return
+          this.status = {
+            features:[{anchor,cadFace:ref,surface:properties.surface,area:properties.faceAreaM2}],
+            single:{part:ref.partId,kernel:properties.kernel,choices:cadMeasures(anchor,properties)}
+          }
+          this.project()
+        }).catch(()=>{
+          // Adapters without properties still support the two-face minimum.
+          if (!job.signal.aborted) {
+            this.status = {reference:'Face properties unavailable'}
+            this.project()
+          }
+        })
+      }
     }
     this.project()
   }

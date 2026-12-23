@@ -9,6 +9,10 @@ export function formatLength(mm: number, unit: Unit, digits: number): string {
   return Number(rounded) === 0 ? (0).toFixed(digits) : rounded
 }
 
+export function formatArea(mm2:number,unit:Unit,digits:number) {
+  return (mm2/(unit==='mm'?1:25.4**2)).toFixed(digits)+' '+unit+'²'
+}
+
 const length = (a: Point,b: Point) => Math.hypot(a.x-b.x,a.y-b.y)
 const area = (a: Point,b: Point,c: Point) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
 const along = (a: Point,b: Point,t: number) => ({x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t})

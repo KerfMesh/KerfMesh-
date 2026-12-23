@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
-  import { formatLength, type Unit } from './dimensions'
+  import { formatArea, formatLength, type Unit } from './dimensions'
   let { savedCount, dimensions, previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
     savedCount:number; dimensions:(add:boolean)=>void
     previewWarning?: string
@@ -11,7 +11,7 @@
     select: (method: Metric) => void
   } = $props()
   const tips: Record<Snap,string> = {
-    cad: 'Pick two CAD faces for their minimum distance',
+    cad: 'Pick one CAD face for properties, or two for minimum distance',
     surface: 'Pick anywhere on a visible triangle',
     vertex: 'Snap to the nearest corner of a triangle',
     edge: 'Pick near a boundary segment of a flat face',
@@ -37,7 +37,8 @@
   const comparison = $derived(result.comparison)
   let t = $derived(result.triangle)
   let first = $derived(result.features?.[0])
-  let subtitle = $derived(result.reference ?? (first?.radius ? 'Ø ' + format(first.radius*2000) + ' ' + unit :
+  let area = $derived(result.single?.choices.find(c=>c.kind==='area'))
+  let subtitle = $derived(result.reference ?? (area ? 'Area '+formatArea(area.value,unit,digits) : first?.radius ? 'Ø ' + format(first.radius*2000) + ' ' + unit :
     first?.length ? 'Length ' + format(first.length*1000) + ' ' + unit : ''))
 </script>
 
@@ -60,7 +61,7 @@
     {#if result.angle !== undefined && result.mm !== undefined}<span> · {result.angle.toFixed(digits)}°</span>{/if}
     {#if result.extended}<strong>On extension</strong>{/if}
   </div>
-  {#if result.witnesses && result.mm!==undefined}
+  {#if result.single?.choices.length || (result.witnesses && result.mm!==undefined)}
     <button class="save" aria-label="Save dimension" onclick={()=>dimensions(true)}>Save</button>
   {:else}
     <button class="save" aria-label="Saved dimensions" onclick={()=>dimensions(false)}>Saved {savedCount}</button>
@@ -112,7 +113,7 @@
 {#if first && !result.error}
   <MeasureDetails {previewWarning} {result} {format} bind:unit bind:digits />
 {:else if !result.markers.length && snap !== 'cad'}
-  <div class="hintline">Pick A and B for minimum or perpendicular distance</div>
+  <div class="hintline">Pick an edge, face or circle to save it, or pick two features for distance</div>
 {/if}
 
 <style>
