@@ -2,6 +2,7 @@ import { CommandScope } from '../platform/commands'
 import type { Action, DocumentSnapshot, View, DisplayMode } from '../sdk'
 
 interface ViewerActions {
+  studio?: import('../sdk/studio').Studio
   available(): boolean
   document(): DocumentSnapshot
   layout(): void
@@ -86,6 +87,7 @@ const visibility = (app: ViewerActions) => [
 export function viewerCommands(app: ViewerActions) {
   const empty = () => app.document().hidden.size === app.document().parts.length ? 'No visible parts' : undefined
   const definitions = [
+    ...(app.studio?(['Apps','Inputs','Library'] as const).map(id=>({id:('shell.'+id.toLowerCase()) as `shell.${string}`,group:'Workspace',label:id==='Apps'?'Apps and add-ins':id,run:()=>app.studio!.open(id)})):[]),
     {
       id: 'obj-example', label: 'Try bench vise (OBJ, mm)', group: 'File', keywords: 'example sample Wavefront MTL material texture',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
@@ -199,6 +201,6 @@ export function viewerCommands(app: ViewerActions) {
   return new CommandScope(definitions.map(item => ({
     ...item,
     disabled: () => app.moving() && item.group !== 'Camera' && item.id !== 'motion'
-      ? 'Finish the motion preview first' : 'disabled' in item ? item.disabled() : undefined,
+      ? 'Finish the motion preview first' : 'disabled' in item ? item.disabled?.() : undefined,
   })), app.available)
 }

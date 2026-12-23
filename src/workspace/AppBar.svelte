@@ -22,8 +22,15 @@
     </button>
   {/each}
 </div>
+{#if navigation.studio}
+  <button class="apps" aria-label="Apps and add-ins" title="Apps, Inputs and Library" onclick={()=>navigation.studio?.open('Apps')}>⠿ <span>Apps</span></button>
+{/if}
 
 <style>
+  .apps { font-size:16px; padding:7px; gap:4px }
+  .apps span {font-size:13px}
+  @media(max-width:1000px){.apps span{display:none}}
+  @media(max-width:600px){strong{display:none}.apps{padding:3px}.switcher button{padding-inline:6px}}
   strong { font: 650 21px/1 system-ui,sans-serif; letter-spacing: -.95px; gap: 9px; }
   .switcher { display: flex; gap: 2px; background: #0d0e10; border: 1px solid #323438;
     border-radius: 10px; padding: 3px; margin-left: 22px; }

@@ -2,6 +2,20 @@
 
 ## Main branch
 
+### v53 · ADD-01/02, INPUT-01 and LIB-01
+
+Hosted builds load each registered app on demand. Apps opens the launcher,
+inputs and provider browser. Separate trusted scopes, explicit release and
+local disable preferences support optional packages. Drawing display controls
+and STEP assembly density and gravity begin the legacy migration. The new
+registry stores usage metadata only. Search boxes are transient shell filters.
+The existing single-file build remains Viewer and Drawing only.
+
+19 focused tests plus 2 epic checks. Hosted entry JS under 40 KiB gzip.
+External installs, untrusted sandboxing, complete legacy migration, linked
+catalog variants and agent execution remain outside this increment. Restore
+site v52 to roll back. Morning full regression schedule unchanged.
+
 ### INPUT-01 · Semantic input registry and Recent Inputs planning
 
 Added P0 shared input registration, origin-based Recent/Frequent/Pinned/All Inputs tree, editable proposals via original commands, revision/permission checks, local usage metadata and AI-ready typed discovery schema to E1/E2/E15/E16/E22. All new controls register; legacy controls migrate incrementally. E22 agent execution remains deferred. Updated roadmap, architecture, requirements, design system, agent instructions and epic checks. No runtime input registry, recent panel or AI execution delivered; no deployment. Epic totals unchanged (35).

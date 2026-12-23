@@ -880,3 +880,14 @@ the active document. Reopening starts a fresh history. No solver results,
 native handles, external file references or UI state are serialized. The
 reader rejects unknown versions. Future versions need explicit
 migration tests before accepting old identity and placement semantics.
+
+### Hosted composition and trusted packages
+
+The hosted build uses src/studio.ts as its composition root. Manifest
+modules contain only metadata. A separate entry module is loaded when
+the user launches a package. The host supplies a target, instance identity,
+cancellation signal and granted SDK services. Only trusted bundled modules
+may run in this shared JavaScript realm. The registry checks command scope
+and revisions. Bindings own atomic mutations and undo. Browser-local usage
+metadata is separate from design files. Legacy dist/index.html stays usable
+from disk. Hosting and Vercel serve the split hosted directory.

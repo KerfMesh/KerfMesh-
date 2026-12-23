@@ -31,6 +31,16 @@ export class ApplicationWorkspace<T> {
     }
   }
 
+  async release(id:string) {
+    if(this.busy) throw Error('Workspace transition in progress')
+    this.busy=true
+    try {
+      await this.hosts.get(id)?.close()
+      this.hosts.delete(id)
+      if(this.current===id)this.current=undefined
+    } finally {this.busy=false}
+  }
+
   /** Release every instance, keeping only failed cleanups available for retry. */
   async close(): Promise<void> {
     if (this.busy) throw new Error('Workspace transition in progress')

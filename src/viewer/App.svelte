@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { propertiesBinding } from './registered'
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
   import AssemblyProgress from './AssemblyProgress.svelte'
@@ -215,7 +216,7 @@
 
   const available = () => navigation.active && ready && !busy && !pending
   const commands = viewerCommands({
-    available, document: () => doc, selected: () => id,
+    studio:untrack(()=>navigation.studio),available, document: () => doc, selected: () => id,
     reviewing:()=>reviewing,toggleReview,tryReview:()=>{void tryReview()},
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
@@ -443,6 +444,8 @@
         companions = files ?? []
         sourceScale = scale
         model = candidate
+        navigation.studio?.bind(candidate ? propertiesBinding(candidate,crypto.randomUUID(),()=>mass?.show()) :
+          {document:'mesh',fields:()=>[],read:()=>'',commit(){},revision:()=>0,undo(){},redo(){},locate(){}})
         previewWarning = candidate?.previewWarning
         cad = !!candidate
         candidate = undefined

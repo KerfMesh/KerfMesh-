@@ -1,0 +1,155 @@
+import type { ApplicationManifest, ApplicationMode } from '../platform'
+
+export type Grant='inputs'|'library'|'worker'|'local-files'
+export interface Manifest extends ApplicationManifest {
+  version:string; sdk:number; publisher:string; description:string; category:string
+  grants:readonly Grant[]; planned?:boolean; builtin?:boolean
+}
+export function compatibility(m:Manifest,allowed:readonly Grant[]) {
+  if (m.planned) return 'Planned'
+  if (m.sdk!==1 || !/^\d+\.\d+\.\d+$/.test(m.version)) return 'Incompatible'
+  if (!m.grants.every(g=>allowed.includes(g))) return 'Permission denied'
+  return ''
+}
+export type Value=number|string|boolean
+export type Changes=Record<string,Value>
+export interface Field {
+  id:string; target:string; path:string[]; label:string; unit:string
+  type:'number'|'choice'|'boolean'|'text'; min?:number; max?:number; step?:number
+  choices?:string[]; sensitive?:boolean; readonly?:boolean; description?:string
+}
+export interface Binding {
+  document:string
+  revision():number
+  fields():Field[]
+  read(id:string):Value
+  commit(values:Changes):void
+  locate(id:string):void
+  undo():void
+  redo():void
+}
+type Use={count:number;time:number;pin:boolean}
+type Persistence=Pick<Storage,'getItem'|'setItem'>
+export type Proposal={document:string;revision:number;changes:Changes}
+export class Inputs {
+  private uses=new Map<string,Use>()
+  private last=0
+  track=true
+  private key:string
+  constructor(readonly namespace:string,private source:Binding,private allowed:()=>boolean,private store?:Persistence) {
+    this.key='km.inputs.v1.'+JSON.stringify([namespace,source.document])
+    try {
+      const data=JSON.parse(store?.getItem(this.key)??'{}')
+      this.track=data.track!==false
+      for (const [id,u] of (data.uses??[]).slice(0,150))
+        if (typeof id==='string' && typeof u?.pin==='boolean' && Number.isSafeInteger(u.count) && u.count>=0 && Number.isSafeInteger(u.time)) {
+          this.uses.set(id,u);this.last=Math.max(this.last,u.time)
+        }
+    } catch { /* Browser storage can be unavailable. */ }
+  }
+  private save() {
+    const entries=[...this.uses].sort((a,b)=>Number(b[1].pin)-Number(a[1].pin)||b[1].time-a[1].time).slice(0,150)
+    this.uses=new Map(entries)
+    try {this.store?.setItem(this.key,JSON.stringify({uses:entries,track:this.track}))} catch { /* session only */ }
+  }
+  private require() {if (!this.allowed()) throw Error('Inactive input scope')}
+  schema() {
+    const fields=this.allowed()?this.source.fields().filter(f=>!f.sensitive):[]
+    if(new Set(fields.map(f=>f.id)).size!==fields.length) throw Error('Duplicate input')
+    return {version:1,namespace:this.namespace,document:this.source.document,revision:this.source.revision(),fields}
+  }
+  list(mode:string,query='') {
+    const rows=this.schema().fields.filter(f=>[...f.path,f.label,f.unit].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    const usage=(f:Field)=>this.usage(f.id)
+    return rows.filter(f=>mode==='All inputs'||(mode==='Pinned'?usage(f).pin:usage(f).count>0))
+      .sort((a,b)=>mode==='All inputs'?0:(mode==='Frequent'?usage(b).count-usage(a).count:0)||usage(b).time-usage(a).time)
+  }
+  usage(id:string) {return this.uses.get(id)??{count:0,time:0,pin:false}}
+  pin(id:string) {
+    this.require()
+    if (!this.schema().fields.some(f=>f.id===id)) throw Error('Unknown input')
+    const u=this.usage(id)
+    this.uses.set(id,{...u,pin:!u.pin});this.save()
+  }
+  history(on:boolean) {this.require();this.track=on;if(!on)this.clear();else this.save()}
+  clear() {this.require();this.uses.clear();this.save()}
+  read(id:string) {
+    this.require()
+    if (!this.schema().fields.some(f=>f.id===id)) throw Error('Unknown input')
+    return this.source.read(id)
+  }
+  propose(changes:Changes):Proposal {
+    this.require()
+    const {document,revision}=this.schema()
+    return {document,revision,changes:{...changes}}
+  }
+  apply(p:Proposal) {
+    this.require()
+    const s=this.schema()
+    if (p.document!==s.document || p.revision!==s.revision) throw Error('Document changed. Cancel and try again.')
+    const keys=Object.keys(p.changes)
+    if (!keys.length) return
+    for (const id of keys) {
+      const f=s.fields.find(f=>f.id===id),v=p.changes[id]
+      if (!f || f.readonly) throw Error('Unavailable input')
+      if (f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<(f.min??-Infinity)||v>(f.max??Infinity)
+        :f.type==='choice'?typeof v!=='string'||!f.choices?.includes(v)
+        :f.type==='boolean'?typeof v!=='boolean':typeof v!=='string'||v.length>200)
+        throw Error('Check '+f.label+' '+f.unit+' '+(f.type==='number'?(f.min??'')+' … '+(f.max??''):''))
+    }
+    this.source.commit({...p.changes})
+    if (this.track) {
+      for(const id of keys) {
+        const u=this.usage(id)
+        this.uses.set(id,{...u,count:Math.min(u.count+1,999999),time:this.last=Math.max(Date.now(),this.last+1)})
+      }
+      this.save()
+    }
+  }
+  locate(id:string){this.read(id);this.source.locate(id)}
+  undo(){this.require();this.source.undo()}
+  redo(){this.require();this.source.redo()}
+}
+
+export type Definition={id:string;version:string;name:string;category:string;description:string;mode:ApplicationMode;tags:string[];symbol:string}
+export interface Provider {
+  id:string
+  items:readonly Definition[]
+  preview(item:Definition):void
+  cancel():void
+}
+export class Catalog {
+  private providers=new Map<string,Provider>()
+  constructor(private mode:ApplicationMode,private allowed:()=>boolean){}
+  register(p:Provider) {
+    if (!this.allowed()||this.providers.has(p.id)||new Set(p.items.map(x=>x.id)).size!==p.items.length ||
+      p.items.some(x=>!x.version||!x.id)) throw Error('Invalid or denied provider')
+    this.providers.set(p.id,p)
+    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);p.cancel()}}
+  }
+  search(q='',category='') {
+    if(!this.allowed())return []
+    return [...this.providers.values()].flatMap(provider=>provider.items
+      .filter(i=>(this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
+        [i.name,i.category,...i.tags].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+      .map(item=>({item,provider})))
+  }
+  preview(provider:Provider,item:Definition) {
+    if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
+    provider.preview(item)
+  }
+  dispose(){for(const p of this.providers.values())p.cancel();this.providers.clear()}
+}
+export type Panel='Apps'|'Inputs'|'Library'
+export interface Studio {
+  readonly instance:string
+  readonly signal:AbortSignal
+  readonly catalog:Catalog
+  readonly inputs?:Inputs
+  bind(source:Binding):Inputs
+  open(panel:Panel):void
+  changed():void
+  dirty(check:()=>boolean):void
+  visible(callback:(visible:boolean)=>void):void
+}
+export type Entry={activate(target:HTMLElement,studio:Studio):Promise<()=>void>|(()=>void)}

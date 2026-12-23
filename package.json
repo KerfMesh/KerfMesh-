@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
+    "build:hosted": "vite build --mode hosted",
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build && npm run build:hosted",
     "test": "node --import tsx --test tests/*.test.ts tests/*.test.mjs"
   },
   "dependencies": {

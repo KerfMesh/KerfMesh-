@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte'
+  import { onDestroy,untrack } from 'svelte'
   import { CommandScope } from '../platform/commands'
   import CommandPalette from '../workspace/CommandPalette.svelte'
   import ToolGroup from '../workspace/ToolGroup.svelte'
@@ -21,10 +21,29 @@
   const choose = (hole: Hole) => { holes = pick(holes, hole) }
 
   let inspector = $state(true)
+  const studio=untrack(()=>navigation.studio)
+  let history=[{unit:'mm' as 'mm'|'in',dimensions:true}],index=0,revision=0
+  function restore(i:number){
+    if(!history[i])return
+    index=i;dimensions=history[i].dimensions;unit=history[i].unit;revision++
+  }
+  const inputs=studio?.bind({document:'plate',revision:()=>revision,
+    fields:()=>[{id:'units',target:'plate',path:['Drawing','Plate','Display'],type:'choice',choices:['mm','in'],unit:'',label:'Drawing units'},
+      {id:'dimensions',target:'plate',path:['Drawing','Plate','Display'],type:'boolean',unit:'',label:'Dimensions'}],
+    read:id=>id==='units'?unit:dimensions,
+    commit:v=>{
+      history.splice(index+1,history.length,{unit:(v.units??unit) as 'mm'|'in',dimensions:Boolean(v.dimensions??dimensions)})
+      restore(index+1)
+    },undo:()=>restore(index-1),redo:()=>restore(index+1),locate:()=>document.querySelector<HTMLSelectElement>('[aria-label="Drawing units"]')?.focus()})
+  function edit(v:Record<string,string|boolean>){
+    if(inputs)inputs.apply(inputs.propose(v))
+    else {if(v.units)unit=v.units as 'mm'|'in';if(v.dimensions!==undefined)dimensions=!!v.dimensions}
+  }
   const active = () => navigation.active
   const commands = new CommandScope([
+    ...(studio?(['Apps','Inputs','Library'] as const).map(id=>({id:('shell.'+id.toLowerCase()) as `shell.${string}`,group:'Workspace',label:id==='Apps'?'Apps and add-ins':id,run:()=>navigation.studio!.open(id)})):[]),
     { id: 'dimensions', label: 'Dimensions', group: 'Display', shortcut: 'Shift+D',
-      pressed: () => dimensions, run: () => { dimensions = !dimensions } },
+      pressed: () => dimensions, run: () => { edit({dimensions:!dimensions}) } },
     { id: 'inspector', label: 'Hole inspector', group: 'Panels', shortcut: 'Shift+P',
       pressed: () => inspector, run: () => { inspector = !inspector } },
     { id: 'clear', label: 'Clear selection', group: 'Inspect', keywords: 'holes centres',
@@ -39,7 +58,7 @@
     { id: 'in', label: 'Zoom in', group: 'View', tool: { slot: 'zoom', caption: '+' },
       disabled: () => view.scale >= 6 ? 'Maximum zoom' : undefined, run: () => { view = zoom(view, 1.25) } },
     { id: 'units', label: 'Switch units', group: 'Display', keywords: 'mm inches millimetres',
-      run: () => { unit = unit === 'mm' ? 'in' : 'mm' } },
+      run: () => { edit({units:unit === 'mm' ? 'in' : 'mm'}) } },
   ] as const, active)
   onDestroy(() => commands.dispose())
 
@@ -76,7 +95,7 @@
         <path d="M2 3v14M18 3v14M3 10h14M7 6l-4 4 4 4m6-8 4 4-4 4"/>
       </svg>Dimensions
     </button>
-    <select aria-label="Drawing units" bind:value={unit}>
+    <select aria-label="Drawing units" value={unit} onchange={e=>edit({units:e.currentTarget.value})}>
       <option>mm</option><option>in</option>
     </select>
   </header>

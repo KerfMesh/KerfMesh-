@@ -1,0 +1,126 @@
+import { ApplicationRegistry } from '../platform'
+import { ApplicationWorkspace } from '../platform/workspace'
+import { Catalog, Inputs, compatibility, type Grant,type Manifest,type Panel,type Studio } from '../sdk/studio'
+import { Theme } from './theme.svelte'
+import type { BrowserTarget } from './browser'
+
+type Package={meta:Manifest;mount:(target:BrowserTarget,studio:Studio)=>Promise<()=>void|Promise<void>>}
+const policy:Grant[]=['library','inputs','local-files','worker']
+export class Suite {
+  packages:Package[]=[]
+  registry=new ApplicationRegistry<BrowserTarget>()
+  panels=new Map<string,HTMLElement>()
+  sessions=new Map<string,{meta:Manifest;studio:Studio;dirty:()=>boolean;visible:(v:boolean)=>void}>()
+  workspace=new ApplicationWorkspace(this.registry,id=>this.target(id))
+  theme=new Theme()
+  page=$state<Panel>()
+  active=$state('')
+  busy=$state(false)
+  error=$state('')
+  version=$state(0)
+  disabled=$state<string[]>([])
+  failed=new Set<string>()
+  ids=new Map<string,Manifest>()
+  serial=0
+  storage?:Storage
+  constructor(private root:HTMLElement) {
+    try {
+      this.storage=localStorage
+      const d=JSON.parse(localStorage.getItem('km.disabled')??'[]')
+      if(Array.isArray(d)) this.disabled=d.filter(v=>typeof v==='string')
+    } catch { /* optional */ }
+  }
+  add(pkg:Package){
+    const m=pkg.meta
+    if(this.ids.has(m.id)) throw Error('Duplicate application')
+    this.register(m.id,pkg)
+    this.packages.push(pkg)
+  }
+  private register(id:string,pkg:Package){
+    const meta=pkg.meta
+    this.registry.register({...meta,id,mount:async target=>{
+      const ctl=new AbortController()
+      const live=()=>!ctl.signal.aborted && !this.disabled.includes(meta.id)
+      const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
+      let inputs:Inputs|undefined
+      const studio:Studio={
+        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library')),
+        get inputs(){return inputs},
+        bind:source=>{
+          if(!live()||!meta.grants.includes('inputs'))throw Error('Inputs unavailable')
+          const next:Inputs=new Inputs(id,source,()=>live()&&inputs===next&&this.active===id,this.storage)
+          inputs=next
+          return next
+        },
+        changed:()=>{if(live())this.version++},
+        dirty:fn=>session.dirty=fn,visible:fn=>session.visible=fn,
+        open:p=>{if(this.active===id&&live())this.open(p)}
+      }
+      session.studio=studio
+      target.navigation.studio=studio
+      const dispose=()=>{ctl.abort();studio.catalog.dispose();this.sessions.delete(id);target.target.replaceChildren()}
+      try {
+        const release=await pkg.mount(target,studio)
+        this.sessions.set(id,session)
+        return async()=>{await release();dispose()}
+      }catch(e){dispose();throw e}
+    }})
+    this.ids.set(id,meta)
+  }
+  private target(id:string):BrowserTarget{
+    let panel=this.panels.get(id)
+    if(!panel){panel=document.createElement('div');panel.hidden=true;this.panels.set(id,panel);this.root.append(panel)}
+    const that=this
+    return {target:panel,navigation:{id,theme:this.theme,get active(){return that.active===id},
+      apps:this.packages.filter(p=>p.meta.builtin).map(p=>p.meta),show:key=>void this.show(key)}}
+  }
+  status(m:Manifest) {
+    return compatibility(m,policy)||(!m.builtin&&this.disabled.includes(m.id)?'Disabled':
+      this.failed.has(m.id)?'Failed':this.sessions.has(m.id)?'Running':'Enabled')
+  }
+  open(page?:Panel){this.error='';this.page=page;this.version++}
+  async show(id:string,fresh=false) {
+    const m=this.ids.get(id)
+    if(!m||this.busy||compatibility(m,policy)||this.status(m)==='Disabled')return
+    this.busy=true
+    try {
+      if(fresh&&!m.builtin){
+        if(this.sessions.size>=8) throw Error('Close a workspace first')
+        const pkg=this.packages.find(p=>p.meta===m)!
+        id=m.id+'.instance'+(++this.serial)
+        this.register(id,pkg)
+      }
+      await this.workspace.show(id)
+      this.failed.delete(m.id)
+      this.active=id
+      for(const [key,p] of this.panels){p.hidden=key!==id;this.sessions.get(key)?.visible(key===id)}
+      document.title='KerfMesh · '+m.name
+      this.open()
+    } catch(e){
+      this.failed.add(m.id);this.page='Apps';this.error='Could not open '+m.name+'. Close unused workspaces or retry.'
+      console.error(e)
+    } finally {this.busy=false;this.version++}
+  }
+  async release(m:Manifest,only?:string){
+    if(this.busy||m.builtin)return
+    const ids=[...this.sessions].filter(([id,s])=>s.meta===m&&(!only||only===id)).map(([id])=>id)
+    if(ids.some(id=>this.sessions.get(id)?.dirty())&&!confirm('Discard unsaved changes and close? Cancel to save first.'))return
+    if(ids.includes(this.active)){
+      await this.show(this.packages.find(p=>p.meta.builtin)!.meta.id)
+      if(ids.includes(this.active))return
+    }
+    this.busy=true
+    try {
+      for(const id of ids){
+        await this.workspace.release(id)
+        this.panels.get(id)?.remove();this.panels.delete(id)
+        if(id!==m.id){this.ids.delete(id);this.registry.unregister(id)}
+      }
+      if(!only){
+        this.disabled=this.disabled.includes(m.id)?this.disabled.filter(x=>x!==m.id):[...this.disabled,m.id]
+        try{this.storage?.setItem('km.disabled',JSON.stringify(this.disabled))}catch{/* session only */}
+      }
+      this.open('Apps')
+    }catch{this.error='Could not close workspace.'}finally{this.busy=false}
+  }
+}

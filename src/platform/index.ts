@@ -30,6 +30,8 @@ export class ApplicationRegistry<T> {
     this.entries.set(entry.id, Object.freeze({ ...entry }))
   }
 
+  unregister(id:string) { this.entries.delete(id) }
+
   /** Return metadata snapshots without exposing factories. */
   list(): readonly ApplicationManifest[] {
     return [...this.entries.values()].map(({ id, name, mode }) =>
