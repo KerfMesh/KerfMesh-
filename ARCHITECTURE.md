@@ -55,6 +55,23 @@ The lazy Open CASCADE (OCCT) WASM preview remains subject to distribution and li
 
 Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.
 
+### File compatibility and import diagnostics (S26.1)
+
+The framework-neutral SDK exposes a versioned guide derived from the mesh
+registry and separate project, preview and external format descriptors.
+The guide does not register new readers. The file picker asks planImport
+for a route. Keep the existing project signature check before suffix
+fallbacks to recover renamed downloads. Probe GLB magic, version and
+length with a 12-byte read. Report the first simple STEP schema identifier
+available in the first 8 KiB as a hint. Only confirmation starts the STEP
+engine. Workers validate complete files and local companion references.
+
+The Viewer retains only the latest import error text and name separately
+from the active document. The report reads committed metadata, including
+STEP preview omissions, without copying geometry or storing files remotely.
+Native product version detection, external reference reconciliation and
+conversion verification require a separate adapter and fixtures.
+
 ### Local mesh formats (IO-02)
 
 The SDK exposes an immutable `meshFormats` registry. The Viewer, mesh

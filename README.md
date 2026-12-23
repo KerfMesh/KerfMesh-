@@ -4,6 +4,29 @@ See [the 27-epic register and release checks](EPICS.md) for tested capabilities,
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
+## Check file compatibility
+
+Choose **Formats** in the footer or search Commands for **File formats and
+import report**. [Open the format guide](https://kerfmesh.ideallily8192.chatgpt.site/?guide=formats)
+and enter an extension, format name or filename such as drive.SLDASM.
+
+| Guide 1.0 | How to open |
+|---|---|
+| KerfMesh v1–3 | Open one trusted .km or .kerfmesh project |
+| STEP Part 21 | Open a self-contained .step or .stp in the hosted viewer and confirm the engine download |
+| STL and OBJ | Choose the source units. Include referenced OBJ materials and textures or choose Geometry only |
+| Static glTF 2.0 and GLB 2.0 | Select the glTF with its local companions or a self-contained GLB |
+| SOLIDWORKS, Inventor, CATIA and other native assemblies | Ask the designer to resolve linked parts and export STEP, or use an external licensed translator |
+| IGES and Parasolid | Request STEP for CAD geometry or a static GLB for mesh review |
+| CAD drawings | Request a 3D model for this viewer |
+
+The **Import report** shows the loaded source, units policy, companions,
+part and group counts, triangle count, appearances and available preview
+warnings. A failed attempt appears separately under **Details**. The
+previous document stays open. Mesh measurements are approximate. Check
+a known dimension, part count and placement against the original. The
+guide cannot verify proprietary versions or read their assembly references.
+
 ## Change the display mode
 
 Use **Display mode** next to **Camera view**, or search **Commands**.

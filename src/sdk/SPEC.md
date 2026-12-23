@@ -124,3 +124,12 @@ parts uncapped with feedback. Keep cap resources out of the document,
 picking, mass, bounds and measurements. Cancel stale work and release
 temporary geometry. Verify dimensions, nesting, degeneracies, cancellation
 and rendering. Target 20 KiB over 1,217,013 standalone bytes.
+
+## E26 / S26.1 · Import diagnostics
+
+Expose a versioned, headless format guide and selection plan. Distinguish
+local meshes, trusted projects, opt-in STEP preview, external conversion
+and unsupported inputs. Keep archive signature recovery, unit prompts,
+companion repair and worker validation. No remote upload or converter.
+Test limits, compound suffixes, mixed selections, preservation of the
+current document and failure recovery. Budget 20 KiB over 1,225,531 bytes.

@@ -2,6 +2,29 @@
 
 ## Main branch
 
+### E26 / S26.1 · File compatibility and import diagnostics
+
+Site v38 adds the [file guide](https://kerfmesh.ideallily8192.chatgpt.site/?guide=formats)
+to the footer and Commands. Search an extension, filename or format name.
+The import report separates a rejected selection from the current model
+and identifies loaded parts, source units policy, companions, appearances,
+preview warnings and omitted STEP parts. No new native reader, remote
+upload or conversion service was added. E26 is partial. Comparing a
+permitted native assembly with its neutral export and testing external
+reference fidelity remain open. Motion stays paused. Previous site v37.
+
+51 focused tests passed across compatibility, projects, sessions, mesh
+imports, commands and the epic register. Production build reported zero
+errors and warnings. Standalone HTML is 1,242,896 bytes (+17,365 within
+20 KiB). No new dependencies. Full regression stays on the morning schedule.
+
+Chromium CPU preview initially exposed a disabled Formats action. Fixed
+its initial state and verified opening it after reload. A drive.SLDASM
+search gave conversion guidance. Conveyor.gltf showed 19 parts, 2 groups,
+2 companions and 1,272 triangles. The spacing.step confirmation displayed
+AUTOMOTIVE_DESIGN and cancelling retained 19 parts at R0. Actual native CAD
+files, translated assemblies and physical phones were not tested.
+
 ### E26 · Engineering Tool Friction
 
 Added a planned supplier and shop-floor review epic. The register now

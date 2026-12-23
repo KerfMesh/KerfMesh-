@@ -14,3 +14,4 @@ export { meshClearance, clearanceQuery, type ClearanceReport, type PartPair } fr
 export { scanClearance, maxSamples, type MotionRange, type RangeReport, type PairScan } from './geometry/motion-range'
 export type { SlideSweep } from './geometry/slide-sweep'
 export type { RotationSweep } from './geometry/rotation-sweep'
+export { formatFor, guideRevision, importFormats, searchFormats, stepSchema, planImport, type FormatInfo } from '../lib/interchange/compatibility'

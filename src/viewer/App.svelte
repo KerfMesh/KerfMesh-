@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
+  import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -46,9 +47,15 @@
   let model = $state.raw<BRepSession>()
   let saveDialog: ReturnType<typeof SaveProject>
   let source = $state.raw<File>()
-  let sourceScale = 1
+  let sourceScale = $state(1)
   let sourceColors = $state(true)
-  let companions:File[] = []
+  let companions = $state.raw<File[]>([])
+  let guide:ReturnType<typeof ImportGuide>
+  let issue = $state.raw<{name:string;reason:string}>()
+  function importFailure(name:string,reason:string) {
+    issue={name,reason}
+    error=name+' · '+reason
+  }
   let companionDialog:ReturnType<typeof CompanionDialog>
   let stepDialog: ReturnType<typeof StepPreview>
   let previewWarning = $state<string>()
@@ -145,7 +152,7 @@
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     display:()=>display, setDisplay:mode=>{ void setDisplay(mode) },
     sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
-    saveProject, tryMaterials, tryConveyor: () => {
+    formats:()=>{void guide.show()}, saveProject, tryMaterials, tryConveyor: () => {
       const {file,files} = conveyorFiles(true)
       void open(file,1,'mesh',[],files)
     }, tryVise: () => { error = ''; geometryOnly = false; pending = viseFiles() },
@@ -218,6 +225,7 @@
       sync()
       const params = new URLSearchParams(location.search)
       const example = params.get('demo')
+      if (!example && params.get('guide')==='formats') void guide.show()
       const style = params.get('display')
       if (!example && (style==='edges' || style==='wireframe' || style==='hlr' || style==='hlv')) void setDisplay(style)
       if (!example && params.get('section')==='cross') {
@@ -292,6 +300,7 @@
   async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh',
       files?:File[], sampleFiles?:File[]) {
     selection++
+    issue = undefined
     let step = kind === 'step'
     pending = undefined
     let candidate: BRepSession | undefined
@@ -341,7 +350,7 @@
         return
       }
       const reason = e instanceof Error ? e.message : 'Cannot read model'
-      error = (file?.name ?? 'Sample') + ' · ' + reason
+      importFailure(file?.name ?? candidateFile?.name ?? 'Sample',reason)
     } finally {
       candidate?.dispose()
       busy = session.loading
@@ -351,37 +360,27 @@
   const pendingFormat = $derived(pending && meshFormats.resolve(pending.file.name))
   async function choose() {
     const chosen = Array.from(input.files ?? [])
-    const roots = chosen.filter(f=>/\.(gltf|obj)$/i.test(f.name))
-    const file = roots[0] ?? chosen[0]
     input.value = ''
-    if (!file) return
+    if (!chosen.length) return
     const token = ++selection
     error = ''
+    issue = undefined
     try {
-      if (chosen.length > 1 && roots.length !== 1) {
-        error = 'Select one .obj or .gltf with its companions, or open one model at a time.'
-        return
+      const plan = await planImport(chosen,!!openStep)
+      if (token!==selection) return
+      const {file,companions:files} = plan
+      switch (plan.action) {
+        case 'blocked': return importFailure(file.name,plan.reason)
+        case 'project': return stepDialog.show(file,true)
+        case 'step': return stepDialog.show(file,false,plan.schema)
+        case 'units':
+          geometryOnly = false
+          pending = {file,files}
+          return
+        case 'mesh': return void open(file,1,'mesh',files)
       }
-      if (roots.length && /\.gltf$/i.test(file.name)) {
-        void open(file,1,'mesh',chosen.filter(f=>f!==file))
-        return
-      }
-      const mesh = meshFormats.resolve(file.name)
-      const project = await isProject(file)
-      if (token !== selection) return
-      if (project) stepDialog.show(file, true)
-      else if (/\.st(ep|p)$/i.test(file.name)) {
-        if (openStep) stepDialog.show(file)
-        else error = 'Open STEP files in the hosted Viewer.'
-      } else if (mesh?.units === 'choose') {
-        geometryOnly = false
-        pending = {file,files:chosen.filter(f=>f!==file)}
-      }
-      else if (mesh) void open(file)
-      else if (/\.json$/i.test(file.name)) error = 'JSON reports contain no model. Choose the .km or .kerfmesh project.'
-      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, OBJ, STL, glTF or GLB file.'
     } catch {
-      if (token === selection) error = 'Cannot read this file. Save a local copy and try again.'
+      if (token===selection) importFailure(chosen[0].name,'Cannot read this file. Save a local copy and try again.')
     }
   }
   const hasColors = $derived(doc.parts.some(p=>p.appearance))
@@ -626,9 +625,13 @@
             }}
           /><output>{Math.round(lift * 100)}%</output></label
         >{/if}
-      {#if error}<div class="error" role="alert"><span>{error}</span>{#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
+      {#if error}<div class="error" role="alert"><span>{error}</span>
+        {#if issue && error===issue.name+' · '+issue.reason}<button onclick={()=>guide.show(true)}>Details</button>{/if}
+        {#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
+  <ImportGuide bind:this={guide} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
+    omitted={model?.omittedParts ?? 0} {issue} step={!!openStep} choose={()=>input.click()} />
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />
   <SaveProject bind:this={saveDialog} />
@@ -644,6 +647,10 @@
     <button class="timeline" aria-label="Visibility & history" title="Visibility & history · Shift+V"
       disabled={busy || !!pending || !ready || !!preview} onclick={() => commands.execute('visibility')}>
       {@render icon('M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2')}<span>History</span> R{doc.revision}
+    </button>
+    <button class="timeline formats" aria-label="File formats and import report" aria-haspopup="dialog"
+      title="File formats and import report" disabled={!ready || busy || !!pending || !!preview} onclick={()=>commands.execute('formats')}>
+      {@render icon('M6 3h8l4 4v14H6zM13 3v5h5M9 12h6m-6 4h4')}<span>Formats</span>
     </button>
     {#if preview || study}<span class="motion-status">{preview ? 'Preview' : 'Motion saved in session'}</span>{/if}
     <div class="spacer"></div>

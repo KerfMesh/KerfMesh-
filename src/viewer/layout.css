@@ -348,3 +348,13 @@ aside:has(.motion) { display: block; padding: 10px 12px; overflow: hidden; }
 @media (max-width: 760px) {
   .motion-status { display: none; }
 }
+
+.error > span { max-height:min(28dvh,160px); overflow:auto; min-width:0; }
+.error button { flex-shrink:0 }
+@media (max-width: 1150px) {
+  footer .hint { display:none }
+}
+@media (max-width: 760px) {
+  footer .formats { margin-left:0 }
+  footer .formats svg { width:16px; height:16px }
+}

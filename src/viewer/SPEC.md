@@ -229,3 +229,12 @@ position readout in millimetres, Flip and keyboard access. Show a status
 for pending, incomplete, open, skipped and capped parts. Let users inspect
 through a fill without snapping to synthetic geometry. Show why wireframe
 hides the fill. The assembly demo supports ?section=cross.
+
+## E26 · Formats and import report
+
+Keep Open file as a direct picker. Provide the searchable guide from
+Formats and Commands. Let users compare the last failed import with the
+current document. Keep the existing unit choice, STEP and project consent
+and missing companion recovery. Report the selected source, counts,
+units policy and available STEP warnings. Test a native assembly suffix,
+mixed file types, the unchanged revision after failure and guide dismissal.

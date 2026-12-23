@@ -109,7 +109,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 
 ## Cross-release epic E26 — Engineering Tool Friction
 
-- [ ] S26.1 — Map supported CAD versions and dependencies to local readers, neutral exchange or licensed converters. Provide missing-reference and fidelity reports.
+- [x] S26.1 — File guide v1.0, local selection checks and import diagnostics. Show the available readers, STEP preview, companion requirements and external conversion options.
+- [ ] S26.1 — Verify a permitted assembly against its STEP export. Compare units, occurrence paths, transforms, missing references and lost data. Gate native translation on a licensed adapter and consent.
 - [ ] S26.2 — Measure load, navigation, memory and cancellation on large assemblies. Test progressive loading and instancing against the E18 baselines.
 - [ ] S26.3 — Validate dimensions, section views and clearance checks in a supplier review without a full CAD seat.
 - [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.

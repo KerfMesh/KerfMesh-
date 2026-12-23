@@ -6,6 +6,7 @@ interface ViewerActions {
   document(): DocumentSnapshot
   layout(): void
   saveProject(): void
+  formats(): void
   tryVise(): void
   tryConveyor(): void
   tryMaterials(): void
@@ -100,6 +101,11 @@ export function viewerCommands(app: ViewerActions) {
       id: 'source-colors', label: 'Source colors', group: 'Display', keywords: 'materials texture neutral appearance',
       disabled: () => app.document().parts.some(p=>p.appearance) ? undefined : 'Open a model with materials',
       pressed: () => app.document().parts.some(p=>p.appearance) && app.sourceColors(), run: app.toggleColors,
+    },
+    {
+      id: 'formats', label: 'File formats and import report', group: 'File',
+      keywords: 'CAD compatibility diagnostics conversion STEP SOLIDWORKS IGES supported extensions',
+      run: app.formats,
     },
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',

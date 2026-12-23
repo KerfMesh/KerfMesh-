@@ -4,8 +4,10 @@
   let source = $state.raw<File>()
 
   let project = $state(false)
+  let schema = $state<string>()
 
-  export function show(file?: File, isProject = false) {
+  export function show(file?: File, isProject = false, declared?:string) {
+    schema = declared
     project = isProject
     source = file
     dialog.showModal()
@@ -23,6 +25,7 @@
   {#if project}
     <p>Open a trusted project to restore its embedded model, visibility and applied physical settings. This replaces the current model.</p>
   {:else if source}
+    {#if schema}<p class="notice">Declared schema · {schema}</p>{/if}
     <p>Open a trusted STEP file up to 25 MiB. Explore parts in Structure or select two CAD faces to measure their gap. Files without a verified assembly tree use generic solid labels.</p>
   {:else}
     <svg viewBox="0 0 320 96" role="img" aria-label="Two cylinders with a 25 mm gap">
@@ -58,7 +61,7 @@
   h2 { font-size: 22px; overflow-wrap: anywhere; margin: 7px 0 14px; }
   svg { background: var(--canvas); border-radius: 10px; width: 100%; max-height: 15dvh; }
   p { line-height: 1.45; margin: 12px 0; }
-  .notice, details { font-size: 13px; color: var(--muted); }
+  .notice, details { overflow-wrap:anywhere; font-size: 13px; color: var(--muted); }
   summary { cursor: pointer; }
   a { color: inherit; }
   div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
