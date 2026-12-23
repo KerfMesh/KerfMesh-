@@ -40,7 +40,11 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] MEAS-02 — Review linked mesh pair distances and angles on compatible revisions. Preserve both pick positions and recompute perpendicular diagrams and tolerance results.
 - [x] MEAS-02 — Repair linked mesh features and pairs after remeshing with fresh picks and explicit approval.
 - [x] MEAS-02 — Manually replace native CAD face measurements across revisions or in the saved list with kernel and tolerance checks.
-- [ ] MEAS-02 — Investigate persistent CAD reference identity across STEP revisions, including repeated occurrences, ambiguous faces and explicit review.
+- [x] MEAS-02 — Persist review hints for uniquely named STEP occurrences and distinguishable face bounds. Leave ambiguous matches for manual review.
+- [x] MEAS-02 — Remeasure eligible native areas, radii and diameters on revised STEP files.
+- [x] MEAS-02 — Recompute eligible native minimum distances and angles in pick order with explicit approval.
+- [x] MEAS-02 — Export recorded and proposed values, changes, limits, selection and unresolved reasons to CSV.
+- [ ] MEAS-02 — Broaden matching beyond axis-aligned placement changes with verified local frames and native topology. Validate across independent exporters.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations
@@ -89,7 +93,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] DOC-01 first slice — one versioned .km project with original STEP/STL/GLB, scale, occurrence materials, gravity and visibility. Save As, download and transactional reopen.
 - [x] Open legacy .kerfmesh files and detect renamed project downloads without relying on MIME filters.
 - [x] Independent materials and physics source libraries, headless project codec and browser worker adapter.
-- [ ] Extend persistence to annotations, document migrations, autosave and recovery. Verify native mobile pickers on devices.
+- [x] DOC-01 — Save committed measurements and reference hints inside .km projects and restore only on matching geometry.
+- [ ] Extend persistence to document migrations, autosave and recovery. Verify native mobile pickers on devices.
 - [x] ENG-04 Shared STEP leaf and assembly properties, configurable gravity, force and weight, centroidal inertia, shaft moment and headless SDK example.
 - [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, persistent material libraries, principal axes and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.

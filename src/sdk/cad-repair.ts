@@ -1,3 +1,4 @@
+import { resolveCad } from './cad-reference'
 import type { Reading } from './contracts'
 import type { BRepSession } from './kernel'
 import type { RevisionRow } from './dimension-revision'
@@ -47,6 +48,10 @@ export async function proposeCadRepair(model:BRepSession,before:SavedDimension,r
     ? await cadFeatureReading(model,a,[...reading.features![0].anchor],signal)
     : await cadPairReading(model,a,b,signal)
   signal.throwIfAborted()
+  return proposal(model,before,fresh,true)
+}
+
+function proposal(model:BRepSession,before:SavedDimension,fresh:Reading,manual:boolean):RevisionRow {
   const problem=cadRepairIssue(before,fresh)
   if (problem) throw Error(problem)
   const text=dimensionText(before)
@@ -56,5 +61,33 @@ export async function proposeCadRepair(model:BRepSession,before:SavedDimension,r
     const part=model.parts.find(p=>p.id===ref.partId)!
     return part.name+' ('+part.id+') · '+ref.faceId
   })
-  return {before,after:{...updated,shown:before.shown},manual:true,cadLabels:labels}
+  return {before,after:{...updated,shown:before.shown},manual,cadLabels:labels}
+}
+
+/** A geometric hint may propose a current reading, never authorize it. */
+export async function reviewCad(model:BRepSession,rows:RevisionRow[],signal:AbortSignal) {
+  const results:RevisionRow[]=[]
+  signal.throwIfAborted()
+  for (const row of rows) {
+    const {before}=row
+    if (!before.cad) {results.push(row);continue}
+    try {
+      const blocked=cadRepairBlock(before,model)
+      if (blocked) throw Error(blocked)
+      const [a,b]=before.cad.map(ref=>resolveCad(model,ref))
+      const fresh=before.feature ? await cadFeatureReading(model,a.face,a.anchor,signal)
+        : await cadPairReading(model,a.face,b.face,signal)
+      signal.throwIfAborted()
+      if (fresh.unavailable) throw Error(fresh.unavailable)
+      if (before.cad.some((ref,i)=>ref.support!==fresh.features?.[i]?.surface?.kind))
+        throw Error('CAD surface type changed.')
+      const result=proposal(model,before,fresh,false)
+      if (!result.after?.cad) throw Error('Cannot verify the replacement faces.')
+      results.push(result)
+    } catch(e) {
+      signal.throwIfAborted()
+      results.push({before,reason:e instanceof Error?e.message:'Cannot verify CAD faces.'})
+    }
+  }
+  return results
 }

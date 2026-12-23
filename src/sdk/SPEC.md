@@ -255,3 +255,12 @@ duplicate, sectioned, mesh or incompatible picks and invalid kernel results.
 Test changed diameter, area, radius, gap and analytic angle, changed kernel,
 preserved limits, solver tolerance, cancellation and JSON round trips.
 No CAD row may be matched automatically using part names or face numbers.
+
+## MEAS-02 · STEP revision proposals and comparison CSV
+
+Require a unique named path, bounded normalized face extents, current
+native properties and the original support type. Test translation, changed
+sizes, reordered occurrences and faces, ambiguity, cancellation and v6
+validation. Report every result, including unavailable ones, in canonical
+units with a signed difference. Protect spreadsheet text. Check v4 project
+envelopes and reject mismatched geometry before document replacement.

@@ -346,3 +346,11 @@ during repair, show quantity and support requirements, compare old and
 new values and flag any larger solver tolerance. Start unchecked. Discard
 or cancel must leave the saved list unchanged. Confine acceptance to one
 undoable change. Keep growth within 16 KiB of 1,336,060 bytes.
+
+## MEAS-02 and DOC-01 · Linked STEP review and saved projects
+
+Label linked CAD readings. Start suggestions unchecked and permit a fresh
+pick. Export the entire draft comparison. Save committed dimensions and
+notes with the project, show the count in Save As and reopen with a clean
+history. Preserve older files and exclude pending picks. Keep standalone
+growth within 16 KiB of 1,342,612 bytes.

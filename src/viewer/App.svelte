@@ -7,7 +7,7 @@
   import type { XYZ, ReviewView } from '../sdk'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type SavedDimension, type Reading, type BRepSession } from '../sdk'
+  import { openDimensions, MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type SavedDimension, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -111,6 +111,7 @@
     snap=kind
     viewer.measure(kind)
   }
+  let projectRows=$state.raw<SavedDimension[]>([])
   let savedCount=$state(0)
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
@@ -362,7 +363,7 @@
       motion: study, sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
       hidden: [...doc.hidden], assignments: [...(inputs?.assignments ?? [])],
       gravityMps2: inputs?.gravityMps2 ?? standardGravity,
-    }, doc.name, companions)
+    }, doc.name, companions,doc.parts,book?.snapshot()??[])
   }
 
   let selection = 0
@@ -382,6 +383,7 @@
     let latest:ImportProgress|undefined
     let frame=0
     let candidate: BRepSession | undefined
+    let nextRows:SavedDimension[]=[]
     let nextStudy: MotionStudy | undefined
     let candidateFile = file
     openingStep = step
@@ -420,6 +422,10 @@
             })
           },
         })
+        if (project?.state.annotations) {
+          const packet=new Blob([JSON.stringify(project.state.annotations)])
+          nextRows=await openDimensions(parts,packet,signal)
+        }
         const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
         signal.throwIfAborted()
         if (latest && !candidate && viewer.prepareMesh) {
@@ -431,6 +437,7 @@
       }, parts => {
         if (prepared) prepared.commit(startedAtMs)
         else viewer.load(parts, candidate,startedAtMs)
+        projectRows=nextRows
         study = nextStudy
         source = candidateFile
         companions = files ?? []
@@ -635,7 +642,7 @@
       {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
       {#if ready}
         {#key doc.generation}
-          <DimensionBook {model} bind:repair {snap} {resetPick} {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
+          <DimensionBook {projectRows} {model} bind:repair {snap} {resetPick} {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
             tray={measuring?tray:0} bind:count={savedCount} bind:this={book} />
         {/key}
       {/if}

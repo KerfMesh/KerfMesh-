@@ -9,6 +9,8 @@ const sourceLimit = 25 * 1024 * 1024
 const metadataLimit = 1024 * 1024
 export const projectLimit = sourceLimit + metadataLimit + 8192
 export interface ProjectState {
+  /** Embedded dimension exchange packet. Geometry and rows are checked after model import. */
+  readonly annotations?: {format:string;version:number;geometry:string;dimensions:readonly unknown[]}
   readonly motion?: MotionStudy
   readonly sourceName: string
   readonly scale: number
@@ -42,13 +44,19 @@ function validate(state: ProjectState) {
   const physics = new PhysicalModel(ids)
   physics.apply(0, new Map(assignments), gravityMps2)
   const snapshot = physics.snapshot()
+  const a=state.annotations
+  if (a!==undefined && (!a || a.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6].includes(a.version) ||
+      typeof a.geometry!=='string' || !/^[a-f0-9]{64}$/.test(a.geometry) ||
+      !Array.isArray(a.dimensions) || !a.dimensions.length || a.dimensions.length>100))
+    throw Error('Invalid project dimensions')
   const motion = state.motion === undefined ? undefined : checkedMotion(state.motion, ids)
   return { name: 'source.' + ext, cad, state: { sourceName, scale, occurrenceIds, hidden,
-    ...(motion && { motion }),
+    ...(motion && { motion }), ...(a && { annotations:a }),
     assignments: [...snapshot.assignments], gravityMps2: snapshot.gravityMps2 } }
 }
 
-function version(motion?: MotionStudy) {
+function version(motion?: MotionStudy,annotations?:ProjectState['annotations']) {
+  if (annotations!==undefined) return 4
   return motion?.links !== undefined ? 3 : motion ? 2 : 1
 }
 
@@ -59,7 +67,7 @@ export function packProject(inputs: ProjectState, source: Uint8Array<ArrayBuffer
     throw Error('Empty companion or model exceeds 25 MiB')
   if (!source.length || source.length > sourceLimit) throw Error('Embedded model must be 1 byte to 25 MiB')
   const { state, name } = validate(inputs)
-  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: version(state.motion), ...state, ...(files.length && {companions}) }))
+  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: version(state.motion,state.annotations), ...state, ...(files.length && {companions}) }))
   if (metadata.length > metadataLimit) throw Error('Project metadata exceeds 1 MiB')
   return archive(metadata, name, source, files.map(file=>file.bytes))
 }
@@ -71,7 +79,7 @@ export function unpackProject(buffer: ArrayBuffer) {
   let raw
   try { raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(metadata)) }
   catch { throw Error('Unreadable project metadata') }
-  if (raw?.format !== 'KerfMesh' || raw.version !== version(raw.motion)) throw Error('Unsupported KerfMesh project version')
+  if (raw?.format !== 'KerfMesh' || raw.version !== version(raw.motion,raw.annotations)) throw Error('Unsupported KerfMesh project version')
   const { state, name, cad } = validate(raw)
   const source = zip.read(name, sourceLimit)
   const names: string[] = raw.companions === undefined ? [] : raw.companions

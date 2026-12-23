@@ -62,6 +62,7 @@ export type Reading = {
   outline?: string
   comparison?: ReferenceComparison
   cadFaces?: readonly FaceRef[]
+  incompleteCad?: boolean
   labels?: string[]
   calculating?: boolean
   error?: string

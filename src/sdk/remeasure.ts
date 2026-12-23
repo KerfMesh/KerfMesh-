@@ -3,18 +3,19 @@ import type { Part } from './contracts'
 import type { SavedDimension } from './annotations'
 import type { PairAnswer } from './geometry/pair-link'
 import type { RevisionResult } from './geometry/feature-link'
+import { reviewCad } from './cad-repair'
+import type { BRepSession } from './kernel'
 import { proposeDimensions } from './dimension-revision'
 
 /** Copy only the current one or two occurrences. Cancel or time out the whole review. */
-export async function remeasureDimensions(parts:readonly Part[],rows:SavedDimension[],signal:AbortSignal) {
+export async function remeasureDimensions(parts:readonly Part[],rows:SavedDimension[],signal:AbortSignal,model?:BRepSession) {
   signal.throwIfAborted()
-  if (!rows.some(d=>d.link || d.pair))
-    return proposeDimensions(parts,rows,signal,async()=>[])
-  const worker=new GeometryWorker()
+  const worker=rows.some(d=>d.link || d.pair)?new GeometryWorker():undefined
   const timeout=new AbortController()
   const request=AbortSignal.any([signal,timeout.signal])
   const timer=setTimeout(()=>timeout.abort(Error('Remeasurement timed out. Try a smaller set.')),30000)
   function send<T>(query:object,buffers:ArrayBuffer[],s:AbortSignal) {
+      if (!worker) throw Error('Mesh worker unavailable.')
       let cancel:()=>void
       return new Promise<T>((resolve,reject)=>{
         cancel=()=>reject(s.reason)
@@ -25,7 +26,7 @@ export async function remeasureDimensions(parts:readonly Part[],rows:SavedDimens
       }).finally(()=>s.removeEventListener('abort',cancel))
   }
   try {
-    return await proposeDimensions(parts,rows,request,({positions,revision},s)=>{
+    const proposals=await proposeDimensions(parts,rows,request,({positions,revision},s)=>{
       const copy=positions.slice()
       return send<RevisionResult[]>({positions:copy,revision},[copy.buffer],s)
     },({pair,method,positions:[a,b]},s)=>{
@@ -33,8 +34,9 @@ export async function remeasureDimensions(parts:readonly Part[],rows:SavedDimens
       return send<PairAnswer>({pair,method,positions:[left,right]},
         left===right?[left.buffer]:[left.buffer,right.buffer],s)
     })
+    return model ? await reviewCad(model,proposals,request) : proposals
   } finally {
     clearTimeout(timer)
-    worker.terminate()
+    worker?.terminate()
   }
 }

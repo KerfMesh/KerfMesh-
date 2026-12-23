@@ -137,9 +137,29 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Reviewable STEP face references (MEAS-02)
+
+Dimension format v6 stores one or two ordered hints on eligible native
+readings. A hint contains the path of occurrence names, surface family,
+face count and six axis-aligned face extents in thousandths of the part
+bounds. Unlike entity IDs, these can survive renumbering, translation and
+some size edits. Require one named occurrence and one candidate with those
+bounds at both capture and resolution. Reject generated disambiguation
+suffixes, incomplete previews and parts above 100,000 triangles. Cache the
+bounds by borrowed part identity. The representative triangle supplies
+only a label anchor or radial direction.
+
+The current session resolves fresh handles and executes properties or
+minimum, checking the analytic family and angle type. The renderer never
+derives a CAD value from the shortlist. This is a heuristic and cannot
+establish design intent. Suggestions are unchecked, manually replaceable
+and subject to a shared review timeout. The comparison CSV contains all
+rows, including failures, in canonical units and neutralizes formula-like
+text. Manual review remains available for legacy snapshots.
+
 ### Manual native CAD repair (MEAS-02)
 
-On geometry mismatch, keep CAD rows as manual proposals, including in
+On geometry mismatch, expose manual repair for CAD rows, including in
 mixed files. Only linked mesh rows use the mesh worker. The Saved list
 also supports in-place repair when a tessellation still matches. Face
 handles never cross documents. The STEP adapter owns the loaded revision,
@@ -269,7 +289,8 @@ including distances against endpoints and the same geometry fingerprint
 as review packages, before appending. Imported annotations are recorded
 snapshots from an editable file. They do not recreate kernel face handles
 or invoke fresh geometry queries. Use trusted files and recheck important
-values. Session replacement discards the list. Project storage is separate.
+values. Session replacement discards the old list. Opening an annotated
+project initializes the new list with its validated snapshots.
 
 ### Local review handoff (S26.4)
 
@@ -749,6 +770,14 @@ interfaces for other domains without requiring gear types in the kernel.
 
 ### Portable project format
 
+Projects with committed annotations use manifest v4. The embedded
+annotations object follows the standalone dimensions exchange schema.
+The project reader bounds the envelope. The viewer validates the complete
+list against the candidate geometry before committing the replacement.
+The keyed document view uses this list as its initial history state.
+No pending picks, proposals, undo stacks or session handles are serialized.
+Projects without annotations continue to select versions 1–3 as below.
+
 The framework-independent libraries have one-way dependencies. The
 materials library owns validated assignment values and atomic edits. Physics
 depends on materials and accepts structural solid metrics from any host.
@@ -773,7 +802,7 @@ optional single `link`. Version 3 requires a revolute study with an ordered
 `links` array of two or more connections. Each carries an explicit `from`
 occurrence ID. The reader rejects mismatched versions and mixed encodings.
 The writer chooses the earliest matching format on every save. Removing
-the study returns the next save to version 1.
+the study returns an unannotated project to version 1.
 No playback state or derived poses are stored. A second member named `source.step`,
 `source.stp`, `source.obj`, `source.gltf`, `source.glb` or `source.stl` carries the original bytes.
 Only glTF can add a `companions` list of unique file names to the manifest.

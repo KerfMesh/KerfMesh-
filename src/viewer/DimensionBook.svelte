@@ -1,20 +1,21 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte'
-  import { cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
+  import { onDestroy, tick, untrack } from 'svelte'
+  import { revisionCSV, cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
   import { formatArea, formatLength, type Unit } from './dimensions'
 
-  let {model,repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
-    model?:BRepSession;repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
+  let {projectRows,model,repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
+    projectRows:SavedDimension[];model?:BRepSession;repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
   }=$props()
   let modal:HTMLDialogElement
   let picker=$state.raw<HTMLInputElement>()
-  let history=$state.raw<SavedDimension[][]>([[]])
+  let history=$state.raw<SavedDimension[][]>([untrack(()=>projectRows)])
   let cursor=$state(0)
   const rows=$derived(history[cursor])
+  export function snapshot() {return rows.slice()}
   const visible=$derived(blocked ? [] : rows.map((d,i)=>({d,i})).filter(({d})=>
     d.shown && d.witnesses.every(w=>!doc.hidden.has(w.part))))
   let points=$state.raw<Reading['markers']>([])
@@ -45,6 +46,7 @@
   let changed=$state.raw<SavedDimension[]>()
   let review=$state.raw<RevisionRow[]>()
   const linked=$derived(changed?.filter(d=>d.link||d.pair).length??0)
+  const cadCount=$derived(changed?.filter(d=>d.cad).length??0)
   const hasCad=$derived(changed?.some(d=>d.provenance.source==='brep'))
   let replacing=$state<number>()
   let accepted=$state<number[]>([])
@@ -103,7 +105,7 @@
     const controller=job=new AbortController()
     error=''
     try {
-      const proposals=await remeasureDimensions(doc.parts,changed,controller.signal)
+      const proposals=await remeasureDimensions(doc.parts,changed,controller.signal,model)
       if (!controller.signal.aborted) review=proposals
     } catch(e) {
       if (!controller.signal.aborted) error=(e as Error).message
@@ -194,6 +196,11 @@
     } catch (e) {if (!controller.signal.aborted) error=(e as Error).message}
     finally {if (job===controller) job=undefined}
   }
+  function exportReview() {
+    if (!review || job) return
+    const report=revisionCSV(review,accepted)
+    downloadBlob('KerfMesh-revision.csv',new Blob(['\uFEFF',report],{type:'text/csv;charset=utf-8'}))
+  }
   function csv() {
     const data=dimensionsCSV(doc.parts,rows)
     downloadBlob('KerfMesh-dimensions.csv',new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}))
@@ -254,7 +261,7 @@
             <div class="item" tabindex="-1" data-row={i}>
               <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?angleNames[before.angular.kind]:methods[before.method]}</b>
               {#if before.provenance.source==='brep'}
-                <p>Original · {before.feature?before.witnesses[0].part:before.witnesses.map(w=>w.part).join(' ↔ ')} · {before.provenance.kernel}</p>
+                <p>Original · {before.cad?before.cad.map(r=>r.path.join(' / ')).join(' ↔ '):before.feature?before.witnesses[0].part:before.witnesses.map(w=>w.part).join(' ↔ ')} · {before.provenance.kernel}</p>
                 {#if before.provenance.toleranceMetres!==null}
                   <p>Distance solver tolerance · {before.provenance.toleranceMetres} m{#if after} → {after.provenance.toleranceMetres} m{/if}</p>
                   {#if after && after.provenance.toleranceMetres!==null && after.provenance.toleranceMetres>before.provenance.toleranceMetres}
@@ -266,7 +273,7 @@
               {/if}
               {#if after}
                 {#if cadLabels}
-                  <p>Manually picked · {cadLabels.join(' ↔ ')} · B-Rep</p>
+                  <p>{manual?'Manually picked':'Suggested match'} · {cadLabels.join(' ↔ ')} · B-Rep</p>
                 {:else}
                   <p>{manual?'Manually picked · ':''}{referenceLabel(after)} · Mesh estimate{after.extended?' · On extension':''}</p>
                 {/if}
@@ -291,12 +298,15 @@
             <button onclick={()=>job?.abort()}>Cancel</button>
           {:else}
             <button onclick={discard}>Discard</button>
+            <button onclick={exportReview}>Revision CSV</button>
             <button class="primary" disabled={!accepted.length} onclick={accept}>{replacing===undefined?'Add selected ('+accepted.length+')':'Replace saved dimension'}</button>
           {/if}
         </div>
       {:else}
         {#if linked}<p>{linked} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary.</p>{/if}
-        {#if hasCad}<p>CAD readings need fresh face picks on the revised STEP model. Review each replacement before adding it.</p>
+        {#if hasCad}
+          {#if cadCount}<p>{cadCount} CAD {cadCount===1?'reading has':'readings have'} saved face references. Check suggested faces before adding. Missing or ambiguous matches need manual picks.</p>
+          {:else}<p>CAD snapshots need fresh face picks on the revised STEP model.</p>{/if}
         {:else if !linked}<p>These mesh snapshots have no links. Measure the features again on this model.</p>{/if}
         <div class="line">
           {#if job}
@@ -304,7 +314,7 @@
             <button onclick={()=>job?.abort()}>Cancel</button>
           {:else}
             <button onclick={discard}>Back</button>
-            {#if linked || hasCad}<button class="primary" onclick={remeasure}>{linked?'Remeasure':'Review CAD readings'}</button>{/if}
+            {#if linked || hasCad}<button class="primary" onclick={remeasure}>{linked || cadCount?'Remeasure':'Review CAD readings'}</button>{/if}
           {/if}
         </div>
       {/if}
@@ -339,7 +349,7 @@
           <label>Nominal ({limitUnit})<input type="number" min="0" max={angular?90:undefined} step="any" placeholder="Optional" bind:value={nominal} /></label>
           <label>± Tolerance ({limitUnit})<input type="number" min="0" step="any" placeholder="Optional" bind:value={tolerance} /></label>
         </div>
-        <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use '+limitUnit+'.'} Save JSON before closing or replacing the model to keep your annotations.</p>
+        <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use '+limitUnit+'.'} Save a project or JSON before closing or replacing the model to keep your annotations.</p>
         <div class="line">
           <button type="button" onclick={()=>edit()}>All dimensions</button>
           <button class="primary" type="submit">{current?'Apply changes':'Add dimension'}</button>
@@ -364,7 +374,7 @@
             {#if d.offsetMM!==undefined && d.diagonalMM!==undefined}
               <p>{d.triangle?.facet?'Plane offset':'Offset'} {format(d.offsetMM)} · Diagonal {format(d.diagonalMM)}{d.triangle?'':' · Legacy values only'}</p>
             {/if}
-            <p>{d.pair?'Linked mesh pair':d.link?'Linked mesh feature':'Snapshot'} · {d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
+            <p>{d.cad?'Linked CAD faces':d.pair?'Linked mesh pair':d.link?'Linked mesh feature':'Snapshot'} · {d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
               {#if d.nominalDeg!==undefined} · {d.nominalDeg} ± {d.toleranceDeg}° · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM2!==undefined} · {d.nominalMM2} ± {d.toleranceMM2} mm² · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
@@ -383,7 +393,7 @@
           <p>Pick an edge, face, circle or pair of features in Measure and choose Save, or open an existing dimensions file.</p>
         {/each}
       </div>
-      <p>Save JSON before leaving this model. Open JSON restores matching models or offers a review when geometry changes. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
+      <p>Save a project or JSON before leaving this model. Open JSON restores matching models or offers a review when geometry changes. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
     {/if}
   {/if}
 </dialog>

@@ -40,8 +40,8 @@ guide cannot verify proprietary versions or read their assembly references.
    **Save JSON** keeps the list for reopening. Load the same model and use
    **Saved → Open JSON** to append those recorded measurements.
 
-Save JSON before replacing the model or leaving the viewer. The .km project
-does not include this list. Files are limited to 1 MiB and 100 readings
+Choose **Save project as** to keep the source model and saved dimensions
+together. For a different model revision, export **Save JSON** first. Files are limited to 1 MiB and 100 readings
 per model. Geometry changes can prevent reopening. Recorded values are
 snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
@@ -55,14 +55,27 @@ plane or axis angle. Save the dimensions JSON before opening a revision.
 
 1. Open the revised STEP file. In **Measure**, clear any live picks and go
    to **Saved → Open JSON**. Select the previous dimensions file.
-2. When the geometry differs, choose **Review CAD readings**. In a mixed
-   list with mesh links, choose **Remeasure**. Choose **Repair** on the
-   CAD row. For an already saved reading, use **Repair CAD** in Saved.
-3. Select one full face for a property or two different faces for a
-   distance or angle. Use the same angle type. Choose **Review**.
+2. When the geometry differs, choose **Remeasure**. For older CAD
+   snapshots choose **Review CAD readings**. Inspect each suggested match.
+3. For a missing match use **Repair**. To correct a suggestion use **Pick
+   again**. For an already saved reading use **Repair CAD** in Saved.
+   Pick one full face for a property or two different faces for a gap or
+   angle. Match the original angle type and choose **Review**.
 4. Check the part, face, original and new readings and limit result.
    Tick **Include** and use **Add selected** or **Replace saved dimension**.
    Undo restores the prior list. Save a new JSON file to keep the result.
+
+Look for **Linked CAD faces** in Saved. The viewer can suggest matches
+for planes, cylinders and spheres on uniquely named STEP assembly paths.
+It checks the face count and position within the part before querying the
+current CAD kernel. Names and bounds can coincide after a design change.
+Verify every suggestion. Renamed, rotated or ambiguous parts, partial
+previews and parts over 100,000 triangles may need manual picks.
+
+**Revision CSV** downloads the entire comparison before acceptance. It
+includes unresolved rows and reasons, old and new results, signed change
+in mm, mm² or degrees, and which rows are ticked. Selecting a row does
+not commit it. Choose **Add selected** to update the saved list.
 
 Face identifiers are local to the open model. The active kernel must
 match the recorded kernel and version. The viewer queries the new faces
@@ -148,7 +161,7 @@ even when lengths display in inches. The angle is unsigned from 0° to 90°.
 The arc illustrates the directions at the midpoint between the witnesses.
 Use the numeric reading for the actual 3D angle.
 
-**Saved → Save JSON** writes version 5 for linked pairs, version 4 for single-feature links, version 3 for unlinked single features and version 2 for unlinked pairs alone. Older files reopen with their
+**Saved → Save JSON** writes version 6 for linked STEP faces, version 5 for linked mesh pairs, version 4 for single-feature links, version 3 for unlinked single features and version 2 for unlinked pairs alone. Older files reopen with their
 recorded lengths but cannot reconstruct the missing triangle corner.
 Use **Export CSV** to compare angular and linear checks in separate columns.
 
@@ -370,14 +383,18 @@ No extraction or renaming is required. Use **Save project as** to create
 a `.km` copy. A JSON report alone cannot restore a model.
 
 The project includes the full original file, even hidden parts, plus scale,
-visibility, material assignments, gravity and any applied motion study. Treat it as confidential if
+visibility, material assignments, gravity, saved dimensions with notes
+and hidden labels, and any applied motion study. Treat it as confidential if
 the source model is confidential. Save As creates a portable ZIP-based
 project and does not modify the source CAD. Cancelling the destination
 leaves applied edits in memory. Reports are optional exports. Reopening
 recalculates mass, weight and inertia from the embedded geometry and inputs.
 The generated Drive assembly has no source file. View angle, selections,
-measurements, section cuts, undo history and UI preferences are outside
-the project. Save changes before replacing a document or reloading.
+unsaved picks, pending review proposals, section cuts, undo history and UI
+preferences are outside the project. A project with saved dimensions uses
+format v4 and requires viewer v51 or later. The whole project manifest
+must fit within 1 MiB. A geometry mismatch stops restoration before the
+current document is replaced. Save changes before replacing a document or reloading.
 
 ## Preview joint motion
 

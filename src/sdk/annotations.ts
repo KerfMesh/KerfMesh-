@@ -1,3 +1,4 @@
+import { captureCad, checkedCad, type CadReference } from './cad-reference'
 import type { FeatureKind, MeshLink, PairAnchor } from './feature-dimensions'
 import type { DistanceWitness, Metric, Part, Reading, AngleReference, DimensionTriangle, XYZ } from './contracts'
 import { meshProvenance, type MeasurementProvenance } from './kernel'
@@ -23,6 +24,7 @@ export interface SavedDimension extends DimensionText {
   method:Metric
   extended:boolean
   feature?:FeatureKind
+  cad?:CadReference[]
   link?:MeshLink & {occurrence:string}
   pair?:[SavedAnchor,SavedAnchor]
   areaMM2?:number
@@ -182,7 +184,7 @@ function validated(d:SavedDimension,ids?:Set<string>):SavedDimension {
   const {offsetMM,diagonalMM,angleDegrees}=d
   if ((angleDegrees!==undefined && !Number.isFinite(angleDegrees)) ||
     ((offsetMM!==undefined || diagonalMM!==undefined) && (!nonnegative(offsetMM) || !nonnegative(diagonalMM)))) throw Error(invalid)
-  return {...dimensionText(d),feature,areaMM2,link:checkedLink(d),pair:checkedPair(d),witnesses:[a,b],distanceMM:d.distanceMM,method:d.method,extended:d.extended,
+  return {...dimensionText(d),feature,areaMM2,cad:checkedCad(d),link:checkedLink(d),pair:checkedPair(d),witnesses:[a,b],distanceMM:d.distanceMM,method:d.method,extended:d.extended,
     shown:d.shown,sectioned:d.sectioned,provenance,offsetMM,diagonalMM,angleDegrees,triangle:triangleData(d),angular:angleData(d)}
 }
 
@@ -201,7 +203,8 @@ export function saveDimension(parts:readonly Part[],reading:Reading,text:Dimensi
     if (a && b && a.length<=4096 && b.length<=4096)
       pair=[{...reading.pairLinks[0],occurrence:a},{...reading.pairLinks[1],occurrence:b}]
   }
-  return validated({...text,pair,witnesses,distanceMM:mm,provenance,method:reading.method??'minimum',
+  const cad=!sectioned && provenance.source==='brep' ? captureCad(parts,reading,2) : undefined
+  return validated({...text,cad,pair,witnesses,distanceMM:mm,provenance,method:reading.method??'minimum',
     extended:!!reading.extended,shown:true,sectioned,angular,triangle:legs,
     angleDegrees:angle===undefined?reading.angle:angle*180/Math.PI,
     offsetMM:legs?.offsetMM,diagonalMM:legs?.diagonalMM},new Set(parts.map(p=>p.id)))
@@ -218,7 +221,8 @@ export function saveFeature(parts:readonly Part[],reading:Reading,kind:FeatureKi
   const identity=source && single.link && !sectioned && !kernel ? occurrence(source) : undefined
   const link=identity && identity.length<=4096 && single.link ? {...single.link,occurrence:identity} : undefined
   const area=kind==='area'
-  return validated({...text,feature:kind,link,method:'minimum',extended:false,shown:true,sectioned,
+  const cad=!sectioned && kernel ? captureCad(parts,reading,1) : undefined
+  return validated({...text,cad,feature:kind,link,method:'minimum',extended:false,shown:true,sectioned,
     distanceMM:area?0:measure.value,areaMM2:area?measure.value:undefined,
     witnesses:[{part,pointM:a},{part,pointM:b}],
     provenance:kernel ? {source:'brep',accuracy:'kernel',kernel,toleranceMetres:null} : meshProvenance
@@ -233,7 +237,7 @@ function checkRows(parts:readonly Part[]|undefined,rows:SavedDimension[]) {
 
 export async function packDimensions(parts:readonly Part[],items:SavedDimension[],signal:AbortSignal) {
   const dimensions=checkRows(parts,items)
-  const data={format:'KerfMesh Dimensions',version:dimensions.some(d=>d.pair)?5:dimensions.some(d=>d.link)?4:dimensions.some(d=>d.feature)?3:2,geometry:await fingerprint(parts,signal),dimensions}
+  const data={format:'KerfMesh Dimensions',version:dimensions.some(d=>d.cad)?6:dimensions.some(d=>d.pair)?5:dimensions.some(d=>d.link)?4:dimensions.some(d=>d.feature)?3:2,geometry:await fingerprint(parts,signal),dimensions}
   if (new Blob([JSON.stringify(data,null,2)]).size>limit) throw Error('Dimensions exceed 1 MiB.')
   return data
 }
@@ -244,9 +248,11 @@ export async function inspectDimensions(parts:readonly Part[],file:Blob,signal:A
   let data
   try { data=JSON.parse(await file.text()) } catch { throw Error('Invalid dimensions file.') }
   signal.throwIfAborted()
-  if (data?.format!=='KerfMesh Dimensions' || ![1,2,3,4,5].includes(data.version) || !plain(data.geometry,64) || !/^[a-f0-9]{64}$/.test(data.geometry)) throw Error('Choose a KerfMesh dimensions JSON file.')
+  if (data?.format!=='KerfMesh Dimensions' || ![1,2,3,4,5,6].includes(data.version) || !plain(data.geometry,64) || !/^[a-f0-9]{64}$/.test(data.geometry)) throw Error('Choose a KerfMesh dimensions JSON file.')
   const changed=data.geometry!==await fingerprint(parts,signal)
   const rows=checkRows(changed?undefined:parts,data.dimensions)
+  if (data.version===6 && !rows.some(d=>d.cad)) throw Error('Missing KerfMesh CAD references.')
+  if (data.version<6 && rows.some(d=>d.cad)) throw Error('Invalid CAD reference version.')
   if (data.version<5 && rows.some(d=>d.pair)) throw Error('Invalid pair reference version.')
   if (data.version<4 && rows.some(d=>d.link)) throw Error('Invalid feature reference version.')
   if (data.version<3 && rows.some(d=>d.feature)) throw Error('Invalid KerfMesh dimensions version.')
@@ -260,7 +266,7 @@ export async function openDimensions(parts:readonly Part[],file:Blob,signal:Abor
   return rows
 }
 
-function cell(v:string|number|undefined) {
+export function cell(v:string|number|undefined) {
   if (v===undefined) return ''
   if (typeof v==='number') return String(v)
   // Quote text and force potential spreadsheet formulas to remain text.

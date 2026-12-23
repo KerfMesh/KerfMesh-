@@ -2,6 +2,42 @@
 
 ## Main branch
 
+### MEAS-02 and DOC-01 · STEP revision review and portable dimensions
+
+Site v51 delivers five increments.
+
+1. Dimension JSON v6 stores review hints for eligible STEP faces.
+2. Remeasure proposes current trimmed areas, radii and diameters.
+3. Paired review recomputes minimum gaps and supported analytic angles.
+4. Revision CSV includes changes, limits, selections and unresolved rows.
+5. Project v4 carries committed dimensions, notes, visibility and links.
+
+Choose Measure → Saved → Save JSON before switching to a revision. Use
+Open JSON → Remeasure, check the suggested faces, tick Include and use
+Add selected. Export Revision CSV before closing review. Use Repair when
+a hint fails. Save project as includes committed dimensions. Annotations
+restore against the embedded model with a clean history. Earlier project
+and dimension formats stay readable. Redeploy v50 to roll back, keeping
+v4 projects and v6 measurements for v51 or later.
+
+51 focused tests passed across revision, repair, CAD inspection, dimension
+and project exchange, and the epic register. Type checks and production
+build passed with zero diagnostics. Standalone HTML is 1,349,805 bytes
+(+7,193 within 16 KiB). Full regression remains on the morning schedule.
+
+In Chromium preview, Open CASCADE remeasured three saved readings after
+the STEP roller moved 10 mm along X. The minimum rose from 25.00 to
+34.57 mm, radius stayed 5.00 mm and axis angle stayed 0.00°. No proposal
+was preselected. Revision CSV downloaded. A downloaded project reopened
+with all three Linked CAD faces labels and both history buttons disabled.
+
+Hints require unique named paths and distinct normalized bounds, up to
+100,000 triangles per part. They cannot prove persistent engineering
+identity. Ambiguous, incomplete and unsupported cases need manual review.
+Physical phones, exporter diversity and industrial scale remain unverified.
+Next improve native matching for rotated placements using validated local
+frames. Keep motion deferred.
+
 ### MEAS-02 · Native CAD measurement repair
 
 Site v50 adds manual repair for saved STEP face area, radius, diameter,

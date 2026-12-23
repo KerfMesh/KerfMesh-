@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { projectBase, projectExtension, writeProject, type ProjectState } from '../sdk'
+  import { packDimensions, type Part, type SavedDimension, projectBase, projectExtension, writeProject, type ProjectState } from '../sdk'
   import { download, locationPicker, writeToLocation } from './destination'
 
   let dialog: HTMLDialogElement
   let job: AbortController | undefined
   let archive = $state.raw<Blob>()
-  let count = $state(0)
+  let count = $state(0),saved=$state(0)
   let manifest = $state.raw<ProjectState>()
   let title = $state(''), error = $state(''), saving = $state(false)
   let picker = $state.raw<ReturnType<typeof locationPicker>>()
@@ -22,7 +22,9 @@
   }
   onDestroy(clear)
 
-  export async function show(source: File, inputs: ProjectState, suggested: string, companions: readonly File[] = []) {
+  export async function show(source: File, inputs: ProjectState, suggested: string, companions: readonly File[],
+      parts:readonly Part[],rows:SavedDimension[]) {
+    saved=rows.length
     count = companions.length
     clear()
     const request = job = new AbortController()
@@ -33,7 +35,8 @@
     saving = false
     dialog.showModal()
     try {
-      const data = await writeProject(source, inputs, request.signal, companions)
+      const state=rows.length?{...inputs,annotations:await packDimensions(parts,rows,request.signal)}:inputs
+      const data = await writeProject(source,state,request.signal,companions)
       if (!request.signal.aborted) archive = data
     } catch (e) {
       if (!request.signal.aborted) error = e instanceof Error ? e.message : 'Cannot prepare project'
@@ -70,6 +73,7 @@
     <div class="contents">
       <strong>{manifest.sourceName}</strong>
       <span>{manifest.occurrenceIds.length} {manifest.occurrenceIds.length === 1 ? 'part' : 'parts'} · {manifest.hidden.length} hidden</span>
+      {#if saved}<span>{saved} saved {saved===1?'dimension':'dimensions'} · includes notes and hidden labels</span>{/if}
       {#if count}<span>{count} companion {count === 1 ? 'file' : 'files'} included</span>{/if}
       {#if manifest.motion}
         <span>Joint motion · {manifest.motion.kind}{manifest.motion.links ? ' · ' + manifest.motion.links.length + ' followers' : ''}</span>

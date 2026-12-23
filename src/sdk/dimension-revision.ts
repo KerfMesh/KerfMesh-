@@ -2,7 +2,7 @@ import type { Part, Reading } from './contracts'
 import type { Recheck, RevisionQuery, RevisionResult } from './geometry/feature-link'
 import type { PairQuery, PairAnswer } from './geometry/pair-link'
 import { meshProvenance } from './kernel'
-import { occurrence, saveDimension, saveFeature, dimensionText, type SavedDimension } from './annotations'
+import { cell, dimensionStatus, occurrence, saveDimension, saveFeature, dimensionText, type SavedDimension } from './annotations'
 
 export type RevisionRow={before:SavedDimension;after?:SavedDimension;reason?:string;manual?:boolean;cadLabels?:string[]}
 
@@ -121,4 +121,21 @@ export async function proposeDimensions(parts:readonly Part[],rows:SavedDimensio
     })
   }
   return proposals
+}
+
+/** Export the entire review, including unresolved rows. Selection is a draft, never an approval. */
+export function revisionCSV(rows:readonly RevisionRow[],selected:readonly number[]) {
+  const value=(d:SavedDimension)=>d.feature==='area'?d.areaMM2!:d.angular?d.angleDegrees!:d.distanceMM
+  const parts=(d:SavedDimension)=>d.feature?d.witnesses[0].part:d.witnesses.map(w=>w.part).join(' / ')
+  const header='No,Title,Quantity,Unit,Recorded,Current,Change,Nominal,Tolerance +/-,Previous result,Current result,Selection,Match,Original parts,Current parts,Current CAD faces,Source,Kernel,Previous solver tolerance m,Current solver tolerance m,Reason,Note'
+  const lines=rows.map(({before:d,after,reason,manual,cadLabels},i)=>{
+    const p=d.provenance
+    return [i+1,d.title,d.feature??d.angular?.kind??d.method,d.feature==='area'?'mm²':d.angular?'deg':'mm',
+      value(d),after && value(after),after && value(after)-value(d),d.nominalMM2??d.nominalDeg??d.nominalMM,
+      d.toleranceMM2??d.toleranceDeg??d.toleranceMM,dimensionStatus(d),after && dimensionStatus(after),
+      !after?'Unavailable':selected.includes(i)?'Selected':'Unchecked',!after?'Unresolved':manual?'Manual':'Proposed',
+      parts(d),after && parts(after),cadLabels?.join(' / '),p.source,p.source==='brep'?p.kernel:undefined,
+      p.toleranceMetres??undefined,after?.provenance.toleranceMetres??undefined,reason,d.note].map(cell).join(',')
+  })
+  return [header,...lines].join('\r\n')+'\r\n'
 }
