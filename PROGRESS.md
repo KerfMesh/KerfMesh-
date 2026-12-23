@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### ADD-02 · Platform Add-in Manager planning
+
+Added P0 requirements for a discoverable Apps/Add-ins entry, generic manifest catalog, installed/available listing, compatibility states, scoped lifecycle actions and application launcher. Trusted local packages first; external distribution remains gated. Updated E15/E16, roadmap, architecture, UI design and register checks. No runtime manager, package installation, external marketplace or deployment delivered by this documentation change. Epic totals remain 35.
+
 ### LIB-01 · Platform component-library toolbar planning
 
 Added P0 generic toolbar/browser and public catalog/placement contracts to E25/E16/E15, before INT-01 and alongside shared physics work. Add-ins supply content and capability-scoped placement adapters, not duplicated UI; acceptance spans mechanical, architectural and 2D fixtures, permissions, undo and offline pinned definitions. Updated design system, architecture, requirements, roadmap and register checks. No runtime toolbar, provider, new dependency or deployment delivered in this planning change. Epic totals remain 35.
