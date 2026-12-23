@@ -4,7 +4,13 @@ Use the hosted build for optional applications. Open **Apps → Interior Designe
 or launch with `?app=kerfmesh.interior`. The shell starts only the requested
 application. Run `npm run build` for both hosted/ and the standalone viewer.
 
-### Interior Designer · 0.2.0 preview
+### Interior Designer · 0.3.0 preview
+
+**Rotate a sofa** by selecting it in Move and dragging the circular handle.
+Tap the handle for 90° or use Rotation and Apply changes for an exact angle.
+For the sample sofa, tap **Find space** and **Place** after a blocked turn.
+Use Rotation snap for free, 15°, 45° or 90° increments. Hold Shift for free drag.
+The file format now writes version 2 and reads version 1 with zero rotations.
 
 1. Select a piece in the room or scene list. Edit dimensions in metres or a finish,
    check the proposed INR total and choose **Apply changes**. Use **Inputs** for

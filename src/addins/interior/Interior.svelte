@@ -7,7 +7,8 @@
  import {csv,download,money,precision} from './quote'
  import type {Pose} from './scene'
  import {viewport,type Tool} from './viewport'
- import {fits} from './design'
+ import {fits,clearance} from './design'
+ import {angle,nearest} from './layout'
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
@@ -28,8 +29,18 @@
  let job:AbortController|undefined,animation=0
  let canvas:HTMLCanvasElement,file:HTMLInputElement,side:HTMLElement,inputs:Inputs
  let scene:ReturnType<typeof viewport>|undefined
+ let cameraTick=$state(0)
+ let turning=$state(false)
+ let spin:{id:number;initial:Item;before?:Item;x:number;y:number;start:number;originX:number;originY:number}|undefined
  const part=$derived(doc.parts.find(p=>p.id===selected))
  const valid=$derived(!preview||fits(doc,preview))
+ const focus=$derived(preview??part)
+ const outline=$derived.by(()=>{
+   void cameraTick
+   if(focus&&tool==='Move'&&tab==='Design'&&!running&&!pose&&!draft)
+     return scene?.outline(focus)
+ })
+ const warning=$derived(preview&&!valid?clearance(doc,preview).label:'')
  const total=$derived(quote(doc))
  const alternative=$derived.by(()=>{
    if(!part||part.kind!=='Cabinet')return
@@ -52,7 +63,7 @@
    result=undefined;running=false;pose=undefined;status=''
  }
  function refresh(){
-   dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
+   spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
    if(!doc.parts.some(i=>i.id===selected))selected='room'
    scene?.update(doc);host.changed()
  }
@@ -82,7 +93,7 @@
    error=''
  }
  function attempt(fn:()=>void){try{error='';fn()}catch(e){error=(e as Error).message}}
- function cancel(){dragging=false;incoming=undefined;preview=undefined;draft=undefined;stop();error='';scene?.update(doc)}
+ function cancel(){turning=false;spin=undefined;dragging=false;incoming=undefined;preview=undefined;draft=undefined;stop();error='';scene?.update(doc)}
  function insert(kind:Kind){
    if(draft){error='Apply or cancel your edits before placing a component.';return}
    cancel()
@@ -102,8 +113,57 @@
      if(inserted){
        transact(d=>d.parts.push(p))
        host.catalog.placed(providerId,p.kind)
-     }else inputs.apply(inputs.propose({[p.id+'.x']:p.x,[p.id+'.z']:p.z}))
+     }else{
+       const original=doc.parts.find(i=>i.id===p.id)!
+       const changes:Record<string,number>={}
+       for(const key of ['rotation','x','z'] as const)if(p[key]!==original[key])changes[p.id+'.'+key]=p[key]
+       if(Object.keys(changes).length)inputs.apply(inputs.propose(changes))
+       else cancel()
+     }
      select(p.id,expand)})
+ }
+ function stagePiece(p:Item,quick=false){
+   stop();error='';tool='Move';tab='Design';preview=p
+   scene?.update(doc,p,undefined,quick)
+ }
+ function findSpace(){
+   if(!preview)return
+   const next=nearest(doc,preview)
+   if(next)stagePiece(next)
+   else error='No free position at this angle. Try a different rotation.'
+ }
+ function rotate(delta:number){
+   if(!focus||dragging||draft||turning||running)return
+   const pending=!!preview
+   stagePiece({...focus,rotation:angle(focus.rotation+delta)})
+   if(!pending&&valid)place(drawer)
+   else if(!valid)drawer=false
+ }
+ function turnStart(e:PointerEvent){
+   if(!outline||!focus||e.button!==0||spin||dragging)return
+   const el=e.currentTarget as HTMLButtonElement
+   const bounds=el.parentElement!.getBoundingClientRect()
+   const x=bounds.left+outline.center.x,y=bounds.top+outline.center.y
+   spin={id:e.pointerId,initial:focus,before:preview,x,y,start:Math.atan2(e.clientY-y,e.clientX-x),originX:e.clientX,originY:e.clientY}
+   el.setPointerCapture(e.pointerId)
+ }
+ function turnMove(e:PointerEvent){
+   if(!spin||spin.id!==e.pointerId)return
+   if(!turning&&Math.hypot(e.clientX-spin.originX,e.clientY-spin.originY)<4)return
+   turning=true
+   const delta=(Math.atan2(e.clientY-spin.y,e.clientX-spin.x)-spin.start)*180/Math.PI
+   const rotation=angle(spin.initial.rotation+delta,e.shiftKey?'Free':doc.snapAngle)
+   if(preview?.rotation!==rotation)stagePiece({...spin.initial,rotation},true)
+ }
+ function turnEnd(e:PointerEvent,abort=false){
+   if(!spin||spin.id!==e.pointerId)return
+   if(!abort)turnMove(e)
+   const {before}=spin,moved=turning
+   spin=undefined;turning=false
+   if(abort){preview=before;scene?.update(doc,before);return}
+   if(!moved)rotate(90)
+   else if(!before&&valid)place(drawer)
+   else if(!valid)drawer=false
  }
  function begin(item:Item){
    if(draft||running||preview)return false
@@ -184,8 +244,9 @@
  function keys(e:KeyboardEvent){
   if(!canvas?.clientWidth||document.querySelector('dialog[open]'))return
   if(e.key==='Escape'){scene?.abort();cancel();drawer=false}
-  if(dragging)return
+  if(dragging||turning)return
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)){
+   if(e.key.toLowerCase()==='r'&&tab==='Design'&&!e.repeat)rotate(e.shiftKey?-90:90)
    if(e.key==='+'||e.key==='=')scene?.zoom(1.25)
    if(e.key==='-')scene?.zoom(.8)
    if(e.key==='0')changeView(view)
@@ -199,7 +260,7 @@
  }
  onMount(()=>{
    bind()
-   scene=viewport(canvas,{select,move,begin,drop,tool:()=>tool,magnify:v=>percent=v,
+   scene=viewport(canvas,{cameraChanged:()=>cameraTick++,select,move,begin,drop,tool:()=>tool,magnify:v=>percent=v,
      thumbnail:(kind,url)=>images[providerId+'/'+kind]=url,
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
@@ -250,13 +311,32 @@
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
    <canvas aria-label="Interactive room" bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
-   {#if dragging}
+   {#if outline&&focus}
+    <svg class="guide" aria-hidden="true">
+     <polygon points={outline.points} class={valid?'allowed':'conflict'}/>
+     {#if !dragging}
+      <line x1={outline.center.x} y1={outline.center.y} x2={outline.handle.x} y2={outline.handle.y}/>
+     {/if}
+    </svg>
+    {#if !dragging}
+     <button class="turnHandle" style:left={outline.handle.x+'px'} style:top={outline.handle.y+'px'}
+       aria-label={'Rotate '+focus.kind} title="Drag to rotate · Tap for 90° · Shift for free rotation"
+       onpointerdown={turnStart} onpointermove={turnMove} onpointerup={e=>turnEnd(e)}
+       onpointercancel={e=>turnEnd(e,true)} onlostpointercapture={e=>turnEnd(e,true)}
+       onclick={e=>{if(!e.detail)rotate(90)}}><Icon name="rotate" size={21}/></button>
+    {/if}
+   {/if}
+   {#if turning}
+    <div class={['dropHint',{blocked:!valid}]} role="status">{focus?.rotation}° {warning?' · '+warning:''}</div>
+   {:else if dragging}
     <div class={['dropHint',{blocked:!valid}]} role="status">
      {preview?valid?preview.kind+' · '+preview.x.toFixed(2)+' × '+preview.z.toFixed(2)+' m':'Blocked · Find clear floor':'Drag onto the floor'}
     </div>
    {:else if preview}
     <div class="placingBar">
-     <span>{valid?preview.kind:'Blocked'} · {preview.x} × {preview.z} m</span>
+     <span>{valid?preview.kind:'Blocked by '+warning} · {preview.rotation}° · {preview.x} × {preview.z} m</span>
+     <button aria-label="Turn preview" onclick={()=>rotate(90)}><Icon name="rotate"/></button>
+     {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
      <button aria-label="Left" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
      <button aria-label="Back" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
      <button aria-label="Near" onclick={()=>move(preview!.x,preview!.z+.05)}>↓</button>
@@ -298,9 +378,17 @@
       {/each}
      </div>
      <div class="eyebrow">{part?.kind??'Room'} properties</div>
+     {#if part}
+      <div class="controlrow">
+       <button aria-label="Rotate left" disabled={!!draft||running} onclick={()=>rotate(-90)}>−90°</button>
+       <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}>Reset</button>
+       <button aria-label="Rotate right" disabled={!!draft||running} onclick={()=>rotate(90)}>+90°</button>
+      </div>
+      {@render field(params.find(f=>f.id==='snapAngle')!)}
+     {/if}
      {#each params.filter(f=>f.target===selected) as f (f.id)}{@render field(f)}{/each}
      {#if part}
-      <p>Nearest clearance · {precision(margins*1000)} mm</p>
+      <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
       <div class="controlrow">
        <button onclick={()=>{cancel();tool='Move';preview=part;drawer=false;scene?.update(doc,preview)}}>Move</button>
        <button onclick={()=>transact(d=>d.parts=d.parts.filter(i=>i.id!==selected))}>Remove</button>

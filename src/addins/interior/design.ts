@@ -1,9 +1,9 @@
 import type { Field,Changes,Definition } from '../../sdk/studio'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
-import { roomAreas,separation,type Room } from '../../sdk/space'
+import { roomAreas,separation,footprint,rotateXZ,type Room } from '../../sdk/space'
 import type { Box,Study } from '../../sdk/dynamics'
 export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'
-export type Item={id:string;kind:Kind;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export type Item={id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak']
 }
@@ -14,7 +14,7 @@ export const items:Definition[]=(Object.keys(presets) as Kind[]).map((id,i)=>({
 }))
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
   const [width,height,depth,finish]=presets[kind]
-  return {id,kind,x,z,width,height,depth,finish}
+  return {id,kind,rotation:0,x,z,width,height,depth,finish}
 }
 const rates={
  'Ply 18 mm':800,Walnut:1450,Oak:960,Stone:1250,Linen:720,Sage:850,Leather:1950,
@@ -22,26 +22,40 @@ const rates={
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
 type SKU=keyof typeof rates
-export type Design={version:1;id:string;room:Room;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
+export type Design={version:2;snapAngle:string;id:string;room:Room;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
 export function sample():Design{
- return {version:1,id:crypto.randomUUID(),room:{width:5.6,depth:4.4,height:2.85},
+ return {version:2,snapAngle:'15°',id:crypto.randomUUID(),room:{width:5.6,depth:4.4,height:2.85},
  parts:[make('Cabinet',2.65,.34,'sideboard'),make('Sofa',.61,2.66,'lounge'),make('Table',2.25,2.7,'coffee'),make('Planter',.58,.61,'olive')],
  prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,load:3,date:'2026-12-23'}
 }
-export function box(i:Item):Box{return {center:[i.x,i.height/2,i.z],size:[i.width,i.height,i.depth]}}
+export function box(i:Item):Box{return {yaw:i.rotation*Math.PI/180,center:[i.x,i.height/2,i.z],size:[i.width,i.height,i.depth]}}
 export const door=(d:Design)=>({width:.92,height:2.18,x:d.room.width-.82})
-export function clear(d:Design,p:Item){
- const gaps=d.parts.filter(i=>p.id!==i.id).map(i=>separation(box(p),box(i)))
- return Math.min(p.x-p.width/2,p.z-p.depth/2,d.room.width-p.x-p.width/2,d.room.depth-p.z-p.depth/2,...gaps)
+export function distances(d:Design,p:Item){
+ const b=footprint(box(p))
+ return {Left:p.x-b.x,Back:p.z-b.z,Right:d.room.width-p.x-b.x,Front:d.room.depth-p.z-b.z}
 }
+export function clearance(d:Design,p:Item){
+ const subject=box(p),gaps=distances(d,p)
+ let label='',gap=Infinity
+ function check(name:string,v:number){if(v<gap){label=name;gap=v}}
+ for(const [side,v] of Object.entries(gaps))check(side+' wall',v)
+ check('Doorway',separation(subject,{center:[door(d).x,1,.0275],size:[.92,2,.055]}))
+ d.parts.forEach((other,i)=>{
+   if(other.id!==p.id)check(other.kind+' '+(i+1),separation(subject,box(other)))
+ })
+ return {label,gap}
+}
+export function clear(d:Design,p:Item){return clearance(d,p).gap}
 function num(id:string,label:string,unit:string,min:number,max:number,path:string[],step=.01):Field{
  return {id,target:id.split('.')[0],label,type:'number',unit,min,max,step,path:['Interior',...path]}
 }
 export function fields(d:Design):Field[]{
- const fs:Field[]=[num('room.width','Width','m',4.2,10,['Room']),num('room.depth','Depth','m',3.6,9,['Room']),
+ const fs:Field[]=[{id:'snapAngle',target:'room',label:'Rotation snap',unit:'°',type:'choice',
+   choices:['Free','15°','45°','90°'],path:['Interior','Room']},num('room.width','Width','m',4.2,10,['Room']),num('room.depth','Depth','m',3.6,9,['Room']),
   num('room.height','Height','m',2.5,5,['Room']),num('load','Drawer payload','kg',0,35,['Simulation'],.5)]
  for(const [n,p] of d.parts.entries()){
   const path=[p.kind+' '+(n+1)]
+  fs.push(num(p.id+'.rotation','Rotation','°',0,360,path,.1))
   for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){
     const limits=p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
      p.kind==='Sofa'?{width:[.79,1.45],height:[.68,1.2],depth:[1.6,3.8]}:
@@ -68,14 +82,13 @@ function owner(d:Design,key:string){
 export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]}
 export function change(d:Design,v:Changes){for(const [id,val] of Object.entries(v)){const a=owner(d,id);a.obj[a.key]=val}}
 export function fits(d:Design,p:Item){
- return clear(d,p)>=-1e-7 && p.height<=d.room.height &&
-   (p.z-p.depth/2>=.055||Math.abs(p.x-door(d).x)>=.46+p.width/2)
+ return clear(d,p)>=-1e-7&&p.height<=d.room.height
 }
 export function validate(d:Design){
- if(d.version!==1||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
+ if(d.version!==2||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
  for(const p of d.parts)if(typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
-    ['room','prices','budget','tax','labor','waste','sheet','delivery','load'].includes(p.id))throw Error('Unknown definition')
+    ['room','prices','budget','tax','labor','waste','sheet','delivery','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
  for(const f of fields(d)){
   const v=read(d,f.id)
   if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
@@ -87,6 +100,10 @@ export function validate(d:Design){
 export function decode(text:string):Design{
  if(text.length>200000)throw Error('Project exceeds 200 KB')
  const d=JSON.parse(text)
+ if(d?.version===1&&Array.isArray(d.parts)){
+   d.version=2;d.snapAngle='15°'
+   for(const p of d.parts)p.rotation=0
+ }
  validate(d)
  return d
 }
@@ -132,6 +149,17 @@ export function motion(d:Design,key:string,kind:'hinge'|'slide'|'entry',revision
  obstacles.push({center:[-.05,1,d.room.depth/2],size:[.1,3,d.room.depth]},
    {center:[d.room.width+.05,1,d.room.depth/2],size:[.1,3,d.room.depth]})
  obstacles.push({center:[d.room.width/2,1,d.room.depth+.05],size:[d.room.width,2,.1]})
+ if(!entry&&p){
+   // Solve in the cabinet frame so both joint axes remain canonical.
+   // Rotate the room and each neighboring collider into that frame.
+   obstacles.push({center:[d.room.width/2,1,-.05],size:[d.room.width,3,.1]})
+   const yaw=box(p).yaw!
+   for(const b of obstacles){
+     const local=rotateXZ(b.center[0]-p.x,b.center[2]-p.z,-yaw)
+     b.center=[p.x+local.x,b.center[1],p.z+local.z]
+     b.yaw=(b.yaw??0)-yaw
+   }
+ }
  return {version:1,revision,units:'SI',body,massKg:slide?4+d.load:w*h*depth*(entry?520:650),
   joint:{kind:slide?'slide':'hinge',anchor:[x-w/2,y,z],travel:slide?depth*.8:Math.PI/2},
   gravity:[0,-9.80665,0],obstacles,seconds:1.6,hz:120}

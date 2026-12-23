@@ -1,4 +1,5 @@
 import type { Design,Item } from './design'
+import {rotateXZ} from '../../sdk/space'
 import { door,motion } from './design'
 export type Pose={id:string;kind:'hinge'|'slide'|'entry';value:number}
 export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;mat:string;form:string;ry:number;rz:number;owner:number}
@@ -66,6 +67,16 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
   }
  }
  function build(p:Item){
+  const first=shapes.length
+  buildLocal(p)
+  const yaw=p.rotation*Math.PI/180
+  if(!yaw)return
+  for(let i=first;i<shapes.length;i++){
+   const o=shapes[i],q=rotateXZ(o.x-p.x,o.z-p.z,yaw)
+   o.x=p.x+q.x;o.z=p.z+q.z;o.ry-=yaw
+  }
+ }
+ function buildLocal(p:Item){
   const {x,z,width:w,height:h,depth:d,finish:f}=p
   if(p.kind==='Cabinet'){
    const front=z+d/2

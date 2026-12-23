@@ -13,7 +13,11 @@ export async function solve(s:Study):Promise<Result>{
     const dynamic=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...s.body.center).setCcdEnabled(true))
     const shape=([x,y,z]:Vec)=>R.ColliderDesc.cuboid(x/2,y/2,z/2).setFriction(.45).setRestitution(.05)
     const collider=world.createCollider(shape(s.body.size).setMass(s.massKg),dynamic)
-    for(const b of s.obstacles)world.createCollider(shape(b.size).setTranslation(...b.center),base)
+    for(const b of s.obstacles){
+      const half=-(b.yaw??0)/2
+      world.createCollider(shape(b.size).setTranslation(...b.center)
+        .setRotation({x:0,y:Math.sin(half),z:0,w:Math.cos(half)}),base)
+    }
     if(s.force)dynamic.addForce(vector(s.force),true)
     if(s.torque)dynamic.addTorque(vector(s.torque),true)
     const j=s.joint

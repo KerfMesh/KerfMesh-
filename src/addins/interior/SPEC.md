@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.2.0
+# INT-01 · Interior Designer 0.3.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -33,3 +33,10 @@ artwork and foliage. Compare at the same resolution using
 tests/interior-interaction.test.ts. In Plan, drag a cabinet from the tray
 and the full library. Check cancellation, blocked drops, undo, estimate
 and the two position fields after moving an existing copy.
+
+## Occurrence rotation
+
+Positive degrees run clockwise in Plan. The SDK accepts radians for
+obstacle yaw. Test the sofa against the left wall, find free space, place,
+undo, redo, save and reopen. All meshes share their occurrence pivot.
+Collision checks cover candidate poses. Use independent fabrication checks.

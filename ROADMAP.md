@@ -8,6 +8,7 @@ Prioritize the shared platform and independent Interior Designer. Reserve
 new Engineering Inspector, standalone Drawing and Mechanical CAD features
 for the last phases. Maintain the existing Viewer and Drawing regressions.
 
+- [x] E4 / E9 / E28 — Orientation controls, oriented clearance, relocation and local cabinet physics.
 - [x] Hosted lazy shell and local manifest launcher. Keep the single-file viewer separate.
 - [x] SDK v1 input proposals, revision guard, local usage tree and starter bindings.
 - [x] Shared catalog filters and preview dispatch for scoped local providers.

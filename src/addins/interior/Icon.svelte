@@ -1,6 +1,7 @@
 <script lang="ts">
  let {name,size=18}:{name:string;size?:number}=$props()
  const paths:Record<string,string>={
+  rotate:'M20 11a8 8 0 1 0-2 7M20 4v7h-7',
   mesh:'M12 2 22 7.5v9L12 22 2 16.5v-9L12 2Zm0 20V12L2 7.5m10 4.5 10-4.5M7 5l10 5v9M7 19v-9l10-5',
   undo:'m8 5-5 5 5 5M3 10h11a6 6 0 0 1 6 6v3',
   redo:'m16 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v3',

@@ -6,6 +6,24 @@
 
 Expanded existing E12/E27/E28 scope with shared optional camera measurement, reconstruction, AR placement and device-validation requirements. Manual/hybrid modelling is mandatory and first: empty, furnished and unbuilt rooms, editable measured walls and components, existing/proposed distinction, no camera dependency, common document/Inputs/physics/costing integration. No camera provider, new manual runtime features or deployment delivered by this documentation change; existing manual rectangular room workflow remains. Epic totals unchanged.
 
+### v56 · E4, E9, E28 · Interior Designer 0.3.0
+
+1. Drag the selected occurrence’s rotation handle.
+2. Turn by ±90° with buttons or R and Shift+R, or reset the angle.
+3. Edit an exact degree value through Properties and Inputs.
+4. Choose free, 15°, 45° or 90° snapping.
+5. Orient a library preview before committing.
+6. Inspect the projected footprint and named conflict during placement.
+7. Find the closest valid 50 mm grid point and confirm relocation.
+8. Check oriented furniture, wall and doorway clearances.
+9. Simulate cabinet joints with rotated obstacle boxes.
+10. Migrate old projects and save orientation and snapping in version 2.
+
+Browser checks covered a blocked sofa turn, suggested placement, a table
+handle drag and undo. Focused tests cover geometry, history and Rapier.
+Clearance uses rectangular footprints at the candidate pose. No continuous
+swept-volume guarantee. Physical-device gestures remain unverified.
+
 ### v55 · E4, E25, E28 · Interior Designer 0.2.0
 
 The shared SDK exposes provider thumbnails and pointer placement. The

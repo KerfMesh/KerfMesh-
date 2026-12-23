@@ -1,3 +1,5 @@
+import {corners} from '../../sdk/space'
+import {box} from './design'
 import {compose,type Pose} from './scene'
 import {make,presets,type Design,type Item,type Kind} from './design'
 import {projection,home,pinch,snap,zoomAt,type Camera,type Render,type Point} from './view'
@@ -5,6 +7,7 @@ import {projection,home,pinch,snap,zoomAt,type Camera,type Render,type Point} fr
 export type Tool='Move'|'Orbit'|'Pan'
 type Controls={
  select:(id:string)=>void
+ cameraChanged:()=>void
  tool:()=>Tool
  begin:(item:Item)=>boolean
  move:(x:number,z:number)=>void
@@ -32,7 +35,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   worker.postMessage(msg)
  }
  function draw(quick=false){
-  revision++;fast=quick
+  revision++;fast=quick;ui.cameraChanged()
   clearTimeout(timer)
   if(quick)timer=window.setTimeout(()=>{fast=false;send()},175)
   send()
@@ -163,6 +166,21 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  },{passive:false,signal})
  return {
   zoom,abort,
+  outline(item:Item){
+   if(!data||!canvas.clientWidth||!canvas.clientHeight)return
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   const {a,b,s,t,cx,cy,X,Y,Z,scale}=projection(data.room,camera,w,h)
+   function project(p:{x:number;z:number},height=0){
+    const x=p.x-X,z=p.z-Z
+    return {x:canvas.offsetLeft+cx+(b*x-a*z)*scale,
+     y:canvas.offsetTop+cy+(s*(a*x+b*z)-t*(height-Y))*scale}
+   }
+   const center=project(item,item.height*.5)
+   const ring=corners(box(item)).map(p=>project(p))
+   const handle={x:Math.max(23,Math.min(w-23,center.x+Math.min(92,scale*.68))),
+     y:Math.max(78,Math.min(canvas.offsetTop+h-28,center.y-Math.min(82,scale*.54)))}
+   return {center,handle,points:ring.map(p=>p.x+','+p.y).join(' ')}
+  },
   target(x:number,y:number){
    const p=local(x,y)
    return inside(p)?snap(floor(p)):undefined
