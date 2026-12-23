@@ -38,7 +38,7 @@ export function align(d:Design,p:Item,side:Side){
 }
 export function duplicate(d:Design,p:Item){
  if(d.parts.length>=32)throw Error('This preview supports 32 items.')
- const copy={...p,id:crypto.randomUUID(),existing:false,source:'Design',uncertainty:0}
+ const copy={...p,id:crypto.randomUUID(),existing:p.kind==='Object',source:'Design',uncertainty:0}
  delete copy.observations
  return nearest(d,copy)??copy
 }

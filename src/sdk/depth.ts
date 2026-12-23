@@ -1,0 +1,64 @@
+/// <reference types="webxr" />
+import {cloud,type Survey} from './survey'
+export type DepthProvider=(root:HTMLElement,signal:AbortSignal)=>Promise<XRSession>
+export async function supported(){
+ try{return !!await navigator.xr?.isSessionSupported('immersive-ar')}catch{return false}
+}
+export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:AbortSignal,
+ update:(s:Survey)=>void,status:(s:string)=>void){
+ const session=await open(root,signal)
+ if(signal.aborted){await session.end();return}
+ let worker:Worker|undefined,closed=false,pending=false,last=-Infinity,frames=0
+ const done=()=>{closed=true;worker?.terminate();signal.removeEventListener('abort',end)}
+ const end=()=>{if(!closed){done();void session.end().catch(()=>{})}}
+ signal.addEventListener('abort',end,{once:true})
+ const finished=new Promise<void>((resolve,reject)=>{
+  session.addEventListener('end',()=>{done();resolve()},{once:true})
+  const fail=()=>{reject(Error('Depth tracking interrupted. Start a new scan.'));end()}
+  session.addEventListener('visibilitychange',()=>{if(session.visibilityState==='hidden')fail()})
+  const gl=document.createElement('canvas').getContext('webgl2',{xrCompatible:true,alpha:true})
+  if(!gl||!session.domOverlayState||session.depthUsage!=='cpu-optimized'){fail();return}
+  const layer=new XRWebGLLayer(session,gl,{alpha:true})
+  session.updateRenderState({baseLayer:layer})
+  session.requestReferenceSpace('local').then(space=>{
+   if(closed)return
+   space.addEventListener('reset',fail)
+   worker=new Worker(new URL('./survey.worker.ts',import.meta.url))
+   worker.onerror=fail
+   worker.onmessage=({data})=>{pending=false;if(data&&!closed)update(data)}
+   function frame(time:number,f:XRFrame){
+    if(closed||!gl||!worker)return
+    try{
+     session.requestAnimationFrame(frame)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
+     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
+     if(pending||time-last<125)return
+     last=time
+     const pose=f.getViewerPose(space),view=pose?.views[0]
+     if(!view||pose?.emulatedPosition){status('Tracking paused · Return to a well-lit surface');return}
+     const depth=f.getDepthInformation(view)
+     if(!depth){status('Waiting for depth · Move sideways slowly');return}
+     const packet=cloud(view.projectionMatrix,view.transform.matrix,(u,v)=>depth.getDepthInMeters(u,v))
+     if(packet.length<90){status('Too little depth · Move closer');return}
+     if(frames>=1200){status('Scan limit reached · Review or start over');return}
+     frames++
+     status('Move slowly · Sweep the floor, walls, furniture and ceiling')
+     pending=true
+     worker.postMessage(packet,[packet.buffer])
+    }catch{fail()}
+   }
+   session.requestAnimationFrame(frame)
+  }).catch(fail)
+ })
+ try{await finished}finally{end()}
+}
+
+// Central patch median across a short live sweep. No frame is retained.
+export function tone(pixels:Uint8ClampedArray){
+ const rgb=[0,1,2].map(channel=>{
+  const values=pixels.filter((_,i)=>i%4===channel).sort()
+  return values[Math.floor(values.length/2)]
+ })
+ if(Math.max(...rgb)<24||Math.min(...rgb)>247||!pixels.length)return
+ return '#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('')
+}

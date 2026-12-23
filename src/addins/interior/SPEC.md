@@ -1,8 +1,8 @@
-# INT-01 · Interior Designer 0.6.0
+# INT-01 · Interior Designer 0.7.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
-The fifth bundled definition is a bench. Pick it from the host Library.
+The library also includes a bench and a chair. Pick it from the host Library.
 Verify 50 mm snap, placement cancellation, a fresh ID per copy and undo.
 Reject an edit that overlaps the sofa with the table. Reject files over
 200 KB, duplicate IDs, unsupported versions and unrecognized finishes.
@@ -71,8 +71,7 @@ not model tipping, strength, moving neighboring bodies or floor coverings.
 Launch Design, choose Living room or one item, then Camera ruler. The
 dialog must open without a permission prompt. Enter the measured length
 of a visible reference. Face a flat wall directly, with the reference
-flush to it. Take a still or choose a local JPEG, PNG or WebP up to
-15 MB. The first two taps set the scale and the next two set the target.
+flush to it. Start the camera and pause the live view. The first two taps set the scale and the next two set the target.
 Verify point placement in portrait and landscape. Arrow keys move the
 cursor, Shift increases the step and Enter marks a point.
 
@@ -86,3 +85,20 @@ network for raw images. A project stores only scalar observation data.
 Do not infer accuracy from on-screen rounding. No pose tracking, surface
 detection, depth, lens or perspective correction. Physical validation
 against a tape or laser on representative phones remains open.
+
+## CAP-02 · Guided scan preview
+
+Start from Scan room. Permission is requested only on explicit start.
+Capture up to eight 32 × 24 depth grids per second in local space.
+Use one in-flight packet, at most 60,000 voxels and 1,200 frames.
+Discard the worker on exit or tracking reset. Reject missing surfaces.
+Review approximate bounds and remove candidates before replacing the layout.
+The colour sweep samples 18 central patches per surface. Retain only two
+RGB colours. Check denial, cancellation, site switching and session exit
+on real hardware before claiming support. Compare to measured controls.
+
+Scanned dimensions carry source and time, with unknown uncertainty.
+A depth reading uses referenceM zero to indicate no planar calibration.
+Generic boxes remain existing until replaced. Shapes, orientations, finishes
+and mass values are estimates. No opening or rug is included by default.
+Test the undo history, Inputs corrections, rendering and budget after reopen.

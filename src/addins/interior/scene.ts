@@ -2,12 +2,13 @@ import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
 import { door,motion,windowOpening } from './design'
 export type Pose={id:string;kind:'hinge'|'slide'|'entry';value:number}
-export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;mat:string;form:string;ry:number;rz:number;owner:number}
+export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;tint?:number;mat:string;form:string;ry:number;rz:number;owner:number}
 export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  const shapes:Shape[]=[]
  let owner=0
  const put=(x:number,y:number,z:number,w:number,h:number,d:number,mat:string,form='box',ry=0,rz=0)=>{
-  shapes.push({x,y,z,w,h,d,mat,form,ry,rz,owner})
+  const tone=!design.room.useColours?'':mat==='Floor'?design.room.floorTone:mat==='Plaster'?design.room.wallTone:''
+  shapes.push({x,y,z,w,h,d,mat,form,ry,rz,owner,...(tone?{tint:parseInt(tone.slice(1),16)}:{})})
  }
  let seed=71
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -21,6 +22,10 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
   for(const side of [-1,1])for(let i=0;i<3;i++)put(W*.46+side*(1.51+i*.018),.019,D*.59,.008,.002,2.42,'Sand')
  }
  const height=plan?.1:H,left=gate.x-gate.width/2,right=gate.x+gate.width/2
+ if(!design.room.openings){
+  put(W/2,height/2,-.065,W,height,.13,'Plaster')
+  put(-.065,height/2,D/2,.13,height,D,'Plaster')
+ }else{
  put(left/2,height/2,-.065,left,height,.13,'Plaster')
  put((W+right)/2,height/2,-.065,W-right,height,.13,'Plaster')
  for(const s of [-1,1])put(gate.x+s*(gate.width/2+.026),Math.min(height,gate.height+.04)/2,.01,.06,Math.min(height,gate.height+.04),.08,'Trim')
@@ -55,13 +60,14 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
    }
   }
  }
+ }
  const swing=(x:number,y:number,z:number,w:number,h:number,d:number,a:number,mat:string)=>{
    const xx=(t:number,b:number)=>x+Math.cos(a)*t-Math.sin(a)*b
    const zz=(t:number,b:number)=>z+Math.sin(a)*t+Math.cos(a)*b
    put(xx(w/2,0),y,zz(w/2,0),w,h,d,mat,'box',-a)
    put(xx(w-.071,.04),y+.02,zz(w-.071,.04),.024,.22,.034,'Brass','tube',-a)
  }
- swing(left,gate.height/2,.026,gate.width,gate.height,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
+ if(design.room.openings)swing(left,gate.height/2,.026,gate.width,gate.height,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
  function vase(x:number,y:number,z:number,r:number,mat:string){
   put(x,y+r,z,r*1.5,r*2,r*1.5,mat,'ball')
   put(x,y+r*1.88,z,r*.63,r*.72,r*.63,mat,'tube')
@@ -120,6 +126,17 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
     put(x+.03*w,h*.49,z+s*(d/2-.092),w*.94,h*.55,.185,f,'soft')
     put(x-.04*w,h*.78,z+s*(d/2-.425),.193,h*.5,.44,s===1?'Rust':'Cream','soft',s*.44,.37)
    }
+  }else if(p.kind==='Object'){
+   put(x,h/2,z,w,h,d,f,'soft')
+  }else if(p.kind==='Chair'){
+   const seat=h*.51
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const post=b<0?h:seat
+    put(x+a*w*.405,post/2,z+b*d*.4,.04,post,.04,f,'soft')
+   }
+   put(x,seat-.035,z,w,.07,d,f,'soft')
+   put(x,seat+.012,z+.015,w*.93,.045,d*.86,'Linen','soft')
+   put(x,h*.85,z-d*.41,w,h*.3,.055,f,'soft')
   }else if(p.kind==='Planter'){
    put(x,h*.135,z,w,h*.27,d,f,'tube')
    put(x,h*.272,z,w*.92,.01,d*.92,'Soil','tube')
@@ -136,7 +153,7 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
   }else{
    put(x,h-.04,z,w,.08,d,f,'soft')
    for(const side of [-1,1])put(x+side*w*.34,(h-.075)/2,z,.098,h-.075,d*.87,f,'soft')
-   if(p.kind==='Table'){books(x+w*.2,h,z);vase(x-w*.19,h,z,.085,'Espresso')}
+   if(p.kind==='Table'&&!p.existing){books(x+w*.2,h,z);vase(x-w*.19,h,z,.085,'Espresso')}
   }
  }
  design.parts.forEach((p,i)=>{owner=i+1;if(ghost?.id!==p.id)build(p)})

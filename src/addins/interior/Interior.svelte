@@ -3,6 +3,7 @@
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import {simulate,reactions,type Result} from '../../sdk/dynamics'
+ import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
  import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
  import {csv,inventory,download,money,precision} from './quote'
@@ -21,6 +22,23 @@
  const images=$state<Record<string,string>>({})
  let entries=$state.raw<ReturnType<Studio['catalog']['search']>>([])
  let tool=$state<Tool>('Move'),percent=$state(100),dragging=$state(false)
+ let scanning=$state.raw<Proposal>()
+ let scanCommit:{layout?:DraftRoom;palette?:Palette}|undefined
+ function openScan(){
+   if(busyEdit||measuring)return
+   resetStudy();manualMenu=false;scanning=inputs.propose({})
+ }
+ function acceptScan(layout?:DraftRoom,palette?:Palette){
+   if(!scanning||busyEdit||(!layout&&!palette))throw Error('Room changed. Start another scan.')
+   const {width,depth,height}=layout?.room??doc.room
+   scanCommit={layout,palette}
+   try{
+    inputs.apply({...scanning,changes:layout?{'room.width':width,'room.depth':depth,'room.height':height,'room.openings':false,'room.decor':false}:
+     {'room.useColours':true}})
+    scanning=undefined
+    if(layout){select('room',false);changeView('Room')}
+   }finally{scanCommit=undefined}
+ }
  let measuring=$state.raw<{proposal:Proposal;target:string}>()
  let observation:{id:string;reading:Observation}|undefined
  function openRuler(){
@@ -54,7 +72,7 @@
  let turning=$state(false)
  let spin:{id:number;initial:Item;before?:Item;x:number;y:number;start:number;originX:number;originY:number}|undefined
  const part=$derived(doc.parts.find(p=>p.id===selected))
- const targetName=$derived(part?part.kind+' '+(doc.parts.indexOf(part)+1):'Room door')
+ const targetName=$derived(part?part.kind+' '+(doc.parts.indexOf(part)+1):doc.room.openings?'Room door':'Room')
  const valid=$derived(!preview||fits(doc,preview))
  const focus=$derived(preview??part)
  const outline=$derived.by(()=>{
@@ -118,7 +136,13 @@
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
   inputs=host.bind({document:doc.id,revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
-    commit:v=>transact(d=>change(d,v,observation)),undo:()=>step(-1),redo:()=>step(1),
+    commit:v=>transact(d=>{
+     if(scanCommit?.layout){
+      d.room=structuredClone(scanCommit.layout.room);d.parts=structuredClone(scanCommit.layout.parts)
+     }
+     if(scanCommit?.palette)Object.assign(d.room,scanCommit.palette,{useColours:true})
+     change(d,v,observation)
+    }),undo:()=>step(-1),redo:()=>step(1),
     locate:id=>{
       const f=params.find(f=>f.id===id)
       if(!f)return
@@ -185,10 +209,10 @@
      const inserted=!doc.parts.some(i=>i.id===p.id)
      if(inserted){
        transact(d=>d.parts.push(p))
-       host.catalog.placed(providerId,p.kind)
+       if(p.kind!=='Object')host.catalog.placed(providerId,p.kind)
      }else if(previewChange){
        transact(d=>d.parts=withPiece(d,p).parts)
-       host.catalog.placed(providerId,p.kind)
+       if(p.kind!=='Object')host.catalog.placed(providerId,p.kind)
      }else{
        const original=doc.parts.find(i=>i.id===p.id)!
        const changes:Record<string,number>={}
@@ -364,7 +388,7 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v){measuring=undefined;resetStudy()}})
+   host.visible(v=>{scene?.visible(v);if(!v){scanning=measuring=undefined;resetStudy()}})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
@@ -388,6 +412,15 @@
  </label>
 {/snippet}
 <div class={['interior',{night}]}>
+ {#if scanning}
+  {#await import('./Scan.svelte')}
+   <span role="status">Loading scanner…</span>
+  {:then module}
+   <module.default studio={host} {doc} accept={acceptScan} close={()=>scanning=undefined}/>
+  {:catch}
+   <button onclick={()=>scanning=undefined}>Scanner unavailable · Return to manual editing</button>
+  {/await}
+ {/if}
  {#if measuring}
   {#await import('./Ruler.svelte')}
    <span role="status">Loading camera ruler…</span>
@@ -415,7 +448,7 @@
   <ComponentTray catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
   <div class="stage">
    <div class="hud">
-    <div class="roomLabel"><Icon name="room"/> Living room <small>{precision(doc.room.width*doc.room.depth)} m²</small></div>
+    <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={openScan}><Icon name="camera"/><span>Scan room</span></button>
     <div class="pills">
      {#each ['Room','Plan','Front'] as mode}<button aria-pressed={view===mode} onclick={()=>changeView(mode)}>{mode}</button>{/each}
     </div>
@@ -424,7 +457,7 @@
    <canvas aria-label="Interactive room" bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
    {#if planGuide&&tab!=='Physics'}
     <svg class="guide" aria-hidden="true">
-     <path class="swingArc" d={planGuide.arc}/>
+     {#if doc.room.openings}<path class="swingArc" d={planGuide.arc}/>{/if}
      <path class="sizeLine" d={planGuide.lines}/>
     </svg>
     <button class="planSize" disabled={!!draft} title="Edit room width" aria-label="Edit room width"
@@ -498,6 +531,7 @@
      </div>
      {#if manualMenu}
       <div class="manualMenu">
+       <button class="wide primaryKM" aria-label="Scan new room" onclick={openScan}><Icon name="camera"/> Scan room</button>
        <b>Manual room</b>
        <p>Start empty or measure this layout. Both keep your rates and budget. Undo restores the previous layout.</p>
        <button class="wide primaryKM" onclick={()=>manual(true)}>Start empty room</button>
@@ -544,15 +578,17 @@
       </details>
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
-     {#each params.filter(f=>f.target===selected&&f.path[1]!=='Simulation').sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
+     {#each params.filter(f=>f.target===selected&&f.path[1]!=='Simulation'&&
+       ((draft?.changes['room.openings']??doc.room.openings)||!['Door','Window'].includes(f.path[2]))&&
+       (f.id!=='room.useColours'||doc.room.wallTone)).sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
       {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
-       {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a camera or photo reading.</p>{/if}
+       {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a scan or ruler reading.</p>{/if}
       {/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}
       {const record=$derived((part??doc.room).observations?.[f.id.split('.')[1]])}
-      {#if record}<small>{record.source} · Approximate · {Math.round(record.referenceM*1000)} mm reference · {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
+      {#if record}<small>{record.source} · Approximate · {#if record.source!=='Depth scan'}{Math.round(record.referenceM*1000)} mm reference ·{/if} {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
      {/each}
      {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
@@ -573,7 +609,7 @@
        {#each doc.parts as item,i}
         <button aria-pressed={item.id===selected} onclick={()=>pickTarget(item.id)}>{item.kind} {i+1}<small>{item.finish}</small></button>
        {/each}
-       <button aria-pressed={!part} onclick={()=>pickTarget('room')}>Room door</button>
+       {#if doc.room.openings}<button aria-pressed={!part} onclick={()=>pickTarget('room')}>Room door</button>{/if}
       </div>
      {/if}
      {#if part}
@@ -585,8 +621,10 @@
         </button>
        {/each}
       </div>
-     {:else}
+     {:else if doc.room.openings}
       <button class="wide primaryKM" disabled={running||!!draft} onclick={()=>test('entry')}>Test room door</button>
+     {:else}
+      <p>Select furniture to test. No room door is modelled.</p>
      {/if}
      {#if isCabinet}
       <div class="controlrow">

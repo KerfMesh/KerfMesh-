@@ -2,6 +2,27 @@
 
 ## Main branch
 
+### E5, E12, E28 · Interior Designer 0.7.0 · CAP-02 preview
+
+Hosted and development startup prefer Interior Designer. Disabled add-ins,
+Viewer bookmarks, explicit app routes and standalone Viewer keep their paths.
+Scan room checks capabilities before requesting camera or AR access.
+The local depth worker estimates rectangular bounds and clusters, followed
+by a reviewable plan with suggested chairs, sofas, tables or generic boxes.
+Accepted layouts replace the room via one undoable Inputs transaction.
+Existing objects carry no purchase cost. Openings and staging start off.
+A separate live sweep can tint walls and flooring, including without AR.
+The optional ruler pauses live video. Removed the photo picker.
+
+44 focused checks include noisy synthetic depth, a rotated furnished room,
+incomplete coverage, cancellation, edits, scope, price and round trips.
+Both production bundles built. Desktop preview confirmed default startup,
+non-AR guidance and chair placement with physics and undo. No physical
+depth device or camera feed was available for validation. All three epics
+remain Partial. Verify tracking, coverage, false positives, measurements
+and battery use on phones. Irregular plans, openings from depth, exact
+furniture recognition and automatic style matching are still outstanding.
+
 ### E5, E12, E28 · Interior Designer 0.6.0 · CAP-01 preview
 
 Design now offers a lazy camera ruler for room dimensions, openings and

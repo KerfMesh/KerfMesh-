@@ -1,16 +1,34 @@
 # KerfMesh platform
 
-Use the hosted build for optional applications. Open **Apps → Interior Designer**
-or launch with `?app=kerfmesh.interior`. The shell starts only the requested
-application. Run `npm run build` for both hosted/ and the standalone viewer.
+Interior Designer opens by default in the hosted app and development server.
+Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
+Viewer examples still open directly. Disabling Interior restores Viewer startup.
+The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.6.0 preview
+### Interior Designer · 0.7.0 preview
+
+**Scan room** opens a local guided scan without requesting a file. On a phone
+with immersive WebXR, CPU depth and DOM overlay, choose **Start room scan**.
+Near the centre, face the longest wall. Sweep slowly over the floor, four
+walls, furniture and ceiling. Review the plan, remove unwanted candidates
+and choose **Create room**. This replaces the current layout in one undoable
+edit, preserves rates and budget, and excludes detected items from purchasing.
+Check dimensions manually and add openings. Use Replace to choose furniture.
+
+The preview estimates rectangular rooms 2–10 m wide, 2–9 m deep and
+2.1–5 m high. It suggests chairs, sofas, tables and generic boxes by shape.
+Partial views, mirrors, people, touching objects and tracking drift can cause
+missed or incorrect objects. Verify with physical measurements. No accuracy
+claim or full style recognition. **Scan wall and floor colours** samples live
+video separately. It works without depth and changes only the palette.
+Raw camera and depth frames stay in memory on the device.
+
 
 **Camera ruler** estimates distances on a flat surface. In **Design**,
 select **Living room** or a piece of furniture, then **Camera ruler**.
 Pick the dimension and enter the actual length of a visible reference in
 millimetres. For example, mark 1 m on the wall and enter 1000. Face the
-wall straight on. Use **Start camera → Take photo** or **Choose photo**.
+wall straight on. Use **Start camera → Pause view**.
 Tap both ends of the reference, then both ends of the dimension on the
 same plane. Review the estimate and apply it to the design. Undo restores
 the previous value. Manual edits remain available without camera access.

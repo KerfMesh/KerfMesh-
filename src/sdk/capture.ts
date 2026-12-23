@@ -1,7 +1,7 @@
 // A single front-facing plane only. No depth, pose or perspective correction.
 export type Pixel = {x:number;y:number}
 export type Observation = {
-  source:'Camera'|'Photo'
+  source:'Camera'|'Photo'|'Depth scan'
   at:number
   referenceM:number
   metres:number
@@ -25,7 +25,7 @@ export function ruler(points:readonly Pixel[],width:number,height:number,referen
 export type CameraProvider=(signal:AbortSignal)=>Promise<MediaStream>
 export async function openCamera(signal:AbortSignal,media=navigator.mediaDevices){
   signal.throwIfAborted()
-  if(!media?.getUserMedia)throw Error('Camera unavailable. Use a photo or enter dimensions manually.')
+  if(!media?.getUserMedia)throw Error('Camera unavailable. Enter dimensions manually.')
   const stream=await media.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false})
   const release=()=>stream.getTracks().forEach(track=>track.stop())
   // A permission request can resolve after the dialog has closed.

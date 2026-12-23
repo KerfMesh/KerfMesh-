@@ -7,7 +7,7 @@
    current:(id:string)=>number;accept:(id:string,reading:Observation)=>void;close:()=>void
  }=$props()
  let connecting=$state(false)
- let dialog:HTMLDialogElement,video:HTMLVideoElement,frame:HTMLCanvasElement,file:HTMLInputElement
+ let dialog:HTMLDialogElement,video:HTMLVideoElement,frame:HTMLCanvasElement
  let session:AbortController|undefined
  let chosen=$state(''),lengthMm=$state<number>(),failure=$state(''),pending=$state(false),live=$state(false)
  let image=$state.raw<{width:number;height:number;source:Observation['source'];at:number}>()
@@ -40,18 +40,18 @@
    try{
      const stream=await camera(request.signal)
      if(request.signal.aborted)return
-     stream.getVideoTracks()[0]?.addEventListener('ended',()=>fail('Camera stopped. Try again or use a photo.'),{signal:request.signal})
+     stream.getVideoTracks()[0]?.addEventListener('ended',()=>fail('Camera stopped. Try again.'),{signal:request.signal})
      connecting=true
      video.srcObject=stream
      await video.play()
      if(!request.signal.aborted){live=true;pending=false}
    }catch(e){
      if(!request.signal.aborted)fail((e as Error).name==='NotAllowedError'?
-       'Camera access denied. Use a photo or enter the dimension manually.':
-       'Camera unavailable. Use a photo or enter the dimension manually.')
+       'Camera access denied. Enter the dimension manually.':
+       'Camera unavailable. Enter the dimension manually.')
    }
  }
- function freeze(src:HTMLVideoElement|ImageBitmap,w:number,h:number,source:Observation['source']){
+ function freeze(src:HTMLVideoElement,w:number,h:number,source:Observation['source']){
    if(!w||!h)throw Error('No frame')
    const scale=Math.min(1,2048/Math.max(w,h))
    frame.width=Math.max(1,Math.round(w*scale));frame.height=Math.max(1,Math.round(h*scale))
@@ -62,20 +62,6 @@
  function snap(){
    try{freeze(video,video.videoWidth,video.videoHeight,'Camera')}
    catch{fail('Could not capture a frame. Please retry.')}
- }
- async function loadPhoto(){
-   const photo=file.files?.[0];file.value=''
-   if(!photo)return
-   reset()
-   if(!['image/png','image/jpeg','image/webp'].includes(photo.type)||photo.size>15_000_000){
-     fail('Choose a JPEG, PNG or WebP up to 15 MB.');return
-   }
-   const request=session=new AbortController();pending=true
-   try{
-     const bitmap=await createImageBitmap(photo)
-     try{if(!request.signal.aborted)freeze(bitmap,bitmap.width,bitmap.height,'Photo')}
-     finally{bitmap.close()}
-   }catch{if(!request.signal.aborted)fail('Unable to read this photo. Try a different file.')}
  }
  function mark(x:number,y:number){
    if(!image||points.length>=4)return
@@ -115,7 +101,7 @@
  })
 </script>
 <dialog bind:this={dialog} aria-label="Camera ruler" onclose={close}>
- <header><strong>Camera ruler</strong><button onclick={close}>Close</button></header>
+ <div class="rulerTop"><strong>Camera ruler</strong><button onclick={close}>Close</button></div>
  <p>{title} · {field.label} currently {current(field.id)} m</p>
  <div class="targets">
   {#each targets as f}
@@ -131,19 +117,17 @@
   <button class="reuse" onclick={()=>lengthMm=current(reference.id)}>Use room reference · {current(reference.id)} mm</button>
  {/if}
  <video muted playsinline hidden={!connecting} bind:this={video}></video>
- <input hidden type="file" accept="image/jpeg,image/png,image/webp" bind:this={file} onchange={loadPhoto}/>
  {#if !image}
   {#if live}
-   <div class="actions"><button onclick={reset}>Stop</button><button class="solid" onclick={snap}>Take photo</button></div>
+   <div class="actions"><button onclick={reset}>Stop</button><button class="solid" onclick={snap}>Pause view</button></div>
   {:else if pending}
-   <div class="actions"><span role="status">Waiting for image…</span><button onclick={reset}>Cancel</button></div>
+   <div class="actions"><span role="status">Waiting for camera…</span><button onclick={reset}>Cancel</button></div>
   {:else}
-   <p>Photos stay on this device. The camera stops when you take the photo or leave.</p>
+   <p>Pause the live view to mark points. Frames stay on this device.</p>
    <div class="actions">
-    <button onclick={()=>file.click()}>Choose photo</button>
     {#if camera&&typeof navigator.mediaDevices?.getUserMedia==='function'}<button class="solid" onclick={start}>Start camera</button>{/if}
    </div>
-   {#if !camera||typeof navigator.mediaDevices?.getUserMedia!=='function'}<p>Camera unavailable. Choose a photo or use manual dimensions.</p>{/if}
+   {#if !camera||typeof navigator.mediaDevices?.getUserMedia!=='function'}<p>Camera unavailable. Use manual dimensions.</p>{/if}
   {/if}
  {:else}
   <p role="status"><b>{prompts[points.length]}</b> · {points.length}/4</p>
@@ -168,7 +152,7 @@
  </button>
  {#if image}
   <div class="actions">
-   <button onclick={reset}>Retake</button>
+   <button onclick={reset}>Resume</button>
    <button disabled={points.length<3} onclick={()=>{points=points.slice(0,2);failure=''}}>Keep scale</button>
    <button disabled={!points.length} onclick={()=>{points=points.slice(0,-1);failure=''}}>Undo point</button>
   </div>
@@ -187,7 +171,7 @@
  dialog{width:min(580px,96vw);max-width:96vw;max-height:94dvh;padding:16px;border:1px solid #ccc;border-radius:16px;background:white;color:#202022;overscroll-behavior:contain}
  dialog::backdrop{background:#121212a8}
  strong{font-size:18px;letter-spacing:-.4px}
- header,.actions,label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .rulerTop,.actions,label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
  p{font-size:14px;line-height:1.4;margin:10px 0;color:#424244}
  .targets{display:flex;gap:5px;flex-wrap:wrap}
  dialog button,dialog input{border:1px solid #ccc;min-height:40px;padding:8px 10px;font-size:14px}

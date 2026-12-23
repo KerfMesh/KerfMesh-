@@ -1,3 +1,4 @@
+import { startup } from './workspace/startup'
 import { mount, unmount } from 'svelte'
 import type { Manifest,Entry } from './sdk/studio'
 import { Suite } from './workspace/suite.svelte'
@@ -29,7 +30,5 @@ for(const [path,meta] of Object.entries(manifests)) {
   suite.add({meta,mount:async({target},studio)=>(await load()).activate(target,studio)})
 }
 const hub=mount(Hub,{target:root,props:{suite}})
-const requested=new URLSearchParams(location.search).get('app')
-const app=suite.packages.find(p=>p.meta.id===requested&&suite.status(p.meta)==='Enabled')
-void suite.show(app?.meta.id??'kerfmesh.viewer')
+void suite.show(startup(location.search,suite.packages.filter(p=>suite.status(p.meta)==='Enabled').map(p=>p.meta.id)))
 if(import.meta.hot)import.meta.hot.dispose(()=>{void suite.workspace.close();void unmount(hub)})

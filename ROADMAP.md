@@ -23,9 +23,10 @@ for the last phases. Maintain the existing Viewer and Drawing regressions.
 - [x] COST-01 — Illustrative INR rates, material rollups, waste, whole sheets, comparison, CSV and print.
 - [ ] Continue with independent hardware validation, device frame-time benchmarks, provider-linked versions, more room shapes, supplier provenance and designer pilot feedback.
 - [ ] CAP-05 (E12/E27/E28, P1 mandatory first): extend existing manual rectangular room editing to plan-based walls, openings, empty/furnished rooms, existing and proposed components, manual measurements, offline round trip; canonical model shared with future capture.
-- [x] CAP-01 (E12/E5/E28) — Optional camera or local photo, known-length calibration, reviewed planar estimates, manual override, Inputs and undo.
+- [x] CAP-01 (E12/E5/E28) — Optional live camera ruler, known-length calibration, reviewed planar estimates, manual override, Inputs and undo.
 - [ ] CAP-01 — Evaluate WebXR/ARCore/RoomPlan and validate tracked two-point measurements, uncertainty and live overlays.
-- [ ] CAP-02 (E12/E27/E28): editable room reconstruction, recognized proxies, review and multi-room alignment.
+- [x] CAP-02 preview — Guided WebXR depth sweep, rectangular room and editable furniture suggestions, plan review, local wall and floor colour sampling. Interior Designer is the hosted default.
+- [ ] CAP-02 — Verify on hardware, extend to openings, irregular plans, stronger recognition, style matching, partial rescans and multi-room alignment.
 - [ ] CAP-03 (E12/E25/E28): AR library insertion, accepted measurements, physics/clearance and material budgets.
 - [ ] CAP-04 (E12/E18/E28): physical-device accuracy, privacy and performance gates; verify dimensions before manufacturing.
 

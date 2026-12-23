@@ -36,7 +36,7 @@ function noise(x:number,y:number){
 }
 function surface(o:Shape,x:number,y:number,z:number,nx:number,ny:number,nz:number){
  const m=o.mat
- let c=colors[m],v=1
+ let c=o.tint??colors[m],v=1
  const jitter=grain(1000*x+451*y,1000*z+291*y)
  if(m==='Floor'||m==='Walnut'||m==='Oak'){
    const floor=m==='Floor',top=Math.abs(ny)>.65

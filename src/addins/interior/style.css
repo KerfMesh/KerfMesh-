@@ -201,3 +201,14 @@
 .interior .pushGrid span{font-size:18px}
 .interior .inspector .readout{margin-top:12px;font-variant-numeric:tabular-nums}
 .interior .simHint{max-width:94%;font-size:12px;text-align:center}
+.interior .scanEntry{justify-self:start;background:#191a1c;color:white;padding:10px 14px;gap:8px;border-radius:10px;box-shadow:0 2px 8px #1112}
+.interior .scanEntry:enabled:hover{background:#37383a}
+@container (max-width:510px){
+ .interior .scanEntry{padding:10px 8px;font-size:12px}
+ .interior .scanEntry svg{display:none}
+ .interior .hud{grid-template-columns:auto 1fr auto;gap:4px}
+ .interior .pills{justify-self:center}
+}
+@container (max-width:350px){
+ .interior .pills button{padding:6px}
+}
