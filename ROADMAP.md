@@ -4,6 +4,8 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+- [x] Add-in download recovery — Covers a one-time local module retry, cancellation and isolated activation.
+
 - [x] Perspective room view — Covers orbit, cursor anchors, floor picking and moving versus settled IDs.
 
 - [x] Selected component support estimates — Cover load balance, rotated bases, drawer travel and independent settings.

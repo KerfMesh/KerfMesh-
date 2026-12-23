@@ -1,3 +1,4 @@
+import { EntryUnavailable } from './entry-loader'
 import { ApplicationRegistry } from '../platform'
 import { ApplicationWorkspace } from '../platform/workspace'
 import { Catalog, Inputs, compatibility, type Grant,type Manifest,type Panel,type Studio } from '../sdk/studio'
@@ -131,7 +132,9 @@ export class Suite {
         if(created){this.ids.delete(id);this.registry.unregister(id)}
       }
       if(!this.sessions.has(m.id))this.failed.add(m.id)
-      this.page='Apps';this.error='Could not open '+m.name+'. Close unused workspaces or retry.'
+      this.page='Apps'
+      this.error=e instanceof EntryUnavailable?'Download failed for '+m.name+'. Check your connection and retry.':
+        'Could not open '+m.name+'. Close unused workspaces or retry.'
       console.error(e)
     } finally {this.busy=false;this.version++}
   }

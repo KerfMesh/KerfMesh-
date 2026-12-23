@@ -1,3 +1,4 @@
+import { entryLoader } from './workspace/entry-loader'
 import { startup } from './workspace/startup'
 import { mount, unmount } from 'svelte'
 import type { Manifest,Entry } from './sdk/studio'
@@ -24,10 +25,13 @@ suite.add({meta:{...common,id:'kerfmesh.drawing',name:'Drawing',description:'Ins
     return ()=>unmount(instance)
   }})
 const modules=import.meta.glob<Entry>('./addins/*/entry.ts')
+// A distinct local entry specifier avoids reusing a failed module-map key.
+const alternates=import.meta.glob<Entry>('./addins/*/entry.ts',{query:'?retry'})
 const manifests=import.meta.glob<Manifest>('./addins/*/manifest.ts',{eager:true,import:'default'})
 for(const [path,meta] of Object.entries(manifests)) {
-  const load=modules[path.replace('/manifest.ts','/entry.ts')]
-  suite.add({meta,mount:async({target},studio)=>(await load()).activate(target,studio)})
+  const key=path.replace('/manifest.ts','/entry.ts')
+  const load=entryLoader(modules[key],alternates[key])
+  suite.add({meta,mount:async({target},studio)=>(await load(studio.signal)).activate(target,studio)})
 }
 const hub=mount(Hub,{target:root,props:{suite}})
 void suite.show(startup(location.search,suite.packages.filter(p=>suite.status(p.meta)==='Enabled').map(p=>p.meta.id)))

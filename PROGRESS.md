@@ -2,6 +2,20 @@
 
 ## Main branch
 
+### v66 · E1, E15, E16, E18 · Add-in download recovery
+
+ADD-01 / ADD-02. A first visit to v65 reported a failed entry download.
+A reload succeeded. The host now retries recognized add-in entry fetch
+failures once after 650 ms through a second bundled entry. Both entries
+share the implementation. No URL from the error is executed. Activation
+is outside the retry boundary. Persistent outages, broken shared chunks
+and evaluation failures can still require manual recovery.
+
+74 focused checks and both builds passed. With the primary JS entry
+omitted in a local production preview, Interior opened on its own with
+Lens and the original ₹1,25,361.78 estimate. Restored and checked both
+deployment copies against the build before publication.
+
 ### v65 · E3, E4, E18, E28 · Perspective room view
 
 Lens adds a perspective camera with a fixed eye distance relative to
