@@ -67,6 +67,10 @@ function owner(d:Design,key:string){
 }
 export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]}
 export function change(d:Design,v:Changes){for(const [id,val] of Object.entries(v)){const a=owner(d,id);a.obj[a.key]=val}}
+export function fits(d:Design,p:Item){
+ return clear(d,p)>=-1e-7 && p.height<=d.room.height &&
+   (p.z-p.depth/2>=.055||Math.abs(p.x-door(d).x)>=.46+p.width/2)
+}
 export function validate(d:Design){
  if(d.version!==1||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
@@ -77,7 +81,7 @@ export function validate(d:Design){
   if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
     throw Error('Invalid '+f.label)
  }
- for(const p of d.parts)if(clear(d,p)<-1e-7||p.height>d.room.height||p.z-p.depth/2<.055&&Math.abs(p.x-door(d).x)<.46+p.width/2)
+ for(const p of d.parts)if(!fits(d,p))
    throw Error(p.kind+' overlaps another object, the doorway or a wall.')
 }
 export function decode(text:string):Design{

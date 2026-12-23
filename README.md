@@ -4,14 +4,17 @@ Use the hosted build for optional applications. Open **Apps → Interior Designe
 or launch with `?app=kerfmesh.interior`. The shell starts only the requested
 application. Run `npm run build` for both hosted/ and the standalone viewer.
 
-### Interior Designer · 0.1.0 preview
+### Interior Designer · 0.2.0 preview
 
 1. Select a piece in the room or scene list. Edit dimensions in metres or a finish,
    check the proposed INR total and choose **Apply changes**. Use **Inputs** for
    grouped edits. On small screens tap Design, Physics or Budget to expand the panel.
-2. Choose **Library**, preview an object, pick a floor location in Plan view or use
-   the arrows, then **Place**. The 50 mm grid, clearance and fit checks use box
-   footprints. Drag to orbit, shift-drag to pan and scroll to zoom.
+2. Drag a component from the tray onto clear floor. Drag furniture with **Move**
+   to reposition it. Each valid drop snaps to 50 mm and creates one undo step.
+   Tap a thumbnail for a preview, then use the arrows and **Place**. Clearance
+   checks use box footprints. In Room, drag empty space to orbit or choose
+   **Orbit** to rotate over furniture. Pan with Shift-drag or two fingers.
+   Pinch, scroll or use **− / +** to zoom. **Fit** or **0** resets the view.
 3. Select a cabinet. In **Physics**, test a hinged door, a loaded drawer or the
    room door. **Reset pose** returns to the design. This is a local simulation
    of one moving box with fixed furniture obstacles. Check hardware independently.

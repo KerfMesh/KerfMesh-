@@ -11,6 +11,7 @@ for the last phases. Maintain the existing Viewer and Drawing regressions.
 - [x] Hosted lazy shell and local manifest launcher. Keep the single-file viewer separate.
 - [x] SDK v1 input proposals, revision guard, local usage tree and starter bindings.
 - [x] Shared catalog filters and preview dispatch for scoped local providers.
+- [x] E4 / E25 / E28 — Shared drag tray and library placement, furniture moves, anchored pinch and wheel zoom, fixed-scale room orbit and consistent interactive geometry.
 
 - [x] ADD-01 / ADD-02 — Discover a versioned trusted package and launch independent instances without changing shell code.
 - [x] PHY-01 / PHY-02 — SI box studies, worker cancellation, fixed-step Rapier contact, driven hinge and slide with analytic and repeatability fixtures.

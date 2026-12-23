@@ -2,6 +2,23 @@
 
 ## Main branch
 
+### v55 · E4, E25, E28 · Interior Designer 0.2.0
+
+The shared SDK exposes provider thumbnails and pointer placement. The
+add-in supplies thumbnails rendered from the actual parts, validates
+floor drops, records existing-object moves through Inputs and recalculates
+the estimate on insert. A tap still opens precision placement. Navigation
+includes Move, Orbit, Pan, anchored wheel and pinch zoom, and Fit.
+Room scale stays fixed across orbit. Interactive frames retain the meshes
+and material shaders, with fewer pixels and occlusion samples. The worker
+reuses the last sun map and interrupts final shading when navigation resumes.
+
+Focused checks cover projection, fit, pinch, render consistency, cabinet
+previews, clearance, pricing and undo. Desktop and narrow browser previews
+cover navigation and placement. Physical touch devices and sustained frame
+rates remain unverified. E4, E25 and E28 remain Partial.
+
+
 ### v54 · E9, E25, E27, E28, E34 · Interior Designer 0.1.0
 
 The separately versioned trusted add-in at ?app=kerfmesh.interior registers

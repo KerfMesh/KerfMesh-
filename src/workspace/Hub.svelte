@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {trackPlacement} from '../sdk/drag'
   import type { Suite } from './suite.svelte'
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
@@ -94,12 +95,22 @@
       </div>
       {#each entries.filter(({item:i,provider:p})=>!filter||(filter==='Recent'?ctx?.catalog.recent.includes(p.id+'/'+i.id):filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category)) as {item,provider}}
         {const key=$derived(provider.id+'/'+item.id)}
-        <section>
-          <small>{provider.id} · v{item.version}</small>
-          <h3>{item.symbol}　{item.name}</h3><p>{item.description}</p>
-          <div class="tabs">
-            <button class="go" onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>Preview {item.name}</button>
+        {const thumb=$derived(provider.thumbnail?.(item))}
+        <section class="catalogRow">
+          <button class="catalogTile" aria-label={'Place '+item.name} title="Drag into the workspace or click to preview"
+            onpointerdown={e=>trackPlacement(e,ctx!.catalog,provider,item,close)}
+            onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>
+            {#if thumb}<img src={thumb} alt="" draggable="false"/>{:else}{item.symbol}{/if}
+          </button>
+          <div>
+           <h3>{item.name}</h3><small>{provider.id} · v{item.version}</small>
+           <p>{item.description}</p>
+           <div class="tabs">
+            <button class="go" style:touch-action="none" title={provider.drag?'Drag into the workspace or click to preview':undefined}
+              onpointerdown={e=>trackPlacement(e,ctx!.catalog,provider,item,close)}
+              onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>Preview {item.name}</button>
             <button aria-pressed={favorites.includes(key)} onclick={()=>pin(key)}>Favorite</button>
+           </div>
           </div>
         </section>
       {:else}<p>No matching components in this workspace.</p>{/each}
@@ -161,7 +172,13 @@
   h3{font-size:17px;margin:5px 0}
   p{margin:7px 0;line-height:1.5;color:#50545b}
   small{font-size:12px;color:#61646c;display:block}
-  section,details{margin-top:12px;background:white;padding:14px;border-radius:10px;border:1px solid #ddd}
+  dialog section,dialog details{display:block;position:static;height:auto;width:auto;min-width:0;box-shadow:none;margin-top:12px;background:white;padding:14px;border-radius:10px;border:1px solid #ddd}
+  dialog small{font:12px system-ui}
+  dialog section.catalogRow{display:grid;grid-template-columns:23% 1fr;gap:13px;align-items:start}
+  .catalogTile{padding:4px;background:#f5f4f1;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none;font-size:24px}
+  .catalogTile img{width:100%;pointer-events:none}
+  .catalogRow h3{margin:0 0 4px}
+  .catalogRow p{font-size:13px}
   summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
   .field label{flex:1;display:block;min-width:88px;font-size:13px}
   .field input,.field select{width:100px}

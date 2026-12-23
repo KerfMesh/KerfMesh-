@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.1.0
+# INT-01 · Interior Designer 0.2.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -17,6 +17,19 @@ See tests/interior.test.ts and tests/dynamics.test.ts.
 
 Keep the add-in entry under 30 KiB gzip, the rendering worker under 150
 KiB raw and the separate on-demand physics worker under 2.2 MB raw.
-Abort workers on close. Use reduced geometry during motion. Measure
+Abort workers on close. Use identical shape geometry during motion.
+Reduce pixel and ambient occlusion sample counts only. Interrupt final
+shading between bands when the camera changes. Measure
 device responsiveness separately. Measurements here do not establish
 production performance or structural safety.
+
+## Navigation and placement
+
+At 320 and 390 CSS pixels, verify zoom and Fit with the inspector open
+and closed. Check that two pointers pan and pinch around their midpoint
+without committing a furniture drag. In Room, orbit over a cushion with
+Orbit and over clear floor with Move. Verify fixed scale, curved edges,
+artwork and foliage. Compare at the same resolution using
+tests/interior-interaction.test.ts. In Plan, drag a cabinet from the tray
+and the full library. Check cancellation, blocked drops, undo, estimate
+and the two position fields after moving an existing copy.

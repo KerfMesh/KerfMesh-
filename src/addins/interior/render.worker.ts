@@ -14,10 +14,10 @@ const colors:Record<string,number>={
  Ivory:0xf5eee0,Art:0xe4d5bc,Art2:0xd2b699,Leaf:0x46582a,Olive:0x79834a,Soil:0x3a2c1c,
  Sage:0x71806a,Linen:0xd8c9b1,Sand:0x8d765c,Rug:0xd3bda2,Curtain:0xe8e4d9,Cream:0xf4e7cc,Sky:0xf4faff
 }
-function geometry(o:Shape,fast:boolean){
- if(o.form==='tube')return fast?cube:tube
- if(o.form==='ball'||o.form==='leaf')return o.form==='leaf'||fast?leaf:ball
- if(o.form!=='soft'||fast)return cube
+function geometry(o:Shape){
+ if(o.form==='tube')return tube
+ if(o.form==='ball'||o.form==='leaf')return o.form==='leaf'?leaf:ball
+ if(o.form!=='soft')return cube
  const id=[o.w,o.h,o.d].join('/')
  if(soft.size>180)soft.clear()
  if(!soft.has(id))soft.set(id,new RoundedBoxGeometry(o.w,o.h,o.d,2,Math.min(.093,o.w*.32,o.h*.39,o.d*.32)))
@@ -70,27 +70,30 @@ function surface(o:Shape,x:number,y:number,z:number,nx:number,ny:number,nz:numbe
  else if(m==='Brass')v=.85+.85*Math.pow(Math.abs(nz),10)+.25*Math.sin(10*nx)
  return [c,v]
 }
-export function raster(input:Render){
+// Sun visibility is independent of the camera. Keep just the last shadow map.
+let sunCache:{key:string;map:Float32Array}|undefined
+function* render(input:Render){
  const {room,camera,width:w,height:h,shapes,fast,night}=input
  const P=projection(room,camera,w,h)
  const size=w*h,depth=new Float32Array(size).fill(-100),object=new Int16Array(size).fill(-1)
  const normal=new Float32Array(size*3),ids=new Int16Array(size)
- const sw=fast?256:1280,shadow=new Float32Array(sw*sw).fill(-100)
+ const sw=input.thumbnail?192:1280,key=JSON.stringify([sw,room,shapes.filter(o=>o.owner!==-1)])
+ const cached=sunCache?.key===key?sunCache.map:undefined
+ const shadow=cached??new Float32Array(sw*sw).fill(-100)
  const S=projection(room,{angle:-1.22,pitch:.71,panX:0,panY:0,zoom:.91},sw,sw)
  // Projection bounds must include both signs of the light azimuth.
  S.scale=sw/(Math.hypot(room.width,room.depth,room.height)*1.05)
- for(let pass=0;pass<2;pass++){
+ for(let pass=cached?1:0;pass<2;pass++){
   const light=pass===0,{a,b,s,t,scale,cx,cy,X,Y,Z}=light?S:P
   const W=light?sw:w,H=light?sw:h,buffer=light?shadow:depth
   for(let id=0;id<shapes.length;id++){
    const o=shapes[id]
-   if(fast && (o.form==='leaf'&&id%5||o.form==='tube'&&o.w<.021))continue
    if(light&&(o.mat==='Sky'||o.owner===-1))continue
-   const g=geometry(o,fast),pos=g.attributes.position,nor=g.attributes.normal
+   const g=geometry(o),pos=g.attributes.position,nor=g.attributes.normal
    const C=Math.cos(o.ry),A=Math.sin(o.ry),B=Math.cos(o.rz),D=Math.sin(o.rz)
    const vertices=new Float32Array(pos.count*6)
    for(let i=0,k=0;i<pos.count;i++,k+=6){
-    const soft=o.form==='soft'&&!fast
+    const soft=o.form==='soft'
     const px=pos.getX(i)*(soft?1:o.w),py=pos.getY(i)*(soft?1:o.h),pz=pos.getZ(i)*(soft?1:o.d)
     const u=B*px-D*py
     const x=o.x-X+C*u+A*pz,y=o.y-Y+D*px+B*py,z=o.z-Z-A*u+C*pz
@@ -122,14 +125,19 @@ export function raster(input:Render){
    }
   }
  }
+ if(!cached&&sw===1280)sunCache={key,map:shadow}
  const pixels=new Uint8ClampedArray(size*4)
  const {a,b,s,t,scale,cx,cy,X,Y,Z}=P
  const offsets:Array<[number,number]>=[]
- for(let i=0;i<(fast?4:30);i++){
-  const r=1.4+scale*.35*((i+1)/30)**1.8
+ const samples=fast?7:30
+ for(let i=0;i<samples;i++){
+  const r=1.4+scale*.35*((i+1)/samples)**1.8
   offsets.push([Math.round(Math.cos(i*2.4)*r),Math.round(Math.sin(i*2.4)*r)])
  }
- for(let k=0;k<size;k++){
+ // Yield between bands of the high-quality pass so a new gesture can interrupt it.
+ for(let row=0;row<h;row++){
+  if(!fast&&!input.thumbnail&&row>0&&row%48===0)yield
+  for(let k=row*w,end=k+w;k<end;k++){
   const id=object[k]
   if(id<0)continue
   const o=shapes[id],i=k%w,j=k/w|0,d=depth[k],u=(i-cx)/scale,v=(j-cy)/scale
@@ -143,7 +151,9 @@ export function raster(input:Render){
   const cosine=Math.max(0,nx*S.a*S.t+ny*S.s+nz*S.b*S.t)
   let ao=0
   const nu=nx*b-nz*a,nv=(nx*a+nz*b)*s-ny*t,nd=(nx*a+nz*b)*t+ny*s
-  for(const [du,dv] of offsets){
+  for(let index=0;index<offsets.length;index++){
+    const du=offsets[index][0],dv=offsets[index][1]
+    if(i+du<0||i+du>=w)continue
     const delta=(depth[k+dv*w+du]-d)*scale
     if(!(Math.abs(delta)<scale*.6))continue
     const len=Math.sqrt(du*du+dv*dv+delta*delta)
@@ -154,7 +164,7 @@ export function raster(input:Render){
   const lamp=1/(1+((x-.52)**2+(y-1.76)**2+(z-.16)**2)*3)
   const base=night?.39+.2*side+.95*lamp:.69+.21*side+.16*ny+.06*nz+.14*lamp
   const ray=sun*cosine*(night?.12:.74)
-  const [color,grain]=fast?[colors[o.mat],1]:surface(o,x,y,z,nx,ny,nz)
+  const [color,grain]=surface(o,x,y,z,nx,ny,nz)
   let intensity=grain*(base*ambient+ray*(ambient*.8+.2))
   if(o.mat==='Sky')intensity=night?.26:1.1
   if(o.mat==='Glow')intensity=1.3
@@ -164,10 +174,27 @@ export function raster(input:Render){
   pixels[at+1]=((color>>8)&255)*intensity*(night?.91:1)+rim
   pixels[at+2]=(color&255)*intensity*(night?.78:1-ray*.16-lamp*.14)+rim
   pixels[at+3]=o.owner===-1?150:255
+  }
  }
  return {pixels,ids,w,h,revision:input.revision}
 }
+export function raster(input:Render){
+ const task=render(input)
+ let step=task.next()
+ while(!step.done)step=task.next()
+ return step.value
+}
+let interrupt=false
 if(typeof self!=='undefined')self.onmessage=({data})=>{
- const result=raster(data)
- self.postMessage(result,{transfer:[result.pixels.buffer,result.ids.buffer]})
+ if(data.cancel){interrupt=true;return}
+ interrupt=false
+ const task=render(data)
+ function resume(){
+  if(interrupt){self.postMessage({cancelled:true});return}
+  const step=task.next()
+  if(!step.done){setTimeout(resume,0);return}
+  const result=step.value
+  self.postMessage({...result,kind:data.kind,fast:data.fast},{transfer:[result.pixels.buffer,result.ids.buffer]})
+ }
+ resume()
 }

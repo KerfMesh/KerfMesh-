@@ -116,6 +116,8 @@ export interface Provider {
   id:string
   items:readonly Definition[]
   preview(item:Definition):void
+  thumbnail?(item:Definition):string|undefined
+  drag?(item:Definition,phase:'move'|'drop'|'cancel',clientX:number,clientY:number):void
   cancel():void
 }
 export class Catalog {
