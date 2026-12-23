@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### CAP-01–05 · Camera capture and manual room modelling planning
+
+Expanded existing E12/E27/E28 scope with shared optional camera measurement, reconstruction, AR placement and device-validation requirements. Manual/hybrid modelling is mandatory and first: empty, furnished and unbuilt rooms, editable measured walls and components, existing/proposed distinction, no camera dependency, common document/Inputs/physics/costing integration. No camera provider, new manual runtime features or deployment delivered by this documentation change; existing manual rectangular room workflow remains. Epic totals unchanged.
+
 ### v55 · E4, E25, E28 · Interior Designer 0.2.0
 
 The shared SDK exposes provider thumbnails and pointer placement. The
