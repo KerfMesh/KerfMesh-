@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
   import AssemblyProgress from './AssemblyProgress.svelte'
+  import DimensionBook from './DimensionBook.svelte'
   import ReviewPanel from './ReviewPanel.svelte'
   import type { XYZ, ReviewView } from '../sdk'
   import ImportGuide from './ImportGuide.svelte'
@@ -104,6 +105,8 @@
   let measuring = $state(false), cutting = $state(false)
   let snap = $state<ViewerSnap>('surface')
   let unit = $state<'mm' | 'in'>('mm'), digits = $state(2), tray = $state(0)
+  let book=$state.raw<ReturnType<typeof DimensionBook>>()
+  let savedCount=$state(0)
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
@@ -622,6 +625,12 @@
         </svg>
       {/if}
       {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
+      {#if ready}
+        {#key doc.generation}
+          <DimensionBook {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
+            tray={measuring?tray:0} bind:count={savedCount} bind:this={book} />
+        {/key}
+      {/if}
       <Dimension {result} {unit} {digits} {tray} />
       {#if reviewing && !cutting && !measuring}
         <Dimension result={gapReading} unit="mm" digits={3} {tray} />
@@ -631,7 +640,7 @@
       {#if measuring || cutting}
         <div class="inspect" bind:clientHeight={tray}>
           {#if measuring}
-            <MeasurePanel {previewWarning} bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
+            <MeasurePanel {savedCount} dimensions={add=>book?.open(add)} {previewWarning} bind:unit bind:digits {snap} {result} cad={cad && !cutting} select={method => viewer.measureMethod(method)} choose={chooseKind} clear={() => viewer.measure(snap)} />
           {/if}
           {#if cutting}
             <div class="toolrow cut">

@@ -5,8 +5,12 @@ export function formatMass(kg: number) {
 }
 
 export function saveReport(filename: string, record: object) {
+  downloadBlob(filename,new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }))
+}
+
+export function downloadBlob(filename:string,blob:Blob) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }))
+  link.href = URL.createObjectURL(blob)
   link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)

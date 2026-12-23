@@ -33,7 +33,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Both projection directions, common normals, extension warnings and line-to-plane angles
 - [x] Midpoints and fitted circular rims with hole spacing, feature dimensions and signed offsets
 - [x] Display units, decimal places and local JSON export for one reading
-- [ ] Saved annotations, multi-reading reports and tolerance checks
+- [x] MEAS-02 — Save and edit distance snapshots, show projected labels, compare symmetric mm limits, reopen a matching JSON file and export multiple readings to CSV.
+- [ ] MEAS-02 — Add associative remeasurement after model edits, individual feature and angle annotations, and persistent triangle diagrams.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations

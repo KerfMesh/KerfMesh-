@@ -17,7 +17,7 @@ export function reviewInputs(values:ReviewLimits) {
 }
 
 // A displayed zero margin must not appear as an unqualified pass or fail.
-function comparison(marginMM:number) {
+export function comparison(marginMM:number) {
   if (Math.abs(marginMM)<.0005) return 'At limit'
   return marginMM>0 ? 'Within limit' : 'Outside limit'
 }

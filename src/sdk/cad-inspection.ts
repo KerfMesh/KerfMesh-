@@ -66,6 +66,7 @@ export class CadInspection {
         const comparison = answer.surfaces && compareSurfaces(...answer.surfaces)
         this.status = {
           comparison,
+          witnesses:[{part:a.partId,pointM:answer.witnesses[0]},{part:b.partId,pointM:answer.witnesses[1]}],
           provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
           features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref,
             surface: answer.surfaces?.[i] })),

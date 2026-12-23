@@ -27,6 +27,26 @@ previous document stays open. Mesh measurements are approximate. Check
 a known dimension, part count and placement against the original. The
 guide cannot verify proprietary versions or read their assembly references.
 
+## Save dimensions and export a report
+
+1. In **Measure** (Shift+M), pick two features. For a repeatable example,
+   choose **Part** and select two parts in Structure.
+2. Choose **Save**, enter a title and note, and optionally set both a
+   nominal distance and a symmetric tolerance in mm. Choose **Add dimension**.
+3. Measure another pair. Choose **Clear** to clear just the active reading,
+   then **Saved** to edit, hide or remove individual labels and undo changes.
+   You can also reach **All dimensions** from the Save dialog.
+4. Choose **Export CSV** for a combined report. It includes hidden rows.
+   **Save JSON** keeps the list for reopening. Load the same model and use
+   **Saved → Open JSON** to append those recorded measurements.
+
+Save JSON before replacing the model or leaving the viewer. The .km project
+does not include this list. Files are limited to 1 MiB and 100 readings
+per model. Geometry changes can prevent reopening. Recorded values are
+snapshots. Check critical readings in the original model. The tolerance
+comparison uses mm even with inch display. **At limit** means the absolute
+margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
+
 ## Review a dimension and clearance
 
 [Open the roller inspection](https://kerfmesh.ideallily8192.chatgpt.site/?demo=review)

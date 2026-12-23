@@ -33,6 +33,7 @@ export type SectionFill = 'open' | 'solid' | 'hatch' | 'cross'
 export type CapReport = { busy:boolean; failed:boolean; filled:number; open:number; skipped:number }
 export type Section = { axis:'x'|'y'|'z'; fraction:number; flipped:boolean; fill?:SectionFill }
 export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
+export type DistanceWitness = {part:string; pointM:XYZ}
 export type Reading = {
   /** Absent on empty readings and legacy adapters. Decimal precision is independent. */
   provenance?: MeasurementProvenance
@@ -45,6 +46,8 @@ export type Reading = {
   deltaMM?: [number,number,number]
   triangle?: DimensionTriangle & { screen: { x: number; y: number } }
   guides?: { x: number; y: number }[]
+  /** World-space witnesses of a completed distance, in occurrence order. */
+  witnesses?:[DistanceWitness,DistanceWitness]
   markers: { x: number; y: number }[]
   mm?: number
   angle?: number
@@ -118,6 +121,8 @@ export interface Renderer {
   measurePart(id: string): void
   /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
   section(cut: Section | null): number
+  /** Follow the camera until replaced or cleared with an empty point list. */
+  projectDimensions?(points:readonly XYZ[],report?:(points:Reading['markers'])=>void):void
   reviewCamera?():import('./review-package').ReviewCamera
   restoreCamera?(camera:import('./review-package').ReviewCamera):void
   /** Project a static world-space gap on every camera redraw. */

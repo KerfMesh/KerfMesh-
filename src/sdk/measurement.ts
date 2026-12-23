@@ -76,7 +76,11 @@ export class Measurement {
     const triangle = this.triangle && { ...this.triangle, screen: project(this.triangle.base) }
     const guides = triangle && this.pair?.analysis.features.map((f,i) =>
       i === triangle.foot ? triangle.screen : project(f.anchor))
-    this.report({ ...this.status, provenance, markers, outline, guides, triangle, labels: this.picks.map(p => p.label),
+    this.report({ ...this.status, provenance, markers,
+      witnesses:this.pair && !this.status.unavailable ? [
+        {part:this.picks[0].part,pointM:this.picks[0].position.toArray()},
+        {part:this.picks[1].part,pointM:this.picks[1].position.toArray()},
+      ] : undefined, outline, guides, triangle, labels: this.picks.map(p => p.label),
       mm: this.pair && !this.status.unavailable ? mm : undefined })
   }
 

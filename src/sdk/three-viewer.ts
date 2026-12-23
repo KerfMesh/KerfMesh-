@@ -64,6 +64,7 @@ export function createViewer(
   const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
   const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
+  let projectDimensions:(()=>void)|undefined
   let projectGap:(()=>void)|undefined
   let projectMotion: (() => void) | undefined
   function updateBatches() {
@@ -103,6 +104,7 @@ export function createViewer(
         cad.project()
         projectMotion?.()
         projectGap?.()
+        projectDimensions?.()
       })
   }
   function canReduce() {
@@ -203,6 +205,7 @@ export function createViewer(
     if (hit) measurement.hit(hit,plane)
   }
   function clear() {
+    projectDimensions=undefined
     projectGap=undefined
     pulse.stop()
     reducedDraws=navigationParts=0
@@ -368,6 +371,16 @@ export function createViewer(
       camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.01, 500)
       camera.updateProjectionMatrix()
       navigate()
+    },
+    projectDimensions(points,report) {
+      projectDimensions=undefined
+      if (!points.length || !report) return
+      const point=new T.Vector3()
+      projectDimensions=()=>report(points.map(xyz=>{
+        point.fromArray(xyz).project(camera)
+        return {x:(1+point.x)/2,y:(1-point.y)/2}
+      }))
+      draw()
     },
     reviewCamera() {
       return {eyeM:camera.position.toArray(),targetM:controls.target.toArray(),halfSpanM:span,zoom:camera.zoom}

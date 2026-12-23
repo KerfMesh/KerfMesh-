@@ -36,6 +36,7 @@ test('CAD projection uses kernel endpoints, survives orbit and clears on hide', 
   hit(1)
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(last().provenance?.source, 'brep')
+  assert.deepEqual(last().witnesses,[{part:'sample',pointM:[0,0,0]},{part:'sample',pointM:[.025,0,0]}])
   assert.deepEqual(last().deltaMM, [25,0,0])
   assert.equal(last().mm, 25)
   const markers = last().markers

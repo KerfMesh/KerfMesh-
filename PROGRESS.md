@@ -2,6 +2,34 @@
 
 ## Main branch
 
+### MEAS-02 · Saved distance annotations and combined reports
+
+Site v44 adds Save and Saved to Measure. Capture completed mesh and
+kernel distances, edit titles, notes and optional nominal ± limits in mm,
+and show numbered labels on the assembled model. Undo and redo operate on
+the annotation list. Save JSON before leaving the model. A matching file
+appends as one undoable edit. CSV includes hidden rows and explicit units.
+No changes to project archives, dependencies or motion. Redeploy v43 to
+roll back.
+
+29 focused checks passed across annotations, kernel inspection, dimension
+geometry, view projection, review packages and the epic register. Production
+build passed with zero errors or warnings. Standalone HTML is 1,302,099
+bytes (+17,918 within 18 KiB). No full suite rerun.
+
+Chromium CPU preview measured rollers 5–6 at 8.00 mm and 4–7 at 112.00 mm.
+Both labels followed the front view. Hiding roller 4 suppressed only the
+second label. Edited its title, removed it and recovered it using Undo.
+Verified both downloads and reopened the downloaded JSON on a fresh
+conveyor. Both distances, the title edit and the 8 ± 0.1 mm comparison
+survived. Kernel witness capture was tested with a fixture adapter.
+
+Imported records are snapshots. They do not track edited geometry or
+restore native face handles. Section, motion preview, explosion and Review
+suppress labels. Crowded or offscreen dimensions remain available from the
+list. Physical phone testing, live STEP annotation exchange, persistent
+triangle diagrams and independent angle annotations remain open.
+
 ### E26 / S26.4 · Local review handoff
 
 Site v43 adds **Open review package** and **Save review package** to

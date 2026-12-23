@@ -282,3 +282,13 @@ readings and the clearance markers after ending the cut. Change the
 camera and reopen to compare projections. With revision B the same
 package must fail without editing visibility or restoring the cut.
 Keep **Save inspection JSON** available as the existing report export.
+
+## Saved distances (MEAS-02)
+
+Close Review on the roller example. In Measure, choose Part, measure
+rollers 5–6 and save the gap with 8 ± 0.1 mm. Add the 4–7 reading.
+Clear the active reading and choose Front. Check both labels and hide
+roller 4 to verify only its label disappears. Restore visibility, edit
+the second title, remove and undo. Export CSV and JSON. A fresh model
+must start empty. Reopen JSON to recover 8 and 112 mm and the title edit.
+Reject corrupt or mismatched batches without changing the list.

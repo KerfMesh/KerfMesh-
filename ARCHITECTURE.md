@@ -137,6 +137,25 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Saved distance annotations (MEAS-02)
+
+The mesh tool publishes its chosen projection endpoints. The CAD tool
+uses the kernel witnesses. Both supply occurrence IDs and positions in
+metres only for a completed distance. A saved dimension copies those
+points, the reading in mm, method, extension and section flags, provenance
+and any available angle or triangle lengths. The viewer projects the
+points on redraw. Labels that do not fit are omitted from the viewport.
+The list and exports retain every saved reading.
+
+The viewer keeps up to 100 rows per document generation and the last
+50 annotation edits independently of part visibility history. Saving
+creates a versioned local JSON file. Loading validates the complete batch,
+including distances against endpoints and the same geometry fingerprint
+as review packages, before appending. Imported annotations are recorded
+snapshots from an editable file. They do not recreate kernel face handles
+or invoke fresh geometry queries. Use trusted files and recheck important
+values. Session replacement discards the list. Project storage is separate.
+
 ### Local review handoff (S26.4)
 
 The SDK exposes `packReview` and `openReview` for the version 1

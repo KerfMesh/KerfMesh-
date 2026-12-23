@@ -53,3 +53,24 @@ export function badges(frame: Frame, vertices: Point[], values: string[]): Badge
   }
   return used
 }
+
+/** Reserve the toolbar, tray and existing callouts. Skip crowded or offscreen badges. */
+export function savedBadges(frame:Frame,points:Point[],labels:string[]) {
+  const {width,height}=frame
+  const placed:Array<Badge & {a:Point;b:Point;w:number;index:number}>=[]
+  if (points.length!==labels.length*2 || !width || !height) return placed
+  const pixels=points.map(p=>({x:p.x*width,y:p.y*height}))
+  labels.forEach((text,index)=>{
+    const a=pixels[2*index],b=pixels[2*index+1]
+    const mid=along(a,b,.5)
+    const w=text.length*7+16
+    if (!(mid.x>=0 && mid.x<=width && mid.y>=0 && mid.y<=height)) return
+    for (const dy of [-24,24,-50,50,-76,76]) {
+      const p={x:Math.min(width-w/2-5,Math.max(w/2+5,mid.x)),y:mid.y+dy,text,width:w,primary:true}
+      if (!free(p,frame,placed,[a,b])) continue
+      placed.push({...p,a,b,w,index})
+      break
+    }
+  })
+  return placed
+}

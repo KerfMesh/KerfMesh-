@@ -2,7 +2,8 @@
   import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
   import { formatLength, type Unit } from './dimensions'
-  let { previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+  let { savedCount, dimensions, previewWarning, snap, result, choose, clear, select, cad, unit = $bindable(), digits = $bindable() }: {
+    savedCount:number; dimensions:(add:boolean)=>void
     previewWarning?: string
     cad: boolean
     unit: Unit; digits: number
@@ -59,6 +60,11 @@
     {#if result.angle !== undefined && result.mm !== undefined}<span> · {result.angle.toFixed(digits)}°</span>{/if}
     {#if result.extended}<strong>On extension</strong>{/if}
   </div>
+  {#if result.witnesses && result.mm!==undefined}
+    <button class="save" aria-label="Save dimension" onclick={()=>dimensions(true)}>Save</button>
+  {:else}
+    <button class="save" aria-label="Saved dimensions" onclick={()=>dimensions(false)}>Saved {savedCount}</button>
+  {/if}
   <button disabled={!result.markers.length} onclick={clear}>{result.calculating ? 'Cancel' : 'Clear'}</button>
 </div>
 <div class="targets" title={result.labels?.join(' ↔ ') ?? tips[snap]}>
@@ -110,6 +116,12 @@
 {/if}
 
 <style>
+  .save { font-size:12px; padding-inline:7px; white-space:nowrap }
+  @container (max-width:370px) {
+    .toolrow select { width:72px }
+    .toolrow button { padding-inline:4px; font-size:12px }
+    .toolrow { gap:4px }
+  }
   .reference { display: flex; gap: 4px 14px; flex-wrap: wrap; justify-content: center; padding: 8px 2px; border-block: 1px solid var(--line); font-size: 12px; color: var(--muted); }
   .reference b { color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .targets, .hintline { display: flex; gap: 8px; justify-content: center; color: var(--muted); font-size: 12px; padding-bottom: 7px; }

@@ -192,3 +192,12 @@ changed dimensions before restoring anything. Recompute both readings.
 Keep the project format unchanged. Limit each package and geometry hash
 block to 1 MiB. Allow 12 KiB over v42 (1,276,321 bytes). No new dependency,
 remote storage, account or public sharing link.
+
+## MEAS-02 · Saved distance annotations
+
+Store up to 100 completed mesh or B-Rep distances as editable snapshots
+with world witnesses, part IDs, method, units, optional symmetric limits
+and provenance. Support local undo, redo and atomic import against matching
+geometry. Limit JSON input and output to 1 MiB. Generate spreadsheet-safe
+CSV and rerender labels with camera changes. Budget 18 KiB over v43
+(1,284,181 bytes). Keep project archives and motion unchanged.

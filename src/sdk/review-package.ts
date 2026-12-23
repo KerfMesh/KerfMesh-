@@ -29,7 +29,7 @@ const encoder=new TextEncoder()
 
 // Match the decoded assembly, including hidden geometry and placement.
 // Chunk Web Crypto work so that the extra geometry copy stays bounded.
-async function fingerprint(parts:readonly Part[],signal:AbortSignal) {
+export async function fingerprint(parts:readonly Part[],signal:AbortSignal) {
   signal.throwIfAborted()
   if (!globalThis.crypto?.subtle) throw Error('Review packages require HTTPS or localhost.')
   const metadata=parts.map(p=>[p.id,p.name,p.groups?.map(g=>[g.id,g.name])??[],p.positions.length])
