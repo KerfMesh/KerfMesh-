@@ -1,5 +1,7 @@
 """Exercise the standalone build in Chromium with and without WebGL."""
 import argparse
+import struct
+import zipfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 import os
@@ -321,6 +323,50 @@ def check(browser, backend, width, height):
         expect(footer).to_contain_text("1 / 2 parts")
         expect(button("Show Lip")).to_be_visible()
         expect(page.locator(".details .row")).to_contain_text("100.00")
+        # Pick a JSON root by itself, then fill in the missing buffers.
+        positions = {"name":"body.bin","mimeType":"application/octet-stream",
+                     "buffer":struct.pack("<9f",0,0,0,.1,0,0,0,.05,0)}
+        indices = {"name":"indices.bin","mimeType":"application/octet-stream","buffer":bytes([0,1,2])}
+        manifest = {
+            "asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0,1]}],
+            "nodes":[{"name":"Upper","mesh":0},{"name":"Lower","mesh":0,"translation":[0,0,.05]}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],
+            "buffers":[{"uri":"body.bin","byteLength":36},{"uri":"indices.bin","byteLength":3}],
+            "bufferViews":[{"buffer":0,"byteLength":36},{"buffer":1,"byteLength":3}],
+            "accessors":[{"bufferView":0,"type":"VEC3","componentType":5126,"count":3,
+                          "min":[0,0,0],"max":[.1,.05,0]},
+                         {"bufferView":1,"type":"SCALAR","componentType":5121,"count":3}]}
+        root = {"name":"plates.gltf","mimeType":"model/gltf+json","buffer":json.dumps(manifest).encode()}
+        files.set_input_files(root)
+        missing = page.get_by_role("dialog",name="Add companion files")
+        expect(missing).to_contain_text("body.bin")
+        expect(missing).to_contain_text("indices.bin")
+        missing.get_by_role("button",name="Cancel").click()
+        expect(button("Show Lip")).to_be_visible()
+        files.set_input_files([indices,root])
+        expect(missing).to_contain_text("body.bin")
+        expect(missing).not_to_contain_text("indices.bin")
+        missing.locator('input[type=file]').set_input_files(positions)
+        expect(button("Hide Lower")).to_be_visible()
+        button("Hide Lower").click()
+        button("Save project as").click()
+        expect(page.get_by_role("dialog",name="Save project as")).to_contain_text("2 companion files")
+        with page.expect_download() as saved:
+            button("Download").click()
+        assert saved.value.suggested_filename == "plates.km"
+        with zipfile.ZipFile(saved.value.path()) as archive:
+            assert archive.testzip() is None
+            assert archive.read("source.gltf") == root["buffer"]
+            assert archive.read("asset-0.bin") == indices["buffer"]
+            assert archive.read("asset-1.bin") == positions["buffer"]
+        files.set_input_files([positions,root,indices])
+        expect(footer).to_contain_text("2 / 2 parts")
+        files.set_input_files({"name":"plates.km","mimeType":"application/octet-stream",
+                               "buffer":Path(saved.value.path()).read_bytes()})
+        button("Open project").click()
+        expect(page.get_by_role("heading",name="plates.km")).to_be_visible()
+        expect(button("Show Lower")).to_be_visible()
+        expect(footer).to_contain_text("1 / 2 parts")
     stl = b"""solid test
 facet normal 0 0 1
 outer loop

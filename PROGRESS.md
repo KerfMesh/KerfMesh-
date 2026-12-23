@@ -2,6 +2,26 @@
 
 ## Main branch
 
+### IO-03 · Multipart glTF and companion files
+
+The [roller conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf)
+is live on v31. Two external buffers supply 19 parts and 1,272 triangles.
+The browser reported 480.00 mm across the frame. The sample command
+also exercises missing-file recovery and cancellation. Local glTF
+projects embed original JSON, buffers and supported images. Geometry
+uses neutral shading. Texture display and material fidelity remain open.
+Motion remains paused. The previous hosted build is v30.
+
+Twenty-eight focused tests passed across glTF, OBJ, Viewer, projects
+and the register. The build had no diagnostics. Standalone HTML is
+1,175,149 bytes, up 16,182 within 32 KiB. No new dependencies.
+Chromium verified both missing file names, cancellation, successful
+retry and project download with one hidden part. The browser disconnected
+during reopen. A separate worker-handler check reloaded all 19 parts and
+the saved hidden ID. Python ZIP inspection verified all member CRCs and
+companion lengths. The scheduled morning run covers the extended picker
+and browser reopen cases. Physical phones remain unverified.
+
 ### IO-02 · Local OBJ import and mesh format discovery
 
 Motion work is paused. E5 now supports local polygonal OBJ. The Viewer,

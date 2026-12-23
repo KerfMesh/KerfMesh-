@@ -4,6 +4,31 @@ See [the 26-epic register and release checks](EPICS.md) for tested capabilities,
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
+## Open a multipart glTF assembly
+
+Choose **Open file** and select one `.gltf` with its binary buffers and
+referenced PNG or JPEG images. File order does not matter. You can also
+select the `.gltf` alone and use **Add files** to supply missing names in
+batches. Cancel leaves the current model open. Match names exactly,
+including case. Files in subfolders must have unique basenames. KerfMesh
+reads only selected files and embedded data. Remote links, parent paths,
+unrelated files and ambiguous names are rejected.
+
+[Open the roller conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf)
+or start from the Drive assembly and choose **Commands → Try roller conveyor
+(glTF) → Use sample files** to see the missing-file prompt. Two buffers
+provide 19 parts. Check the 480 mm rail, hide one roller and choose
+**Save project as**. The resulting `.km` contains the original JSON and
+both buffers. Reopen it directly to restore visibility on a current build.
+
+The Viewer reads the default scene of static glTF 2.0 in metres. It accepts
+dense floating-point positions, optional unsigned indices and triangle
+lists. Limits are 25 MiB combined, 64 companion files, 500 parts and one
+million triangles after expanding repeated placements. Use uncompressed
+geometry without required extensions, skins, animations or morph targets.
+Images are retained for portability. Materials and textures are not
+rendered. Treat a saved project as containing every selected source file.
+
 ## Inspect a Wavefront OBJ
 
 [Open the bench vise](https://kerfmesh.ideallily8192.chatgpt.site/?demo=vise)
@@ -25,7 +50,7 @@ requested. Older builds cannot open projects containing OBJ geometry.
 
 ## Save and reopen a KerfMesh project
 
-1. Open a STEP, OBJ, STL or GLB file, or choose **STEP → Try STEP sample**. For
+1. Open a STEP, OBJ, STL, glTF or GLB file, or choose **STEP → Try STEP sample**. For
    STEP, edit a material and density from the information button on any part.
 2. Use **Apply & save as** in the inspector, or **Apply** and then the
    **Save project as** button beside Open file. The keyboard shortcut is
@@ -347,7 +372,7 @@ In the panel, **History** lets you return to any retained visibility state. Redo
 - **Midpoint** snaps to the centre of a retained boundary segment. **Circle** fits a centre to the closest closed rim on a flat face. Tap just outside a hole on the flat material. Select two circles for centre spacing. For example, opposite holes in the sample gear are 130 mm apart with 32 mm rim diameters. A bevel can change the rim diameter relative to the bore.
 - Use **Section** to move a single X, Y or Z plane through the assembled model. The slider shows its world coordinate in millimetres. Flip reverses the visible side. You can measure through the opening. The cut is uncapped and leaves the source geometry, bounds and triangle counts unchanged.
 - Either inspection tool returns the sample to its assembled position. Changing the cut, hiding a measured part or loading a new file clears the reading. Toggle a tool again to close it. Escape closes Measure first.
-- Expand or collapse GLB or OBJ groups in Structure. Search reveals matching paths and restores the prior fold state when cleared. The sample contains Transmission, Hub and Mounting groups.
+- Expand or collapse GLB, glTF or OBJ groups in Structure. Search reveals matching paths and restores the prior fold state when cleared. The sample contains Transmission, Hub and Mounting groups.
 
 ## Perpendicular distances
 

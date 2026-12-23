@@ -48,3 +48,17 @@ Test a 100 mm fixture within 0.001 mm, winding, bounds, bad indices,
 cancel and replacement failure. Retain the 25 MiB and 1M triangle limits,
 500 parts and worker teardown. No new dependency. Budget 24 KiB over
 1,143,593 bytes. No STEP behavior or project schema changes.
+
+## IO-03 / E5 · Local multipart glTF
+
+Read static glTF 2.0 triangle scenes with external or embedded buffers
+in the cancellable mesh worker. Preserve named hierarchy, repeated
+placements, metre scale and indexed geometry. Resolve only explicitly
+selected local files. Report missing names and reject ambiguous paths,
+extra files, malformed ranges, unsupported geometry and oversized sets.
+Keep source and companions byte-for-byte in a portable .km. Retain PNG
+and JPEG payloads for portability without rendering textures. Keep the
+25 MiB combined budget, 500 parts and one million triangles. Target at
+most 32 KiB additional standalone HTML over 1,158,967 bytes. No dependency
+changes. Verify multiple buffers, independent placements, recovery,
+archive corruption, bounds and existing GLB/OBJ behavior.

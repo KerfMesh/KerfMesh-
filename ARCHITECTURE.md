@@ -47,7 +47,7 @@ The SDK exposes the initial `BRepKernel` contract and `BRepSession` from `src/sd
 
 Face references are local to a session and generation. The adapter receives the original instance and face IDs with the shape revision. A successful replacement invalidates old references and aborts old queries. Discarded candidates and replaced models release their resources. A finite face-distance query returns ordered world-space witnesses and numerical tolerance in metres, or a diagnostic. This tolerance describes the kernel calculation and carries no manufacturing guarantee.
 
-The optional hosted STEP preview implements this contract in a dedicated module worker. It shares native face traversal with the [experiment](experiments/occt/ADR.md). The browser entry supplies the STEP service only in secure served contexts. Each successful replacement hands the new kernel session to the renderer, which disposes the previous session. A failed candidate retains the prior document. See [the preview decision](experiments/occt/PREVIEW.md). STL, OBJ and GLB use the mesh worker. CAD face results carry numerical tolerance. Mesh results leave tolerance unknown.
+The optional hosted STEP preview implements this contract in a dedicated module worker. It shares native face traversal with the [experiment](experiments/occt/ADR.md). The browser entry supplies the STEP service only in secure served contexts. Each successful replacement hands the new kernel session to the renderer, which disposes the previous session. A failed candidate retains the prior document. See [the preview decision](experiments/occt/PREVIEW.md). STL, OBJ, glTF and GLB use the mesh worker. CAD face results carry numerical tolerance. Mesh results leave tolerance unknown.
 
 The STEP worker reads a bounded product graph and resolves occurrence entities through the OCCT model's original STEP labels. It composes native placements and checks equality against the full translated face list, including multiplicity. Hashes only narrow candidate sets. The original faces supply both world-space triangulation and distance queries. The renderer receives one triangle map per part and a path of groups for the existing document tree. Session-local paths distinguish repeated subassemblies. Unsupported hierarchy can fall back to solids and unmatched surfaces, or one combined model. This integration does not preserve native colors, metadata or edit history.
 
@@ -59,7 +59,7 @@ Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use S
 
 The SDK exposes an immutable `meshFormats` registry. The Viewer, mesh
 reader, worker and project validator resolve the filename suffix against
-the same descriptors. GLB uses metres. OBJ and STL require a source unit.
+the same descriptors. GLB and glTF use metres. OBJ and STL require a source unit.
 Hosts can create independent registries. The built-in worker dispatch
 table is fixed at build time and checked against the extension union.
 
@@ -73,6 +73,25 @@ source winding preserved. A point farther from the plane than 0.00001
 times the maximum distance from the first corner rejects the polygon.
 Limits include 128 corners per face and a combined sum of squared face
 corner counts of 16 million. Any failed candidate leaves the session intact.
+
+### Multipart glTF (IO-03)
+
+The SDK accepts an optional companion list on mesh read and project
+write. File reads run inside disposable workers. A missing resource
+reports a list of names to the host. Viewer retains the pending selection
+until cancellation or retry. Only a successful session replacement
+commits the source and companion set. An incomplete project fails to open.
+
+The glTF adapter resolves relative URIs against an explicit selection by
+case-sensitive basename after percent decoding. Conflicting subpaths,
+absolute and parent paths, remote links and unused inputs fail. Base64
+data URIs need no companion. Image signatures are checked without decoding
+or fetching textures. At most 64 files supplement the root. Both buffers
+and images have a 256-record limit. The default scene traverses up to
+10,000 nodes and 64 levels. Each triangle primitive becomes one selectable
+occurrence in traversal order. Nodes can reuse mesh data. World transforms
+are applied in metres and negative determinants reverse winding. Output
+is limited to 500 parts and one million expanded triangles.
 
 ### Native property queries
 
@@ -328,7 +347,12 @@ occurrence ID. The reader rejects mismatched versions and mixed encodings.
 The writer chooses the earliest matching format on every save. Removing
 the study returns the next save to version 1.
 No playback state or derived poses are stored. A second member named `source.step`,
-`source.stp`, `source.obj`, `source.glb` or `source.stl` carries the original bytes.
+`source.stp`, `source.obj`, `source.gltf`, `source.glb` or `source.stl` carries the original bytes.
+Only glTF can add a `companions` list of unique file names to the manifest.
+Its order defines subsequent stored members `asset-0.bin`, `asset-1.bin`
+and so on, including image bytes. User paths never become archive paths.
+The 25 MiB source budget covers all members except the manifest. Existing
+single-file layouts stay unchanged. Older builds reject glTF projects.
 The writer uses fixed ASCII paths, method 0, 1980-01-01 timestamps and no
 comments, extensions, descriptors or encryption. The reader reconstructs
 the canonical headers and checks CRC-32, offsets and exact file length.

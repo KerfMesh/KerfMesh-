@@ -1,12 +1,13 @@
 import { meshFormats } from '../interchange'
 import { checkedMotion, type MotionStudy } from '../motion'
-import { ArchiveReader, archive } from './archive'
+import { checkSelection, type Companion } from '../interchange/companions'
+import { ArchiveReader, archive, companionPath } from './archive'
 import { PhysicalModel, type Vector3SI } from '../physics'
 import type { Material } from '../materials'
 
 const sourceLimit = 25 * 1024 * 1024
 const metadataLimit = 1024 * 1024
-export const projectLimit = sourceLimit + metadataLimit + 512
+export const projectLimit = sourceLimit + metadataLimit + 8192
 export interface ProjectState {
   readonly motion?: MotionStudy
   readonly sourceName: string
@@ -51,12 +52,16 @@ function version(motion?: MotionStudy) {
   return motion?.links !== undefined ? 3 : motion ? 2 : 1
 }
 
-export function packProject(inputs: ProjectState, source: Uint8Array<ArrayBuffer>) {
+export function packProject(inputs: ProjectState, source: Uint8Array<ArrayBuffer>, files: readonly Companion[] = []) {
+  const companions = files.map(file=>file.name)
+  checkSelection(inputs.sourceName,companions)
+  if (files.some(file=>!file.bytes.byteLength) || files.reduce((n,f)=>n+f.bytes.byteLength,source.length)>sourceLimit)
+    throw Error('Empty companion or model exceeds 25 MiB')
   if (!source.length || source.length > sourceLimit) throw Error('Embedded model must be 1 byte to 25 MiB')
   const { state, name } = validate(inputs)
-  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: version(state.motion), ...state }))
+  const metadata = new TextEncoder().encode(JSON.stringify({ format: 'KerfMesh', version: version(state.motion), ...state, ...(files.length && {companions}) }))
   if (metadata.length > metadataLimit) throw Error('Project metadata exceeds 1 MiB')
-  return archive(metadata, name, source)
+  return archive(metadata, name, source, files.map(file=>file.bytes))
 }
 
 export function unpackProject(buffer: ArrayBuffer) {
@@ -69,8 +74,16 @@ export function unpackProject(buffer: ArrayBuffer) {
   if (raw?.format !== 'KerfMesh' || raw.version !== version(raw.motion)) throw Error('Unsupported KerfMesh project version')
   const { state, name, cad } = validate(raw)
   const source = zip.read(name, sourceLimit)
+  const names: string[] = raw.companions === undefined ? [] : raw.companions
+  checkSelection(state.sourceName,names)
+  let remaining = sourceLimit-source.length
+  const companions = names.map((name,i) => {
+    const data = zip.read(companionPath(i),remaining)
+    remaining -= data.length
+    return {name,bytes:data.slice().buffer}
+  })
   zip.finish()
-  return { state, source, cad }
+  return { state, source, cad, companions }
 }
 
 /** Validate the entire placement sequence before changing any active state. */

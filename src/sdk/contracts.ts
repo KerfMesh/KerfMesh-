@@ -93,7 +93,7 @@ export interface ViewerServices<Target, Source> {
   createViewer(target: Target, pick: (id: string) => void, orient?: (faces: CubeFace[]) => void,
     report?: (reading: Reading) => void): Renderer
   /** Parse local model data with explicit metres per source unit. */
-  read(source: Source, scale: number, signal: AbortSignal): Promise<Part[]>
+  read(source: Source, scale: number, signal: AbortSignal, companions?: readonly Source[]): Promise<Part[]>
   /** Start an optional CAD worker after consent. */
   openStep?(source: Source | undefined, signal: AbortSignal): Promise<BRepSession>
   /** Create a fresh sample assembly. */

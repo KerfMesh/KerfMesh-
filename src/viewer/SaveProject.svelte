@@ -6,6 +6,7 @@
   let dialog: HTMLDialogElement
   let job: AbortController | undefined
   let archive = $state.raw<Blob>()
+  let count = $state(0)
   let manifest = $state.raw<ProjectState>()
   let title = $state(''), error = $state(''), saving = $state(false)
   let picker = $state.raw<ReturnType<typeof locationPicker>>()
@@ -21,17 +22,18 @@
   }
   onDestroy(clear)
 
-  export async function show(source: File, inputs: ProjectState, suggested: string) {
+  export async function show(source: File, inputs: ProjectState, suggested: string, companions: readonly File[] = []) {
+    count = companions.length
     clear()
     const request = job = new AbortController()
     manifest = inputs
     picker = locationPicker()
-    title = projectBase(suggested.replace(/\.(?:step|stp|glb|stl|obj|zip|bin)$/i, '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
+    title = projectBase(suggested.replace(/\.(?:step|stp|gltf|glb|stl|obj|zip|bin)$/i, '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
     error = ''
     saving = false
     dialog.showModal()
     try {
-      const data = await writeProject(source, inputs, request.signal)
+      const data = await writeProject(source, inputs, request.signal, companions)
       if (!request.signal.aborted) archive = data
     } catch (e) {
       if (!request.signal.aborted) error = e instanceof Error ? e.message : 'Cannot prepare project'
@@ -68,6 +70,7 @@
     <div class="contents">
       <strong>{manifest.sourceName}</strong>
       <span>{manifest.occurrenceIds.length} {manifest.occurrenceIds.length === 1 ? 'part' : 'parts'} · {manifest.hidden.length} hidden</span>
+      {#if count}<span>{count} companion {count === 1 ? 'file' : 'files'} included</span>{/if}
       {#if manifest.motion}
         <span>Joint motion · {manifest.motion.kind}{manifest.motion.links ? ' · ' + manifest.motion.links.length + ' followers' : ''}</span>
       {/if}

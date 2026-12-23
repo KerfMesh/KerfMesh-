@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { viseFile } from './vise'
-  import { meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import CompanionDialog from './CompanionDialog.svelte'
+  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -46,6 +47,8 @@
   let saveDialog: ReturnType<typeof SaveProject>
   let source: File | undefined
   let sourceScale = 1
+  let companions:File[] = []
+  let companionDialog:ReturnType<typeof CompanionDialog>
   let stepDialog: ReturnType<typeof StepPreview>
   let previewWarning = $state<string>()
   let cad = $state(false), openingStep = $state(false)
@@ -116,7 +119,10 @@
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
-    saveProject, tryVise: () => { error = ''; pending = viseFile() },
+    saveProject, tryConveyor: () => {
+      const {file,files} = conveyorFiles()
+      void open(file,1,'mesh',[],files)
+    }, tryVise: () => { error = ''; pending = viseFile() },
     layout: () => layoutDialog.show(),
     manageVisibility: () => panel.open(),
     assemblyMass: () => mass?.show(),
@@ -186,6 +192,10 @@
       sync()
       const example = new URLSearchParams(location.search).get('demo')
       if (example === 'gears') void tryGears()
+      if (example === 'gltf') {
+        const {file,files} = conveyorFiles()
+        void open(file,1,'mesh',files)
+      }
       if (example === 'vise') void open(viseFile(),0.001)
     } catch {
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
@@ -226,7 +236,7 @@
       motion: study, sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
       hidden: [...doc.hidden], assignments: [...(inputs?.assignments ?? [])],
       gravityMps2: inputs?.gravityMps2 ?? standardGravity,
-    }, doc.name)
+    }, doc.name, companions)
   }
 
   let selection = 0
@@ -235,7 +245,8 @@
     if (preview) finishMotion('cancel')
     return open(undefined, 1, 'gears')
   }
-  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh') {
+  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh',
+      files:File[] = [], sampleFiles?:File[]) {
     selection++
     let step = kind === 'step'
     pending = undefined
@@ -252,6 +263,7 @@
         if (project) {
           nextStudy = project.state.motion
           candidateFile = project.source
+          files = project.companions
           scale = project.state.scale
           openingStep = step = project.cad
         }
@@ -261,13 +273,14 @@
           candidate = await openStep(candidateFile, signal)
         }
         if (!candidateFile) return initial()
-        const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal)
+        const parts = candidate ? [...candidate.parts] : await read(candidateFile, scale, signal, files)
         const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
         return { name: archive?.name ?? file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
         viewer.load(parts, candidate)
         study = nextStudy
         source = candidateFile
+        companions = files
         sourceScale = scale
         model = candidate
         previewWarning = candidate?.previewWarning
@@ -279,6 +292,10 @@
         startMotion()
       }
     } catch (e) {
+      if (e instanceof MissingCompanions && kind === 'mesh' && file) {
+        companionDialog.show(file,files,e.names,sampleFiles)
+        return
+      }
       const reason = e instanceof Error ? e.message : 'Cannot read model'
       error = (file?.name ?? 'Sample') + ' · ' + reason
     } finally {
@@ -289,12 +306,22 @@
   function cancel() { session.cancel(); busy = false }
   const pendingFormat = $derived(pending && meshFormats.resolve(pending.name))
   async function choose() {
-    const file = input.files?.[0]
+    const chosen = Array.from(input.files ?? [])
+    const roots = chosen.filter(f=>meshFormats.resolve(f.name)?.extension === 'gltf')
+    const file = roots[0] ?? chosen[0]
     input.value = ''
     if (!file) return
     const token = ++selection
     error = ''
     try {
+      if (chosen.length > 1 && roots.length !== 1) {
+        error = 'Select one .gltf file with its companions, or open one model at a time.'
+        return
+      }
+      if (roots.length) {
+        void open(file,1,'mesh',chosen.filter(f=>f!==file))
+        return
+      }
       const mesh = meshFormats.resolve(file.name)
       const project = await isProject(file)
       if (token !== selection) return
@@ -305,7 +332,7 @@
       } else if (mesh?.units === 'choose') pending = file
       else if (mesh) void open(file)
       else if (/\.json$/i.test(file.name)) error = 'JSON reports contain no model. Choose the .km or .kerfmesh project.'
-      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, OBJ, STL or GLB file.'
+      else error = 'Choose a KerfMesh project (.km or .kerfmesh), STEP, OBJ, STL, glTF or GLB file.'
     } catch {
       if (token === selection) error = 'Cannot read this file. Save a local copy and try again.'
     }
@@ -357,8 +384,8 @@
       </button>
     {/if}
     <!-- Extension filters can hide projects in mobile document providers. -->
-    <input hidden type="file" bind:this={input} onchange={choose} />
-    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, OBJ, STL or GLB" disabled={!ready || busy || !!preview} onclick={() => input.click()}
+    <input hidden multiple type="file" bind:this={input} onchange={choose} />
+    <button class="primary" aria-label="Open file" title="Open a .km project, STEP, OBJ, STL, GLB or glTF with companion files" disabled={!ready || busy || !!preview} onclick={() => input.click()}
       >{@render icon('M3 19V5h7l2 3h9v11H3ZM12 17v-6m-3 3 3-3 3 3')}<span>Open file</span></button
     >
   </header>
@@ -490,6 +517,7 @@
   {#if model}
     {#key model}<AssemblyMass {saveProject} bind:this={mass} {model} {doc} />{/key}
   {/if}
+  <CompanionDialog bind:this={companionDialog} resume={(file,files)=>void open(file,1,'mesh',files)} />
   <StepPreview bind:this={stepDialog} start={(file, project) => open(file, 1, project ? 'project' : 'step')} />
   <footer>
     <span class="engine">{ready ? "Local · " + backend : "○ Unavailable"}</span>{doc.parts.length - doc.hidden.size} / {doc.parts.length} parts

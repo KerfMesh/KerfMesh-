@@ -12,7 +12,7 @@ Perpendicular readings render a solid normal, short-dashed offset and long-dashe
 
 The reading identifies mesh estimates with a visible label. Changing camera, method, precision or units preserves the measurement source. Save JSON retains the SDK provenance and expresses unknown mesh tolerance as null. Only a kernel-backed reading may display B-Rep.
 
-In the secure served Viewer, STEP requires explicit confirmation. Open the cylinder example or choose a local file. Start in CAD face mode and measure two distinct bounded faces. Changing to a section clears CAD picks and returns to mesh mode. Cancel, hide, replace and close must suppress stale results. The file-based offline Viewer keeps STL, OBJ and GLB support.
+In the secure served Viewer, STEP requires explicit confirmation. Open the cylinder example or choose a local file. Start in CAD face mode and measure two distinct bounded faces. Changing to a section clears CAD picks and returns to mesh mode. Cancel, hide, replace and close must suppress stale results. The file-based offline Viewer keeps STL, OBJ, glTF and GLB support.
 
 Display a persistent warning for incomplete or reduced-detail previews. Include the warning in JSON, retain it through failed imports and clear it on successful replacement with a complete model.
 
@@ -48,7 +48,7 @@ Allow direct inspection of every STEP leaf, including repeated occurrences in ne
 
 ## DOC-01 · Portable projects and reusable engineering libraries
 
-Save an imported STEP, OBJ, STL or GLB and the bundled STEP example as one
+Save an imported STEP, OBJ, STL, glTF or GLB and the bundled STEP example as one
 versioned .km project. Embed the unchanged model bytes, original
 filename and scale, ordered occurrence IDs, hidden IDs, applied materials
 and gravity. Reopen through the existing importers and validate the whole
@@ -168,3 +168,13 @@ warning. Cancel preserves the previous model and visibility. From the Drive
 assembly, Commands → Try bench vise uses the same unit picker. At mm, expect
 14 parts, 968 triangles and a 100 mm Base plate width. A project restores the
 original source scale and hidden IDs without prompting for units again.
+
+## IO-03 · Multipart glTF
+
+Open a single root with any number of its companions in any order.
+List missing names and let the user add files in stages or cancel.
+From the Drive assembly try the conveyor command. The sample starts
+with the root and offers both missing buffers. Expect 19 selectable
+parts, a 480 mm rail, 1,272 triangles and a save summary listing two
+companion files. Reopening the .km restores visibility with no prompt
+for missing names.

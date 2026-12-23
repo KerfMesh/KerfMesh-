@@ -7,6 +7,7 @@ interface ViewerActions {
   layout(): void
   saveProject(): void
   tryVise(): void
+  tryConveyor(): void
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
@@ -71,6 +72,11 @@ export function viewerCommands(app: ViewerActions) {
       id: 'obj-example', label: 'Try bench vise (OBJ, mm)', group: 'File', keywords: 'example sample Wavefront',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
       run: app.tryVise,
+    },
+    {
+      id: 'gltf-example', label: 'Try roller conveyor (glTF)', group: 'File', keywords: 'example sample multipart companion bin',
+      disabled: () => app.document().sample ? undefined : 'Return to the sample first',
+      run: app.tryConveyor,
     },
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',

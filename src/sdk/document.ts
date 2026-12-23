@@ -1,3 +1,4 @@
+import type { Companion } from '../lib/interchange/companions'
 export type Part = {
   groups?: Group[]
   id: string
@@ -8,7 +9,7 @@ export type Part = {
   finish?: 'turned'
   lift: number
 }
-export type Importer = (bytes: ArrayBuffer, name: string, scale: number) => Promise<Part[]>
+export type Importer = (bytes: ArrayBuffer, name: string, scale: number, companions?: readonly Companion[]) => Promise<Part[]>
 export type Action = 'hide' | 'isolate' | 'show'
 export interface VisibilityStep {
   readonly key: number

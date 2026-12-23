@@ -26,6 +26,7 @@ export function createMeshRegistry<T extends MeshFormat>(definitions: readonly T
 export const meshFormats = createMeshRegistry([
   {extension:'stl',label:'STL',units:'choose'},
   {extension:'obj',label:'OBJ',units:'choose'},
+  {extension:'gltf',label:'glTF',units:'metres'},
   {extension:'glb',label:'GLB',units:'metres'},
 ] as const)
 export type MeshExtension = typeof meshFormats.formats[number]['extension']

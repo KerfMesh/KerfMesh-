@@ -1,4 +1,4 @@
-// The v1 format uses a deterministic ZIP32 profile with two stored members.
+// Deterministic ZIP32 with two stored members plus indexed glTF companions.
 // Reconstructing each header also checks sizes, flags, names, CRCs and offsets.
 // Never traverse arbitrary archive paths or inflate caller-supplied data.
 const table = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -34,24 +34,34 @@ function member(name: string, data: Uint8Array, offset: number) {
   return { local, central }
 }
 
-function end(start: number, length: number) {
+function end(start: number, length: number, count: number) {
   const result = new Uint8Array(22)
   const h = new DataView(result.buffer)
   h.setUint32(0, 0x06054b50, true)
-  h.setUint16(8, 2, true)
-  h.setUint16(10, 2, true)
+  h.setUint16(8, count, true)
+  h.setUint16(10, count, true)
   h.setUint32(12, length, true)
   h.setUint32(16, start, true)
   return result
 }
 
-export function archive(metadata: Uint8Array<ArrayBuffer>, name: string, source: Uint8Array<ArrayBuffer>) {
-  const a = member('project.json', metadata, 0)
-  const second = a.local.length + metadata.length
-  const b = member(name, source, second)
-  const footer = end(second + b.local.length + source.length, a.central.length + b.central.length)
-  return new Blob([a.local, metadata, b.local, source, a.central, b.central, footer],
-    { type: 'application/vnd.kerfmesh.project' })
+export function companionPath(index:number) { return 'asset-' + index + '.bin' }
+
+export function archive(metadata: Uint8Array<ArrayBuffer>, name: string, source: Uint8Array<ArrayBuffer>,
+    companions: readonly ArrayBuffer[] = []) {
+  const parts:BlobPart[] = [], records:Uint8Array<ArrayBuffer>[] = []
+  let offset = 0
+  function append(path:string, data:Uint8Array<ArrayBuffer>) {
+    const {local,central} = member(path,data,offset)
+    parts.push(local,data)
+    records.push(central)
+    offset += local.length+data.length
+  }
+  append('project.json',metadata)
+  append(name,source)
+  companions.forEach((bytes,i)=>append(companionPath(i),new Uint8Array(bytes)))
+  const footer = end(offset,records.reduce((n,r)=>n+r.length,0),records.length)
+  return new Blob([...parts,...records,footer], { type: 'application/vnd.kerfmesh.project' })
 }
 
 export class ArchiveReader {
@@ -82,7 +92,7 @@ export class ArchiveReader {
   finish() {
     const start = this.offset
     for (const record of this.records) this.expect(record)
-    this.expect(end(start, this.offset - start))
+    this.expect(end(start, this.offset - start, this.records.length))
     if (this.offset !== this.bytes.length) throw Error('Unexpected project data')
   }
 }
