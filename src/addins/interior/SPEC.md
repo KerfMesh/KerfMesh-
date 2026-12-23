@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.3.0
+# INT-01 · Interior Designer 0.4.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -40,3 +40,13 @@ Positive degrees run clockwise in Plan. The SDK accepts radians for
 obstacle yaw. Test the sofa against the left wall, find free space, place,
 undo, redo, save and reopen. All meshes share their occurrence pivot.
 Collision checks cover candidate poses. Use independent fabrication checks.
+
+## Manual rectangular rooms
+
+Reproduce the empty and furnished fixtures in tests/interior-manual.test.ts.
+Set dimensions, opening offsets, source and uncertainty through Inputs.
+Keep retained furniture visible to Rapier and omit it from new purchase lines.
+Duplicate and replace are proposed purchases. Verify CSV allocation, price
+changes, undo and version 2 round trips. Older files default to design dimensions,
+standard openings, staging on and proposed furniture. Window and door sets
+are priced per unit. Width and height affect wall paint. No camera is requested.

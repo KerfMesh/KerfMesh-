@@ -4,11 +4,11 @@
  import {Journal} from '../../sdk/space'
  import {simulate,reactions,type Result} from '../../sdk/dynamics'
  import {fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
- import {csv,download,money,precision} from './quote'
+ import {csv,inventory,download,money,precision} from './quote'
  import type {Pose} from './scene'
  import {viewport,type Tool} from './viewport'
- import {fits,clearance} from './design'
- import {angle,nearest} from './layout'
+ import {fits,clearance,emptyRoom,quantities} from './design'
+ import {angle,nearest,align,duplicate,withPiece,type Side} from './layout'
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
@@ -19,6 +19,8 @@
  const images=$state<Record<string,string>>({})
  let entries=$state.raw<ReturnType<Studio['catalog']['search']>>([])
  let tool=$state<Tool>('Move'),percent=$state(100),dragging=$state(false)
+ let replacing=$state(false),manualMenu=$state(false)
+ const sides:Side[]=['Left','Back','Right','Front','Centre']
  let incoming:Item|undefined
  let history=new Journal(sample(),validate)
  let doc=$state.raw(history.value),saved=$state.raw(history.value)
@@ -42,8 +44,23 @@
  })
  const warning=$derived(preview&&!valid?clearance(doc,preview).label:'')
  const total=$derived(quote(doc))
+ const areas=$derived(quantities(doc))
+ const impact=$derived.by(()=>{
+   if(!preview||turning||dragging)return ''
+   const projected=quote(withPiece(doc,preview)).total
+   if(projected===null||total.total===null)return 'Incomplete'
+   const delta=projected-total.total
+   return delta?(delta>0?'+':'−')+money(Math.abs(delta)):''
+ })
+ const planGuide=$derived.by(()=>{
+   void cameraTick
+   return view==='Plan'&&!preview?scene?.dimensions():undefined
+ })
+ const existingCount=$derived(doc.parts.filter(p=>p.existing).length)
+ const busyEdit=$derived(!!draft||!!preview||running)
+ const previewChange=$derived(!!preview&&doc.parts.some(p=>p.id===preview?.id&&p.kind!==preview?.kind))
  const alternative=$derived.by(()=>{
-   if(!part||part.kind!=='Cabinet')return
+   if(!part||part.existing||part.kind!=='Cabinet')return
    const copy=structuredClone(doc),finish=part.finish==='Oak'?'Walnut':'Oak'
    copy.parts.find(i=>i.id===part.id)!.finish=finish
    return {finish,cost:quote(copy).total}
@@ -63,7 +80,7 @@
    result=undefined;running=false;pose=undefined;status=''
  }
  function refresh(){
-   spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
+   replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
    if(!doc.parts.some(i=>i.id===selected))selected='room'
    scene?.update(doc);host.changed()
  }
@@ -83,17 +100,36 @@
     }})
  }
  function select(id:string,expand=true){
-   selected=id;tab='Design';draft=undefined;error='';drawer=expand
+   replacing=manualMenu=false
+   if(preview)cancel()
+   if(draft&&id!==selected){error='Apply or cancel the current edits before switching objects.';return}
+   selected=id;tab='Design';error='';drawer=expand
    side?.scrollTo(0,0)
  }
- function setTab(t:string){tab=t;drawer=true;side?.scrollTo(0,0)}
+ function setTab(t:string){if(preview){error='Finish or cancel placement first.';return}tab=t;drawer=true;side?.scrollTo(0,0)}
  function edit(id:string,v:number|string|boolean){
+   if(preview){error='Finish placement or cancel it before editing properties.';return}
    draft??=inputs.propose({})
    draft.changes[id]=v
    error=''
  }
  function attempt(fn:()=>void){try{error='';fn()}catch(e){error=(e as Error).message}}
- function cancel(){turning=false;spin=undefined;dragging=false;incoming=undefined;preview=undefined;draft=undefined;stop();error='';scene?.update(doc)}
+ function cancel(){manualMenu=replacing=false;turning=false;spin=undefined;dragging=false;incoming=undefined;preview=undefined;draft=undefined;stop();error='';scene?.update(doc)}
+ function manual(empty:boolean){
+   if(busyEdit)return
+   if(empty)transact(emptyRoom)
+   select('room');changeView('Plan')
+   requestAnimationFrame(()=>inputs.locate('room.width'))
+ }
+ function arrange(next:Item){
+   if(busyEdit)return
+   replacing=manualMenu=false
+   drawer=false;stagePiece(next)
+ }
+ function swap(kind:Kind){
+   if(!part)return
+   arrange({...make(kind,part.x,part.z,part.id),rotation:part.rotation})
+ }
  function insert(kind:Kind){
    if(draft){error='Apply or cancel your edits before placing a component.';return}
    cancel()
@@ -103,15 +139,18 @@
      const next={...p,x:+x.toFixed(2),z:+z.toFixed(2)}
      if(clear(doc,next)>=.025&&fits(doc,next)){p=next;break outer}
    }
-   preview=p;drawer=false;tool='Move';scene?.update(doc,p)
+   arrange(p)
  }
  function place(expand=true){
    const p=preview
-   if(!p)return
+   if(!p||!valid)return
    attempt(()=>{
      const inserted=!doc.parts.some(i=>i.id===p.id)
      if(inserted){
        transact(d=>d.parts.push(p))
+       host.catalog.placed(providerId,p.kind)
+     }else if(previewChange){
+       transact(d=>d.parts=withPiece(d,p).parts)
        host.catalog.placed(providerId,p.kind)
      }else{
        const original=doc.parts.find(i=>i.id===p.id)!
@@ -247,6 +286,7 @@
   if(dragging||turning)return
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)){
    if(e.key.toLowerCase()==='r'&&tab==='Design'&&!e.repeat)rotate(e.shiftKey?-90:90)
+   if(e.key==='d'&&part&&!busyEdit&&tab==='Design'&&!e.repeat)attempt(()=>arrange(duplicate(doc,part!)))
    if(e.key==='+'||e.key==='=')scene?.zoom(1.25)
    if(e.key==='-')scene?.zoom(.8)
    if(e.key==='0')changeView(view)
@@ -256,7 +296,7 @@
    if(e.key.toLowerCase()==='k'){e.preventDefault();panel('Apps')}
    if(e.key.toLowerCase()==='z'&&!(e.target instanceof HTMLInputElement)){e.preventDefault();step(e.shiftKey?1:-1)}
   }
-  if(preview&&e.key==='Enter'&&e.target===canvas)place()
+  if(preview&&valid&&e.key==='Enter'&&e.target===canvas)place()
  }
  onMount(()=>{
    bind()
@@ -278,13 +318,13 @@
  {const v=$derived(draft?.changes[f.id]??read(doc,f.id))}
  <label class="parameter">{f.label}
   {#if f.type==='choice'}
-    <select data-field={f.id} value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}>
+    <select disabled={!!preview} data-field={f.id} value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}>
      {#each f.choices??[] as choice}<option>{choice}</option>{/each}
     </select>
   {:else if f.type==='boolean'}
-    <input data-field={f.id} type="checkbox" checked={!!v} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
+    <input disabled={!!preview} data-field={f.id} type="checkbox" checked={!!v} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
   {:else}
-    <span><input data-field={f.id} type="number" min={f.min} max={f.max} step={f.step} value={Number(v)} oninput={e=>edit(f.id,e.currentTarget.valueAsNumber)}/><small>{f.unit}</small></span>
+    <span><input disabled={!!preview} data-field={f.id} type="number" min={f.min} max={f.max} step={f.step} value={Number(v)} oninput={e=>edit(f.id,e.currentTarget.valueAsNumber)}/><small>{f.unit}</small></span>
   {/if}
  </label>
 {/snippet}
@@ -311,6 +351,16 @@
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
    <canvas aria-label="Interactive room" bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
+   {#if planGuide}
+    <svg class="guide" aria-hidden="true">
+     <path class="swingArc" d={planGuide.arc}/>
+     <path class="sizeLine" d={planGuide.lines}/>
+    </svg>
+    <button class="planSize" disabled={!!draft} title="Edit room width" aria-label="Edit room width"
+     style:left={planGuide.cx+'px'} style:top={planGuide.bottom+'px'} onclick={()=>inputs.locate('room.width')}>{doc.room.width} m</button>
+    <button class="planSize depth" disabled={!!draft} title="Edit room depth" aria-label="Edit room depth"
+     style:left={planGuide.right+'px'} style:top={planGuide.cy+'px'} onclick={()=>inputs.locate('room.depth')}>{doc.room.depth} m</button>
+   {/if}
    {#if outline&&focus}
     <svg class="guide" aria-hidden="true">
      <polygon points={outline.points} class={valid?'allowed':'conflict'}/>
@@ -334,14 +384,14 @@
     </div>
    {:else if preview}
     <div class="placingBar">
-     <span>{valid?preview.kind:'Blocked by '+warning} · {preview.rotation}° · {preview.x} × {preview.z} m</span>
+     <span>{valid?preview.kind:'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
      <button aria-label="Turn preview" onclick={()=>rotate(90)}><Icon name="rotate"/></button>
      {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
      <button aria-label="Left" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
      <button aria-label="Back" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
      <button aria-label="Near" onclick={()=>move(preview!.x,preview!.z+.05)}>↓</button>
      <button aria-label="Right" onclick={()=>move(preview!.x+.05,preview!.z)}>→</button>
-     <button onclick={cancel}>Cancel</button><button class="primaryKM" disabled={!valid} onclick={()=>place()}>Place</button>
+     <button onclick={cancel}>Cancel</button><button class="primaryKM" disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
     </div>
    {/if}
    <div class="zoom" role="group" aria-label="Room navigation">
@@ -370,28 +420,66 @@
    </div>
    <div class="options" bind:this={side}>
     {#if tab==='Design'}
-     <div class="eyebrow"><Icon name="layers" size={16}/> Scene <small>{doc.parts.length} objects</small></div>
+     <div class="eyebrow"><Icon name="layers" size={16}/> Scene <small>{doc.parts.length} objects</small>
+      <button class="newRoom" disabled={busyEdit} aria-expanded={manualMenu} onclick={()=>manualMenu=!manualMenu}>New room</button>
+     </div>
+     {#if manualMenu}
+      <div class="manualMenu">
+       <b>Manual room</b>
+       <p>Start empty or measure this layout. Both keep your rates and budget. Undo restores the previous layout.</p>
+       <button class="wide primaryKM" onclick={()=>manual(true)}>Start empty room</button>
+       <button class="wide" onclick={()=>manual(false)}>Measure current room</button>
+      </div>
+     {/if}
      <div class="sceneList">
       <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(doc.room.width*doc.room.depth)} m²</small></button>
       {#each doc.parts as item,i}
-       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.finish}</small></button>
+       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}
      </div>
-     <div class="eyebrow">{part?.kind??'Room'} properties</div>
+     <div class="eyebrow">{part?.kind??'Room'} properties
+      {#if part}<small>{part.existing?'Existing':money(total.allocation.get(part.id)??0)}</small>{/if}
+     </div>
+     {#if !part}
+      <p>Rectangular room · {precision(areas.floor)} m² floor · {precision(areas.wall)} m² paintable wall</p>
+     {/if}
      {#if part}
       <div class="controlrow">
        <button aria-label="Rotate left" disabled={!!draft||running} onclick={()=>rotate(-90)}>−90°</button>
        <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}>Reset</button>
        <button aria-label="Rotate right" disabled={!!draft||running} onclick={()=>rotate(90)}>+90°</button>
       </div>
+      <div class="controlrow">
+       <button disabled={busyEdit} onclick={()=>arrange(part!)}>Move</button>
+       <button disabled={busyEdit} title="New independent copy (D)" onclick={()=>attempt(()=>arrange(duplicate(doc,part!)))}>Duplicate</button>
+       <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}>Replace</button>
+      </div>
+      {#if replacing}
+       <div class="choices">
+        {#each items.filter(i=>i.id!==part?.kind) as item}
+         <button disabled={busyEdit} onclick={()=>swap(item.id as Kind)} aria-label={'Replace with '+item.name}>
+          <img alt="" src={images[providerId+'/'+item.id]}/>{item.name}
+         </button>
+        {/each}
+       </div>
+      {/if}
+      <details class="alignBox"><summary>Align to wall or centre</summary>
+       <div class="choices">{#each sides as direction}
+        <button disabled={busyEdit} onclick={()=>arrange(align(doc,part!,direction))}>{direction}</button>
+       {/each}</div>
+      </details>
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
-     {#each params.filter(f=>f.target===selected) as f (f.id)}{@render field(f)}{/each}
+     {#each params.filter(f=>f.target===selected).sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
+      {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>{/if}
+      {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
+      {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
+      {@render field(f)}
+     {/each}
      {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
       <div class="controlrow">
-       <button onclick={()=>{cancel();tool='Move';preview=part;drawer=false;scene?.update(doc,preview)}}>Move</button>
-       <button onclick={()=>transact(d=>d.parts=d.parts.filter(i=>i.id!==selected))}>Remove</button>
+       <button disabled={busyEdit} onclick={()=>transact(d=>d.parts=d.parts.filter(i=>i.id!==selected))}>Remove</button>
       </div>
       {#if isCabinet}<button class="wide" onclick={()=>setTab('Physics')}>Test door & drawer →</button>{/if}
      {/if}
@@ -421,6 +509,8 @@
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
      <button class="wide primaryKM" disabled={!!draft} onclick={()=>download('Room-estimate.csv',csv(doc))}>Export itemized CSV</button>
+     <button class="wide" disabled={!!draft} onclick={()=>download('Room-inventory.csv',inventory(doc))}>Export furniture CSV</button>
+     {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}
      <button class="wide" disabled={!!draft} onclick={()=>window.print()}>Print estimate</button>
      <div class="eyebrow">PURCHASE QUANTITIES</div>
      {#each total.rows as row}

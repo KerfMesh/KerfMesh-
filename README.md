@@ -4,7 +4,17 @@ Use the hosted build for optional applications. Open **Apps → Interior Designe
 or launch with `?app=kerfmesh.interior`. The shell starts only the requested
 application. Run `npm run build` for both hosted/ and the standalone viewer.
 
-### Interior Designer · 0.3.0 preview
+### Interior Designer · 0.4.0 preview
+
+Use **Design → New room** to start empty or measure the current layout.
+Tap the plan dimension labels to locate width and depth. Edit the back door,
+left window and measurement record in Room properties. Apply the edits together.
+A new empty layout retains the current rates and budget and can be undone.
+
+Mark retained furniture **Existing** to exclude its purchase price while
+checking clearances. Duplicate creates a proposed copy. Replace previews a
+new kind at the current angle. Review the INR change before committing.
+Export furniture CSV from Budget to include existing and proposed items.
 
 **Rotate a sofa** by selecting it in Move and dragging the circular handle.
 Tap the handle for 90° or use Rotation and Apply changes for an exact angle.

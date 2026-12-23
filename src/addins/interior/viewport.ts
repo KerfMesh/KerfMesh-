@@ -1,5 +1,5 @@
 import {corners} from '../../sdk/space'
-import {box} from './design'
+import {box,door} from './design'
 import {compose,type Pose} from './scene'
 import {make,presets,type Design,type Item,type Kind} from './design'
 import {projection,home,pinch,snap,zoomAt,type Camera,type Render,type Point} from './view'
@@ -45,7 +45,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  function thumbnail(){
   if(!active||!pending.length)return
   const kind=pending.shift()!,part=make(kind,0,0)
-  const room={width:part.width,height:part.height,depth:part.depth}
+  const room={...data.room,width:part.width,height:part.height,depth:part.depth}
   part.x=room.width/2;part.z=room.depth/2
   const camera=home('Tile')
   camera.angle=kind==='Sofa'?1.16:.47
@@ -166,6 +166,17 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  },{passive:false,signal})
  return {
   zoom,abort,
+  dimensions(){
+   if(!data||!canvas.clientWidth)return
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   const {cx,cy,scale,X,Z}=projection(data.room,camera,w,h)
+   const l=cx-X*scale,r=cx+X*scale,top=canvas.offsetTop+cy-Z*scale,b=top+2*Z*scale
+   const opening=door(data),x=l+(opening.x-opening.width/2)*scale,radius=opening.width*scale
+   return {cx,cy:canvas.offsetTop+cy,bottom:b-22,right:r-22,
+     arc:`M${x} ${top}v${radius}a${radius} ${radius} 0 0 0 ${radius} -${radius}`,
+     lines:`M${l} ${b-22}H${r}M${r-22} ${top}V${b}`}
+
+  },
   outline(item:Item){
    if(!data||!canvas.clientWidth||!canvas.clientHeight)return
    const w=canvas.clientWidth,h=canvas.clientHeight

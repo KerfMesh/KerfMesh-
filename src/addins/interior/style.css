@@ -169,3 +169,26 @@
 .interior button.turnHandle:enabled:hover,.interior button.turnHandle:active{background:#1a1b1c;color:white}
 .interior .placingBar{max-width:min(96%,665px)}
 @media(max-width:900px){.interior .placingBar{bottom:63px;padding:4px}.interior .placingBar button{min-height:32px;padding:4px 6px}}
+.interior .eyebrow button.newRoom{padding:5px 8px;min-height:29px;font-size:12px;background:#252629;color:white}
+.interior .manualMenu{padding:12px;background:#f7f6f3;border-radius:9px;margin-bottom:10px}
+.interior .manualMenu button{margin:3px 0}
+.interior .manualMenu p{margin:6px 0}
+.interior .alignBox{display:block;position:static;margin:9px 0;padding:7px 0;border:0;background:none;font-size:13px}
+.interior .alignBox summary{cursor:pointer;font-weight:500}
+.interior .choices{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.interior .choices button{flex:1;font-size:12px;flex-direction:column;padding:5px;border-color:#e2e2e0}
+.interior .choices img{height:29px;width:44px;object-fit:contain}
+.interior .controlrow button{padding-inline:6px}
+.interior .planSize{position:absolute;transform:translate(-50%,-50%);border-radius:8px;min-height:30px;background:#ffffffef;box-shadow:var(--shadow);padding:4px 9px;font-size:12px;letter-spacing:.1px;font-weight:650}
+.interior .planSize.depth{transform:translate(-50%,-50%) rotate(-90deg)}
+.interior .planSize:enabled:hover,.interior .eyebrow button.newRoom:enabled:hover{background:#343537;color:white}
+.interior .sceneList{max-height:clamp(155px,25dvh,350px);overflow:auto}
+.interior .guide .swingArc{stroke:#39362f;stroke-width:1.6;fill:#ffeeca48;stroke-dasharray:5 3}
+.interior .guide .sizeLine{fill:none;stroke:#2e2b24;stroke-width:1;opacity:.7}
+.interior .planSize{white-space:nowrap;max-height:32px;width:auto}
+@media(max-width:900px){
+ .interior .sceneList{max-height:130px}
+ .interior .eyebrow{margin-top:12px}
+ .interior .options{padding:0 13px 12px}
+ .interior .sceneList small{font-size:11px}
+}

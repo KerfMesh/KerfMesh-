@@ -1,6 +1,6 @@
 import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
-import { door,motion } from './design'
+import { door,motion,windowOpening } from './design'
 export type Pose={id:string;kind:'hinge'|'slide'|'entry';value:number}
 export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;mat:string;form:string;ry:number;rz:number;owner:number}
 export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
@@ -13,39 +13,46 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const {width:W,depth:D,height:H}=design.room
  const gate=door(design)
- const windowZ=D*.54,lo=windowZ-1.18,hi=windowZ+1.18
+ const win=windowOpening(design),windowZ=win.z,lo=windowZ-win.width/2,hi=windowZ+win.width/2
+ const top=win.sill+win.height,mid=win.sill+win.height/2
  put(W/2,-.062,D/2,W+.02,.124,D,'Floor')
- put(W*.46,.009,D*.59,3.3,.018,2.5,'Rug','soft')
- for(const side of [-1,1])for(let i=0;i<3;i++)put(W*.46+side*(1.51+i*.018),.019,D*.59,.008,.002,2.42,'Sand')
- const height=plan?.1:H
- put((gate.x-.46)/2,height/2,-.065,gate.x-.46,height,.13,'Plaster')
- put(W-.18,height/2,-.065,.36,height,.13,'Plaster')
- for(const s of [-1,1])put(gate.x+s*.486,Math.min(height,2.22)/2,.01,.06,Math.min(height,2.22),.08,'Trim')
- if(!plan){
-  put(gate.x,(H+2.18)/2,-.065,.92,H-2.18,.13,'Plaster')
-  put(gate.x,2.2,.01,1.03,.07,.08,'Trim')
-  put((gate.x-.46)/2,.048,.015,gate.x-.46,.096,.03,'Trim')
-  put(-.065,H/2,lo/2,.13,H,lo,'Plaster')
-  put(-.065,H/2,(D+hi)/2,.13,H,D-hi,'Plaster')
-  put(-.065,.235,windowZ,.13,.47,2.36,'Plaster')
-  put(-.065,(H+2.47)/2,windowZ,.13,H-2.47,2.36,'Plaster')
-  put(-.135,1.47,windowZ,.01,2,2.36,'Sky')
-  for(let i=0;i<=4;i++)put(.005,1.47,lo+.59*i,.08,2.06,.033,'Dark')
-  for(const y of [.47,2.03,2.47])put(.005,y,windowZ,.08,.04,2.4,'Dark')
-  put(0,.45,windowZ,.23,.054,2.53,'Trim')
-  for(const side of [-1,1])for(let i=0;i<10;i++){
-   put(.074+Math.cos(i*2.1)*.026,H*.48,windowZ+side*(1.34-i*.044),.11,H*.95,.069,'Curtain','tube')
-  }
-  // Ribbed oak wall treatment and inset brass wall light.
-  put(.48,H/2,.018,.96,H,.036,'Espresso')
-  for(let i=0;i<22;i++)put(i*.044+.015,H/2,.042,.029,H,.038,'Walnut')
-  put(.52,1.76,.1,.055,1.24,.075,'Brass')
-  put(.52,1.76,.145,.027,1.18,.03,'Glow')
-  for(let i=0;i<2;i++){
-   const x=Math.min(W*.463,gate.x-1.37)+(i-.5)*.87
-   put(x,1.84,.049,.804,1.065,.054,'Dark')
-   put(x,1.84,.079,.77,1.031,.01,'Ivory')
-   put(x,1.84,.086,.665,.925,.01,i?'Art2':'Art')
+ if(design.room.decor){
+  put(W*.46,.009,D*.59,3.3,.018,2.5,'Rug','soft')
+  for(const side of [-1,1])for(let i=0;i<3;i++)put(W*.46+side*(1.51+i*.018),.019,D*.59,.008,.002,2.42,'Sand')
+ }
+ const height=plan?.1:H,left=gate.x-gate.width/2,right=gate.x+gate.width/2
+ put(left/2,height/2,-.065,left,height,.13,'Plaster')
+ put((W+right)/2,height/2,-.065,W-right,height,.13,'Plaster')
+ for(const s of [-1,1])put(gate.x+s*(gate.width/2+.026),Math.min(height,gate.height+.04)/2,.01,.06,Math.min(height,gate.height+.04),.08,'Trim')
+ put(-.065,height/2,lo/2,.13,height,lo,'Plaster')
+ put(-.065,height/2,(D+hi)/2,.13,height,D-hi,'Plaster')
+ if(plan)put(-.065,.01,windowZ,.065,.02,win.width,'Sky')
+ else{
+  put(gate.x,(H+gate.height)/2,-.065,gate.width,H-gate.height,.13,'Plaster')
+  put(gate.x,gate.height+.02,.01,gate.width+.11,.07,.08,'Trim')
+  put(left/2,.048,.015,left,.096,.03,'Trim')
+  put(-.065,win.sill/2,windowZ,.13,win.sill,win.width,'Plaster')
+  put(-.065,(H+top)/2,windowZ,.13,H-top,win.width,'Plaster')
+  put(-.135,mid,windowZ,.01,win.height,win.width,'Sky')
+  for(let i=0;i<=4;i++)put(.005,mid,lo+win.width*i/4,.08,win.height+.06,.033,'Dark')
+  for(const y of [win.sill,win.sill+win.height*.78,top])put(.005,y,windowZ,.08,.04,win.width+.04,'Dark')
+  put(0,win.sill-.02,windowZ,.23,.054,win.width+.17,'Trim')
+  if(design.room.decor){
+   for(const side of [-1,1])for(let i=0;i<10;i++){
+    put(.074+Math.cos(i*2.1)*.026,H*.48,windowZ+side*(win.width/2+.16-i*.044),.11,H*.95,.069,'Curtain','tube')
+   }
+   if(left>1.04){
+    put(.48,H/2,.018,.96,H,.036,'Espresso')
+    for(let i=0;i<22;i++)put(i*.044+.015,H/2,.042,.029,H,.038,'Walnut')
+    put(.52,1.76,.1,.055,1.24,.075,'Brass')
+    put(.52,1.76,.145,.027,1.18,.03,'Glow')
+   }
+   if(left>2.85)for(let i=0;i<2;i++){
+    const x=Math.min(W*.463,left-.91)+(i-.5)*.87
+    put(x,1.84,.049,.804,1.065,.054,'Dark')
+    put(x,1.84,.079,.77,1.031,.01,'Ivory')
+    put(x,1.84,.086,.665,.925,.01,i?'Art2':'Art')
+   }
   }
  }
  const swing=(x:number,y:number,z:number,w:number,h:number,d:number,a:number,mat:string)=>{
@@ -54,7 +61,7 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
    put(xx(w/2,0),y,zz(w/2,0),w,h,d,mat,'box',-a)
    put(xx(w-.071,.04),y+.02,zz(w-.071,.04),.024,.22,.034,'Brass','tube',-a)
  }
- swing(gate.x-.46,1.09,.026,.92,2.18,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
+ swing(left,gate.height/2,.026,gate.width,gate.height,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
  function vase(x:number,y:number,z:number,r:number,mat:string){
   put(x,y+r,z,r*1.5,r*2,r*1.5,mat,'ball')
   put(x,y+r*1.88,z,r*.63,r*.72,r*.63,mat,'tube')

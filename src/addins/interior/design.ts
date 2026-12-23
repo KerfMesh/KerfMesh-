@@ -1,9 +1,12 @@
 import type { Field,Changes,Definition } from '../../sdk/studio'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
-import { roomAreas,separation,footprint,rotateXZ,type Room } from '../../sdk/space'
+import { roomAreas,separation,overlaps,footprint,rotateXZ,type Room } from '../../sdk/space'
 import type { Box,Study } from '../../sdk/dynamics'
 export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'
-export type Item={id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+const sources=['Design','Tape','Laser']
+type Measurement={source:string;uncertainty:number}
+const manual=():Measurement=>({source:'Design',uncertainty:0})
+export type Item=Measurement & {existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak']
 }
@@ -14,7 +17,7 @@ export const items:Definition[]=(Object.keys(presets) as Kind[]).map((id,i)=>({
 }))
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
   const [width,height,depth,finish]=presets[kind]
-  return {id,kind,rotation:0,x,z,width,height,depth,finish}
+  return {...manual(),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
 }
 const rates={
  'Ply 18 mm':800,Walnut:1450,Oak:960,Stone:1250,Linen:720,Sage:850,Leather:1950,
@@ -22,24 +25,37 @@ const rates={
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
 type SKU=keyof typeof rates
-export type Design={version:2;snapAngle:string;id:string;room:Room;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
+const roomDefaults=()=>({...manual(),decor:true,doorWidth:.92,doorHeight:2.18,doorRight:.36,
+  windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
+export type Design={version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
+const defaultRoom=()=>({...roomDefaults(),width:5.6,depth:4.4,height:2.85})
 export function sample():Design{
- return {version:2,snapAngle:'15°',id:crypto.randomUUID(),room:{width:5.6,depth:4.4,height:2.85},
+ return {version:2,snapAngle:'15°',id:crypto.randomUUID(),room:defaultRoom(),
  parts:[make('Cabinet',2.65,.34,'sideboard'),make('Sofa',.61,2.66,'lounge'),make('Table',2.25,2.7,'coffee'),make('Planter',.58,.61,'olive')],
  prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,load:3,date:'2026-12-23'}
 }
 export function box(i:Item):Box{return {yaw:i.rotation*Math.PI/180,center:[i.x,i.height/2,i.z],size:[i.width,i.height,i.depth]}}
-export const door=(d:Design)=>({width:.92,height:2.18,x:d.room.width-.82})
+export function emptyRoom(d:Design){
+ d.parts=[]
+ d.room={...defaultRoom(),decor:false}
+}
+export const door=({room:r}:Design)=>({width:r.doorWidth,height:r.doorHeight,x:r.width-r.doorRight-r.doorWidth/2})
+export const windowOpening=({room:r}:Design)=>({width:r.windowWidth,height:r.windowHeight,z:r.windowBack+r.windowWidth/2,sill:r.sill})
+export const quantities=(d:Design)=>roomAreas(d.room,[door(d),windowOpening(d)])
 export function distances(d:Design,p:Item){
  const b=footprint(box(p))
  return {Left:p.x-b.x,Back:p.z-b.z,Right:d.room.width-p.x-b.x,Front:d.room.depth-p.z-b.z}
+}
+function doorway(d:Design):Box{
+ const gate=door(d)
+ return {center:[gate.x,gate.height/2,.0275],size:[gate.width,gate.height,.055]}
 }
 export function clearance(d:Design,p:Item){
  const subject=box(p),gaps=distances(d,p)
  let label='',gap=Infinity
  function check(name:string,v:number){if(v<gap){label=name;gap=v}}
  for(const [side,v] of Object.entries(gaps))check(side+' wall',v)
- check('Doorway',separation(subject,{center:[door(d).x,1,.0275],size:[.92,2,.055]}))
+ check('Doorway',separation(subject,doorway(d)))
  d.parts.forEach((other,i)=>{
    if(other.id!==p.id)check(other.kind+' '+(i+1),separation(subject,box(other)))
  })
@@ -53,8 +69,21 @@ export function fields(d:Design):Field[]{
  const fs:Field[]=[{id:'snapAngle',target:'room',label:'Rotation snap',unit:'°',type:'choice',
    choices:['Free','15°','45°','90°'],path:['Interior','Room']},num('room.width','Width','m',4.2,10,['Room']),num('room.depth','Depth','m',3.6,9,['Room']),
   num('room.height','Height','m',2.5,5,['Room']),num('load','Drawer payload','kg',0,35,['Simulation'],.5)]
+ function measured(target:string,path:string[]){
+   fs.push({id:target+'.source',label:'Dimensions from',target,type:'choice',unit:'',path:['Interior',...path],choices:sources},
+     num(target+'.uncertainty','Uncertainty','mm',0,500,path,1))
+ }
+ measured('room',['Room','Measurement'])
+ fs.push({id:'room.decor',target:'room',type:'boolean',unit:'',label:'Rug and staging',path:['Interior','Room']})
+ const gate=['Room','Door'],win=['Room','Window']
+ fs.push(num('room.doorWidth','Door width','m',.6,1.5,gate),num('room.doorHeight','Door height','m',1.8,3,gate),
+   num('room.doorRight','Right jamb gap','m',.1,9,gate),num('room.windowWidth','Window width','m',.5,8,win),
+   num('room.windowHeight','Window height','m',.4,4,win),num('room.windowBack','Back corner gap','m',.25,8,win,.001),
+   num('room.sill','Sill height','m',.1,3,win))
  for(const [n,p] of d.parts.entries()){
   const path=[p.kind+' '+(n+1)]
+  fs.push({id:p.id+'.existing',target:p.id,type:'boolean',unit:'',label:'Existing · exclude cost',path:['Interior',...path]})
+  measured(p.id,path)
   fs.push(num(p.id+'.rotation','Rotation','°',0,360,path,.1))
   for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){
     const limits=p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
@@ -82,7 +111,9 @@ function owner(d:Design,key:string){
 export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]}
 export function change(d:Design,v:Changes){for(const [id,val] of Object.entries(v)){const a=owner(d,id);a.obj[a.key]=val}}
 export function fits(d:Design,p:Item){
- return clear(d,p)>=-1e-7&&p.height<=d.room.height
+ if(p.height>d.room.height||Object.values(distances(d,p)).some(v=>v< -1e-7))return false
+ const candidate=box(p)
+ return !overlaps(candidate,doorway(d))&&!d.parts.some(i=>i.id!==p.id&&overlaps(candidate,box(i)))
 }
 export function validate(d:Design){
  if(d.version!==2||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
@@ -94,6 +125,11 @@ export function validate(d:Design){
   if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
     throw Error('Invalid '+f.label)
  }
+ const r=d.room
+ if(r.doorWidth+r.doorRight>r.width-.1+1e-8||r.doorHeight>r.height-.08+1e-8)
+   throw Error('Door must leave 100 mm at each side and 80 mm above.')
+ if(r.windowBack+r.windowWidth>r.depth-.25+1e-8||r.sill+r.windowHeight>r.height-.025+1e-8)
+   throw Error('Window must leave 250 mm at both sides and 25 mm above.')
  for(const p of d.parts)if(!fits(d,p))
    throw Error(p.kind+' overlaps another object, the doorway or a wall.')
 }
@@ -104,6 +140,10 @@ export function decode(text:string):Design{
    d.version=2;d.snapAngle='15°'
    for(const p of d.parts)p.rotation=0
  }
+ if(d?.version===2&&d.room&&Array.isArray(d.parts)){
+   d.room={...roomDefaults(),...d.room}
+   d.parts=d.parts.map((p:Item)=>Object.assign(manual(),{existing:false},p))
+ }
  validate(d)
  return d
 }
@@ -111,9 +151,10 @@ function unit(sku:string){return ['Hinge','Pull','Slides','Door set','Window set
 export function quote(d:Design){
  const list:Usage[]=[]
  function add(part:string,sku:SKU,q:number){list.push({part,sku,unit:unit(sku),quantity:q})}
- const area=roomAreas(d.room,[door(d),{width:2.36,height:2}])
- add('Room','Hardwood floor',area.floor);add('Room','Wall paint',area.wall);add('Room','Door set',1);add('Room','Window set',1);add('Room','Rug',3.3*2.5)
+ const area=quantities(d)
+ add('Room','Hardwood floor',area.floor);add('Room','Wall paint',area.wall);add('Room','Door set',1);add('Room','Window set',1);if(d.room.decor)add('Room','Rug',3.3*2.5)
  for(const p of d.parts){
+  if(p.existing)continue
   const {width:w,height:h,depth:b,id}=p
   const face=p.finish as SKU
   if(p.kind==='Cabinet'){
@@ -138,8 +179,8 @@ export function motion(d:Design,key:string,kind:'hinge'|'slide'|'entry',revision
  const p=d.parts.find(i=>i.id===key)
  if(kind!=='entry'&&p?.kind!=='Cabinet')throw Error('Select a cabinet')
  const entry=kind==='entry',slide=kind==='slide'
- const w=entry?.92:p!.width*(slide?.53:.46)-.008
- const h=entry?2.18:slide?.19:p!.height-.16
+ const w=entry?door(d).width:p!.width*(slide?.53:.46)-.008
+ const h=entry?door(d).height:slide?.19:p!.height-.16
  const z=entry?.026:p!.z+p!.depth/2
  const x=entry?door(d).x:p!.x+(slide?.23:-.27)*p!.width
  const y=entry?h/2:slide?p!.height-.135:p!.height/2+.05

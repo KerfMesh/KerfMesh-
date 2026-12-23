@@ -28,3 +28,22 @@ export function nearest(d:Design,p:Item){
  }
  return best
 }
+
+export type Side='Left'|'Right'|'Back'|'Front'|'Centre'
+export function align(d:Design,p:Item,side:Side){
+ const r=footprint(box(p))
+ const x=side==='Left'?r.x:side==='Right'?d.room.width-r.x:side==='Centre'?d.room.width/2:p.x
+ const z=side==='Back'?r.z:side==='Front'?d.room.depth-r.z:side==='Centre'?d.room.depth/2:p.z
+ return {...p,x:+x.toFixed(8),z:+z.toFixed(8)}
+}
+export function duplicate(d:Design,p:Item){
+ if(d.parts.length>=32)throw Error('This preview supports 32 items.')
+ const copy={...p,id:crypto.randomUUID(),existing:false,source:'Design',uncertainty:0}
+ return nearest(d,copy)??copy
+}
+export function withPiece(d:Design,p:Item){
+ const parts=d.parts.slice(),index=parts.findIndex(i=>i.id===p.id)
+ if(index<0)parts.push(p)
+ else parts[index]=p
+ return {...d,parts}
+}

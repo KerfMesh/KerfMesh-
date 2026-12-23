@@ -32,14 +32,22 @@ function fromCorners(a:Box,b:Box){
 }
 // Separating axes give penetration. For separated boxes use the closest
 // vertex/edge distance in plan, combined with vertical clearance.
-export function separation(a:Box,b:Box) {
- const dy=Math.abs(a.center[1]-b.center[1])-(a.size[1]+b.size[1])/2
+function planGap(a:Box,b:Box){
  const dx=a.center[0]-b.center[0],dz=a.center[2]-b.center[2]
  function axes(u:Box,v:Box){
   const d=rotateXZ(dx,dz,-(u.yaw??0)),r=footprint({...v,yaw:(v.yaw??0)-(u.yaw??0)})
   return Math.max(Math.abs(d.x)-u.size[0]/2-r.x,Math.abs(d.z)-u.size[2]/2-r.z)
  }
- const gap=Math.max(axes(a,b),axes(b,a))
+ return Math.max(axes(a,b),axes(b,a))
+}
+function vertical(a:Box,b:Box){
+ return Math.abs(a.center[1]-b.center[1])-(a.size[1]+b.size[1])/2
+}
+export function overlaps(a:Box,b:Box,tolerance=1e-7){
+ return vertical(a,b)<-tolerance&&planGap(a,b)<-tolerance
+}
+export function separation(a:Box,b:Box) {
+ const dy=vertical(a,b),gap=planGap(a,b)
  return gap<=0?Math.max(gap,dy):Math.hypot(Math.min(fromCorners(a,b),fromCorners(b,a)),Math.max(0,dy))
 }
 export class Journal<T> {

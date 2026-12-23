@@ -2,6 +2,26 @@
 
 ## Main branch
 
+### v57 · E12, E25, E27, E28, E34 · Interior Designer 0.4.0
+
+11. Start an empty, unstaged room or measure a furnished layout.
+12. Select width and depth labels on the plan to edit dimensions.
+13. Set door width, height and jamb gap with a matching swing arc and physics.
+14. Adjust window size, sill and offset and recalculate paintable area.
+15. Record design, tape or laser source and uncertainty for the room and individual items.
+16. Exclude existing furniture from purchases while keeping its physical footprint.
+17. Duplicate an independent proposed copy and preview the budget change.
+18. Replace an occurrence with another library item and review the price difference.
+19. Align a rotated footprint to a wall or the centre and check for conflicts.
+20. Export furniture dimensions, measurement metadata and allocated cost to CSV.
+
+E12 moves from Planned to Partial for CAP-05. The register has 24 Partial,
+8 Planned, 2 Deferred and 1 Example. No production acceptance changes.
+Manual support is rectangular with one back door and one left window.
+The uncertainty field records a user estimate, with no automatic tolerance
+propagation. Arbitrary walls, multiple openings, camera and scan paths,
+independent accuracy validation and physical-device performance remain open.
+
 ### CAP-01–05 · Camera capture and manual room modelling planning
 
 Expanded existing E12/E27/E28 scope with shared optional camera measurement, reconstruction, AR placement and device-validation requirements. Manual/hybrid modelling is mandatory and first: empty, furnished and unbuilt rooms, editable measured walls and components, existing/proposed distinction, no camera dependency, common document/Inputs/physics/costing integration. No camera provider, new manual runtime features or deployment delivered by this documentation change; existing manual rectangular room workflow remains. Epic totals unchanged.
