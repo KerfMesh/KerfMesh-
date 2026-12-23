@@ -1,6 +1,29 @@
-# KerfMesh Viewer · 0.4.2 inspection pilot
+# KerfMesh platform
 
-See [the 27-epic register and release checks](EPICS.md) for tested capabilities, remaining scope and acceptance criteria.
+Use the hosted build for optional applications. Open **Apps → Interior Designer**
+or launch with `?app=kerfmesh.interior`. The shell starts only the requested
+application. Run `npm run build` for both hosted/ and the standalone viewer.
+
+### Interior Designer · 0.1.0 preview
+
+1. Select a piece in the room or scene list. Edit dimensions in metres or a finish,
+   check the proposed INR total and choose **Apply changes**. Use **Inputs** for
+   grouped edits. On small screens tap Design, Physics or Budget to expand the panel.
+2. Choose **Library**, preview an object, pick a floor location in Plan view or use
+   the arrows, then **Place**. The 50 mm grid, clearance and fit checks use box
+   footprints. Drag to orbit, shift-drag to pan and scroll to zoom.
+3. Select a cabinet. In **Physics**, test a hinged door, a loaded drawer or the
+   room door. **Reset pose** returns to the design. This is a local simulation
+   of one moving box with fixed furniture obstacles. Check hardware independently.
+4. In **Budget**, set panel waste, sheet purchase, target, labor, delivery, tax
+   and local rates. Compare materials, export the CSV or print your estimate.
+   Default rates are illustrative. Decorative staging is excluded.
+5. **Save** downloads a versioned .kmi design. **Open** validates the file in
+   this browser. Use Apps to switch, create another instance or close the add-in.
+
+## KerfMesh Viewer · 0.4.2 inspection pilot
+
+See [the 35-epic register and release checks](EPICS.md) for tested capabilities, remaining scope and acceptance criteria.
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 

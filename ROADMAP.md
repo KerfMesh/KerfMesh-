@@ -12,6 +12,13 @@ for the last phases. Maintain the existing Viewer and Drawing regressions.
 - [x] SDK v1 input proposals, revision guard, local usage tree and starter bindings.
 - [x] Shared catalog filters and preview dispatch for scoped local providers.
 
+- [x] ADD-01 / ADD-02 — Discover a versioned trusted package and launch independent instances without changing shell code.
+- [x] PHY-01 / PHY-02 — SI box studies, worker cancellation, fixed-step Rapier contact, driven hinge and slide with analytic and repeatability fixtures.
+- [x] PHY-03 — Two vertical reactions for an assumed rigid base and a single resultant. Broader stability verification is outstanding.
+- [x] E27 / INT-01 — Furnish and edit a rectangular room, test a cabinet and room door, preview plan and front views, save and reopen locally.
+- [x] COST-01 — Illustrative INR rates, material rollups, waste, whole sheets, comparison, CSV and print.
+- [ ] Continue with independent hardware validation, device frame-time benchmarks, provider-linked versions, more room shapes, supplier provenance and designer pilot feedback.
+
 ## Current P0 execution order — platform physics and independent add-ins
 
 This priority lane takes precedence over new Viewer-only features, while fixing regressions and completing existing validation gates. It does not cancel the original roadmap or reopen the paused Viewer-specific motion UI work.
@@ -23,7 +30,7 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 - [ ] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
 - [ ] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
-- [ ] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
+- [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [ ] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
 - [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
 - [ ] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.

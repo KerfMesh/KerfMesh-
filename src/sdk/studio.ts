@@ -119,13 +119,20 @@ export interface Provider {
   cancel():void
 }
 export class Catalog {
+  recent:string[]=[]
+  placed(provider:string,id:string) {
+    const p=this.providers.get(provider)
+    if(!this.allowed()||!p?.items.some(i=>i.id===id))return
+    const key=provider+'/'+id
+    this.recent=[key,...this.recent.filter(k=>k!==key)].slice(0,20)
+  }
   private providers=new Map<string,Provider>()
   constructor(private mode:ApplicationMode,private allowed:()=>boolean){}
   register(p:Provider) {
     if (!this.allowed()||this.providers.has(p.id)||new Set(p.items.map(x=>x.id)).size!==p.items.length ||
       p.items.some(x=>!x.version||!x.id)) throw Error('Invalid or denied provider')
     this.providers.set(p.id,p)
-    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);p.cancel()}}
+    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);this.recent=this.recent.filter(k=>!k.startsWith(p.id+'/'));p.cancel()}}
   }
   search(q='',category='') {
     if(!this.allowed())return []
@@ -138,7 +145,7 @@ export class Catalog {
     if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
     provider.preview(item)
   }
-  dispose(){for(const p of this.providers.values())p.cancel();this.providers.clear()}
+  dispose(){this.recent=[];for(const p of this.providers.values())p.cancel();this.providers.clear()}
 }
 export type Panel='Apps'|'Inputs'|'Library'
 export interface Studio {

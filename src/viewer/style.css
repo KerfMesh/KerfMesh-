@@ -32,7 +32,7 @@ footer,
 button,
 strong,
 nav,
-label,
+:where(main) label,
 .actions {
   display: flex;
   align-items: center;
@@ -201,7 +201,7 @@ canvas:active {
   cursor: grabbing;
 }
 nav,
-label,
+:where(main) label,
 .error {
   position: absolute;
   left: 50%;
@@ -221,7 +221,7 @@ i {
   height: 20px;
   border-right: 1px solid var(--line);
 }
-label {
+:where(main) label {
   bottom: 20px;
   padding: 13px 18px;
   font-size: 13px;

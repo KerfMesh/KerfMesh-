@@ -1,0 +1,30 @@
+import type {Box} from './dynamics'
+export type Room={width:number;depth:number;height:number}
+export function roomAreas(room:Room,openings:{width:number;height:number}[]){
+ const {width:w,depth:d,height:h}=room
+ if(![w,d,h,...openings.flatMap(o=>[o.width,o.height])].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid room')
+ const wall=2*(w+d)*h-openings.reduce((n,o)=>n+o.width*o.height,0)
+ if(wall<0)throw Error('Invalid openings')
+ return {floor:w*d,wall}
+}
+export function separation(a:Box,b:Box) {
+ const gaps=a.center.map((v,i)=>Math.abs(v-b.center[i])-(a.size[i]+b.size[i])/2)
+ return Math.max(...gaps)>0?Math.hypot(...gaps.map(n=>Math.max(n,0))):Math.max(...gaps)
+}
+export class Journal<T> {
+ private list:T[]
+ private cursor=0
+ revision=0
+ constructor(initial:T,private validate:(value:T)=>void){validate(initial);this.list=[initial]}
+ get value(){return this.list[this.cursor]}
+ get canUndo(){return this.cursor>0}
+ get canRedo(){return this.cursor+1<this.list.length}
+ change(edit:(draft:T)=>void){
+   const draft=structuredClone(this.value)
+   edit(draft);this.validate(draft)
+   this.list.splice(++this.cursor,this.list.length,draft)
+   if(this.list.length>60){this.list.shift();this.cursor--}
+   this.revision++
+ }
+ move(step:1|-1){if(this.list[this.cursor+step]){this.cursor+=step;this.revision++}}
+}

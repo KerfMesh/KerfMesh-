@@ -63,7 +63,7 @@ KerfMesh is the host and SDK, not an interior design application. Add-ins own th
 
 The reusable L5 simulation SDK is now P0, independent of the existing Viewer motion controls. Extend current headless physics and motion libraries instead of duplicating them. Define versioned SI input snapshots, body/local attachment frames, fixed/kinematic/dynamic modes, mass and inertia, collider provenance, forces/torques, contacts, joints, gravity and material inputs. An adapter exposes capabilities and a cancellable study/step interface; results include immutable poses, reactions where supported, diagnostics, time, tolerances and revision provenance. Workers own solver resources and fixed-step execution; renderer interpolates results but is never the physics authority. Reject stale results, missing material data and unsupported solver requests. No automatic changes to the source CAD/document from simulation.
 
-Rapier WASM is an evaluation candidate for rigid-body dynamics, not an approved dependency or a structural solver. Separate adapters provide beam/frame statics, FEA, modal/time-history, thermal and airflow calculations. Validate each against independent analytical/numerical cases, record time-step/mesh convergence, limitations and physical-device budgets. Building safety needs applicable standards and qualified engineer review. Keep all design, physics and project workflows local by default; any future server provider is optional and permissioned.
+The trusted demo uses a bounded Rapier WASM adapter for rigid bodies. See the dependency decision in LICENSING.md. Structural solvers remain separate. Separate adapters provide beam/frame statics, FEA, modal/time-history, thermal and airflow calculations. Validate each against independent analytical/numerical cases, record time-step/mesh convergence, limitations and physical-device budgets. Building safety needs applicable standards and qualified engineer review. Keep all design, physics and project workflows local by default; any future server provider is optional and permissioned.
 
 The first new add-in, Interior Designer, consumes common architectural entities, geometry, catalog, material, collision, simulation, document and UI contracts. Its first slice is a room and a cabinet with a hinge and slider, physically simulated within known limits, with explicit fit/clearance checks and portable project reopening. It does not introduce cabinet or interior types into core simulation interfaces. Furniture, Home Designer and Duct Planner reuse the same generic APIs. Existing Viewer remains a regression baseline. See E27–E34 and the priority lane in ROADMAP.md.
 
@@ -891,3 +891,32 @@ may run in this shared JavaScript realm. The registry checks command scope
 and revisions. Bindings own atomic mutations and undo. Browser-local usage
 metadata is separate from design files. Legacy dist/index.html stays usable
 from disk. Hosting and Vercel serve the split hosted directory.
+
+### Interior preview v1 · E27, E28 and E34
+
+The trusted Interior Designer package contributes a hybrid manifest, entry,
+scene compiler, local definitions and takeoff adapter. It depends only on
+public SDK modules and the selected UI and geometry libraries. The platform
+owns scoped activation, inputs and catalog discovery. No mandatory server.
+Journal edits clone and validate the proposed document before one revision
+change. Undo and redo create new revisions. A .kmi file pins the schema,
+document and occurrence IDs, sizes, position, finish, cost settings and
+illustrative rates. Saved content excludes history, worker state and poses.
+
+World Y points upward. X runs right and Z runs forward from the back wall.
+The independent software rendering worker projects Three.js geometry into
+a depth buffer and an occurrence buffer. Daylight shadows use a second
+projection. Material grain and screen-space occlusion are visual effects.
+Bound full redraws to 1.55 million pixels, lower resolution in motion and
+keep only the latest queued redraw. Hide inactive workspaces and terminate
+workers on release. The simulation worker loads only for a study. Rapier
+derives inertia from a uniformly dense box. One motor drives a Y hinge or
+Z slide for 1.6 s at 120 Hz. Contact and fit estimates use different models.
+Decorative geometry, hinge hardware and structural strength are excluded.
+
+The estimate groups compatible quantities before waste and purchase rounding.
+Rates and subtotals use integer paise. Allocate rounded costs by cumulative
+net share. A missing SKU prevents a complete total. Room finish assumptions
+include all four walls less two openings, even in the cutaway. Cabinet area
+and edge allowances approximate panel fabrication. A sheet option rounds
+area to 2.44 by 1.22 m multiples without checking cutting feasibility.

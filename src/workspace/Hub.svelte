@@ -1,16 +1,28 @@
 <script lang="ts">
   import type { Suite } from './suite.svelte'
-  import type { Panel,Proposal,Value } from '../sdk/studio'
+  import { Inputs as InputRegistry,type Panel,type Proposal,type Value } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement
   let query=$state(''),filter=$state(''),error=$state('')
   let draft=$state<Proposal>()
   let favorites=$state<string[]>([])
+  let searchRev=0
+  const search=new InputRegistry('workspace.filters',{document:'launcher',revision:()=>searchRev,
+    fields:()=>[{id:'query',type:'text',unit:'',label:'Search workspace',target:'panel',path:['Workspace','Search']}],
+    read:()=>query,commit:v=>{query=String(v.query);searchRev++},undo(){},redo(){},locate(){}},()=>true)
+  search.history(false)
   const pages:Panel[]=['Apps','Inputs','Library']
   const ctx=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio})
   const inputs=$derived.by(()=>{void suite.version;return ctx?.inputs})
   const rows=$derived.by(()=>{void suite.version;return inputs?.list(filter,query)??[]})
-  const entries=$derived(ctx?.catalog.search(query)??[])
+  const entries=$derived.by(()=>{
+    void suite.version
+    const catalog=ctx?.catalog
+    if(!catalog)return []
+    const rows=catalog.search(query)
+    const index=(r:typeof rows[number])=>catalog.recent.indexOf(r.provider.id+'/'+r.item.id)
+    return filter==='Recent'?rows.sort((a,b)=>index(a)-index(b)):rows
+  })
   const apps=$derived.by(()=>{void suite.version;return suite.packages.map(p=>p.meta).filter(m=>
     (!filter||(filter==='Available'?m.planned:!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
   const favoriteKey=$derived('km.favorites.'+suite.active)
@@ -46,7 +58,7 @@
   </div>
   <div class="scroll">
     <h2>{suite.page==='Apps'?'Apps and add-ins':suite.page==='Inputs'?'Workspace inputs':'Component library'}</h2>
-    <input class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} bind:value={query}/>
+    <input class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
     {#if suite.error||error}<p role="alert">{error||suite.error}</p>{/if}
     {#if suite.page==='Apps'}
       <div class="tabs">
@@ -76,11 +88,11 @@
       {:else}<p>No packages match. Only trusted bundled apps are supported.</p>{/each}
     {:else if suite.page==='Library'}
       <div class="tabs">
-        {#each ['','Favorites',...new Set(ctx?.catalog.search().map(i=>i.item.category))] as opt}
+        {#each ['','Recent','Favorites',...new Set(ctx?.catalog.search().map(i=>i.item.category))] as opt}
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>
         {/each}
       </div>
-      {#each entries.filter(({item:i,provider:p})=>!filter||(filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category)) as {item,provider}}
+      {#each entries.filter(({item:i,provider:p})=>!filter||(filter==='Recent'?ctx?.catalog.recent.includes(p.id+'/'+i.id):filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category)) as {item,provider}}
         {const key=$derived(provider.id+'/'+item.id)}
         <section>
           <small>{provider.id} · v{item.version}</small>

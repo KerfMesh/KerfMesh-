@@ -2,6 +2,33 @@
 
 ## Main branch
 
+### v54 · E9, E25, E27, E28, E34 · Interior Designer 0.1.0
+
+The separately versioned trusted add-in at ?app=kerfmesh.interior registers
+five definitions. Place or move independent copies on a 50 mm grid and edit
+room and furniture dimensions in metres. Day and evening cutaways, front
+and plan views, wood grain, shadows and ambient occlusion run on demand in
+a software raster worker. The physical study uses a separate on-demand
+Rapier 0.12.0 worker. Estimates aggregate net quantities, round purchases,
+price in paise and report limits and alternatives. Save the versioned .kmi
+project locally, or export CSV or print. E25, E27, E28 and E34 remain Partial.
+
+Verified the E34 fixture at ₹4,920, ₹4,040 and ₹4,920 after undo. Exercised
+free fall, torque, force, rest, two step sizes, joint stops, blocked motion,
+stable IDs, invalid placements, rendering and saved prices in focused tests.
+Chromium preview opened the add-in from Viewer. The sample oak edit dropped
+₹1,25,361.78 to ₹1,23,728.71. Inputs, undo, redo, the CSV download and a
+second-instance .kmi reopen agreed. The hinge reached 90°, the slider reached
+376 mm with a 3 kg payload and disabling both instances preserved the Viewer.
+Svelte checks returned zero diagnostics. Entry JS 26.79 kB gzip, optional
+app JS 15.37 kB gzip. Renderer worker 85.17 kB and physics worker 2.05 MB
+before compression. Roll back to v53 and retain .kmi files for v54 or later.
+
+Open work includes mobile device profiling, multi-room and rotated placement,
+offline provider caching, independent hardware and designer validation,
+full material sourcing and manufacturing data. Simulation uses single-body
+proxies. Prices are examples. Production promotion remains on hold.
+
 ### v53 · ADD-01/02, INPUT-01 and LIB-01
 
 Hosted builds load each registered app on demand. Apps opens the launcher,

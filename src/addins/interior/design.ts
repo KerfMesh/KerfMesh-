@@ -1,0 +1,134 @@
+import type { Field,Changes,Definition } from '../../sdk/studio'
+import { estimate,type Rate,type Usage } from '../../sdk/estimate'
+import { roomAreas,separation,type Room } from '../../sdk/space'
+import type { Box,Study } from '../../sdk/dynamics'
+export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'
+export type Item={id:string;kind:Kind;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export const presets:Record<Kind,[number,number,number,string]>={
+ Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak']
+}
+const symbols=['▥','▰','▱','♧','⊓']
+export const items:Definition[]=(Object.keys(presets) as Kind[]).map((id,i)=>({
+  id,name:id,version:'1.0.0',mode:'3d',category:id==='Planter'?'Decor':'Furniture',symbol:symbols[i],
+  tags:[presets[id][3]],description:presets[id].slice(0,3).join(' × ')+' m · '+presets[id][3]
+}))
+export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
+  const [width,height,depth,finish]=presets[kind]
+  return {id,kind,x,z,width,height,depth,finish}
+}
+const rates={
+ 'Ply 18 mm':800,Walnut:1450,Oak:960,Stone:1250,Linen:720,Sage:850,Leather:1950,
+ 'Edge tape':45,Hinge:100,Pull:190,Slides:780,'Hardwood floor':1250,'Wall paint':98,
+ 'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
+}
+type SKU=keyof typeof rates
+export type Design={version:1;id:string;room:Room;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
+export function sample():Design{
+ return {version:1,id:crypto.randomUUID(),room:{width:5.6,depth:4.4,height:2.85},
+ parts:[make('Cabinet',2.65,.34,'sideboard'),make('Sofa',.61,2.66,'lounge'),make('Table',2.25,2.7,'coffee'),make('Planter',.58,.61,'olive')],
+ prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,load:3,date:'2026-12-23'}
+}
+export function box(i:Item):Box{return {center:[i.x,i.height/2,i.z],size:[i.width,i.height,i.depth]}}
+export const door=(d:Design)=>({width:.92,height:2.18,x:d.room.width-.82})
+export function clear(d:Design,p:Item){
+ const gaps=d.parts.filter(i=>p.id!==i.id).map(i=>separation(box(p),box(i)))
+ return Math.min(p.x-p.width/2,p.z-p.depth/2,d.room.width-p.x-p.width/2,d.room.depth-p.z-p.depth/2,...gaps)
+}
+function num(id:string,label:string,unit:string,min:number,max:number,path:string[],step=.01):Field{
+ return {id,target:id.split('.')[0],label,type:'number',unit,min,max,step,path:['Interior',...path]}
+}
+export function fields(d:Design):Field[]{
+ const fs:Field[]=[num('room.width','Width','m',4.2,10,['Room']),num('room.depth','Depth','m',3.6,9,['Room']),
+  num('room.height','Height','m',2.5,5,['Room']),num('load','Drawer payload','kg',0,35,['Simulation'],.5)]
+ for(const [n,p] of d.parts.entries()){
+  const path=[p.kind+' '+(n+1)]
+  for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){
+    const limits=p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
+     p.kind==='Sofa'?{width:[.79,1.45],height:[.68,1.2],depth:[1.6,3.8]}:
+     p.kind==='Planter'?{width:[.32,.8],depth:[.32,.8],height:[.9,2.4]}:{height:[.3,.8]}
+    const range=(limits as Record<string,number[]>)[key]
+    fs.push(num(p.id+'.'+key,title,'m',range?.[0]??min,range?.[1]??max,path))
+  }
+  fs.push({id:p.id+'.finish',target:p.id,label:'Finish',unit:'',path:['Interior',...path],type:'choice',
+    choices:p.kind==='Sofa'?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage']})
+ }
+ const path=['Budget']
+ fs.push(num('budget','Target','₹',0,1e7,path,1000),num('waste','Panel waste','%',0,60,path,1),
+  num('labor','Labor','₹',0,1e6,path,100),num('delivery','Delivery','₹',0,1e6,path,100),num('tax','Tax','%',0,100,path,1),
+  {id:'sheet',label:'Buy whole sheets (2.44 × 1.22 m)',type:'boolean',unit:'',target:'budget',path:['Interior','Budget']})
+ for(const sku of Object.keys(rates))fs.push(num('prices.'+sku,sku,'₹/'+unit(sku),0,1e6,['Rates'],5))
+ return fs
+}
+function owner(d:Design,key:string){
+ const [id,k]=key.split('.')
+ const obj=!k?d:id==='room'?d.room:id==='prices'?d.prices:d.parts.find(p=>p.id===id)
+ if(!obj||!Object.hasOwn(obj,k??id))throw Error('Missing parameter')
+ return {obj:obj as unknown as Changes,key:k??id}
+}
+export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]}
+export function change(d:Design,v:Changes){for(const [id,val] of Object.entries(v)){const a=owner(d,id);a.obj[a.key]=val}}
+export function validate(d:Design){
+ if(d.version!==1||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
+  new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
+ for(const p of d.parts)if(typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
+    ['room','prices','budget','tax','labor','waste','sheet','delivery','load'].includes(p.id))throw Error('Unknown definition')
+ for(const f of fields(d)){
+  const v=read(d,f.id)
+  if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
+    throw Error('Invalid '+f.label)
+ }
+ for(const p of d.parts)if(clear(d,p)<-1e-7||p.height>d.room.height||p.z-p.depth/2<.055&&Math.abs(p.x-door(d).x)<.46+p.width/2)
+   throw Error(p.kind+' overlaps another object, the doorway or a wall.')
+}
+export function decode(text:string):Design{
+ if(text.length>200000)throw Error('Project exceeds 200 KB')
+ const d=JSON.parse(text)
+ validate(d)
+ return d
+}
+function unit(sku:string){return ['Hinge','Pull','Slides','Door set','Window set','Plant'].includes(sku)?'each':sku==='Edge tape'?'m':'m²'}
+export function quote(d:Design){
+ const list:Usage[]=[]
+ function add(part:string,sku:SKU,q:number){list.push({part,sku,unit:unit(sku),quantity:q})}
+ const area=roomAreas(d.room,[door(d),{width:2.36,height:2}])
+ add('Room','Hardwood floor',area.floor);add('Room','Wall paint',area.wall);add('Room','Door set',1);add('Room','Window set',1);add('Room','Rug',3.3*2.5)
+ for(const p of d.parts){
+  const {width:w,height:h,depth:b,id}=p
+  const face=p.finish as SKU
+  if(p.kind==='Cabinet'){
+    const wall=h-.12,front=w*wall,drawer=w*.53
+    const panels=2*w*b+3*(wall-.036)*b+2*front+(w-.054)*b+drawer*(b-.06)+.24*(drawer+b-.06)
+    add(id,'Ply 18 mm',panels);add(id,face,front+2*wall*b+w*b)
+    add(id,'Edge tape',4*w+5*wall+2*drawer);add(id,'Hinge',wall>1.4?3:2);add(id,'Pull',2);add(id,'Slides',1)
+  }else if(p.kind==='Sofa'){
+    add(id,face,2*w*b+2*h*(b+2*w));add(id,'Foam 100 mm',2*w*b+h*b);add(id,'Ply 18 mm',w*b+h*b)
+  }else if(p.kind==='Planter'){add(id,'Plant',1);add(id,face,Math.PI*(w+b)/2*h*.27)}
+  else {add(id,'Ply 18 mm',2*w*b+2*h*b);add(id,face,2*w*b+4*h*b)}
+ }
+ const table:Record<string,Rate>={}
+ for(const k of Object.keys(rates) as SKU[]){
+   const ply=k==='Ply 18 mm'
+   if(d.prices[k]!==undefined)table[k]={unit:unit(k),paise:Math.round(d.prices[k]*100),waste:ply?d.waste:0,pack:ply&&d.sheet?2.44*1.22:undefined}
+ }
+ return estimate(list,{version:1,currency:'INR',date:d.date,source:'Local illustrative rates',rates:table},
+  {labor:Math.round(d.labor*100),delivery:Math.round(d.delivery*100),tax:d.tax,target:Math.round(d.budget*100)})
+}
+export function motion(d:Design,key:string,kind:'hinge'|'slide'|'entry',revision:number):Study {
+ const p=d.parts.find(i=>i.id===key)
+ if(kind!=='entry'&&p?.kind!=='Cabinet')throw Error('Select a cabinet')
+ const entry=kind==='entry',slide=kind==='slide'
+ const w=entry?.92:p!.width*(slide?.53:.46)-.008
+ const h=entry?2.18:slide?.19:p!.height-.16
+ const z=entry?.026:p!.z+p!.depth/2
+ const x=entry?door(d).x:p!.x+(slide?.23:-.27)*p!.width
+ const y=entry?h/2:slide?p!.height-.135:p!.height/2+.05
+ const depth=entry?.046:slide?p!.depth-.05:.02
+ const body:Box={size:[w,h,depth],center:[x,y,z-(slide?depth/2-.01:0)]}
+ const obstacles=d.parts.filter(i=>entry||i!==p).map(box)
+ obstacles.push({center:[-.05,1,d.room.depth/2],size:[.1,3,d.room.depth]},
+   {center:[d.room.width+.05,1,d.room.depth/2],size:[.1,3,d.room.depth]})
+ obstacles.push({center:[d.room.width/2,1,d.room.depth+.05],size:[d.room.width,2,.1]})
+ return {version:1,revision,units:'SI',body,massKg:slide?4+d.load:w*h*depth*(entry?520:650),
+  joint:{kind:slide?'slide':'hinge',anchor:[x-w/2,y,z],travel:slide?depth*.8:Math.PI/2},
+  gravity:[0,-9.80665,0],obstacles,seconds:1.6,hz:120}
+}
