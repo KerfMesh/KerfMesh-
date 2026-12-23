@@ -2,6 +2,30 @@
 
 ## Main branch
 
+### ASM-07 · First mesh contact through a rotation
+
+Clearance → Motion range checks the whole angle interval for a first
+touch, including linked shafts and reverse rotation. Inspect first
+contact previews the driver angle and witnesses. The sampled minimum
+and first crossing remain independent. The worker returns unresolved
+if a search cannot establish a result within its limits. See the
+[rotation contract](ARCHITECTURE.md#first-surface-contact-on-a-rotation-asm-07).
+
+The analytic 0–180° test found the 90° touch between two clear endpoints
+within 0.00001°. The 25-output gear fixture first touched at 26.20586°
+and crossed at the 30° sample. Single-pose checks on either side of
+the estimate found separation and crossing respectively. Chromium CPU
+preview verified both readings, contact inspection, keyboard return to
+sample 3 and Off restoring the 90° draft.
+
+Nineteen focused checks passed across rotation, slides, ranges, gears
+and the epic register. Zero build diagnostics. Standalone size 1,143,593
+bytes (+3,918 within 16 KiB). No new dependency or project fields.
+Site v28 is the previous build. The full regression matrix remains
+scheduled for the morning. Physical devices and independent industrial
+assemblies remain unverified. Playback is sampled. Enclosure and forces
+are outside this surface test.
+
 ### ASM-06 · Collision detection switch
 
 The Joint motion switch starts off. When enabled, the Viewer checks all

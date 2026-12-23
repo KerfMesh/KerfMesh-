@@ -28,6 +28,14 @@ test('bundled gearbox is a reopenable project with three independent GLB occurre
   assert.equal(scan.pairs[0].firstCrossing,undefined)
   assert.equal(scan.pairs[1].firstCrossing,2)
   assert.equal(scan.pairs[1].minimum,2)
+  assert.equal(scan.pairs[0].rotation?.status,'separated')
+  const first = scan.pairs[1].rotation
+  assert.ok(first?.status === 'contact')
+  assert.ok(Math.abs(first.angleRad * 180 / Math.PI - 26.205858) < 1e-5)
+  const at = (angleRad: number) => meshClearance(clearanceQuery(parts,{...wrong,angleRad},[pairs[1]]))[0]
+  assert.equal(at(first.angleRad - 1e-4).status,'gap')
+  assert.equal(at(first.angleRad).status,'contact')
+  assert.equal(at(first.angleRad + 1e-4).status,'crossing')
   assert.equal((scan.pairs[1].readings[1].gapM*1000).toFixed(3),'0.130')
   assert.deepEqual(scan.pairs.map(p=>p.readings[6]),fault)
 })

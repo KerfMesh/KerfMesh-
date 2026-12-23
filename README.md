@@ -125,8 +125,10 @@ Maximum 12 pairs, 100,000 combined triangles and 30 seconds per check.
    Change **Follower 2 → Output** from **24** to **25** to introduce a ratio
    mismatch. Choose **Clearance → Motion range**.
 2. Use **0°** to **90°** with **7** samples and press **Scan range**. The
-   idler and output show their first sampled crossing at **30°**. Move
-   the slider back one position to **15°** to inspect the **0.130 mm** gap.
+   idler and output show their first sampled crossing at **30°**.
+   Choose **Inspect first contact** to see the gears first touch near
+   **26.206°**. Choose **Return to sample 3**, then move the slider back
+   one position to **15°** to inspect the **0.130 mm** gap.
    The input and idler have a minimum sampled gap of **0.291 mm**.
 3. Choose a pair to see its first crossing or closest observed position.
    Scrub through individual samples to move the model and witness markers.
@@ -143,11 +145,11 @@ Both endpoints count. Choose 2–61 samples within ±360° or ±100 mm.
 Reverse the endpoints to inspect the opposite direction. The 30-second
 deadline and input limits above also apply here. The number of distinct
 selected mesh triangles times sample count cannot exceed 1,000,000.
-Slide contact uses the entire path. The gap and crossing readings still
-refer to individual samples. An unresolved slide has no reliable contact
-estimate. For rotation, tighten the sample spacing around a suspected
-crossing. Rotational contacts can fall between samples. Both methods can
-miss fully enclosed parts and depend on the displayed mesh.
+Both rotation and slide scans check for first mesh contact along the full
+path. Minimum gaps and crossings still refer to the samples. A touch may
+occur without a crossing. For an unresolved result, try one pair or a
+shorter range. The mesh can miss fully enclosed parts. Automatic playback
+checks are sampled. Use a range scan to look between playback positions.
 
 ## Try STEP and B-Rep
 

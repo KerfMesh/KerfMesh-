@@ -21,12 +21,16 @@
   let selected = $state.raw<PairScan>()
   let index = $state(0)
   let inspectingContact = $state(false)
-  const contact = $derived(selected?.sweep?.status === 'contact' ? selected.sweep : undefined)
+  const sweep = $derived(selected?.rotation ?? selected?.sweep)
+  const contact = $derived(sweep?.status === 'contact' ? sweep : undefined)
+  function contactValue(hit: NonNullable<typeof contact>) {
+    return 'angleRad' in hit ? hit.angleRad * 180 / Math.PI : hit.distanceM * 1000
+  }
   let timeline = $state<HTMLDivElement>()
   const poses = $derived(report?.poses ?? [])
   const current = $derived(selected?.readings[index])
   const rows = $derived(report?.pairs.map(pair => ({
-    pair, min:pair.readings[pair.minimum], crossing:pair.firstCrossing,
+    pair, path:pair.rotation ?? pair.sweep, min:pair.readings[pair.minimum], crossing:pair.firstCrossing,
   })) ?? [])
   let job = $state.raw<AbortController>()
   let completed = $state(0)
@@ -61,9 +65,13 @@
   }
 
   function inspectContact() {
-    if (!contact || study.kind !== 'prismatic') return
+    if (!contact) return
+    if ('angleRad' in contact && study.kind === 'revolute')
+      locate(contact.ends,{...study,angleRad:contact.angleRad})
+    else if ('distanceM' in contact && study.kind === 'prismatic')
+      locate(contact.ends,{...study,distanceM:contact.distanceM})
+    else return
     inspectingContact = true
-    locate(contact.ends, {...study, distanceM:contact.distanceM})
   }
 
   async function run() {
@@ -78,7 +86,9 @@
     try {
       const result = await checkMotionRange(parts,study,pairs,range,controller.signal,n => completed = n)
       if (controller.signal.aborted) return
-      result.pairs.sort((a,b) => (a.firstCrossing ?? Infinity) - (b.firstCrossing ?? Infinity)
+      const first = (pair: PairScan) => range.kind === 'revolute' && pair.rotation?.status === 'contact'
+        ? Math.abs(pair.rotation.angleRad - range.startRad) : Infinity
+      result.pairs.sort((a,b) => first(a) - first(b) || (a.firstCrossing ?? Infinity) - (b.firstCrossing ?? Infinity)
         || a.readings[a.minimum].gapM - b.readings[b.minimum].gapM)
       report = result
       show(result.pairs[0])
@@ -106,7 +116,7 @@
 {#if job}
   <button class="run" onclick={clear}>Cancel scan</button>
   <progress aria-label="Range progress" value={completed} max={samples}></progress>
-  <p role="status">Checked {completed} of {samples} positions</p>
+  <p role="status">{completed ? 'Checked ' + completed + ' of ' + samples + ' positions' : 'Checking the full path…'}</p>
 {:else}
   <button class="run" disabled={interval === undefined} onclick={run}>Scan range</button>
 {/if}
@@ -122,7 +132,7 @@
       </button>
     {/if}
     {#if inspectingContact && contact}
-      <div class="line" role="status"><b>{format(contact.distanceM * 1000)}</b><span>First mesh contact</span></div>
+      <div class="line" role="status"><b>{format(contactValue(contact))}</b><span>First mesh contact</span></div>
     {:else}
     <div class="line"><b>{format(position(poses[index]))}</b><span>{reading(current)}</span></div>
     <div class={{strip:true, dense:poses.length > 24}} aria-hidden="true">
@@ -137,33 +147,35 @@
     {/if}
   </div>
   <div role="group" aria-label="Range results">
-    {#each rows as {pair,min,crossing}}
-      <button class={{pair:true, warn:crossing !== undefined || min.status !== 'gap' || pair.sweep?.status === 'contact' || pair.sweep?.status === 'uncertain'}}
+    {#each rows as {pair,path,min,crossing}}
+      <button class={{pair:true, warn:crossing !== undefined || min.status !== 'gap' || path?.status === 'contact' || path?.status === 'uncertain'}}
         aria-pressed={pair === selected} onclick={() => show(pair)}>
         <span>{names.get(min.pair[0])} ↔ {names.get(min.pair[1])}</span>
-        {#if pair.sweep?.status === 'contact'}
-          <strong>First contact at {format(pair.sweep.distanceM * 1000)}</strong>
-        {:else if pair.sweep?.status === 'uncertain'}
-          <strong>Slide contact unresolved</strong>
-        {:else if pair.sweep?.status === 'stationary'}
+        {#if path?.status === 'contact'}
+          <strong>First contact at {format(contactValue(path))}</strong>
+        {:else if path?.status === 'uncertain'}
+          <strong>{rotate ? 'Rotation' : 'Slide'} contact unresolved</strong>
+        {:else if path?.status === 'stationary'}
           <strong>Both parts stationary · {reading(min)}</strong>
-        {:else if pair.sweep?.status === 'separated'}
-          <strong>No mesh contact along slide</strong>
+        {:else if path?.status === 'separated'}
+          <strong>No mesh contact along {rotate ? 'rotation' : 'slide'}</strong>
         {:else if crossing !== undefined}
           <strong>First crossing at {format(position(poses[crossing]))}</strong>
         {:else}
           <strong>{min.status === 'contact' ? 'Touch or overlap' : 'No crossing sampled'}</strong>
         {/if}
-        {#if pair.sweep && crossing !== undefined}
+        {#if path && crossing !== undefined}
           <span>First sampled crossing at {format(position(poses[crossing]))}</span>
         {/if}
-        <span>{pair.sweep ? 'Samples · ' : ''}Min gap {min.gapM > 0 && min.gapM < 1e-6 ? '< 0.001' : (min.gapM * 1000).toFixed(3)} mm at {format(position(poses[pair.minimum]))}</span>
+        <span>{path ? 'Samples · ' : ''}Min gap {min.gapM > 0 && min.gapM < 1e-6 ? '< 0.001' : (min.gapM * 1000).toFixed(3)} mm at {format(position(poses[pair.minimum]))}</span>
       </button>
     {/each}
   </div>
 {/if}
-<p>{rotate ? 'Rotation checks sampled positions only. Crossings between samples can be missed.'
-  : 'Slides check for first surface contact along the full path. Minimum gaps use samples.'}
+{#if sweep?.status === 'uncertain'}
+  <p role="alert">Try a shorter range or a single pair. The samples alone can miss contact.</p>
+{/if}
+<p>First contact checks the full path. Gaps and crossings use samples.
   Mesh checks can miss enclosed parts.</p>
 
 <style>

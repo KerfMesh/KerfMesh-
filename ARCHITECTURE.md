@@ -212,8 +212,40 @@ The numerical projection guard is 1e-12 m. A candidate needs witnesses
 within 1e-9 m. Otherwise the result is uncertain, as it is for world
 bounds whose min or max corner lies beyond 1,000 m from the origin.
 These thresholds are independent of mesh accuracy. A stationary pair
-retains its sampled status. Rotation has no sweep field. No archive or
+retains its sampled status. Rotation reports a separate result. No archive or
 worker ownership change. The browser deadline also covers the sweep.
+
+### First surface contact on a rotation (ASM-07)
+
+For a revolute range, `PairScan.rotation` reports the first mesh touch in
+driver radians with ordered world-space witnesses, separation, a stationary
+pair or uncertainty. The sampled minimum and first sampled crossing retain
+their existing meanings. A one-radian driver pose gives each shaft's signed
+rate including upstream links. Fixed occurrences have zero rate.
+
+Split the range so no shaft in a pair turns more than 0.12 rad per interval.
+Build bounding trees over each triangle's two endpoint placements. The
+deviation of a point from its chord is bounded by r k² h² / 8 where r is
+the maximum radius in metres, k is its angular rate per driver radian
+and h is the driver interval in radians. Add both bounds and a 1e-11 m
+numerical guard. Prune boxes or triangles only when the same projection
+separates the endpoints in the same direction beyond this margin. The
+linear interpolants then stay apart over the interval.
+
+Bisect remaining candidates in traversal order. Refine to at most 1e-8 rad
+of driver travel and 5e-10 m of combined point motion. Verify witnesses
+within 1e-9 m, keeping the earliest result. Grazing contact can have larger
+angular uncertainty. These are mesh estimates and numerical thresholds.
+A contact at the start includes existing overlap.
+
+Return unresolved when a witness cannot be verified, numerical bounds
+are exceeded or the job exhausts its search budget. Limit each pair to
+512 intervals and the whole rotation search to 1,000,000 triangle visits
+across interval trees and 2,000,000 candidate tests. Reject sweep verdicts
+for coordinates or pivots beyond 1,000 m or when maximum combined speed
+times the largest absolute driver angle exceeds 1,000 m. The browser
+worker retains its 30 s deadline and cancellation lifecycle. No project
+fields are added. Automatic playback monitoring remains sampled.
 
 ### Simulation plan for hosted applications
 

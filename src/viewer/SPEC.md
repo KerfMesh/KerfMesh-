@@ -148,3 +148,15 @@ markers and restores the draft during detailed inspection. Test keyboard
 and touch controls, supersession, playback and cancellation mid-scan.
 No change to saved studies, solver or playback speed. Budget 8 KiB over
 1,136,200 bytes. No continuous rotation or solid containment claim.
+
+## ASM-07 · First contact along a rotation (E8 / S8.5)
+
+Extend scanClearance in the geometry worker with a separate rotational
+sweep result. Find the earliest mesh contact in traversal order, including
+reverse travel, linked shafts and touches between clear samples. A radial
+triangle rotating from 0 to 180° past a vertical stop at x=0 must find 90°
+within 0.00001°. Preserve discrete crossings and samples. Preview the
+witness at its driver angle and return to the previous sample. Unresolved
+intervals cannot be labelled clear. Keep the 30 s worker deadline, existing
+cancellation and project versions. Limit standalone growth to 16 KiB over
+1,139,675 bytes. No continuous playback, solid containment or load solver.

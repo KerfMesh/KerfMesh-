@@ -1,3 +1,4 @@
+import { sweepRotations, type RotationSweep } from './rotation-sweep'
 import { checkedMotion, type MotionStudy } from '../../lib/motion'
 import { sweepSlides, type SlideSweep } from './slide-sweep'
 import { meshClearance, type ClearanceQuery, type ClearanceReport } from './clearance'
@@ -13,6 +14,8 @@ export interface PairScan {
   firstCrossing?: number
   /** Independent full-interval check for prismatic ranges only. */
   sweep?: SlideSweep
+  /** First contact over the full driver arc, separate from discrete readings. */
+  rotation?: RotationSweep
 }
 export interface RangeReport {
   poses: MotionStudy[]
@@ -43,7 +46,7 @@ export function rangePoses(query: ClearanceQuery, range: MotionRange): MotionStu
   })
 }
 
-/** Preserve discrete readings independently of the slide sweep. */
+/** Keep discrete readings independent of both continuous path checks. */
 export function scanClearance(query: ClearanceQuery, range: MotionRange,
   progress?: (completed: number) => void): RangeReport {
   const poses = rangePoses(query,range)
@@ -54,9 +57,15 @@ export function scanClearance(query: ClearanceQuery, range: MotionRange,
   }
   for (const [index,study] of poses.entries()) {
     const reports = meshClearance({...query,study})
+    if (index === 0 && range.kind === 'revolute') {
+      const sweeps = sweepRotations({...query,study},range.endRad,reports)
+      sweeps.forEach((sweep,i) => pairs[i].rotation = sweep)
+    }
     reports.forEach((report,i) => {
       const pair = pairs[i]
       pair.readings.push(report)
+      if (pair.rotation?.status === 'separated' && report.status !== 'gap')
+        pair.rotation = {status:'uncertain'}
       if (report.gapM < pair.readings[pair.minimum].gapM) pair.minimum = index
       if (report.status === 'crossing') pair.firstCrossing ??= index
     })

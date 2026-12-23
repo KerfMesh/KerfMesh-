@@ -89,7 +89,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ASM-04 / S8.5 — Sampled angle and travel ranges with selectable first crossing, minimum gap, sample inspection, progress and cancellation. Tests include a missed crossing between samples.
 - [x] ASM-05 / S8.5 — First mesh contact over a straight slide, with witness preview and return to sample.
 - [x] ASM-06 / S8.5 — Collision detection switch, automatic pose checks, playback samples and cancellation during detailed inspection.
-- [ ] Continuous rotational interference, solid containment and independent validation against reference assemblies.
+- [x] ASM-07 / S8.5 — Continuous search for first mesh contact along a rotational range with linked shafts, reverse traversal, witness preview and explicit unresolved results.
+- [ ] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
 - [ ] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
