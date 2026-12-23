@@ -2,6 +2,19 @@
 
 ## Main branch
 
+### v61 · E1, E2, E15, E16, E25, E28 · Reusable components and scoped edits
+
+The launcher filters by category and running status. Library adds grid and
+paged results, local recents, saved component copies and material search.
+Inputs exports descriptors and JSON Schema without field values, checks
+the binding instance and previews atomic changes. Interior validates
+dependencies against a copy before Apply. No agent execution is enabled.
+
+53 focused checks passed. Desktop preview saved and placed a cabinet,
+rejected a 2.9 m width and previewed 1.65 to 1.70 m. Undo restored the
+original estimate. Both production builds passed. Linked live updates,
+remote providers, touch hardware and full legacy migration remain open.
+
 ### E5, E12, E28 · Interior Designer 0.7.0 · CAP-02 preview
 
 Hosted and development startup prefer Interior Designer. Disabled add-ins,

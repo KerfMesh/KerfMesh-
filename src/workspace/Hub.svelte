@@ -4,35 +4,66 @@
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement
+  let finder:HTMLInputElement
+  let category=$state(''),grid=$state(false),limit=$state(12)
+  function downloadSchema(){
+    if(!inputs)return
+    const url=URL.createObjectURL(new Blob([JSON.stringify(inputs.describe(),null,2)],{type:'application/json'}))
+    const link=document.createElement('a')
+    link.href=url;link.download='KerfMesh-inputs.json';link.click()
+    setTimeout(()=>URL.revokeObjectURL(url),5000)
+  }
+  function shortcut(e:KeyboardEvent){
+    if(e.defaultPrevented||e.isComposing||e.repeat||!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.altKey||
+      document.querySelector('dialog[open]')||e.target instanceof HTMLInputElement)return
+    const page=({k:'Apps',i:'Inputs',l:'Library'} as Record<string,Panel>)[e.key.toLowerCase()]
+    if(page){e.preventDefault();suite.open(page)}
+  }
   let query=$state(''),filter=$state(''),error=$state('')
   let draft=$state<Proposal>()
   let favorites=$state<string[]>([])
   let searchRev=0
   const search=new InputRegistry('workspace.filters',{document:'launcher',revision:()=>searchRev,
     fields:()=>[{id:'query',type:'text',unit:'',label:'Search workspace',target:'panel',path:['Workspace','Search']}],
-    read:()=>query,commit:v=>{query=String(v.query);searchRev++},undo(){},redo(){},locate(){}},()=>true)
+    read:()=>query,commit:v=>{query=String(v.query);limit=12;searchRev++},undo(){},redo(){},locate(){}},()=>true)
   search.history(false)
   const pages:Panel[]=['Apps','Inputs','Library']
   const ctx=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio})
   const inputs=$derived.by(()=>{void suite.version;return ctx?.inputs})
-  const rows=$derived.by(()=>{void suite.version;return inputs?.list(filter,query)??[]})
+  const rows=$derived.by(()=>{void suite.version;return suite.page==='Inputs'?inputs?.view(filter,query)??[]:[]})
+  const review=$derived.by(()=>{
+    void suite.version
+    if(!inputs||!draft)return
+    try{return {changes:inputs.preview(draft)}}catch(e){return {error:(e as Error).message}}
+  })
+  const groups=$derived.by(()=>{
+    const result=new Map<string,typeof rows>()
+    for(const row of rows){
+      const key=row.field.path.join(' › ')
+      if(!result.has(key))result.set(key,[])
+      result.get(key)!.push(row)
+    }
+    return [...result]
+  })
   const entries=$derived.by(()=>{
     void suite.version
     const catalog=ctx?.catalog
-    if(!catalog)return []
-    const rows=catalog.search(query)
+    if(!catalog||suite.page!=='Library')return []
+    const rows=catalog.search(query).filter(({item:i,provider:p})=>!filter||
+      (filter==='Recent'?catalog.recent.includes(p.id+'/'+i.id):filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category))
     const index=(r:typeof rows[number])=>catalog.recent.indexOf(r.provider.id+'/'+r.item.id)
     return filter==='Recent'?rows.sort((a,b)=>index(a)-index(b)):rows
   })
   const apps=$derived.by(()=>{void suite.version;return suite.packages.map(p=>p.meta).filter(m=>
-    (!filter||(filter==='Available'?m.planned:!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
+    (!category||m.category===category)&&(!filter||(filter==='Available'?m.planned:filter==='Running'?[...suite.sessions.values()].some(s=>s.meta===m):!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
   const favoriteKey=$derived('km.favorites.'+suite.active)
   $effect(()=>{
     const tab=suite.page
     if(!tab){modal.close();return}
-    query=error='';draft=undefined;filter=tab==='Inputs'?'Recent':''
+    query=error=category='';limit=12;draft=undefined;filter=tab==='Inputs'?'Recent':''
     try{const list=JSON.parse(localStorage.getItem(favoriteKey)??'[]');favorites=Array.isArray(list)?list.slice(0,100):[]}catch{favorites=[]}
     if(!modal.open)modal.showModal()
+    finder.focus()
   })
   function pin(id:string){
     favorites=favorites.includes(id)?favorites.filter(i=>i!==id):[id,...favorites].slice(0,100)
@@ -49,6 +80,7 @@
   function close(){suite.open()}
 </script>
 
+<svelte:window onkeydowncapture={shortcut}/>
 {#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
 <dialog bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
   <div class="tabs">
@@ -59,17 +91,23 @@
   </div>
   <div class="scroll">
     <h2>{suite.page==='Apps'?'Apps and add-ins':suite.page==='Inputs'?'Workspace inputs':'Component library'}</h2>
-    <input class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
+    <input bind:this={finder} class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
     {#if suite.error||error}<p role="alert">{error||suite.error}</p>{/if}
     {#if suite.page==='Apps'}
       <div class="tabs">
-        {#each ['','Installed','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
+        {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
       </div>
+      <div class="tabs" aria-label="App categories">
+       {#each [...new Set(suite.packages.map(p=>p.meta.category))] as name}
+        <button aria-pressed={category===name} onclick={()=>category=category===name?'':name}>{name}</button>
+       {/each}
+      </div>
+      <p>Ctrl / ⌘ + Shift with K for Apps, I for Inputs or L for Library.</p>
       {#each apps as m}
         {const state=$derived(suite.status(m))}
         <section>
           <small>{m.category} · {m.mode.toUpperCase()} · {state}</small>
-          <h3>{m.name}</h3><p>{m.description}</p>
+          <h3><span class="badge" aria-hidden="true">{m.name[0]}</span> {m.name}</h3><p>{m.description}</p>
           <small>{m.publisher} · v{m.version} · SDK {m.sdk} · {m.grants.join(', ')}</small>
           <div class="tabs">
             {#if ['Enabled','Running','Failed'].includes(state)}
@@ -77,7 +115,7 @@
               {#if !m.builtin}
                 <button onclick={()=>suite.show(m.id,true)}>New instance</button>
                 <button onclick={()=>suite.release(m)}>Disable</button>
-              {:else}<small>Built-in</small>{/if}
+              {:else}<small>Built into KerfMesh · always available</small>{/if}
             {:else if state==='Disabled'}<button onclick={()=>suite.release(m)}>Enable</button>{/if}
           </div>
           {#if !m.builtin}
@@ -93,7 +131,12 @@
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>
         {/each}
       </div>
-      {#each entries.filter(({item:i,provider:p})=>!filter||(filter==='Recent'?ctx?.catalog.recent.includes(p.id+'/'+i.id):filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category)) as {item,provider}}
+      <div class="tabs">
+       <small>{entries.length} components</small>
+       <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}>{grid?'List view':'Grid view'}</button>
+      </div>
+      <div class={['catalogList',{grid}]}>
+      {#each entries.slice(0,limit) as {item,provider}}
         {const key=$derived(provider.id+'/'+item.id)}
         {const thumb=$derived(provider.thumbnail?.(item))}
         <section class="catalogRow">
@@ -105,27 +148,35 @@
           <div>
            <h3>{item.name}</h3><small>{provider.id} · v{item.version}</small>
            <p>{item.description}</p>
+           {#if item.supplier}<small>{item.supplier}</small>{/if}
+           {#if item.license}<small>{item.license}</small>{/if}
            <div class="tabs">
             <button class="go" style:touch-action="none" title={provider.drag?'Drag into the workspace or click to preview':undefined}
               onpointerdown={e=>trackPlacement(e,ctx!.catalog,provider,item,close)}
               onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>Preview {item.name}</button>
             <button aria-pressed={favorites.includes(key)} onclick={()=>pin(key)}>Favorite</button>
+            {#if provider.remove}
+             <button onclick={()=>{if(confirm('Remove this saved definition from this device? Placed copies will stay in your designs.'))action(()=>ctx!.catalog.remove(provider,item))}}>Remove saved</button>
+            {/if}
            </div>
           </div>
         </section>
       {:else}<p>No matching components in this workspace.</p>{/each}
+      </div>
+      {#if entries.length>limit}<button onclick={()=>limit+=12}>Show 12 more</button>{/if}
     {:else if inputs}
       <div class="tabs">
         {#each ['Recent','Frequent','Pinned','All inputs'] as opt}
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt}</button>
         {/each}
       </div>
-      {#key suite.version}{#each [...new Set(rows.map(r=>r.path.join(' › ')))] as path}
+      <div class="tabs"><small>{rows.length} fields · {inputs.namespace}</small><button class="end" onclick={downloadSchema}>Export schema</button></div>
+      {#key suite.version}{#each groups as [path,children]}
         <details open>
           <summary>{path}</summary>
-          {#each rows.filter(f=>f.path.join(' › ')===path) as f}
-            {const value=$derived(draft?.changes[f.id]??inputs.read(f.id))}
-            <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}<small>{inputs.usage(f.id).count} uses · {inputs.read(f.id)}</small></label>
+          {#each children as {field:f,value:live,usage} (f.id)}
+            {const value=$derived(draft?.changes[f.id]??live)}
+            <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}<small>{usage.count} uses · {live}</small></label>
               {#if f.type==='choice'}
                 <select id={'km-'+f.id} disabled={f.readonly} value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}>{#each f.choices??[] as option}<option>{option}</option>{/each}</select>
               {:else if f.type==='boolean'}
@@ -134,7 +185,7 @@
                 <input id={'km-'+f.id} disabled={f.readonly} type={f.type} value={String(value)} step={f.step??'any'} min={f.min} max={f.max}
                   oninput={e=>edit(f.id,f.type==='number'?e.currentTarget.valueAsNumber:e.currentTarget.value)}/>
               {/if}
-              <button aria-pressed={inputs.usage(f.id).pin} onclick={()=>{inputs!.pin(f.id);suite.version++}}>Pin</button>
+              <button aria-pressed={usage.pin} onclick={()=>{inputs!.pin(f.id);suite.version++}}>Pin</button>
               <button onclick={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}>Locate</button>
             </div>
           {/each}
@@ -147,11 +198,21 @@
     {:else}<p>Open a document with registered inputs.</p>{/if}
   </div>
   {#if suite.page==='Inputs'&&inputs}
+    {#if review}
+      <div class="review" aria-live="polite">
+       {#if review.error}<span role="alert">{review.error}</span>
+       {:else if review.changes}
+        {#each review.changes as c}
+         <div>{c.field.path.at(-1)} · {c.field.label} <b>{c.from} → {c.to} {c.field.unit}</b></div>
+        {/each}
+       {/if}
+      </div>
+    {/if}
     <div class="tabs bottom">
       <button disabled={!!draft} onclick={()=>action(()=>inputs?.undo())}>Undo</button>
       <button disabled={!!draft} onclick={()=>action(()=>inputs?.redo())}>Redo</button>
       <button class="end" onclick={()=>action(()=>{})}>Cancel</button>
-      <button class="go" disabled={!draft} onclick={()=>action(()=>inputs?.apply(draft!))}>Apply {draft?Object.keys(draft.changes).length:''}</button>
+      <button class="go" disabled={!draft||!!review?.error} onclick={()=>action(()=>inputs?.apply(draft!))}>Apply {draft?Object.keys(draft.changes).length:''}</button>
     </div>
   {/if}
 </dialog>
@@ -184,5 +245,12 @@
   .field input,.field select{width:100px}
   .loading{position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:90;padding:12px 20px}
   [role=alert]{color:#913120}
+  .badge{background:#232428;color:white;border-radius:6px;padding:2px 6px;font-size:14px}
+  .review{padding:12px 16px;background:#edf0ee;font-size:13px;max-height:19dvh;overflow:auto}
+  .review b{float:right}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  dialog .grid section.catalogRow{display:block;padding:10px;overflow-wrap:anywhere}
+  .grid .catalogTile{width:100%;aspect-ratio:1.6;justify-content:center;margin-bottom:8px}
+  .grid .catalogTile img{max-height:90px;object-fit:contain}
   .bottom{border-top:1px solid #ddd}
 </style>

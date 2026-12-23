@@ -44,7 +44,7 @@ export class Suite {
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
       let inputs:Inputs|undefined
       const studio:Studio={
-        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library')),
+        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id),
         depth:meta.grants.includes('camera')&&meta.grants.includes('worker')?async(root,signal)=>{
           if(!live()||this.active!==id||document.hidden||!target.target.contains(root)||!navigator.xr)
             throw Error('Inactive depth session')
@@ -100,12 +100,13 @@ export class Suite {
     const m=this.ids.get(id)
     if(!m||this.busy||compatibility(m,policy)||this.status(m)==='Disabled')return
     this.busy=true
+    let created=false
     try {
       if(fresh&&!m.builtin){
         if(this.sessions.size>=8) throw Error('Close a workspace first')
         const pkg=this.packages.find(p=>p.meta===m)!
         id=m.id+'.instance'+(++this.serial)
-        this.register(id,pkg)
+        this.register(id,pkg);created=true
       }
       await this.workspace.show(id)
       this.failed.delete(m.id)
@@ -114,7 +115,12 @@ export class Suite {
       document.title='KerfMesh · '+m.name
       this.open()
     } catch(e){
-      this.failed.add(m.id);this.page='Apps';this.error='Could not open '+m.name+'. Close unused workspaces or retry.'
+      if(!this.sessions.has(id)){
+        this.panels.get(id)?.remove();this.panels.delete(id)
+        if(created){this.ids.delete(id);this.registry.unregister(id)}
+      }
+      if(!this.sessions.has(m.id))this.failed.add(m.id)
+      this.page='Apps';this.error='Could not open '+m.name+'. Close unused workspaces or retry.'
       console.error(e)
     } finally {this.busy=false;this.version++}
   }
@@ -126,6 +132,7 @@ export class Suite {
       await this.show(this.packages.find(p=>p.meta.builtin)!.meta.id)
       if(ids.includes(this.active))return
     }
+    if(this.busy)return
     this.busy=true
     try {
       for(const id of ids){

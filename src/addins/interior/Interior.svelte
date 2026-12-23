@@ -12,11 +12,25 @@
  import {viewport,type Tool} from './viewport'
  import {fits,clearance,emptyRoom,quantities} from './design'
  import {angle,nearest,align,duplicate,withPiece,type Side} from './layout'
+ import {Shelf,restore} from './shelf'
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
  let {studio}:{studio:Studio}=$props()
  const host=untrack(()=>studio)
+ const savedProvider='On this device'
+ let shelf:Shelf|undefined
+ function saveDefinition(){
+   if(!part||busyEdit)return
+   attempt(()=>{
+    if(!shelf)throw Error('Local library storage unavailable.')
+    shelf.save(part!)
+    host.changed();host.open('Library')
+   })
+ }
+ function recordPlacement(p:Item){
+   if(p.kind!=='Object')host.catalog.placed(p.definition?savedProvider:providerId,p.definition?.id??p.kind)
+ }
  const providerId='KerfMesh Atelier'
  const tools:Tool[]=['Move','Orbit','Pan']
  const images=$state<Record<string,string>>({})
@@ -136,6 +150,10 @@
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
   inputs=host.bind({document:doc.id,revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
+    validate:v=>{
+     if(scanCommit)return
+     const copy=structuredClone(doc);change(copy,v,observation);validate(copy)
+    },
     commit:v=>transact(d=>{
      if(scanCommit?.layout){
       d.room=structuredClone(scanCommit.layout.room);d.parts=structuredClone(scanCommit.layout.parts)
@@ -191,11 +209,11 @@
    if(!part)return
    arrange({...make(kind,part.x,part.z,part.id),rotation:part.rotation})
  }
- function insert(kind:Kind){
+ function insert(kind:Kind,custom?:Item){
    if(draft){error='Apply or cancel your edits before placing a component.';return}
    cancel()
    if(doc.parts.length>=32){error='This preview supports 32 items.';return}
-   let p=make(kind,doc.room.width*.7,doc.room.depth*.55)
+   let p=custom??make(kind,doc.room.width*.7,doc.room.depth*.55)
    outer:for(let z=doc.room.depth-.25;z>.1;z-=.15)for(let x=doc.room.width-.25;x>.1;x-=.15){
      const next={...p,x:+x.toFixed(2),z:+z.toFixed(2)}
      if(clear(doc,next)>=.025&&fits(doc,next)){p=next;break outer}
@@ -209,10 +227,10 @@
      const inserted=!doc.parts.some(i=>i.id===p.id)
      if(inserted){
        transact(d=>d.parts.push(p))
-       if(p.kind!=='Object')host.catalog.placed(providerId,p.kind)
+       recordPlacement(p)
      }else if(previewChange){
        transact(d=>d.parts=withPiece(d,p).parts)
-       if(p.kind!=='Object')host.catalog.placed(providerId,p.kind)
+       recordPlacement(p)
      }else{
        const original=doc.parts.find(i=>i.id===p.id)!
        const changes:Record<string,number>={}
@@ -278,12 +296,12 @@
      if(blocked)error='No space here. Drop on clear floor inside the room.'
    }else place(false)
  }
- function drag(item:{id:string},phase:'move'|'cancel'|'drop',x:number,y:number){
+ function drag(item:{id:string},phase:'move'|'cancel'|'drop',x:number,y:number,custom?:Item){
    if(phase==='cancel'){if(incoming)cancel();return}
    if(!incoming){
     if(draft||running||preview){error='Finish your current edit before placing a component.';return}
     if(doc.parts.length>=32){error='This preview supports 32 items.';return}
-    incoming=make(item.id as Kind,0,0)
+    incoming=custom??make(item.id as Kind,0,0)
     stop();dragging=true;error=''
    }
    const target=scene?.target(x,y)
@@ -388,12 +406,21 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v){scanning=measuring=undefined;resetStudy()}})
+   host.visible(v=>{scene?.visible(v);if(!v){scanning=measuring=undefined;resetStudy()}else if(shelf){try{shelf.refresh()}catch{error='Could not refresh saved components.'}}})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
    entries=host.catalog.search()
-   return ()=>{unregister();stop();scene?.dispose()}
+   let removeLocal:(()=>void)|undefined
+   try{
+    const local=shelf=new Shelf(localStorage)
+    removeLocal=host.catalog.register({id:savedProvider,items:local.items,
+      thumbnail:d=>images[providerId+'/'+local.find(d).recipe.kind],
+      preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
+      drag:(d,phase,x,y)=>drag(d,phase,x,y,!incoming&&phase!=='cancel'?restore(local.find(d),0,0):undefined),
+      remove:d=>local.remove(d.id),cancel})
+   }catch{shelf=undefined}
+   return ()=>{removeLocal?.();unregister();stop();scene?.dispose()}
  })
 </script>
 <svelte:window onkeydown={keys}/>
@@ -570,6 +597,10 @@
          </button>
         {/each}
        </div>
+      {/if}
+      {#if part.kind!=='Object'}
+       <button class="wide" disabled={busyEdit} onclick={saveDefinition}>Save to my components</button>
+       {#if part.definition}<small>Independent copy · v{part.definition.version} · {part.definition.id.slice(0,8)}</small>{/if}
       {/if}
       <details class="alignBox"><summary>Align to wall or centre</summary>
        <div class="choices">{#each sides as direction}

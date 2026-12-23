@@ -7,7 +7,7 @@ export interface Manifest extends ApplicationManifest {
 }
 export function compatibility(m:Manifest,allowed:readonly Grant[]) {
   if (m.planned) return 'Planned'
-  if (m.sdk!==1 || !/^\d+\.\d+\.\d+$/.test(m.version)) return 'Incompatible'
+  if (!m.id||!m.name||!m.publisher||!Array.isArray(m.grants)||m.sdk!==1 || !/^\d+\.\d+\.\d+$/.test(m.version)) return 'Incompatible'
   if (!m.grants.every(g=>allowed.includes(g))) return 'Permission denied'
   return ''
 }
@@ -16,6 +16,7 @@ export type Changes=Record<string,Value>
 export interface Field {
   id:string; target:string; path:string[]; label:string; unit:string
   type:'number'|'choice'|'boolean'|'text'; min?:number; max?:number; step?:number
+  scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
   choices?:string[]; sensitive?:boolean; readonly?:boolean; description?:string
 }
 export interface Binding {
@@ -23,6 +24,7 @@ export interface Binding {
   revision():number
   fields():Field[]
   read(id:string):Value
+  validate?(values:Changes):void
   commit(values:Changes):void
   locate(id:string):void
   undo():void
@@ -30,8 +32,9 @@ export interface Binding {
 }
 type Use={count:number;time:number;pin:boolean}
 type Persistence=Pick<Storage,'getItem'|'setItem'>
-export type Proposal={document:string;revision:number;changes:Changes}
+export type Proposal={binding:string;document:string;revision:number;changes:Changes}
 export class Inputs {
+  private readonly binding=crypto.randomUUID()
   private uses=new Map<string,Use>()
   private last=0
   track=true
@@ -53,10 +56,32 @@ export class Inputs {
     try {this.store?.setItem(this.key,JSON.stringify({uses:entries,track:this.track}))} catch { /* session only */ }
   }
   private require() {if (!this.allowed()) throw Error('Inactive input scope')}
+  describe(){
+    this.require()
+    const s=this.schema(),allowed=new Set(s.fields.map(f=>f.id))
+    const properties:Record<string,unknown>=Object.create(null)
+    const fields=s.fields.map(f=>{
+      const operations=f.readonly?['read','locate']:['read','locate','propose']
+      if(!f.readonly)properties[f.id]=f.type==='choice'?{type:'string',enum:f.choices}:
+        f.type==='number'?{type:'number',minimum:f.min,maximum:f.max}:
+        f.type==='boolean'?{type:'boolean'}:{type:'string',maxLength:200}
+      return {...f,scope:f.scope??'document',dependencies:f.dependencies?.filter(k=>allowed.has(k)),operations}
+    })
+    return structuredClone({...s,fields,proposalSchema:{
+      $schema:'https://json-schema.org/draft/2020-12/schema',type:'object',additionalProperties:false,
+      required:['document','revision','changes'],properties:{document:{const:s.document},revision:{const:s.revision},
+       changes:{type:'object',minProperties:1,additionalProperties:false,properties}}
+    }})
+  }
   schema() {
     const fields=this.allowed()?this.source.fields().filter(f=>!f.sensitive):[]
     if(new Set(fields.map(f=>f.id)).size!==fields.length) throw Error('Duplicate input')
     return {version:1,namespace:this.namespace,document:this.source.document,revision:this.source.revision(),fields}
+  }
+  // One descriptor pass per render, even for a large model.
+  view(mode:string,query=''){
+    this.require()
+    return this.list(mode,query).map(field=>({field,value:this.source.read(field.id),usage:this.usage(field.id)}))
   }
   list(mode:string,query='') {
     const rows=this.schema().fields.filter(f=>[...f.path,f.label,f.unit].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
@@ -81,25 +106,38 @@ export class Inputs {
   propose(changes:Changes):Proposal {
     this.require()
     const {document,revision}=this.schema()
-    return {document,revision,changes:{...changes}}
+    return {binding:this.binding,document,revision,changes:{...changes}}
   }
-  apply(p:Proposal) {
+  preview(p:Proposal) {
     this.require()
     const s=this.schema()
-    if (p.document!==s.document || p.revision!==s.revision) throw Error('Document changed. Cancel and try again.')
+    if (p.binding!==this.binding || p.document!==s.document || p.revision!==s.revision) throw Error('Document changed. Cancel and try again.')
     const keys=Object.keys(p.changes)
-    if (!keys.length) return
-    for (const id of keys) {
-      const f=s.fields.find(f=>f.id===id),v=p.changes[id]
+    if (!keys.length) return []
+    const index=new Map(s.fields.map(f=>[f.id,f]))
+    const rows=keys.map(id=>{
+      const f=index.get(id),v=p.changes[id]
       if (!f || f.readonly) throw Error('Unavailable input')
       if (f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<(f.min??-Infinity)||v>(f.max??Infinity)
         :f.type==='choice'?typeof v!=='string'||!f.choices?.includes(v)
         :f.type==='boolean'?typeof v!=='boolean':typeof v!=='string'||v.length>200)
         throw Error('Check '+f.label+' '+f.unit+' '+(f.type==='number'?(f.min??'')+' … '+(f.max??''):''))
-    }
+      return {field:f,from:this.source.read(id),to:v}
+    })
+    if(new Set(rows.map(r=>r.field.scope??'document')).size>1)throw Error('Apply separate scopes independently.')
+    this.source.validate?.({...p.changes})
+    return rows
+  }
+  apply(p:Proposal){
+    const rows=this.preview(p)
+    if(!rows.length)return
+    this.require()
+    if(this.source.revision()!==p.revision)throw Error('Document changed. Cancel and try again.')
     this.source.commit({...p.changes})
     if (this.track) {
-      for(const id of keys) {
+      for(const {field} of rows) {
+        if(field.trackable===false)continue
+        const id=field.id
         const u=this.usage(id)
         this.uses.set(id,{...u,count:Math.min(u.count+1,999999),time:this.last=Math.max(Date.now(),this.last+1)})
       }
@@ -111,11 +149,12 @@ export class Inputs {
   redo(){this.require();this.source.redo()}
 }
 
-export type Definition={id:string;version:string;name:string;category:string;description:string;mode:ApplicationMode;tags:string[];symbol:string}
+export type Definition={id:string;version:string;name:string;category:string;description:string;mode:ApplicationMode;tags:string[];symbol:string;supplier?:string;materials?:string[];license?:string}
 export interface Provider {
   id:string
   items:readonly Definition[]
   preview(item:Definition):void
+  remove?(item:Definition):void
   thumbnail?(item:Definition):string|undefined
   drag?(item:Definition,phase:'move'|'drop'|'cancel',clientX:number,clientY:number):void
   cancel():void
@@ -127,21 +166,32 @@ export class Catalog {
     if(!this.allowed()||!p?.items.some(i=>i.id===id))return
     const key=provider+'/'+id
     this.recent=[key,...this.recent.filter(k=>k!==key)].slice(0,20)
+    try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
   }
   private providers=new Map<string,Provider>()
-  constructor(private mode:ApplicationMode,private allowed:()=>boolean){}
+  constructor(private mode:ApplicationMode,private allowed:()=>boolean,private storage?:Persistence,private namespace=''){
+    try{
+      const data=JSON.parse(storage?.getItem('km.recent.'+namespace)??'[]')
+      if(Array.isArray(data))this.recent=data.filter(k=>typeof k==='string'&&k.length<=200).slice(0,20)
+    }catch{/* optional */}
+  }
   register(p:Provider) {
     if (!this.allowed()||this.providers.has(p.id)||new Set(p.items.map(x=>x.id)).size!==p.items.length ||
       p.items.some(x=>!x.version||!x.id)) throw Error('Invalid or denied provider')
     this.providers.set(p.id,p)
-    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);this.recent=this.recent.filter(k=>!k.startsWith(p.id+'/'));p.cancel()}}
+    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);p.cancel()}}
   }
   search(q='',category='') {
     if(!this.allowed())return []
     return [...this.providers.values()].flatMap(provider=>provider.items
       .filter(i=>(this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
-        [i.name,i.category,...i.tags].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+        [i.name,i.id,i.version,provider.id,i.supplier??'',i.category,...i.tags,...(i.materials??[])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
       .map(item=>({item,provider})))
+  }
+  remove(provider:Provider,item:Definition){
+    if(!provider.remove||!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
+    provider.remove(item)
+    this.recent=this.recent.filter(k=>k!==provider.id+'/'+item.id)
   }
   preview(provider:Provider,item:Definition) {
     if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')

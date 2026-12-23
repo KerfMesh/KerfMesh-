@@ -21,6 +21,7 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
    started=true
    ready?.()
   }
+  if(!available()){cancel();return}
   provider.drag?.(item,'move',p.clientX,p.clientY)
  }
  window.addEventListener('pointermove',move,options)

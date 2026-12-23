@@ -4,6 +4,8 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+- [x] Reusable components and scoped edits — Cover local snapshots, isolated proposals and schema filtering.
+
 Prioritize the shared platform and independent Interior Designer. Reserve
 new Engineering Inspector, standalone Drawing and Mechanical CAD features
 for the last phases. Maintain the existing Viewer and Drawing regressions.

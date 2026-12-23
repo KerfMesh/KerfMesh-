@@ -12,7 +12,7 @@ function physical(kind:Kind,load=3){
  const mass=massDefaults[kind]
  return {mass,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
 }
-export type Item=Measurement & {mass:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export type Item=Measurement & {definition?:{id:string;version:string};mass:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak'],
  Chair:[.5,.88,.55,'Walnut'],Object:[.65,.8,.65,'Stone']
@@ -20,7 +20,7 @@ export const presets:Record<Kind,[number,number,number,string]>={
 const symbols=['▥','▰','▱','♧','⊓','⑁']
 export const items:Definition[]=(Object.keys(presets) as Kind[]).filter(id=>id!=='Object').map((id,i)=>({
   id,name:id,version:'1.0.0',mode:'3d',category:id==='Planter'?'Decor':'Furniture',symbol:symbols[i],
-  tags:[presets[id][3]],description:presets[id].slice(0,3).join(' × ')+' m · '+presets[id][3]
+  materials:[presets[id][3]],tags:[presets[id][3]],description:presets[id].slice(0,3).join(' × ')+' m · '+presets[id][3]
 }))
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
   const [width,height,depth,finish]=presets[kind]
@@ -153,6 +153,8 @@ export function validate(d:Design){
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
  for(const p of d.parts)if((p.kind==='Object'&&p.existing!==true)||(p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
     ['room','prices','budget','tax','labor','waste','sheet','delivery','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
+ for(const p of d.parts)if(p.definition!==undefined&&(!p.definition||typeof p.definition.id!=='string'||
+   !/^[a-f0-9-]{36}$/.test(p.definition.id)||p.definition.version!=='1.0.0'))throw Error('Invalid component origin')
  const schema=fields(d)
  for(const subject of [d.room,...d.parts]){
    const records=subject.observations

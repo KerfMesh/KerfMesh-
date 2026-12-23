@@ -5,7 +5,7 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.7.0 preview
+### Interior Designer · 0.8.0 preview
 
 **Scan room** opens a local guided scan without requesting a file. On a phone
 with immersive WebXR, CPU depth and DOM overlay, choose **Start room scan**.
@@ -917,3 +917,16 @@ After the build, generate the sample with `node --import tsx examples/export.ts`
 This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. GLB support is limited to basic static triangle meshes in a single binary, without animation, skins or required extensions. The worker flattens transforms and preserves supported base colors and textures. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Full material effects, persistent identity across imports and CAD topology are outside this preview. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
 
 The project uses one Vite package with independent materials, physics and project libraries under `src/lib`. Svelte owns the shell. The SDK owns visibility history, worker import and the Three.js adapter. Rendering is on demand on the main thread. See ROADMAP.md for the next engineering gates.
+
+### Reuse a configured component
+
+Select a furniture item in Design and choose **Save to my components**.
+Open **Library → My components** to preview an independent copy. A device
+can hold 64 saved presets. Deleting a preset leaves placed copies intact.
+They keep the dimensions, finish, physical settings and source version.
+The library excludes original positions, measurement records and rates.
+
+In **Inputs**, use **All inputs** or search within any tab. Proposed
+values and validation messages appear above Apply. **Export schema** saves
+permitted field definitions and a JSON Schema for proposals, without
+exporting current values or authorizing external commands.

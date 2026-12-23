@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.7.0
+# INT-01 · Interior Designer 0.8.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
