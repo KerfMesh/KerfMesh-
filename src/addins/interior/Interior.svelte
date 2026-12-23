@@ -6,6 +6,7 @@
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
  import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
+ import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
  import {directions,pushStudy,position,safePosition,type Direction} from './push'
@@ -116,15 +117,14 @@
    void cameraTick
    return view==='Plan'&&!preview?scene?.dimensions():undefined
  })
- const existingCount=$derived(doc.parts.filter(p=>p.existing).length)
+ let card:Review|undefined
+ function applyRates(review:Review,snapshot:Design,expected:number){
+   if(doc!==snapshot||revision!==expected||busyEdit)throw Error('Room changed. Review the rate card again.')
+   card=review
+   try{inputs.apply(inputs.propose(review.edits))}finally{card=undefined}
+ }
  const busyEdit=$derived(!!draft||!!preview||running)
  const previewChange=$derived(!!preview&&doc.parts.some(p=>p.id===preview?.id&&p.kind!==preview?.kind))
- const alternative=$derived.by(()=>{
-   if(!part||part.existing||part.kind!=='Cabinet')return
-   const copy=structuredClone(doc),finish=part.finish==='Oak'?'Walnut':'Oak'
-   copy.parts.find(i=>i.id===part.id)!.finish=finish
-   return {finish,cost:quote(copy).total}
- })
  const params=$derived(fields(doc))
  const canUndo=$derived.by(()=>{void revision;return history.canUndo})
  const canRedo=$derived.by(()=>{void revision;return history.canRedo})
@@ -167,6 +167,7 @@
      }
      if(scanCommit?.palette)Object.assign(d.room,scanCommit.palette,{useColours:true})
      change(d,v,observation)
+     if(card){d.pricing=card.pricing;d.date=card.date}
     }),undo:()=>step(-1),redo:()=>step(1),
     locate:id=>{
       const f=params.find(f=>f.id===id)
@@ -320,13 +321,6 @@
    if(!preview)return
    error='';preview={...preview,x:+x.toFixed(2),z:+z.toFixed(2)}
    if(preview)scene?.update(doc,preview,undefined,true)
- }
- async function exportReport(kind:'estimate'|'inventory'){
-   const snapshot=doc
-   try{
-    const {csv,inventory}=await import('./quote')
-    if(!host.signal.aborted)download('Room-'+kind+'.csv',kind==='estimate'?csv(snapshot):inventory(snapshot))
-   }catch{error='Could not export the report. Please retry.'}
  }
  function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}download('Interior.kmi',JSON.stringify(doc,null,2));saved=doc}
  async function open(f?:File){
@@ -706,29 +700,15 @@
      {/if}
      <p>Box colliders exclude decorative details and fittings. This preview does not test tipping or structural strength.</p>
     {:else}
-     <div class="eyebrow">ROOM ESTIMATE · INR</div>
-     <h2>{money(total.total)}</h2>
-     <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
-     <button class="wide primaryKM" disabled={!!draft} onclick={()=>exportReport('estimate')}>Export itemized CSV</button>
-     <button class="wide" disabled={!!draft} onclick={()=>exportReport('inventory')}>Export furniture CSV</button>
-     {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}
-     <button class="wide" disabled={!!draft} onclick={()=>window.print()}>Print estimate</button>
-     <div class="eyebrow">PURCHASE QUANTITIES</div>
-     {#each total.rows as row}
-      <div class="costrow"><div>{row.sku}<small>{precision(row.net)} → {precision(row.bill??0)} {row.unit} · {money(row.price)}/{row.unit}</small></div><b>{money(row.cost)}</b></div>
-     {/each}
-     <div class="costrow">Materials <b>{money(total.subtotal)}</b></div>
-     <div class="costrow">Tax <b>{money(total.tax)}</b></div>
-     <div class="eyebrow">BY COMPONENT · MATERIALS</div>
-     {#each [...total.allocation] as [id,cost]}
-      <div class="costrow">{id==='Room'?'Room':doc.parts.find(p=>p.id===id)?.kind+' '+(doc.parts.findIndex(p=>p.id===id)+1)}<b>{money(cost)}</b></div>
-     {/each}
-     {#if alternative}<p>With {alternative.finish} on the selected cabinet · {money(alternative.cost)}</p>{/if}
-     <div class="eyebrow">BUDGET SETTINGS</div>
-     {#each params.filter(f=>f.path[1]==='Budget') as f}{@render field(f)}{/each}
-     <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>
-     {#if rates}{#each params.filter(f=>f.path[1]==='Rates') as f}{@render field(f)}{/each}{/if}
-     <p>Illustrative local rates · {doc.date}. Finish allowances and hardware estimates exclude staging decor, lighting, curtains and installation beyond entered labor.</p>
+     {#await import('./Budget.svelte')}
+      <p>Loading estimate…</p>
+     {:then budget}
+      {#key revision}
+       <budget.default {doc} {part} {params} {field} {revision} {applyRates} bind:rates draft={busyEdit} signal={host.signal}/>
+      {/key}
+     {:catch}
+      <p role="alert">Budget unavailable. Reopen the panel to retry.</p>
+     {/await}
     {/if}
    </div>
    {#if draft}

@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v63 · E11, E25, E28, E34 · Supplier comparison and project charges
+
+Budget loads on demand. Review a complete local INR rate card, then apply
+prices and provenance in one history entry. Installation, discount,
+contingency, tax, component quantities and subtotal rows appear in the
+budget and CSV. Older projects keep their original totals.
+
+64 focused tests passed. Both production builds passed. In the desktop
+preview a ₹2,500 installation charge changed ₹1,25,361.78 to ₹1,27,861.78.
+Undo restored both the charge and total. Live supplier feeds, conversion
+between currencies and validated nesting remain outside this increment.
+
 ### v62 · E5, E12, E25, E28 · Tracked measurements and scan merging
 
 AR hit testing supports a two-point ruler, three floor marks and a ceiling

@@ -2,10 +2,14 @@ export type Unit='m²'|'m'|'each'
 export type Rate={unit:Unit;paise:number;waste:number;pack?:number}
 export type Card={version:1;currency:'INR';source:string;date:string;rates:Record<string,Rate>}
 export type Usage={part:string;sku:string;unit:Unit;quantity:number}
-export function estimate(usage:Usage[],card:Card,charges:{labor:number;delivery:number;tax:number;target:number}){
+export type Charges={labor:number;delivery:number;tax:number;target:number;installation?:number;discount?:number;contingency?:number}
+export function estimate(usage:Usage[],card:Card,charges:Charges){
+  const {installation=0,discount=0,contingency=0}=charges
+  const percentage=(value:number)=>Number.isFinite(value)&&value>=0&&value<=100
+  if(!percentage(discount)||!percentage(contingency))throw Error('Invalid percentage')
   const money=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=1e10
   if(card.version!==1||card.currency!=='INR'||!card.source||!card.date||!money(charges.labor)||!money(charges.delivery)||
-      !money(charges.target)||!Number.isFinite(charges.tax)||charges.tax<0||charges.tax>100)throw Error('Invalid rate card')
+      !money(installation)||!money(charges.target)||!Number.isFinite(charges.tax)||charges.tax<0||charges.tax>100)throw Error('Invalid rate card')
   const groups=new Map<string,Usage[]>()
   for(const u of usage){
     if(!u.part||!u.sku||!Number.isFinite(u.quantity)||u.quantity<=0||u.quantity>1e5)throw Error('Invalid quantity')
@@ -35,8 +39,20 @@ export function estimate(usage:Usage[],card:Card,charges:{labor:number;delivery:
     subtotal+=cost
     return {sku,unit,net,bill,cost,price:rate.paise}
   })
-  const base=subtotal+charges.labor+charges.delivery,tax=Math.round(base*charges.tax/100)
+  // Monetary amounts use integer minor units. Round each adjustment once.
+  const gross=subtotal+charges.labor+charges.delivery+installation
+  const portion=(n:number,percent:number)=>{
+    const basis=Math.round(percent*100)
+    if(Math.abs(basis-percent*100)>1e-7)throw Error('Use at most two decimals for percentages')
+    return Number((BigInt(n)*BigInt(basis)+5000n)/10000n)
+  }
+  if(!Number.isSafeInteger(gross))throw Error('Amount out of range')
+  const reduction=portion(gross,discount)
+  const reserve=portion(gross-reduction,contingency)
+  const base=gross-reduction+reserve
+  if(!Number.isSafeInteger(base))throw Error('Amount out of range')
+  const tax=portion(base,charges.tax)
   if(!Number.isSafeInteger(base+tax))throw Error('Amount out of range')
   const total=missing.length?null:base+tax
-  return {rows,subtotal,tax,total,missing,allocation,variance:total===null?null:charges.target-total}
+  return {rows,subtotal,gross,reduction,reserve,base,tax,total,missing,allocation,variance:total===null?null:charges.target-total}
 }

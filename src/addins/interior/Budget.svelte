@@ -1,0 +1,107 @@
+<script lang="ts">
+ import type {Snippet} from 'svelte'
+ import type {Field} from '../../sdk/studio'
+ import {quote,takeoff,type Item,type Design} from './design'
+ import {money,precision,download} from './format'
+ import {rateFile,compareRates,type Review} from './pricing'
+ import {csv,inventory} from './quote'
+ let {doc,part,params,field,revision,applyRates,rates=$bindable(),draft,signal}:{
+  doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
+  applyRates:(review:Review,snapshot:Design,revision:number)=>void
+  rates:boolean;draft:boolean;signal:AbortSignal
+ }=$props()
+ const total=$derived(quote(doc))
+ const usage=$derived(takeoff(doc))
+ const existingCount=$derived(doc.parts.filter(p=>p.existing).length)
+ let picker=$state<HTMLInputElement>(),review=$state.raw<Review>(),error=$state('')
+ let request=0
+ async function load(){
+   const file=picker?.files?.[0]
+   if(!file||!picker)return
+   picker.value='';error='';review=undefined
+   const current=++request
+   try{
+     if(file.size>64000)throw Error('Use a rate card smaller than 64 KB')
+     const text=await file.text()
+     if(current===request&&!signal.aborted)review=compareRates(doc,text)
+   }catch(e){if(current===request)error=e instanceof SyntaxError?'Choose a valid KerfMesh rate card.':(e as Error).message}
+ }
+ function apply(){
+   try{if(review)applyRates(review,doc,revision)}
+   catch(e){error=(e as Error).message}
+ }
+ function exportReport(kind:'estimate'|'inventory'){
+   download('Room-'+kind+'.csv',kind==='estimate'?csv(doc):inventory(doc))
+ }
+ const alternative=$derived.by(()=>{
+   if(!part||part.existing||part.kind!=='Cabinet')return
+   const copy=structuredClone(doc),finish=part.finish==='Oak'?'Walnut':'Oak'
+   copy.parts.find(i=>i.id===part.id)!.finish=finish
+   return {finish,cost:quote(copy).total}
+ })
+</script>
+     <div class="eyebrow">ROOM ESTIMATE · INR</div>
+     <h2>{money(total.total)}</h2>
+     <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
+     <p class="origin">{doc.pricing.supplier} · {doc.pricing.source} · {doc.date}{doc.pricing.adjusted?' · locally edited':''}</p>
+     <div class="rateActions">
+      <input hidden type="file" accept=".kmr,.json" bind:this={picker} onchange={load}/>
+      <button disabled={draft} onclick={()=>picker?.click()}>Import rates</button>
+      <button disabled={draft} onclick={()=>download('Room-rates.kmr',rateFile(doc))}>Save rates</button>
+     </div>
+     {#if review}
+      <section aria-label="Compare rate card">
+       <b>{review.pricing.supplier} · {review.date}</b>
+       <p>{review.pricing.source}{review.pricing.adjusted?' · locally edited':''}</p>
+       <p>{review.changed.length} price changes · New total {money(review.total)}</p>
+       {#each review.changed as row}
+        <div class="costrow">{row.sku} / {row.unit}<small>{money(row.before)} → {money(row.paise)}</small></div>
+       {/each}
+       <div class="rateActions"><button onclick={()=>review=undefined}>Cancel</button>
+        <button disabled={draft} class="primaryKM" onclick={apply}>Apply rates</button></div>
+      </section>
+     {/if}
+     {#if error}<p role="alert">{error}</p>{/if}
+     <button class="wide primaryKM" disabled={!!draft} onclick={()=>exportReport('estimate')}>Export itemized CSV</button>
+     <button class="wide" disabled={!!draft} onclick={()=>exportReport('inventory')}>Export furniture CSV</button>
+     {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}
+     <button class="wide" disabled={!!draft} onclick={()=>window.print()}>Print estimate</button>
+     <div class="eyebrow">PURCHASE QUANTITIES</div>
+     {#each total.rows as row}
+      <div class="costrow"><div>{row.sku}<small>{precision(row.net)} → {precision(row.bill??0)} {row.unit} · {money(row.price)}/{row.unit}</small></div><b>{money(row.cost)}</b></div>
+     {/each}
+     <div class="costrow">Materials <b>{money(total.subtotal)}</b></div>
+     <div class="costrow">Labor <b>{money(Math.round(doc.labor*100))}</b></div>
+     <div class="costrow">Delivery <b>{money(Math.round(doc.delivery*100))}</b></div>
+     <div class="costrow">Installation <b>{money(Math.round(doc.installation*100))}</b></div>
+     <div class="costrow">Discount · {doc.discount}% <b>−{money(total.reduction)}</b></div>
+     <div class="costrow">Contingency · {doc.contingency}% <b>{money(total.reserve)}</b></div>
+     <div class="costrow">Before tax <b>{money(total.base)}</b></div>
+     <div class="costrow">Tax · {doc.tax}% <b>{money(total.tax)}</b></div>
+     <div class="costrow">Total <b>{money(total.total)}</b></div>
+     <div class="eyebrow">BY COMPONENT · MATERIALS</div>
+     {#each [...total.allocation] as [id,cost]}
+      <details><summary class="costrow">{id==='Room'?'Room':doc.parts.find(p=>p.id===id)?.kind+' '+(doc.parts.findIndex(p=>p.id===id)+1)}<b>{money(cost)}</b></summary>
+       {#each usage.filter(line=>line.part===id) as line}
+        <div class="costrow">{line.sku}<small>{precision(line.quantity)} {line.unit} net</small></div>
+       {/each}
+      </details>
+     {/each}
+     {#if alternative}<p>With {alternative.finish} on the selected cabinet · {money(alternative.cost)}</p>{/if}
+     <div class="eyebrow">BUDGET SETTINGS</div>
+     {#each params.filter(f=>f.path[1]==='Budget') as f}{@render field(f)}{/each}
+     <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>
+     {#if rates}{#each params.filter(f=>f.path[1]==='Rates') as f}{@render field(f)}{/each}{/if}
+     <p>Discount applies to materials and services. Contingency follows discount. Tax applies last. Excludes staging decor, lighting and curtains.</p>
+<style>
+ .rateActions{display:flex;gap:6px}
+ .rateActions button{flex:1;justify-content:center;border:1px solid #ccc;min-height:40px}
+ section{background:#f5f5f4;padding:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+ .origin{overflow-wrap:anywhere}
+ summary{cursor:pointer}
+ summary::before{content:'+'}
+ details[open] summary::before{content:'−'}
+ summary b{margin-left:auto}
+ p[role=alert]{color:#a23a13}
+ @media print{section,.rateActions,p[role=alert]{display:none}}
+</style>

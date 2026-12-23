@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.9.0
+# INT-01 · Interior Designer 0.10.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -113,3 +113,14 @@ and the floor outline against independent references. Limits on drift between
 marks remain unverified. Tracked AR readings use zero referenceM.
 Check the .kms round trip with tests/interior-tracked.test.ts and verify
 alignment manually before merging. Geometry exports can reveal a floor plan.
+
+## COST-01 · Supplier comparison
+
+Use the exported KerfMesh rates v1 template. Verify supplier, source,
+effective date, each SKU and unit, whole paise, rejection of incomplete
+sheets and identical totals after reopening the room. Compare materials
+plus labor, installation and delivery, then discount, contingency on the
+reduced amount and finally tax. Each adjustment rounds to the nearest
+paisa with half rounded up. Percentages allow two decimals. Rates loaded
+from a file remain unverified supplier claims. Editing one flags the card
+as locally changed. See tests/interior-costing.test.ts.

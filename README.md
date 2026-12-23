@@ -5,7 +5,14 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.9.0 preview
+### Interior Designer · 0.10.0 preview
+
+Open **Budget** and choose **Save rates** for a complete local .kmr
+template. Edit its JSON supplier, source, effective date and unit prices
+in whole paise. Use **Import rates** to compare totals and **Apply rates**
+to confirm. The card must list every SKU once, in the same unit and INR.
+Use **Edit rates** for individual changes. Expand each component in the
+estimate to inspect net material quantities. The sample prices are illustrative.
 
 **Scan room** opens a local guided scan without requesting a file. On a phone
 with immersive WebXR, CPU depth and DOM overlay, choose **Start room scan**.

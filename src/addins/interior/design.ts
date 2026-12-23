@@ -1,5 +1,6 @@
 import type {Observation} from '../../sdk/capture'
 import type { Field,Changes,Definition } from '../../sdk/studio'
+import {validateHeader,type RateHeader} from '../../sdk/rate-header'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
 import { roomAreas,separation,overlaps,footprint,rotateXZ,type Room } from '../../sdk/space'
 import type { Box,Study } from '../../sdk/dynamics'
@@ -26,18 +27,19 @@ export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as strin
   const [width,height,depth,finish]=presets[kind]
   return {...manual(),...physical(kind),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
 }
-const rates={
+export const rates={
  'Ply 18 mm':800,Walnut:1450,Oak:960,Stone:1250,Linen:720,Sage:850,Leather:1950,
  'Edge tape':45,Hinge:100,Pull:190,Slides:780,'Hardwood floor':1250,'Wall paint':98,
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
-type SKU=keyof typeof rates
+export type SKU=keyof typeof rates
 const roomDefaults=()=>({...manual(),referenceMm:1000,openings:true,decor:true,wallTone:'',floorTone:'',useColours:false,doorWidth:.92,doorHeight:2.18,doorRight:.36,
   windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
-export type Design={version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
+const budgetDefaults=()=>({installation:0,discount:0,contingency:0,pricing:{supplier:'Unspecified',source:'Local illustrative rates',adjusted:false} as RateHeader})
+export type Design=ReturnType<typeof budgetDefaults> & {version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
 const defaultRoom=()=>({...roomDefaults(),width:5.6,depth:4.4,height:2.85})
 export function sample():Design{
- return {version:2,snapAngle:'15°',id:crypto.randomUUID(),room:defaultRoom(),
+ return {...budgetDefaults(),version:2,snapAngle:'15°',id:crypto.randomUUID(),room:defaultRoom(),
  parts:[make('Cabinet',2.65,.34,'sideboard'),make('Sofa',.61,2.66,'lounge'),make('Table',2.25,2.7,'coffee'),make('Planter',.58,.61,'olive')],
  prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,date:'2026-12-23'}
 }
@@ -113,9 +115,10 @@ export function fields(d:Design):Field[]{
  }
  const path=['Budget']
  fs.push(num('budget','Target','₹',0,1e7,path,1000),num('waste','Panel waste','%',0,60,path,1),
-  num('labor','Labor','₹',0,1e6,path,100),num('delivery','Delivery','₹',0,1e6,path,100),num('tax','Tax','%',0,100,path,1),
+  num('labor','Labor','₹',0,1e6,path,100),num('delivery','Delivery','₹',0,1e6,path,100),num('installation','Installation','₹',0,1e6,path,100),
+  num('discount','Discount','%',0,100,path,.01),num('contingency','Contingency','%',0,100,path,.01),num('tax','Tax','%',0,100,path,.01),
   {id:'sheet',label:'Buy whole sheets (2.44 × 1.22 m)',type:'boolean',unit:'',target:'budget',path:['Interior','Budget']})
- for(const sku of Object.keys(rates))fs.push(num('prices.'+sku,sku,'₹/'+unit(sku),0,1e6,['Rates'],5))
+ for(const sku of Object.keys(rates))fs.push(num('prices.'+sku,sku,'₹/'+unit(sku),0,1e6,['Rates'],.01))
  return fs
 }
 function owner(d:Design,key:string){
@@ -133,6 +136,7 @@ export function change(d:Design,v:Changes,capture?:{id:string;reading:Observatio
      delete subject.observations[a.key]
      if(!Object.keys(subject.observations).length)delete subject.observations
    }
+   if(id.startsWith('prices.')&&a.obj[a.key]!==val)d.pricing.adjusted=true
    a.obj[a.key]=val
  }
  if(capture){
@@ -150,10 +154,14 @@ export function fits(d:Design,p:Item){
  return (!d.room.openings||!overlaps(candidate,doorway(d)))&&!d.parts.some(i=>i.id!==p.id&&overlaps(candidate,box(i)))
 }
 export function validate(d:Design){
+ validateHeader(d.pricing,d.date)
+ for(const n of [d.discount,d.contingency,d.tax]){
+  if(Math.abs(n*100-Math.round(n*100))>1e-7)throw Error('Use at most two decimals for percentages')
+ }
  if(d.version!==2||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
  for(const p of d.parts)if((p.kind==='Object'&&p.existing!==true)||(p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
-    ['room','prices','budget','tax','labor','waste','sheet','delivery','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
+    ['room','prices','budget','tax','labor','waste','sheet','delivery','installation','discount','contingency','pricing','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
  for(const p of d.parts)if(p.definition!==undefined&&(!p.definition||typeof p.definition.id!=='string'||
    !/^[a-f0-9-]{36}$/.test(p.definition.id)||p.definition.version!=='1.0.0'))throw Error('Invalid component origin')
  const schema=fields(d)
@@ -192,6 +200,7 @@ export function decode(text:string):Design{
    for(const p of d.parts)p.rotation=0
  }
  if(d?.version===2&&d.room&&Array.isArray(d.parts)){
+   for(const [key,value] of Object.entries(budgetDefaults()))if(!Object.hasOwn(d,key))d[key]=value
    d.room={...roomDefaults(),...d.room}
    // Earlier files kept one payload for every cabinet.
    if(d.load!==undefined&&(!Number.isFinite(d.load)||d.load<0||d.load>35))throw Error('Invalid drawer payload')
@@ -201,8 +210,8 @@ export function decode(text:string):Design{
  validate(d)
  return d
 }
-function unit(sku:string){return ['Hinge','Pull','Slides','Door set','Window set','Plant'].includes(sku)?'each':sku==='Edge tape'?'m':'m²'}
-export function quote(d:Design){
+export function unit(sku:string):Rate["unit"]{return ['Hinge','Pull','Slides','Door set','Window set','Plant'].includes(sku)?'each':sku==='Edge tape'?'m':'m²'}
+export function takeoff(d:Design){
  const list:Usage[]=[]
  function add(part:string,sku:SKU,q:number){list.push({part,sku,unit:unit(sku),quantity:q})}
  const area=quantities(d)
@@ -224,13 +233,17 @@ export function quote(d:Design){
   }else if(p.kind==='Planter'){add(id,'Plant',1);add(id,face,Math.PI*(w+b)/2*h*.27)}
   else {add(id,'Ply 18 mm',2*w*b+2*h*b);add(id,face,2*w*b+4*h*b)}
  }
+ return list
+}
+export function quote(d:Design){
+ const list=takeoff(d)
  const table:Record<string,Rate>={}
  for(const k of Object.keys(rates) as SKU[]){
    const ply=k==='Ply 18 mm'
    if(d.prices[k]!==undefined)table[k]={unit:unit(k),paise:Math.round(d.prices[k]*100),waste:ply?d.waste:0,pack:ply&&d.sheet?2.44*1.22:undefined}
  }
- return estimate(list,{version:1,currency:'INR',date:d.date,source:'Local illustrative rates',rates:table},
-  {labor:Math.round(d.labor*100),delivery:Math.round(d.delivery*100),tax:d.tax,target:Math.round(d.budget*100)})
+ return estimate(list,{version:1,currency:'INR',date:d.date,source:d.pricing.source,rates:table},
+  {installation:Math.round(d.installation*100),discount:d.discount,contingency:d.contingency,labor:Math.round(d.labor*100),delivery:Math.round(d.delivery*100),tax:d.tax,target:Math.round(d.budget*100)})
 }
 export function motion(d:Design,key:string,kind:'hinge'|'slide'|'entry',revision:number):Study {
  const p=d.parts.find(i=>i.id===key)
