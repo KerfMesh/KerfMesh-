@@ -2,6 +2,34 @@
 
 ## Main branch
 
+### E26 / S26.4 · Local review handoff
+
+Site v43 adds **Open review package** and **Save review package** to
+Review (Shift+Q). Each companion carries one camera, hidden set, optional
+section, comment and anchored inspection. The recipient supplies the
+same model and source revision. The viewer checks geometry and remeasures
+before applying the view. This leaves the report export, project format,
+motion and dependencies unchanged. Redeploy v42 to roll back.
+
+27 focused tests passed, including a separate conveyor import, changed
+occurrence paths and hidden geometry, oversized and malformed packages,
+mismatched dimensions, cancellation and a final partial digest block.
+Production build and type checks passed with zero errors or warnings.
+Standalone HTML is 1,284,181 bytes (+7,860 within 12 KiB). No full rerun.
+
+Chromium CPU preview downloaded a commented revision A inspection and
+reopened the actual file on a fresh 19-part conveyor. It restored two
+visible rollers, two section caps and the comment. Rechecked dimensions
+were 200.000 mm and 8.000 mm with +0.500 mm clearance margin. Revision B
+rejected the file without changing the 19-part view. Reopening on A
+after a different camera preset and zoom reproduced both marker screen
+coordinates after ending the section.
+
+The geometry check is conservative. A different triangulation may need
+a new review. The file is editable, local and unsigned. Hosted discussion
+remains conditional on E19. Validation with actual reviewers, a permitted
+customer model and target devices remains open across E26.
+
 ### E26 / S26.3 · Supplier inspection review
 
 Site v42 adds Review (Shift+Q) and a roller example at `?demo=review`.

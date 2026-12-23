@@ -3,7 +3,7 @@
   import { viseFile, viseFiles } from './vise'
   import AssemblyProgress from './AssemblyProgress.svelte'
   import ReviewPanel from './ReviewPanel.svelte'
-  import type { XYZ } from '../sdk'
+  import type { XYZ, ReviewView } from '../sdk'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
   import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
@@ -127,6 +127,24 @@
       collapsed=false
     }
     reviewing=!reviewing
+  }
+  function restoreReview(view:ReviewView) {
+    if (!viewer.restoreCamera) throw Error('Camera restore unavailable.')
+    if (measuring) toggleMeasure()
+    if (snap==='cad') snap='surface'
+    id=''
+    session.edit(doc,{type:'visibility',hidden:new Set(view.hidden)})
+    sync()
+    cutting=!!view.cut
+    if (view.cut) {
+      axis=view.cut.axis
+      flipped=view.cut.flipped
+      percent=view.cut.fraction*100
+      fill=view.cut.fill
+    }
+    updateCut()
+    viewer.restoreCamera(view.camera)
+    return doc
   }
   function reviewSection() {
     if (!cutting) {
@@ -524,13 +542,13 @@
           example={demo && !study ? tryGears : undefined} finish={finishMotion} project={next => guides = next} />
       {:else if reviewing}
         <ReviewPanel {doc} {viewer} selected={id} example={reviewExample} warning={previewWarning}
-          section={cutting?{axis,offsetMM:offset,flipped}:undefined}
+          restore={restoreReview} section={cutting?{axis,offsetMM:offset,flipped,fraction:percent/100,fill}:undefined}
           visibility={hidden=>{session.edit(doc,{type:'visibility',hidden})}}
           toggleSection={reviewSection} mark={markGap} close={toggleReview} />
       {:else}
       <div class="row">
         <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span>
-        {#if !collapsed && visible.length>=2}
+        {#if !collapsed && doc.parts.length>=2}
           <button class="review-entry" title="Inspection review · Shift+Q" onclick={()=>commands.execute('review')}>Review</button>
         {/if}
         <button

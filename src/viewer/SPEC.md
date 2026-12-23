@@ -272,3 +272,13 @@ witnesses. Changing the gap requirement from 7.5 to 9 mm must clear the
 prior record, then report a −1 mm margin on recheck. Save JSON before
 restoring the prior visibility. Verify that new input, closing the panel
 or changing the document prevents stale results from appearing.
+
+## Local review exchange (S26.4)
+
+With the roller example at revision A, isolate, zoom, section, check and
+comment on the pair. Save a package and load it into a fresh copy.
+Verify two visible rollers, both caps, the comment, the 200 mm and 8 mm
+readings and the clearance markers after ending the cut. Change the
+camera and reopen to compare projections. With revision B the same
+package must fail without editing visibility or restoring the cut.
+Keep **Save inspection JSON** available as the existing report export.

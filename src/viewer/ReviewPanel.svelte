@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { checkStaticGap, reviewInputs, reviewResult, type DocumentSnapshot, type Renderer,
+  import { openReview, packReview, type ReviewView, type Section, checkStaticGap, reviewInputs, reviewResult, type DocumentSnapshot, type Renderer,
     type ReviewResult, type ReviewLimits, type XYZ } from '../sdk'
   import { saveReport } from './reports'
 
-  let {doc,viewer,selected,example,section,warning,visibility,toggleSection,mark,close}:{
+  let {doc,viewer,selected,example,section,warning,visibility,restore,toggleSection,mark,close}:{
     doc:DocumentSnapshot;viewer:Renderer;selected:string;example:boolean
-    section?:{axis:string;offsetMM:number;flipped:boolean};warning?:string
+    section?:Required<Section> & {offsetMM:number};warning?:string
+    restore:(view:ReviewView)=>DocumentSnapshot
     visibility:(hidden:Set<string>)=>void;toggleSection:()=>void
     mark:(ends?:[XYZ,XYZ])=>void;close:()=>void
   }=$props()
@@ -29,6 +30,12 @@
   let job=$state.raw<AbortController>()
   let results=$state.raw<HTMLDivElement>()
   let message=$state('')
+  let comment=$state('')
+  let packageFile:HTMLInputElement
+  let restored:DocumentSnapshot|undefined
+  let notice=$state('')
+  let operation=$state('check')
+  let alertBox=$state.raw<HTMLParagraphElement>()
   let record=$state.raw<ReviewResult & {elapsedSeconds:number;checkedAt:string}>()
   const valid=$derived(a!==b && visible.some(p=>p.id===a) && visible.some(p=>p.id===b))
   const extent=$derived(valid ? viewer.size(a)['xyz'.indexOf(axis)] : undefined)
@@ -40,12 +47,12 @@
     job?.abort()
     job=undefined
     record=undefined
-    message=''
+    message=notice=''
     mark()
   }
   $effect(()=>{
-    doc.revision
-    untrack(invalidate)
+    if (doc!==restored) untrack(invalidate)
+    restored=undefined
   })
   onDestroy(()=>{job?.abort();mark()})
 
@@ -61,6 +68,7 @@
 
   async function run() {
     invalidate()
+    operation='check'
     const controller=new AbortController()
     job=controller
     const snapshot=doc
@@ -78,6 +86,54 @@
       if (!controller.signal.aborted) message=e instanceof Error?e.message:'Check failed.'
     } finally {
       if (job===controller) job=undefined
+    }
+  }
+
+  async function transfer(file?:File) {
+    if (job) return
+    message=notice=''
+    const snapshot=doc
+    const controller=new AbortController()
+    const {signal}=controller
+    operation=file?'opening':'saving'
+    job=controller
+    try {
+      if (file) {
+        const {draft,result}=await openReview(snapshot.parts,revision,file,signal,async ({pair,limits},signal)=>{
+          const size=viewer.size(pair[0])['xyz'.indexOf(limits.axis)]
+          const gap=await checkStaticGap(snapshot.parts,pair,signal)
+          return reviewResult(limits,pair,size,gap)
+        })
+        if (signal.aborted || snapshot!==doc) return
+        restored=restore(draft)
+        previous=restored===snapshot ? undefined : new Set(snapshot.hidden)
+        a=draft.pair[0]
+        b=draft.pair[1]
+        axis=draft.limits.axis
+        nominal=draft.limits.nominalMM
+        tolerance=draft.limits.toleranceMM
+        minimum=draft.limits.minimumMM
+        comment=draft.comment
+        record={...result,elapsedSeconds:Math.round((performance.now()-start)/100)/10,checkedAt:new Date().toISOString()}
+        mark(result.clearance.witnessesM)
+        notice='View restored and measurements rechecked.'
+      } else {
+        if (!record || !valid || !viewer.reviewCamera) throw Error('Check the two parts before saving.')
+        const data=await packReview(snapshot.parts,{pair:[a,b],limits:record.limits,revision,comment,
+          camera:viewer.reviewCamera(),hidden:[...snapshot.hidden],cut:section??null},record,signal)
+        if (signal.aborted || snapshot!==doc) return
+        saveReport('KerfMesh.kmreview.json',data)
+        notice='Review prepared. Share the model separately.'
+      }
+    } catch (e) {
+      if (!signal.aborted) message=e instanceof Error ? e.message : 'Cannot process review.'
+    } finally {
+      if (job===controller) {
+        job=undefined
+        await tick()
+        if (message) alertBox?.scrollIntoView({block:'nearest'})
+        else if (file) results?.scrollIntoView({block:'start'})
+      }
     }
   }
 
@@ -101,10 +157,18 @@
     {#if warning}<p>{warning}</p>{/if}
     <form oninput={invalidate} onchange={invalidate} onsubmit={e=>{e.preventDefault();if (!job) void run()}}>
       <label class="revision">Source revision<input type="text" placeholder="Unknown" maxlength="80" bind:value={revision} /></label>
-      <label>Part A<select bind:value={a}>
+      <input hidden type="file" accept=".json" aria-label="Review package file" bind:this={packageFile}
+        onchange={e=>{
+          e.stopPropagation()
+          const file=e.currentTarget.files?.[0]
+          e.currentTarget.value=''
+          if (file) void transfer(file)
+        }} oninput={e=>e.stopPropagation()} />
+      <button class="export" type="button" disabled={!!job} onclick={()=>packageFile.click()}>Open review package</button>
+      <label>Part A<select bind:value={a} onchange={()=>comment=''}>
         {#each visible as part}<option value={part.id}>{part.name} · {part.id}</option>{/each}
       </select></label>
-      <label>Part B<select bind:value={b}>
+      <label>Part B<select bind:value={b} onchange={()=>comment=''}>
         {#each visible as part}<option value={part.id}>{part.name} · {part.id}</option>{/each}
       </select></label>
       {#if !valid}<p>Choose two different visible parts.</p>{/if}
@@ -125,12 +189,12 @@
       </div>
       <label>Minimum gap (mm)<input type="number" step="any" required min="0" placeholder="Required clearance" bind:value={minimum} /></label>
       {#if job}
-        <button type="button" onclick={invalidate}>Cancel check</button>
+        <button type="button" onclick={()=>{job?.abort();job=undefined}}>Cancel {operation}</button>
       {:else}
         <button class="primary" type="submit" disabled={!valid}>Check dimensions &amp; gap</button>
       {/if}
     </form>
-    {#if message}<p role="alert">{message}</p>{/if}
+    {#if message}<p bind:this={alertBox} role="alert">{message}</p>{/if}
     {#if record}
       <div class="results" role="status" bind:this={results}>
         <div>Extent {axis.toUpperCase()} <b>{fmt(record.dimension.extentMM)}</b></div>
@@ -140,6 +204,20 @@
         <span>Review time {record.elapsedSeconds.toFixed(1)} s</span>
       </div>
       <button class="export" onclick={download}>Save inspection JSON</button>
+    {/if}
+    {#if viewer.reviewCamera && viewer.restoreCamera}
+      <div class="handoff">
+        <strong>Review handoff</strong>
+        {#if notice}<p role="status">{notice}</p>{/if}
+        <p>Use the same model and source revision to reopen a package. The model stays separate.</p>
+        <label>Comment for this pair
+          <textarea rows="3" maxlength="2000" placeholder="What should the reviewer check?"
+            bind:value={comment} disabled={!!job} oninput={()=>{notice=message=''}}></textarea>
+        </label>
+        <button class="export" disabled={!!job || !record || !revision.trim() || !comment.trim()}
+          onclick={()=>transfer()}>Save review package</button>
+        {#if !record || !revision.trim() || !comment.trim()}<p>Enter a revision, check both parts and add a comment to save the view.</p>{/if}
+      </div>
     {/if}
     <p>At limit means within 0.0005 mm of the threshold. World-axis size and closest surfaces use the display mesh, including for STEP. Mesh accuracy is unknown. A gap cannot rule out containment.</p>
   </div>
@@ -156,7 +234,10 @@
   .meta,p,span { color:var(--muted); line-height:1.4; margin:5px 0 }
   form { display:grid; gap:9px; margin-top:12px }
   label { all:unset; box-sizing:border-box; display:grid; gap:4px; min-width:0; font-size:12px; color:var(--muted); max-width:none }
-  input,select,.pair button,.export { border:1px solid var(--line); background-color:var(--canvas); color:var(--fg); border-radius:6px; padding:8px; font-size:12px; min-width:0; width:100%; cursor:auto }
+  .handoff { margin:12px 0; padding:12px 0; border-block:1px solid var(--line) }
+  .handoff strong { font-size:14px; letter-spacing:0 }
+  textarea { font:inherit; resize:vertical; margin:2px 0 8px }
+  input,select,textarea,.pair button,.export { border:1px solid var(--line); background-color:var(--canvas); color:var(--fg); border-radius:6px; padding:8px; font-size:12px; min-width:0; width:100%; cursor:auto }
   select { padding-right:29px; text-overflow:ellipsis }
   select,.pair button,.export { cursor:pointer }
   .revision,.extent label { display:flex; gap:10px; align-items:center; white-space:nowrap }

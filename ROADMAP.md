@@ -117,7 +117,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] S26.2 — Verify submitted calls and visual parity on WebGL devices. Qualify cold and warm first views, frame times, peak and released memory, cancellation and recovery on named devices.
 - [x] S26.3 — Inspect a static pair, isolate and section it, compare a world-axis size and mesh gap with limits, and export a timed inspection record. Verify with the conveyor example.
 - [ ] S26.3 — Have a supplier and a shop-floor reviewer repeat the checks on a permitted assembly without a full CAD seat. Compare accuracy and task times against agreed references.
-- [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.
+- [x] S26.4 — Round-trip one local view, comment, section, visibility set and anchored inspection with revision and geometry checks.
+- [ ] S26.4 — Verify handoff between supplier and shop-floor devices on a permitted assembly. Keep hosted collaboration subject to E19.
 
 ## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)
 - [ ] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.

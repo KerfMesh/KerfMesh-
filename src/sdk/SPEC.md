@@ -182,3 +182,13 @@ or certify fit. On the original roller conveyor, verify Z length 200 mm
 within 0.001 mm and surface gap 8 mm within 0.001 mm. Keep section cuts
 visual, isolation undoable and reject stale results after revision changes.
 Budget 18 KiB over 1,262,817 bytes. No new dependency or motion feature.
+
+## E26 / S26.4 · Local review handoff
+
+Exchange one view and commented inspection per companion file. Require
+the same declared source revision and decoded occurrence geometry.
+Reject stale anchors, invalid camera or cut, oversized packages and
+changed dimensions before restoring anything. Recompute both readings.
+Keep the project format unchanged. Limit each package and geometry hash
+block to 1 MiB. Allow 12 KiB over v42 (1,276,321 bytes). No new dependency,
+remote storage, account or public sharing link.

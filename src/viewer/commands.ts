@@ -134,10 +134,10 @@ export function viewerCommands(app: ViewerActions) {
     },
     {
       id:'review',label:'Inspection review',group:'Inspect',shortcut:'Shift+Q',
-      keywords:'supplier shop floor static tolerance gap clearance dimension',
+      keywords:'supplier shop floor static tolerance gap clearance dimension package comment handoff',
       pressed:app.reviewing,run:app.toggleReview,
-      disabled:()=>!app.reviewing() && app.document().parts.length-app.document().hidden.size<2
-        ? 'Show two parts to review' : undefined,
+      disabled:()=>!app.reviewing() && app.document().parts.length<2
+        ? 'Open a model with two parts' : undefined,
     },
     {
       id:'review-example',label:'Try roller inspection',group:'File',keywords:'supplier review example check clearance',

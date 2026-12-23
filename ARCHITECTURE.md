@@ -137,6 +137,33 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Local review handoff (S26.4)
+
+The SDK exposes `packReview` and `openReview` for the version 1
+`KerfMesh Review` JSON format. The 1 MiB companion contains a declared
+source revision, ordered occurrence pair, comment, hidden IDs, optional
+section, camera, limits, world-axis extent of A and surface gap with
+contact status. It carries no triangle buffers or executable content.
+The camera stores eye, orbit target and half-span in metres plus zoom.
+The renderer derives clipping distances from the orbit distance and
+adapts the orthographic frame to the current viewport.
+
+Model identity uses Web Crypto SHA-256 over the concatenated digests of
+ordered occurrence metadata and 1 MiB blocks of the world-space Float32
+position stream. Metadata covers IDs, names, group paths and stream
+lengths. This includes hidden parts. Appearance and session visibility
+history do not identify a source revision. Different tessellation or
+ordering can conservatively invalidate a package. The digest checks
+compatibility only. The sender and the supplied limits remain unverified.
+
+The host supplies the current revision and an abortable measurement
+callback. Validate references and view fields, match the decoded model
+and recheck extent, gap and status before applying a view. The 0.000001 mm
+comparison allowance is for numeric repeatability. Mesh accuracy remains
+unknown. A stale snapshot, cancellation or failed check prevents restore.
+Visibility goes through the document history. Camera, section and comment
+are transient viewer state. No project schema change or hosted service.
+
 ### Static inspection (S26.3)
 
 The viewer supplies two visible occurrence IDs, a full world-axis extent

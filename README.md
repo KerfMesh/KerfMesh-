@@ -51,6 +51,34 @@ from STEP. The pair can contain up to 100,000 triangles in total.
 Mesh accuracy is unknown and separated surfaces can enclose one another.
 Verify critical dimensions and interference in the source CAD model.
 
+## Send a review to another KerfMesh user
+
+1. Open the model and choose **Review** (Shift+Q). Enter the revision
+   from the drawing or source system. In the
+   [roller example](https://kerfmesh.ideallily8192.chatgpt.site/?demo=review)
+   the example revision is A.
+2. Choose the pair, set the limits and select **Check dimensions & gap**.
+   Position the camera and optionally isolate the pair and section it.
+   If you change visibility, run the check again.
+3. Under **Review handoff**, write a comment for the pair and choose
+   **Save review package**. Send `KerfMesh.kmreview.json` to a reviewer
+   who has the same model and companions. The model stays separate.
+4. The recipient opens their model, chooses **Review**, enters their
+   source revision and selects **Open review package**. The viewer checks
+   the revision, part references and geometry, remeasures the pair, then
+   restores the camera, visibility, section, comment and limits.
+
+A stale review leaves the current view in place. Confirm the revision,
+import units and model files with the sender. A new export can change
+triangle order even if the design looks identical. For a different
+revision, repeat the inspection and save a new package.
+
+Each package holds one view and comment, with a 1 MiB file limit.
+Use a trusted source and verify limits against the drawing. A package is
+editable JSON and includes IDs, measurements and the comment. The geometry
+check detects model changes and cannot authenticate a sender. Everything
+runs locally. Hosted links and shared comment threads remain future work.
+
 ## Check large assembly performance
 
 Open a 500-part assembly with [100,000 triangles](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly)

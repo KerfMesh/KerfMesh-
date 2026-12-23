@@ -11,6 +11,7 @@ import { reading, sectionPlane } from './inspection'
 import { Measurement } from './measurement'
 import { CadInspection } from './cad-inspection'
 import { softwareRenderer } from './software'
+import { validateCamera } from './review-package'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
@@ -367,6 +368,23 @@ export function createViewer(
       camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.01, 500)
       camera.updateProjectionMatrix()
       navigate()
+    },
+    reviewCamera() {
+      return {eyeM:camera.position.toArray(),targetM:controls.target.toArray(),halfSpanM:span,zoom:camera.zoom}
+    },
+    restoreCamera(saved) {
+      validateCamera(saved)
+      pulse.stop()
+      camera.position.fromArray(saved.eyeM)
+      controls.target.fromArray(saved.targetM)
+      const radius=camera.position.distanceTo(controls.target)/6
+      camera.near=.001*radius
+      camera.far=20*radius
+      camera.zoom=saved.zoom
+      span=saved.halfSpanM
+      controls.update()
+      camera.updateMatrixWorld()
+      resize()
     },
     gapWitness(ends,report) {
       projectGap=undefined

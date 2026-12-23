@@ -118,6 +118,8 @@ export interface Renderer {
   measurePart(id: string): void
   /** Set the world cut and return its coordinate in millimetres. Null removes the cut. */
   section(cut: Section | null): number
+  reviewCamera?():import('./review-package').ReviewCamera
+  restoreCamera?(camera:import('./review-package').ReviewCamera):void
   /** Project a static world-space gap on every camera redraw. */
   gapWitness?(ends?:[XYZ,XYZ],report?:(value:Reading)=>void):void
   /** World bounds in millimetres. */
