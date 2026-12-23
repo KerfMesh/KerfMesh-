@@ -60,7 +60,7 @@ def check_layout(browser, width, height):
     page.mouse.move(x if phone else x-24, y+24 if phone else y, steps=4)
     page.mouse.up()
     expect(grip).to_have_attribute("aria-valuenow", str(original + 36))
-    expect(page.locator("footer")).to_contain_text("R0")
+    expect(page.locator("main:has(canvas) > footer")).to_contain_text("R0")
     button("Toggle parts").click()
     expect(grip).to_have_count(0)
     button("Toggle parts").click()
@@ -91,9 +91,9 @@ def check_layout(browser, width, height):
     assert not docked()
     expect(button("Measure")).to_be_visible()
     button("Hide Spur gear · 32T").click()
-    expect(page.locator("footer")).to_contain_text("5 / 6 parts")
+    expect(page.locator("main:has(canvas) > footer")).to_contain_text("5 / 6 parts")
     button("Show Spur gear · 32T").click()
-    expect(page.locator("footer")).to_contain_text("6 / 6 parts")
+    expect(page.locator("main:has(canvas) > footer")).to_contain_text("6 / 6 parts")
     button("Undo").click()
     expect(button("Show Spur gear · 32T")).to_be_visible()
     button("Redo").click()
@@ -146,9 +146,9 @@ def check_commands(page, width):
     expect(palette).to_be_hidden()
     button("Spur gear · 32T").click()
     page.keyboard.press("Shift+i")
-    expect(page.locator("footer")).to_contain_text("1 / 6 parts")
+    expect(page.locator("main:has(canvas) > footer")).to_contain_text("1 / 6 parts")
     page.keyboard.press("Control+z")
-    expect(page.locator("footer")).to_contain_text("6 / 6 parts")
+    expect(page.locator("main:has(canvas) > footer")).to_contain_text("6 / 6 parts")
     button("Spur gear · 32T").click()
 
 
@@ -156,7 +156,7 @@ def check_visibility(page):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
-    footer = page.locator("footer")
+    footer = page.locator("main:has(canvas) > footer")
     panel = page.get_by_role("dialog", name="Visibility & history")
     button("Visibility & history").click()
     expect(panel).to_be_visible()
@@ -229,7 +229,7 @@ def check(browser, backend, width, height):
     def button(label):
         return page.get_by_role("button", name=label, exact=True)
 
-    footer = page.locator("footer")
+    footer = page.locator("main:has(canvas) > footer")
     expect(footer).to_contain_text("Local · " + backend)
     expect(footer).to_contain_text("65,312 triangles")
     assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")

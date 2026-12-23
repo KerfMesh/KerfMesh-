@@ -3,7 +3,7 @@
   import { viseFile, viseFiles } from './vise'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -139,6 +139,11 @@
     sync()
   }
 
+  function tryAssembly(triangles:100000|1000000) {
+    const {file,files}=assemblyFixture(triangles)
+    void open(file,1,'mesh',files)
+  }
+
   function tryMaterials() {
     const {file,files} = conveyorFiles(true,true)
     void open(file,1,'mesh',files)
@@ -152,7 +157,7 @@
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     display:()=>display, setDisplay:mode=>{ void setDisplay(mode) },
     sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
-    formats:()=>{void guide.show()}, saveProject, tryMaterials, tryConveyor: () => {
+    formats:report=>{void guide.show(report)}, saveProject, tryAssembly, tryMaterials, tryConveyor: () => {
       const {file,files} = conveyorFiles(true)
       void open(file,1,'mesh',[],files)
     }, tryVise: () => { error = ''; geometryOnly = false; pending = viseFiles() },
@@ -233,6 +238,7 @@
         toggleCut()
       }
       if (example === 'gears') void tryGears()
+      if (example === 'assembly') tryAssembly(params.get('detail')==='high' ? 1000000 : 100000)
       if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
         const {file,files} = conveyorFiles(true)
@@ -299,6 +305,7 @@
   }
   async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh',
       files?:File[], sampleFiles?:File[]) {
+    const startedAtMs=performance.now()
     selection++
     issue = undefined
     let step = kind === 'step'
@@ -330,7 +337,7 @@
         const initialHidden = project && restoreProject(project.state, parts, candidate?.physics)
         return { name: archive?.name ?? file?.name ?? candidateFile.name, parts, initialHidden, sample: false }
       }, parts => {
-        viewer.load(parts, candidate)
+        viewer.load(parts, candidate,startedAtMs)
         study = nextStudy
         source = candidateFile
         companions = files ?? []
@@ -630,7 +637,7 @@
         {#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
-  <ImportGuide bind:this={guide} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
+  <ImportGuide bind:this={guide} {backend} stats={()=>viewer?.drawStats?.()} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
     omitted={model?.omittedParts ?? 0} {issue} step={!!openStep} choose={()=>input.click()} />
   <LayoutDialog {layout} {stacked} {commands} {saved} apply={applyLayout} bind:this={layoutDialog} />
   <VisibilityPanel {session} bind:this={panel} />

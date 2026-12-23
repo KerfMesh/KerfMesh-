@@ -1,4 +1,4 @@
-import { Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
+import { Box3, Frustum, Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
 import type { BaseMap, Surface } from './texture'
 import { coverage, pixel } from './surface'
 import type { CapPaint } from './section-layer'
@@ -35,6 +35,7 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
   const right = Math.min(width - 1, Math.floor(Math.max(a.x, b.x, c.x)))
   const top = Math.max(0, Math.ceil(Math.min(a.y, b.y, c.y)))
   const bottom = Math.min(height - 1, Math.floor(Math.max(a.y, b.y, c.y)))
+  if (left>right || top>bottom) return
   const du = cy / area, dv = -by / area
   const wire = line?.mode==='wireframe'
   const ink = line?.rgb ?? 0
@@ -214,7 +215,8 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const half = light.clone().add(new Vector3(0,0,1)).normalize()
   const sorted:Mesh[] = []
   const distances = new WeakMap<Mesh,number>()
-  const modelView = new Matrix4(), projection = new Matrix4()
+  const modelView = new Matrix4(), projection = new Matrix4(), screen = new Matrix4()
+  const worldBox = new Box3(), frustum = new Frustum(), clip = new Matrix4()
   return {
     clippingPlanes: [] as Plane[],
     getPixelRatio:()=>ratio,
@@ -234,12 +236,26 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       depth.fill(Infinity)
       scene.updateMatrixWorld()
       camera.updateMatrixWorld()
-      const screen = new Matrix4().multiplyMatrices(projection, camera.projectionMatrix)
+      screen.multiplyMatrices(projection,camera.projectionMatrix)
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       const cut = this.clippingPlanes[0]?.clone().applyMatrix4(camera.matrixWorldInverse)
       let drawing:Stroke|undefined
       sorted.length = 0
       for (const mesh of scene.children) {
         if (!(mesh instanceof Mesh) || !mesh.visible) continue
+        // Use the entire transformed box, including parts that straddle
+        // the viewport or section plane. Visibility and picking stay intact.
+        const bounds=mesh.geometry.boundingBox
+        if (bounds && mesh.frustumCulled) {
+          worldBox.copy(bounds).applyMatrix4(mesh.matrixWorld)
+          if (!frustum.intersectsBox(worldBox)) continue
+          const plane=this.clippingPlanes[0]
+          if (plane && !mesh.material.userData?.cap) {
+            const {min,max}=worldBox, n=plane.normal
+            a.set(n.x>=0?max.x:min.x,n.y>=0?max.y:min.y,n.z>=0?max.z:min.z)
+            if (plane.distanceToPoint(a)<0) continue
+          }
+        }
         if (mesh.material.userData?.stroke?.drawing) {
           drawing = mesh.material.userData.stroke
           drawMesh(mesh,image,0)
@@ -289,6 +305,13 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           const db = cap ? 0 : cut?.distanceToPoint(b) ?? 0
           const dc = cap ? 0 : cut?.distanceToPoint(c) ?? 0
           if (da < 0 && db < 0 && dc < 0) continue
+          // Orthographic pixels are sampled at integer coordinates. Narrow
+          // projected triangles can miss every column or row even when tall.
+          const s=screen.elements
+          const ax=a.x*s[0]+s[12], bx=b.x*s[0]+s[12], cx=c.x*s[0]+s[12]
+          if (Math.ceil(Math.min(ax,bx,cx))>Math.max(ax,bx,cx)) continue
+          const ay=a.y*s[5]+s[13], by=b.y*s[5]+s[13], cy=c.y*s[5]+s[13]
+          if (Math.ceil(Math.min(ay,by,cy))>Math.max(ay,by,cy)) continue
           normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
           if (side && normal.z*side <= 0) continue
           let outline = 0
@@ -303,7 +326,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           }
           if (normal.z < 0) normal.negate()
           const diffuse = cap ? 1 : 0.42 + 0.68 * Math.max(0, light.dot(normal))
-          rasterize(target, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen),
+          rasterize(target,depth,a.set(ax,ay,a.z*s[10]+s[14]),b.set(bx,by,b.z*s[10]+s[14]),c.set(cx,cy,c.z*s[10]+s[14]),
             red*diffuse, da, db, dc, green*diffuse, blue*diffuse, surface ? 0 : 18*normal.z**12, map, part.uv, 2*i,
             surface,part.surfaceUV,Math.max(0,normal.dot(half)),line,flags,outline,concealed,cap)
         }

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { formatFor, guideRevision, searchFormats, stepSchema, type DocumentSnapshot } from '../sdk'
+  import { formatFor, guideRevision, searchFormats, stepSchema, type DrawStats, type DocumentSnapshot } from '../sdk'
 
-  let {doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+  let {backend,stats,doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+    backend:string;stats:()=>DrawStats|undefined
     doc:DocumentSnapshot;source?:File;scale:number;companions:File[];warning?:string
     issue?:{name:string;reason:string};step:boolean;omitted:number;choose:()=>void
   }=$props()
@@ -11,6 +12,7 @@
   let dialog:HTMLDialogElement, content:HTMLDivElement
   let search=$state.raw<HTMLInputElement>()
   let query=$state(''), report=$state(false)
+  let timing=$state.raw<DrawStats>()
   const matches=$derived(searchFormats(query))
   const current=$derived(source && formatFor(source.name))
   const unit=$derived(scale===.001?'mm':scale===.01?'cm':scale===.0254?'in':'m')
@@ -30,6 +32,7 @@
   }
   export async function show(details=false,filter='') {
     query=filter
+    timing=details ? stats() : undefined
     report=details
     await tick()
     if (!dialog.open) dialog.showModal()
@@ -88,6 +91,20 @@
           {#each companions as file}<p>{file.name} · {size(file.size)}</p>{/each}
         </details>
       {/if}
+      {#if timing}
+        <div class="performance">
+          <small>VIEWPORT PERFORMANCE · {backend}</small>
+          <dl>
+            <dt>Load to first draw</dt><dd>{timing.firstDrawMs===undefined ? 'Pending' : timing.firstDrawMs.toFixed(1)+' ms'}</dd>
+            <dt>Vertex buffers</dt><dd>{size(timing.vertexBytes)}</dd>
+            {#if timing.medianMs!==undefined && timing.p95Ms!==undefined}
+              <dt>Median draw</dt><dd>{timing.medianMs.toFixed(2)} ms</dd>
+              <dt>95th percentile</dt><dd>{timing.p95Ms.toFixed(2)} ms</dd>
+            {/if}
+          </dl>
+          <p>Last {timing.samples} {timing.samples===1?'draw':'draws'} · {backend==='WebGL'?'CPU submission time excludes GPU execution.':'CPU rendering time excludes idle periods.'} Orbit or zoom, then reopen this report to update.</p>
+        </div>
+      {/if}
       <p>{current?.route==='preview'?'Check the structure against the original assembly. Generic solid labels may replace source names.':'Mesh measurements are estimates. Native CAD features and assembly constraints are unavailable.'}</p>
       <p>Verify a known dimension, part count and placement before using this model for review.</p>
     {:else}
@@ -135,6 +152,8 @@
   dl { display:grid; grid-template-columns:1fr 1fr; font-size:13px }
   dt,dd { padding:8px 0; margin:0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
   dd { text-align:right; font-weight:600 }
+  .performance { background:var(--canvas); border-radius:9px; padding:14px; margin:14px 0; font-variant-numeric:tabular-nums }
+  .performance dl { margin:6px 0 }
   summary { cursor:pointer; font-size:13px; margin-bottom:10px }
   @media (max-height:480px) {
     .heading { padding:5px 16px }

@@ -111,7 +111,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 
 - [x] S26.1 — File guide v1.0, local selection checks and import diagnostics. Show the available readers, STEP preview, companion requirements and external conversion options.
 - [ ] S26.1 — Verify a permitted assembly against its STEP export. Compare units, occurrence paths, transforms, missing references and lost data. Gate native translation on a licensed adapter and consent.
-- [ ] S26.2 — Measure load, navigation, memory and cancellation on large assemblies. Test progressive loading and instancing against the E18 baselines.
+- [x] S26.2 — Add 500-part glTF examples, local draw statistics, a repeatable CPU benchmark, cached bounds and conservative culling. Check 10M rejection.
+- [ ] S26.2 — Test repeated geometry reuse, instancing, progressive loading and detail reduction against full-resolution picks. Qualify cold and warm first views, frame times, peak and released memory, cancellation and recovery on named devices.
 - [ ] S26.3 — Validate dimensions, section views and clearance checks in a supplier review without a full CAD seat.
 - [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.
 

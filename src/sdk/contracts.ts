@@ -64,7 +64,17 @@ export interface JointGuide {
 }
 export type DisplayMode = 'shaded' | 'edges' | 'wireframe' | 'hlr' | 'hlv'
 
+export interface DrawStats {
+  readonly vertexBytes:number
+  readonly samples:number
+  readonly firstDrawMs?:number
+  readonly medianMs?:number
+  readonly p95Ms?:number
+}
+
 export interface Renderer {
+  /** Recent CPU draw or WebGL submission durations. Excludes idle time. */
+  drawStats?():DrawStats
   /** Switch this viewport only. A superseded request returns false. Loading resets to shaded. */
   setDisplayMode?(mode:DisplayMode): Promise<boolean>
   /** Rest-pose world bounds center in metres. */
@@ -73,8 +83,8 @@ export interface Renderer {
   motion?(poses: readonly JointPose[], project?: (guides: JointGuide[]) => void, witness?: [XYZ, XYZ]): void
   /** Graphics backend currently attached to the viewport. */
   readonly backend: 'WebGL' | 'CPU'
-  /** Replace the assembled geometry in metres. */
-  load(parts: Part[], cad?: BRepSession): void
+  /** Replace geometry in metres. Supply performance.now() at import start to include decoding. */
+  load(parts: Part[], cad?: BRepSession, startedAtMs?:number): void
   /** Update visibility, selection, theme and sample explosion. */
   sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number, sourceColors?: boolean): void
   /** Fit visible parts. Supply a preset or a world vector from target to eye to reorient. */

@@ -27,6 +27,26 @@ previous document stays open. Mesh measurements are approximate. Check
 a known dimension, part count and placement against the original. The
 guide cannot verify proprietary versions or read their assembly references.
 
+## Check large assembly performance
+
+Open a 500-part assembly with [100,000 triangles](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly)
+or [1 million triangles](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly&detail=high).
+From the built-in drive sample, search **Commands** for **Try 500 parts**.
+Each example generates 20 trays of 25 spacers locally. The larger example
+can be slow on a phone or with CPU rendering.
+
+Orbit or zoom, then select **Formats → Import report** or search Commands
+for **Viewport performance**. Reopen the report to refresh the snapshot.
+It shows time from opening the model through the first draw, vertex buffer
+storage and the median and 95th percentile for up to 60 recent draws.
+Idle time is excluded. WebGL records CPU submission only. Vertex buffers
+are one component of memory use.
+
+For a repeatable software rendering check on Node 24, run
+`node --expose-gc --import tsx examples/assembly-benchmark.ts`.
+It also checks that the 10 million triangle stress case is rejected.
+See [the benchmark record](PROGRESS.md) for hardware, results and limits.
+
 ## Change the display mode
 
 Use **Display mode** next to **Camera view**, or search **Commands**.

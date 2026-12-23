@@ -158,7 +158,8 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
       uv[2*corner+1] = coordinate(tex.view,t+tex.component,tex.component)
     }
   }
-  if (!result.every(Number.isFinite)) throw Error('Non-finite glTF geometry')
+  // Validate after Float32 storage, where a finite transform can overflow.
+  for (let i=0;i<result.length;i++) if (!Number.isFinite(result[i])) throw Error('Non-finite glTF geometry')
   if (streams.some(s=>!s.uv.every(Number.isFinite))) throw Error('Non-finite glTF texture coordinates')
   return {positions:result,uv,surfaceUV}
 }

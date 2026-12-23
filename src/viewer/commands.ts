@@ -6,10 +6,11 @@ interface ViewerActions {
   document(): DocumentSnapshot
   layout(): void
   saveProject(): void
-  formats(): void
+  formats(report?:boolean): void
   tryVise(): void
   tryConveyor(): void
   tryMaterials(): void
+  tryAssembly(triangles:100000|1000000):void
   display(): DisplayMode
   setDisplay(mode:DisplayMode): void
   sourceColors(): boolean
@@ -93,6 +94,22 @@ export function viewerCommands(app: ViewerActions) {
       run: app.tryConveyor,
     },
     {
+      id: 'assembly-example', label: 'Try 500 parts · 100k triangles', group: 'File',
+      keywords: 'sample performance benchmark spacer trays large assembly',
+      disabled: () => app.document().sample ? undefined : 'Return to the sample first',
+      run: () => app.tryAssembly(100000),
+    },
+    {
+      id: 'assembly-stress', label: 'Try 500 parts · 1M triangles', group: 'File',
+      keywords: 'sample performance benchmark spacer trays large assembly',
+      disabled: () => app.document().sample ? undefined : 'Return to the sample first',
+      run: () => app.tryAssembly(1000000),
+    },
+    {
+      id: 'draw-stats', label: 'Viewport performance', group:'File',
+      keywords: 'timing memory vertex buffers draw speed', run:()=>app.formats(true),
+    },
+    {
       id: 'surface-example', label: 'Try guarded conveyor', group: 'File', keywords: 'glTF metallic roughness transparency materials',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
       run: app.tryMaterials,
@@ -105,7 +122,7 @@ export function viewerCommands(app: ViewerActions) {
     {
       id: 'formats', label: 'File formats and import report', group: 'File',
       keywords: 'CAD compatibility diagnostics conversion STEP SOLIDWORKS IGES supported extensions',
-      run: app.formats,
+      run: () => app.formats(),
     },
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',

@@ -133,3 +133,15 @@ and unsupported inputs. Keep archive signature recovery, unit prompts,
 companion repair and worker validation. No remote upload or converter.
 Test limits, compound suffixes, mixed selections, preservation of the
 current document and failure recovery. Budget 20 KiB over 1,225,531 bytes.
+
+## E26 / S26.2 · Large assembly baseline
+
+Benchmark the actual glTF decoder, mesh staging, visible bounds and CPU
+rasterizer for a 500-occurrence fixture at 100k and 1M triangles. Check
+graceful rejection at 10M without raising importer limits. Measure full
+and zoomed frames at the same camera poses. Preserve exact world extents,
+face indices, visibility, picks and rendered pixels. Keep timing samples
+bounded and local. No idle render loop or automatic stress test. Target
+lower median bounds and zoom times at 1M, with no new dependency and at
+most 14 KiB over 1,242,896 standalone bytes. GPU timing, progressive
+loading, shared GPU instances and physical-device qualification stay open.

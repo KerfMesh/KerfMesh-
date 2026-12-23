@@ -238,3 +238,12 @@ current document. Keep the existing unit choice, STEP and project consent
 and missing companion recovery. Report the selected source, counts,
 units policy and available STEP warnings. Test a native assembly suffix,
 mixed file types, the unchanged revision after failure and guide dismissal.
+
+## E26 · Assembly performance report
+
+Offer 500-part glTF examples at 100k and 1M triangles from the built-in
+sample. Use the existing companion import path. Show local draw times,
+backend, sample count and model vertex storage for the current document.
+Refresh when the user reopens the report. Keep WebGL submission distinct
+from GPU execution and exclude idle time. Expose the report in Commands
+and Formats. No background stress tests or automatic uploads.

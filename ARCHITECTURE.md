@@ -55,6 +55,28 @@ The lazy Open CASCADE (OCCT) WASM preview remains subject to distribution and li
 
 Keep mesh geometry and exact B-rep adapters distinct. Public geometry APIs use SI and explicit accuracy provenance, tolerances and unavailable states. Support finite feature minimum distance, perpendicular/common-normal/extension semantics, center/axis spacing, angular relations, properties and persistent annotations with independent analytic fixture validation. STEP/IGES first; proprietary CAD only through properly licensed optional adapters. 2D sketches and constraints feed feature operations through document commands, not direct renderer edits.
 
+### Large assembly rendering (S26.2)
+
+The sample generator produces glTF and binary companion files in memory.
+They use the normal document session and worker path. The decoder retains
+one world-space triangle stream per occurrence and checks transformed
+Float32 positions before returning it. Imported geometry stays immutable.
+Each staged mesh caches a local bounding box. The flat scene has an identity
+root. Translation and axis scaling preserve exact extents, while rotated
+meshes use a vertex scan for fit and size. The CPU renderer rejects only
+whole boxes outside the frustum or behind the section plane, exempting
+section caps from the plane test. Narrow projected triangles with no
+integer sample rows or columns cannot contribute pixels. These decisions
+leave source geometry, selection, visibility and face indices intact.
+
+Renderer.load accepts an optional monotonic start time in milliseconds.
+Successful replacement resets the viewport's draw meter. Its optional
+drawStats() snapshot sorts at most 60 recent durations and counts distinct
+model attribute buffers on demand. This excludes textures, worker copies,
+driver allocations and other application memory. WebGL timing ends at
+submission. CPU timing includes software rasterization. Neither measures
+display presentation. No background rendering or telemetry is required.
+
 ### File compatibility and import diagnostics (S26.1)
 
 The framework-neutral SDK exposes a versioned guide derived from the mesh

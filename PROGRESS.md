@@ -2,6 +2,57 @@
 
 ## Main branch
 
+### E26 / S26.2 · Large assemblies, first CPU baseline
+
+Site v39 adds [500 spacers](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly)
+and a [1M variant](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly&detail=high).
+Use Formats → Import report or Commands → Viewport performance. CPU
+staging skips redundant normal generation. Transformed bounding boxes
+let the CPU skip offscreen and fully clipped parts. Fit and dimension
+queries reuse exact bounds at rest. Rotation keeps the precise scan.
+
+Ran `node --expose-gc --import tsx examples/assembly-benchmark.ts` on
+Linux, Node 24.24.0, AMD EPYC 7763, 10,451,402,752 bytes reported RAM.
+Compared the v38 code (f46b446, staging extracted for the harness) with
+the optimized code. Both used 640 × 480 shaded software draws, DPR 1,
+20 poses at each zoom and 20 bounds queries. First draw starts with
+in-memory bytes and includes decoding, staging and a bounds query.
+The final paired run used corrected glTF accessor bounds metadata.
+Times below are milliseconds, before → after.
+
+| Metric | 100k · 40,159 B | 1M · 61,766 B |
+| --- | --- | --- |
+| First draw | 214 → 191 | 1,087 → 536 |
+| Full median | 39.7 → 39.3 | 334 → 244 |
+| Full p95 | 65.6 → 51.2 | 623 → 311 |
+| 6× zoom median | 41.8 → 18.2 | 348 → 73 |
+| 6× zoom p95 | 95.8 → 28.7 | 477 → 99 |
+| Bounds median | 9.88 → 0.37 | 109.15 → 0.69 |
+| Model vertex buffers, decimal MB | 7.2 → 3.6 | 72 → 36 |
+
+CRC32 over all 40 pixel buffers matched both implementations at each
+size (89717872 and 2589980544). Both rejected 10M triangles (277,772 B)
+at the existing limit. An earlier pair with identical geometry showed
+1M medians of 350 → 227 full and 366 → 66 zoomed. At 100k the earlier
+p95 rose from 51 to 56 full and 49 to 55 zoomed. Short runs vary.
+Sampled process ArrayBuffer counts include unrelated allocations and GC
+timing. They cannot establish peak memory or rule out leaks.
+
+55 focused checks passed, including the epic register. Svelte reported
+zero errors and warnings. Standalone HTML is 1,248,136 bytes (+5,240
+within 14 KiB). No new dependencies. Chromium CPU preview opened both
+examples with 500 parts and 20 groups. The 1M report showed 34.33 MiB
+of vertex buffers. Verified the 100k report on the public deployment.
+Redeploy v38 to roll back. The scheduled morning browser check matched
+both footers after switching workspaces. Scoped the assertion to the 3D
+viewer and confirmed one match after a 2D round trip. The next scheduled
+run will check the full flow. No full suite rerun.
+
+S26.2 stays partial. Full-view CPU speed remains below the proposed
+30 fps at 1M. GPU, physical devices, cold and warm loads, memory release,
+cancellation latency, customer assemblies, instancing and progressive
+loading need separate validation. Motion stays paused.
+
 ### E26 / S26.1 · File compatibility and import diagnostics
 
 Site v38 adds the [file guide](https://kerfmesh.ideallily8192.chatgpt.site/?guide=formats)

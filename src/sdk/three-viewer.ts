@@ -2,8 +2,9 @@ import { meshCenter, poseMesh, projectGuide } from './joint-display'
 import type { XYZ } from './contracts'
 import * as T from 'three'
 import { pickable } from './surface'
-import { materialSet, showAppearance, studioLight, type DisplayMaterial } from './display-material'
-import { turnedFinish } from './turned-finish'
+import { materialSet, showAppearance, studioLight } from './display-material'
+import { DrawMeter } from './draw-stats'
+import { stage, release, modelBounds, type Mesh } from './mesh-stage'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
 import { CadInspection } from './cad-inspection'
@@ -12,53 +13,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
 import type { Renderer, Reading, DisplayMode, CapReport } from './contracts'
-import { installDisplayMode, lineStyle } from './display-mode'
+import { lineStyle } from './display-mode'
 import { HiddenLines, drawingMode } from './hidden-lines'
 import { SectionLayer } from './section-layer'
 import SectionWorker from './section-worker?worker&inline'
 import { EdgeCache } from './edge-cache'
 import EdgeWorker from './edge-worker?worker&inline'
-
-function geometry(p: Part) {
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.BufferAttribute(p.positions, 3))
-  if (p.surfaceUV) g.setAttribute('uv1', new T.BufferAttribute(p.surfaceUV,2))
-  if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2))
-  if (p.normals) g.setAttribute('normal', new T.BufferAttribute(p.normals, 3))
-  else g.computeVertexNormals()
-  return g
-}
-type Mesh = T.Mesh<T.BufferGeometry, DisplayMaterial>
-
-function release(mesh: Mesh): void {
-  mesh.geometry.dispose()
-  mesh.material.dispose()
-}
-
-// Build all resources before removing the existing renderable document.
-function stage(parts: Part[]) {
-  const materials = materialSet()
-  const next: Mesh[] = []
-  const bounds = new T.Box3()
-  try {
-    for (const part of parts) {
-      const mesh = new T.Mesh(geometry(part), materials.create(part))
-      next.push(mesh)
-      if (part.finish === 'turned' && mesh.material instanceof T.MeshPhongMaterial) turnedFinish(mesh.material)
-      installDisplayMode(mesh.material)
-      mesh.name = part.id
-      mesh.userData = part
-      bounds.expandByObject(mesh, true)
-    }
-    if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
-      throw Error('Invalid mesh bounds')
-    return { next, bounds, materials }
-  } catch (error) {
-    materials.dispose()
-    next.forEach(release)
-    throw error
-  }
-}
 
 /** Attach a demand-rendered Three.js adapter to the host. */
 export function createViewer(
@@ -77,6 +37,7 @@ export function createViewer(
     camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
+  const meter = new DrawMeter()
   const edges = new EdgeCache()
   const drawing = new HiddenLines()
   const caps = new SectionLayer(scene,draw,()=>new SectionWorker(),reportCaps)
@@ -109,10 +70,12 @@ export function createViewer(
     if (!frame)
       frame = requestAnimationFrame(() => {
         frame = 0
+        const begin=performance.now()
         caps.sync(selected,darkTheme,renderer.getPixelRatio(),display==='wireframe')
         if (renderer instanceof T.WebGLRenderer && drawingMode(display)) {
           drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
         } else renderer.render(scene, camera)
+        meter.record(begin,performance.now())
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
         cad.project()
@@ -136,8 +99,7 @@ export function createViewer(
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   function fit(view?: View | XYZ) {
-    const bounds = new T.Box3()
-    meshes.filter((m) => m.visible).forEach((m) => bounds.expandByObject(m, true))
+    const bounds = modelBounds(meshes)
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
     const radius = Math.max(1e-6, bounds.getSize(new T.Vector3()).length() / 2)
@@ -280,13 +242,15 @@ export function createViewer(
       draw()
       return offset*1000
     },
-    load(parts, model) {
-      const { next, bounds, materials } = stage(parts)
+    drawStats:()=>meter.snapshot(meshes),
+    load(parts, model, startedAtMs=performance.now()) {
+      const { next, bounds, materials } = stage(parts,!!context)
       cad.reset()
       cad.active = false
       cad.model?.dispose()
       cad.model = model
       clear()
+      meter.reset(startedAtMs)
       palette = materials
       scene.environment = context && parts.some(p=>p.appearance?.surface)
         ? environment ??= studioLight() : null
@@ -321,9 +285,7 @@ export function createViewer(
       draw()
     },
     size(id) {
-      const box = new T.Box3()
-      for (const m of meshes) if (id ? m.name === id : m.visible) box.expandByObject(m, true)
-      return box.getSize(new T.Vector3()).multiplyScalar(1000).toArray()
+      return modelBounds(meshes,id).getSize(new T.Vector3()).multiplyScalar(1000).toArray()
     },
     dispose() {
       cad.reset()
