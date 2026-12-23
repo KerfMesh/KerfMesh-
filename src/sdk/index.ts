@@ -9,6 +9,6 @@ export { DocumentSession, type DocumentEdit, type DocumentEvent, type DocumentSn
 export type { VisibilityStep } from './document'
 export { openProject, restoreProject, writeProject, type ProjectState } from './project'
 export { gearProject } from './gear-example'
-export { checkClearance, checkMotionRange } from './clearance'
+export { checkStaticGap, checkClearance, checkMotionRange } from './clearance'
 export { assemblyFixture } from './assembly-fixture'
 export { conveyorFiles } from './conveyor'

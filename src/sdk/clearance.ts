@@ -1,25 +1,34 @@
 import GeometryWorker from './geometry/worker?worker&inline'
-import { clearanceQuery, type ClearanceReport, type PartPair } from './geometry/clearance'
+import { surfaceQuery, clearanceQuery, type SurfaceQuery, type ClearanceReport, type PartPair } from './geometry/clearance'
 import { rangePoses, type MotionRange, type RangeReport } from './geometry/motion-range'
 import type { MotionStudy } from '../lib/motion'
 import type { Part } from './contracts'
 
 export async function checkClearance(parts: readonly Part[], study: MotionStudy,
   pairs: readonly PartPair[], signal: AbortSignal): Promise<ClearanceReport[]> {
-  return check<ClearanceReport[]>(parts,study,pairs,signal)
+  signal.throwIfAborted()
+  return check<ClearanceReport[]>(clearanceQuery(parts,study,pairs),signal)
+}
+
+/** Closest surfaces in the imported pose, independent of motion and view cuts. */
+export async function checkStaticGap(parts:readonly Part[],pair:PartPair,signal:AbortSignal) {
+  signal.throwIfAborted()
+  const [result]=await check<ClearanceReport[]>(surfaceQuery(parts,[pair]),signal)
+  return result
 }
 
 export async function checkMotionRange(parts: readonly Part[], study: MotionStudy,
   pairs: readonly PartPair[], range: MotionRange, signal: AbortSignal, progress?: (done:number) => void) {
-  return check<RangeReport>(parts,study,pairs,signal,range,progress)
+  signal.throwIfAborted()
+  const request=clearanceQuery(parts,study,pairs)
+  rangePoses(request,range)
+  return check<RangeReport>(request,signal,range,progress)
 }
 
 /** One worker and one copy of each selected surface for the entire check. */
-async function check<T>(parts: readonly Part[], study: MotionStudy, pairs: readonly PartPair[],
+async function check<T>(request:SurfaceQuery,
   signal: AbortSignal, range?: MotionRange, progress?: (done:number) => void): Promise<T> {
   signal.throwIfAborted()
-  const request = clearanceQuery(parts, study, pairs)
-  if (range) rangePoses(request,range)
   const surfaces = request.surfaces.map(({id, positions}) => ({id, positions:positions.slice()}))
   const worker = new GeometryWorker()
   let timer: ReturnType<typeof setTimeout>

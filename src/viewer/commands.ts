@@ -7,6 +7,9 @@ interface ViewerActions {
   layout(): void
   saveProject(): void
   formats(report?:boolean): void
+  reviewing():boolean
+  toggleReview():void
+  tryReview():void
   tryVise(): void
   tryConveyor(): void
   tryMaterials(): void
@@ -128,6 +131,18 @@ export function viewerCommands(app: ViewerActions) {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',
       disabled: () => app.document().sample ? 'Open a model to save a project' : undefined,
       run: app.saveProject,
+    },
+    {
+      id:'review',label:'Inspection review',group:'Inspect',shortcut:'Shift+Q',
+      keywords:'supplier shop floor static tolerance gap clearance dimension',
+      pressed:app.reviewing,run:app.toggleReview,
+      disabled:()=>!app.reviewing() && app.document().parts.length-app.document().hidden.size<2
+        ? 'Show two parts to review' : undefined,
+    },
+    {
+      id:'review-example',label:'Try roller inspection',group:'File',keywords:'supplier review example check clearance',
+      disabled:()=>app.document().sample ? undefined : 'Return to the sample first',
+      run:app.tryReview,
     },
     {
       id: 'measure', label: 'Measure', group: 'Inspect', shortcut: 'Shift+M', keywords: 'distance angle ruler',

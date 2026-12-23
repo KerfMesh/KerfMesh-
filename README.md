@@ -27,6 +27,30 @@ previous document stays open. Mesh measurements are approximate. Check
 a known dimension, part count and placement against the original. The
 guide cannot verify proprietary versions or read their assembly references.
 
+## Review a dimension and clearance
+
+[Open the roller inspection](https://kerfmesh.ideallily8192.chatgpt.site/?demo=review)
+or run **Try roller inspection** from Commands on the drive sample.
+
+1. Select **Isolate pair**, then **Section Z** to see Rollers 5 and 6.
+2. Select **Check dimensions & gap**. The example checks Roller 5 along Z
+   against 200 ± 0.1 mm. The 8.000 mm gap exceeds the example minimum
+   of 7.5 mm by 0.500 mm. End the section to see the closest points.
+3. Set the minimum to 9 mm and check again. The gap falls short by
+   1.000 mm. Choose **Save inspection JSON** before restoring visibility.
+
+For your model, show at least two parts and choose **Review** beside
+Structure or press **Shift+Q**. Enter the drawing revision if known,
+choose two occurrences, and set the world axis and limits in mm.
+The report includes the elapsed time since opening the panel, source and
+view revisions, thresholds, and closest points in metres.
+
+Checks use the complete display meshes even when sectioned or loaded
+from STEP. The pair can contain up to 100,000 triangles in total.
+**At limit** means the margin rounds to zero at three decimals.
+Mesh accuracy is unknown and separated surfaces can enclose one another.
+Verify critical dimensions and interference in the source CAD model.
+
 ## Check large assembly performance
 
 Open a 500-part assembly with [100,000 triangles](https://kerfmesh.ideallily8192.chatgpt.site/?demo=assembly)

@@ -2,6 +2,33 @@
 
 ## Main branch
 
+### E26 / S26.3 · Supplier inspection review
+
+Site v42 adds Review (Shift+Q) and a roller example at `?demo=review`.
+Select two visible occurrences, optionally isolate and section them,
+then compare the full world-axis extent of A and the static surface gap.
+The local JSON record includes user limits, source and view revisions,
+mesh provenance, elapsed review time and closest points. Input and
+revision changes invalidate prior readings. No new dependencies, motion
+features or project schema changes. Redeploy v41 to roll back.
+
+The generated 19-part conveyor gave Roller 5 a Z extent of 200.000 mm
+and an 8.000 mm gap to Roller 6. Both errors were below 0.001 mm.
+Chromium CPU preview showed two capped sections. The 7.5 mm minimum
+gave +0.500 mm and changing it to 9 mm cleared the first result and
+gave −1.000 mm after rechecking. The first automated check took 12.9 s
+from opening the panel, including browser control overhead. Restoring
+visibility brought back all 19 parts. On the final build the same
+sectioned check took 12.7 s. Verified sidebar field placement, two
+projected gap markers after ending the cut and a JSON download event.
+
+38 focused checks passed. Production build had zero errors or warnings.
+Standalone HTML is 1,276,321 bytes (+13,504 within 18 KiB). No full suite rerun.
+All results use display meshes, including STEP. No containment test or
+accuracy guarantee. Reference measurements, task times and device trials
+with a supplier and a shop-floor reviewer remain open. Next is S26.4,
+local handoff of a saved view, comments and anchored measurements.
+
 ### E26 / S26.2 · Progressive loading and CPU navigation
 
 Site v41 adds a non-interactive bounds preview during large glTF and GLB

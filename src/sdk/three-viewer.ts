@@ -7,7 +7,7 @@ import { inspectionLayer, type InstanceBatches } from './instance-batches'
 import { NavigationPulse } from './navigation-detail'
 import { DrawMeter } from './draw-stats'
 import { stage, stageInSteps, release, modelBounds, type Mesh } from './mesh-stage'
-import { sectionPlane } from './inspection'
+import { reading, sectionPlane } from './inspection'
 import { Measurement } from './measurement'
 import { CadInspection } from './cad-inspection'
 import { softwareRenderer } from './software'
@@ -63,6 +63,7 @@ export function createViewer(
   const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
   const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
+  let projectGap:(()=>void)|undefined
   let projectMotion: (() => void) | undefined
   function updateBatches() {
     batches?.sync(display==='shaded' && !plane && !moving.size,selected)
@@ -100,6 +101,7 @@ export function createViewer(
         measurement.project()
         cad.project()
         projectMotion?.()
+        projectGap?.()
       })
   }
   function canReduce() {
@@ -200,6 +202,7 @@ export function createViewer(
     if (hit) measurement.hit(hit,plane)
   }
   function clear() {
+    projectGap=undefined
     pulse.stop()
     reducedDraws=navigationParts=0
     generation++
@@ -364,6 +367,13 @@ export function createViewer(
       camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.01, 500)
       camera.updateProjectionMatrix()
       navigate()
+    },
+    gapWitness(ends,report) {
+      projectGap=undefined
+      if (!ends || !report) return
+      const points=ends.map(p=>({part:'',position:new T.Vector3(...p)}))
+      projectGap=()=>report(reading(points,camera))
+      projectGap()
     },
     size(id) {
       return modelBounds(meshes,id).getSize(new T.Vector3()).multiplyScalar(1000).toArray()

@@ -115,7 +115,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] S26.2 — Match translated copies of glTF and GLB primitives, reuse geometry in shaded WebGL batches and retain independent inspection meshes. Report active instance counts and shaded draw calls.
 - [x] S26.2 — Stream decoded glTF and GLB bounds, stage large scenes in cancellable groups and reduce small repeated CPU parts during navigation. Check full-detail picks and settled pixels.
 - [ ] S26.2 — Verify submitted calls and visual parity on WebGL devices. Qualify cold and warm first views, frame times, peak and released memory, cancellation and recovery on named devices.
-- [ ] S26.3 — Validate dimensions, section views and clearance checks in a supplier review without a full CAD seat.
+- [x] S26.3 — Inspect a static pair, isolate and section it, compare a world-axis size and mesh gap with limits, and export a timed inspection record. Verify with the conveyor example.
+- [ ] S26.3 — Have a supplier and a shop-floor reviewer repeat the checks on a permitted assembly without a full CAD seat. Compare accuracy and task times against agreed references.
 - [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.
 
 ## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)

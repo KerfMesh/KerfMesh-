@@ -263,3 +263,12 @@ For eligible CPU scenes show a navigation preview badge, an optional
 Fast navigation switch and the count of reduced draws in the report.
 Return to full resolution when input stops. Measurements, cuts and close
 inspection always use full detail. Test on the 500-spacer fixtures.
+
+## Supplier inspection (S26.3)
+
+Open `?demo=review`, isolate and section the rollers. Check the 200 mm
+Z extent and 8 mm gap. End the section and move the camera to inspect the
+witnesses. Changing the gap requirement from 7.5 to 9 mm must clear the
+prior record, then report a −1 mm margin on recheck. Save JSON before
+restoring the prior visibility. Verify that new input, closing the panel
+or changing the document prevents stale results from appearing.

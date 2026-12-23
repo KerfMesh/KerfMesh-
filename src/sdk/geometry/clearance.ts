@@ -13,8 +13,8 @@ export interface ClearanceReport {
   source: 'mesh'
 }
 type Surface = Pick<Part, 'id' | 'positions'>
-export interface ClearanceQuery {
-  study: MotionStudy
+export interface ClearanceQuery extends SurfaceQuery { study: MotionStudy }
+export interface SurfaceQuery {
   visible: string[]
   surfaces: Surface[]
   pairs: readonly PartPair[]
@@ -55,7 +55,7 @@ function transverse(a: Primitive, b: Primitive) {
 }
 
 /** Limit both the transferred buffers and the number of searches before starting work. */
-export function clearanceQuery(parts: readonly Surface[], study: MotionStudy, pairs: readonly PartPair[]): ClearanceQuery {
+export function surfaceQuery(parts: readonly Surface[], pairs: readonly PartPair[]): SurfaceQuery {
   if (!pairs.length || pairs.length > maxFollowers) throw Error('Choose one to twelve pairs.')
   const visible = parts.map(part => part.id)
   if (new Set(visible).size !== parts.length) throw Error('Duplicate occurrence.')
@@ -73,20 +73,26 @@ export function clearanceQuery(parts: readonly Surface[], study: MotionStudy, pa
     count += positions.length / 9
   }
   if (count > 100000) throw Error('Check a smaller pair. The selected meshes exceed 100,000 triangles.')
-  return { study, pairs, visible, surfaces }
+  return { pairs, visible, surfaces }
+}
+
+export function clearanceQuery(parts:readonly Surface[],study:MotionStudy,pairs:readonly PartPair[]):ClearanceQuery {
+  return {...surfaceQuery(parts,pairs),study}
 }
 
 /** Validate the query and prepare world-space triangles at the requested pose. */
-export function placedTriangles({ visible, surfaces, study, pairs }: ClearanceQuery) {
+export function placedTriangles(query: ClearanceQuery | SurfaceQuery) {
+  const {visible,surfaces,pairs}=query
   // Revalidate transferred requests and direct SDK calls at the compute boundary.
-  const selected = clearanceQuery(surfaces,study,pairs).surfaces
+  const selected = surfaceQuery(surfaces,pairs).surfaces
   const ids = new Set(visible)
   if (selected.some(s => !ids.has(s.id))) throw Error('Selected part is hidden.')
-  const poses = new Map(jointPoses(study, ids).map(pose => [pose.partId, jointTransform(pose)]))
+  const poses = 'study' in query
+    ? new Map(jointPoses(query.study, ids).map(pose => [pose.partId, jointTransform(pose)])) : undefined
   const triangles = new Map<string, Primitive[]>()
   for (const {id,positions} of selected) {
     if (!positions.every(Number.isFinite)) throw Error('Invalid mesh coordinates.')
-    const transform = poses.get(id)
+    const transform = poses?.get(id)
     const pieces: Primitive[] = []
     for (let i = 0; i < positions.length; i += 9) {
       const tri = [0,3,6].map(offset => {
@@ -102,7 +108,7 @@ export function placedTriangles({ visible, surfaces, study, pairs }: ClearanceQu
 }
 
 /** Single-pose surface estimates. Does not establish containment or solid penetration. */
-export function meshClearance(query: ClearanceQuery): ClearanceReport[] {
+export function meshClearance(query: ClearanceQuery | SurfaceQuery): ClearanceReport[] {
   const triangles = placedTriangles(query)
   return query.pairs.map(pair => {
     const hit = closest(triangles.get(pair[0])!, triangles.get(pair[1])!, transverse)

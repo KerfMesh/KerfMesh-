@@ -169,3 +169,16 @@ settled frames. Target fewer than 200k triangles while navigating the
 1M spacer example at 640 × 480, identical settled pixels and 44 mm picks.
 No new dependency, file limit change, STEP or motion work. Limit extra
 proxy storage to 2 MiB and bundle growth to 16 KiB over 1,254,733 bytes.
+
+## E26 / S26.3 · Static inspection review
+
+Check two distinct visible occurrences at rest without any joint setup.
+Use full world-space triangles in a cancellable worker. Preserve the
+100,000 triangle pair limit, 30 second timeout and mesh provenance for
+every source including STEP display meshes. Compare a world-axis extent
+against a nominal ± tolerance, and closest surface gap against a minimum,
+all in mm. Report contact and crossing separately. Do not infer containment
+or certify fit. On the original roller conveyor, verify Z length 200 mm
+within 0.001 mm and surface gap 8 mm within 0.001 mm. Keep section cuts
+visual, isolation undoable and reject stale results after revision changes.
+Budget 18 KiB over 1,262,817 bytes. No new dependency or motion feature.

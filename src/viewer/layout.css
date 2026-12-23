@@ -358,3 +358,13 @@ aside:has(.motion) { display: block; padding: 10px 12px; overflow: hidden; }
   footer .formats { margin-left:0 }
   footer .formats svg { width:16px; height:16px }
 }
+
+section aside > .row button.review-entry {
+  transform: none;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  padding: 6px 9px;
+}
+@media (min-width:761px) and (max-height:520px) {
+  aside > .row button.review-entry { display: none; }
+}

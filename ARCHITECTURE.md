@@ -137,6 +137,24 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Static inspection (S26.3)
+
+The viewer supplies two visible occurrence IDs, a full world-axis extent
+in mm and user limits. `checkStaticGap` copies the selected triangles into
+a dedicated geometry worker. The static branch uses imported coordinates
+without a joint or a pose transform. The worker stops on abort, completion,
+failure or a 30 s timeout. Section planes affect the display only.
+The renderer projects the closest points as the camera moves.
+
+`reviewResult` compares unrounded mm values and reports margins smaller
+than 0.0005 mm in magnitude as **At limit** to match three decimal places.
+Contact and crossing are separate outcomes. Accuracy remains unknown for
+display meshes, including tessellated B-Rep. These checks cannot certify
+solid clearance. Changing inputs or document revision invalidates the
+result. The local report distinguishes the optional source revision
+from the session revision. Witness coordinates use metres. Review time
+runs from panel creation through the successful check, including edits.
+
 ### File compatibility and import diagnostics (S26.1)
 
 The framework-neutral SDK exposes a versioned guide derived from the mesh

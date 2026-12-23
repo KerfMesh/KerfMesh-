@@ -2,6 +2,8 @@
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
   import AssemblyProgress from './AssemblyProgress.svelte'
+  import ReviewPanel from './ReviewPanel.svelte'
+  import type { XYZ } from '../sdk'
   import ImportGuide from './ImportGuide.svelte'
   import CompanionDialog from './CompanionDialog.svelte'
   import { MissingCompanions, assemblyFixture, conveyorFiles, meshFormats, planImport, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ImportProgress, type PreparedMesh, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
@@ -112,6 +114,36 @@
   let preview = $state.raw<MotionStudy>()
   let guides = $state.raw<JointGuide[]>([])
   const visible = $derived(doc.parts.filter(part => !doc.hidden.has(part.id)))
+  let reviewing=$state(false),reviewExample=$state(false)
+  let gapReading=$state.raw<Reading>({markers:[]})
+  function markGap(ends?:[XYZ,XYZ]) {
+    gapReading={markers:[]}
+    viewer?.gapWitness?.(ends,value=>gapReading=value)
+  }
+  function toggleReview() {
+    if (!reviewing) {
+      assemble()
+      if (measuring) toggleMeasure()
+      collapsed=false
+    }
+    reviewing=!reviewing
+  }
+  function reviewSection() {
+    if (!cutting) {
+      axis='z'
+      percent=50
+      flipped=false
+    }
+    toggleCut()
+  }
+  async function tryReview() {
+    const {file,files}=conveyorFiles()
+    await open(file,1,'mesh',files)
+    if (source===file) {
+      reviewExample=true
+      toggleReview()
+    }
+  }
   function finishMotion(action: 'apply' | 'cancel' | 'remove', value?: MotionStudy) {
     if (action !== 'cancel') study = value
     preview = undefined
@@ -131,6 +163,7 @@
       error = 'Show the part before previewing motion.'
       return
     }
+    reviewing=false
     const target = id && !doc.hidden.has(id) ? id : visible[0].id
     const joint = frame ?? study?.frame ?? centeredFrame(target, viewer.center(target), demo ? 'Y' : 'Z')
     preview = !frame && study ? study : { kind: 'revolute', frame: joint, angleRad: 0 }
@@ -156,9 +189,10 @@
   const available = () => navigation.active && ready && !busy && !pending
   const commands = viewerCommands({
     available, document: () => doc, selected: () => id,
+    reviewing:()=>reviewing,toggleReview,tryReview:()=>{void tryReview()},
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
-    toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    toggleParts: () => { reviewing=false; collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     display:()=>display, setDisplay:mode=>{ void setDisplay(mode) },
     sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
     formats:report=>{void guide.show(report)}, saveProject, tryAssembly, tryMaterials, tryConveyor: () => {
@@ -242,6 +276,7 @@
         toggleCut()
       }
       if (example === 'gears') void tryGears()
+      if (example === 'review') void tryReview()
       if (example === 'assembly') tryAssembly(params.get('detail')==='high' ? 1000000 : 100000)
       if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
@@ -276,6 +311,7 @@
     viewer?.fit(v)
   }
   function resetView() {
+    reviewing=reviewExample=false
     displayRequest++
     display = 'shaded'
     preparing = undefined
@@ -453,6 +489,7 @@
   else if (preview) finishMotion('cancel')
   else if (measuring) toggleMeasure()
   else if (cutting) toggleCut()
+  else if (reviewing) toggleReview()
 }} />
 <main class={{ dark }}>
   <header inert={!!pending || busy}>
@@ -485,9 +522,18 @@
       {#if preview}
         <MotionPanel initial={preview} parts={visible} {viewer} active={navigation.active} saved={!!study}
           example={demo && !study ? tryGears : undefined} finish={finishMotion} project={next => guides = next} />
+      {:else if reviewing}
+        <ReviewPanel {doc} {viewer} selected={id} example={reviewExample} warning={previewWarning}
+          section={cutting?{axis,offsetMM:offset,flipped}:undefined}
+          visibility={hidden=>{session.edit(doc,{type:'visibility',hidden})}}
+          toggleSection={reviewSection} mark={markGap} close={toggleReview} />
       {:else}
       <div class="row">
-        <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span><button
+        <small>{@render icon('M3 6h6m-3 0v12h4M6 12h4M14 4h7v4h-7zM14 10h7v4h-7zM14 16h7v4h-7z')}Structure</small><span class="spacer"></span>
+        {#if !collapsed && visible.length>=2}
+          <button class="review-entry" title="Inspection review · Shift+Q" onclick={()=>commands.execute('review')}>Review</button>
+        {/if}
+        <button
           aria-label="Toggle parts" aria-expanded={!collapsed}
           onclick={() => commands.execute('structure')}
           >{@render icon(collapsed ? 'M8 5l7 7-7 7' : 'M16 5l-7 7 7 7')}</button
@@ -559,6 +605,9 @@
       {/if}
       {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
       <Dimension {result} {unit} {digits} {tray} />
+      {#if reviewing && !cutting && !measuring}
+        <Dimension result={gapReading} unit="mm" digits={3} {tray} />
+      {/if}
       {#if ready}<Orientation {faces} bind:grid zoom={factor => viewer.zoom?.(factor)} onview={view => commands.execute(`view.${view}`)} />{/if}
       <ViewportTools {display} {preparing} moving={!!preview} {layout} {commands} {ready} {cad} />
       {#if measuring || cutting}
@@ -651,7 +700,7 @@
             {/if}
           {/if}
         </div>
-      {:else if demo && !preview}<label
+      {:else if demo && !preview && !reviewing}<label
           >{@render icon('M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5')}Explode <input
             type="range"
             min="0"
