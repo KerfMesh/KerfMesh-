@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, openDimensions, packDimensions,
+  import { saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
@@ -37,6 +37,35 @@
   const plan=$derived(projectionPlan(visible.map(row=>row.d)))
   let job=$state.raw<AbortController>()
   let opened=$state(false)
+  let changed=$state.raw<SavedDimension[]>()
+  let review=$state.raw<RevisionRow[]>()
+  let accepted=$state<number[]>([])
+  function discard() {
+    changed=review=undefined
+    accepted=[]
+    error=notice=''
+  }
+  async function remeasure() {
+    if (!changed || job) return
+    const controller=job=new AbortController()
+    error=''
+    try {
+      const proposals=await remeasureDimensions(doc.parts,changed,controller.signal)
+      if (!controller.signal.aborted) review=proposals
+    } catch(e) {
+      if (!controller.signal.aborted) error=(e as Error).message
+    } finally {if(job===controller) job=undefined}
+  }
+  function accept() {
+    if (!review || job) return
+    const added=review.flatMap(({after},i)=>after && accepted.includes(i)?[after]:[])
+    if (!added.length) return
+    try {
+      commit([...rows,...added])
+      discard()
+      notice='Added '+added.length+' remeasured dimensions. Undo to remove them.'
+    } catch(e) {error=(e as Error).message}
+  }
   const names=$derived(new Map(doc.parts.map(p=>[p.id,p.name])))
   const format=(mm:number)=>formatLength(mm,unit,digits)+' '+unit
   const methods={minimum:'Minimum',toA:'Perpendicular to A',toB:'Perpendicular to B',common:'Common normal'}
@@ -91,8 +120,12 @@
     error=notice=''
     try {
       if (file) {
-        const added=await openDimensions(doc.parts,file,controller.signal)
+        const {changed:mismatch,rows:added}=await inspectDimensions(doc.parts,file,controller.signal)
         if (controller.signal.aborted) return
+        if (mismatch) {
+          changed=added
+          return
+        }
         commit([...rows,...added])
         notice='Added '+added.length+' recorded dimensions. Values have not been remeasured.'
       } else {
@@ -144,16 +177,50 @@
     {/each}
   </svg>
 {/if}
-<dialog aria-label="Saved dimensions" bind:this={modal} onclose={()=>{opened=false;job?.abort();job=undefined}}>
+<dialog aria-label="Saved dimensions" bind:this={modal} onclose={()=>{opened=false;job?.abort();job=undefined;discard()}}>
   {#if opened}
     <div class="heading">
-      <h2>{editing===undefined ? 'Saved dimensions' : editing===rows.length ? 'Save dimension' : 'Edit dimension'}</h2>
+      <h2>{changed ? 'Review changed model' : editing===undefined ? 'Saved dimensions' : editing===rows.length ? 'Save dimension' : 'Edit dimension'}</h2>
       <button aria-label="Close dimensions" onclick={()=>modal.close()}>×</button>
     </div>
     <p>{doc.name} · {rows.length} / {maxDimensions} saved in this session</p>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if notice}<p role="status">{notice}</p>{/if}
-    {#if editing!==undefined}
+    {#if changed}
+      <p role="status">Geometry changed. No readings have been imported.</p>
+      {#if review}
+        <p>Check the part and feature before choosing a result. The same mesh layout can represent a different feature after an edit.</p>
+        <div class="list">
+          {#each review as {before,after,reason},i}
+            <div class="item">
+              <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?'Angle':'Distance'}</b>
+              {#if after}
+                <p>{names.get(after.witnesses[0].part)} · Mesh estimate</p>
+                <p>Recorded {value(before)} → Current <strong>{value(after)}</strong> · {dimensionStatus(after)}</p>
+                <label class="include"><input type="checkbox" value={i} bind:group={accepted} /> Include {before.title}</label>
+              {:else}
+                <p>Recorded {value(before)} · {reason}</p>
+              {/if}
+            </div>
+          {/each}
+        </div>
+        <div class="line">
+          <button onclick={discard}>Discard</button>
+          <button class="primary" disabled={!accepted.length} onclick={accept}>Add selected ({accepted.length})</button>
+        </div>
+      {:else}
+        <p>{changed.filter(d=>d.link).length} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary. Other readings need a fresh pick.</p>
+        <div class="line">
+          {#if job}
+            <span role="status">Remeasuring…</span>
+            <button onclick={()=>job?.abort()}>Cancel</button>
+          {:else}
+            <button onclick={discard}>Back</button>
+            {#if changed.some(d=>d.link)}<button class="primary" onclick={remeasure}>Remeasure</button>{/if}
+          {/if}
+        </div>
+      {/if}
+    {:else if editing!==undefined}
       <form onsubmit={e=>{e.preventDefault();apply()}}>
         {#if !current && choices.length>1}
           <div class="choices" role="group" aria-label="Annotation type">
@@ -209,7 +276,7 @@
             {#if d.offsetMM!==undefined && d.diagonalMM!==undefined}
               <p>{d.triangle?.facet?'Plane offset':'Offset'} {format(d.offsetMM)} · Diagonal {format(d.diagonalMM)}{d.triangle?'':' · Legacy values only'}</p>
             {/if}
-            <p>{d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
+            <p>{d.link?'Linked mesh feature':'Snapshot'} · {d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+(d.provenance.toleranceMetres===null?' · CAD face property':' · tolerance '+d.provenance.toleranceMetres+' m')}
               {#if d.nominalDeg!==undefined} · {d.nominalDeg} ± {d.toleranceDeg}° · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM2!==undefined} · {d.nominalMM2} ± {d.toleranceMM2} mm² · <b>{dimensionStatus(d)}</b>
               {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
@@ -225,12 +292,14 @@
           <p>Pick an edge, face, circle or pair of features in Measure and choose Save, or open an existing dimensions file.</p>
         {/each}
       </div>
-      <p>Save JSON before leaving this model. Open JSON adds recorded values to the list. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
+      <p>Save JSON before leaving this model. Open JSON restores matching models or offers a review when geometry changes. Check critical readings against the original. At limit means a margin below 0.0005 mm, 0.0005 mm² or 0.0005° in magnitude.</p>
     {/if}
   {/if}
 </dialog>
 
 <style>
+  .item .include { display:flex; align-items:center; gap:8px; cursor:pointer; padding-block:6px }
+  .item .include input { width:18px; height:18px; margin:0; accent-color:var(--fg) }
   .pins { position:absolute; inset:0; pointer-events:none; font:12px Arial; font-variant-numeric:tabular-nums }
   dialog { width:min(510px,96vw); padding:18px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:16px; max-height:90dvh; overflow:auto; overflow-wrap:anywhere }
   dialog::backdrop { background:#0006 }

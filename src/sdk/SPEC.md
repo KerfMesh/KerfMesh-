@@ -219,3 +219,14 @@ the mesh or kernel source, cancel stale CAD responses and never publish
 whole part area as face area. Keep pair measurements available. Check
 JSON v1 through v3, separate CSV area columns and atomic rejection of
 invalid values, mixed units and mismatched witness points.
+
+## MEAS-02 · Explicit mesh revision review
+
+Compute a reference only for an unsectioned mesh feature within the
+100,000 triangle and 2,048 outline segment budgets. Bound file review
+to the existing 100 rows and 1 MiB. Group compatible requests by part,
+transfer a copy of one position stream at a time, terminate the worker
+on cancellation and set a 30 second review timeout. Reject invalid links.
+Use changed file rows for comparison only. Retain the strict restore API.
+Test changed sizes, distorted rims, missing parts, changes in topology,
+old versions and cancellation.

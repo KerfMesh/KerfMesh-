@@ -47,6 +47,31 @@ snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
 margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
+## Remeasure a revised mesh
+
+1. In **Measure**, save an edge length, planar face area, fitted radius
+   or diameter. Choose **Clear → Saved** and look for **Linked mesh feature**.
+2. Choose **Save JSON** before leaving the original model. Keep that file
+   as the record of the previous revision.
+3. Load the revised model at the intended scale. Choose **Measure → Saved
+   → Open JSON** and select the previous file.
+4. On a geometry change, choose **Remeasure**. Compare the recorded and
+   current values and check the part and feature. Tick the results to
+   keep and choose **Add selected**. Undo removes the whole addition.
+
+Geometry changes never import old markers automatically. Matching models
+restore the recorded list normally. Linked features require the same
+part ID, name, assembly path, ordered mesh connectivity and corresponding
+boundary. Check the feature before accepting, especially on symmetric
+parts where a different edit could produce identical connectivity.
+Mesh readings remain estimates.
+
+Links support unsectioned mesh picks on parts up to 100,000 triangles
+and outlines up to 2,048 segments. Sectioned picks, native CAD properties,
+pairs and older files remain snapshots. Pick again after a remesh, a lost
+reference or a change in part identity. JSON containing links requires
+v47 or later.
+
 ## Save a single feature
 
 Choose **Measure**, set **Snap to**, then pick one feature and choose
@@ -67,7 +92,7 @@ Use mm for length limits and mm² for area limits, even with inch display.
 **Clear** removes active picks. Open **Saved → Save JSON** before leaving.
 Reopen the same model at the same scale and use **Saved → Open JSON**.
 Files with single features require v46 or later. CSV has separate area
-columns. Values are recorded snapshots and updates require a fresh pick.
+columns. Matching models restore the recorded values. For revisions use the mesh review above.
 
 ## Save perpendicular triangles and angles
 
@@ -84,7 +109,7 @@ even when lengths display in inches. The angle is unsigned from 0° to 90°.
 The arc illustrates the directions at the midpoint between the witnesses.
 Use the numeric reading for the actual 3D angle.
 
-**Saved → Save JSON** writes version 2 for pairs alone or version 3 when the list includes single features. Older files reopen with their
+**Saved → Save JSON** writes version 2 for pairs alone, version 3 for single features without links or version 4 when any row has a mesh link. Older files reopen with their
 recorded lengths but cannot reconstruct the missing triangle corner.
 Use **Export CSV** to compare angular and linear checks in separate columns.
 

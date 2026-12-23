@@ -311,3 +311,12 @@ after Clear and camera changes. Allow edit, hide, undo and exchange with
 the existing list. Keep area comparisons in mm² with mm² or in² display.
 Budget 16 KiB growth over 1,310,349 bytes. No new dependencies or
 automatic remeasurement.
+
+## MEAS-02 · Explicit mesh revision review
+
+Show Linked mesh feature or Snapshot in Saved. Open JSON on changed
+geometry offers Remeasure for linked features and explains skipped rows.
+Show old and new readings, recalculated limits and part identity. Start
+unchecked and append accepted proposals in a single undo step. Do not
+alter existing labels on discard or cancel. No new dependencies, motion
+or native CAD links. Budget 18 KiB over the v46 standalone build.

@@ -36,7 +36,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] MEAS-02 — Save and edit distance snapshots, show projected labels, compare symmetric mm limits, reopen a matching JSON file and export multiple readings to CSV.
 - [x] MEAS-02 — Preserve perpendicular triangles and independently save angles with degree limits. Read older numeric dimension snapshots.
 - [x] MEAS-02 — Record mesh edge length, fitted rim radius and diameter, retained flat face area, native CAD face area and supported spherical or cylindrical radii and diameters.
-- [ ] MEAS-02 — Associate saved annotations with stable model features, detect changed references and explicitly remeasure after edits.
+- [x] MEAS-02 — Detect geometry changes and explicitly remeasure linked mesh lengths, planar areas, radii and diameters on compatible revisions. Review results before adding them.
+- [ ] MEAS-02 — Add revision review for linked two-feature distances and angles. Native CAD identity across revisions and remapping after retessellation remain open.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations

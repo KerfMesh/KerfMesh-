@@ -8,7 +8,8 @@ export type FeatureMeasure = {
   ends: [XYZ, XYZ]
   value: number // mm or mm² for area
 }
-export type SinglePick = { part:string; choices:FeatureMeasure[]; kernel?:string }
+export type MeshLink = {seed:number;edge?:[number,number];signature:string}
+export type SinglePick = { link?:MeshLink; part:string; choices:FeatureMeasure[]; kernel?:string }
 
 function radial(center:XYZ, tip:XYZ, radius:number):FeatureMeasure[] {
   const delta=tip.map((v,i)=>v-center[i])

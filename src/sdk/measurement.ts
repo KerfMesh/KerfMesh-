@@ -2,11 +2,12 @@ import { Vector3, type Camera, type Intersection, type Mesh, type Plane } from '
 import GeometryWorker from './geometry/worker?worker&inline'
 import { dimensionTriangle, type DimensionTriangle } from './geometry/dimension'
 import { analyze, type Projection } from './geometry/projection'
-import type { Pick, Result, preview } from './geometry/features'
+import type { linkedPreview } from './geometry/feature-link'
+import type { Pick, Result } from './geometry/features'
 import { anchorAt, reading, type Anchor, type Metric, type Reading, type Snap } from './inspection'
 
 type Selection = Anchor & { input: Pick; label: string }
-type Reply = Result | ReturnType<typeof preview>
+type Reply = Result | Awaited<ReturnType<typeof linkedPreview>>
 type Pair = Exclude<Result,{error: string}>
 
 /** Own the active pair and cancel stale feature calculations when selection changes. */
@@ -167,7 +168,7 @@ export class Measurement {
       this.status.features = [reply.info]
       const pick = this.picks[0]
       const choices = reply.choices
-      if (choices.length) this.status.single = { part:pick.part, choices }
+      if (choices.length) this.status.single = { part:pick.part, choices, link:reply.link }
       this.picks[0].position.fromArray(reply.info.anchor)
     } else {
       this.pair = reply

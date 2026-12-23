@@ -2,6 +2,35 @@
 
 ## Main branch
 
+### MEAS-02 · Explicit remeasurement of linked mesh features
+
+Site v47 gives new unsectioned mesh edge lengths, planar face areas,
+fitted radii and diameters a feature reference when within budget. Open
+the previous dimensions JSON on a revised model, choose Remeasure and
+review before adding selected results. A mismatch never imports the
+previous markers automatically. Added results preserve limits and notes
+and remain linked. Other measurements still require a fresh pick after
+changes. Files with links require v4. Keep the old file for comparison.
+Redeploy v46 to roll back. No motion, dependency or archive changes.
+
+33 focused checks passed including incompatible connectivity, distorted
+rims, translated and resized parts, cancellation, backward compatibility
+and epic checks. Production build and type checks passed with zero
+diagnostics. Standalone HTML is 1,324,905 bytes (+8,729 within 18 KiB).
+No full suite rerun.
+
+Chromium preview saved a 100 × 60 mm plate face at 6000 ± 5 mm².
+Opening that JSON on a 125 × 60 mm revision kept the list empty.
+Remeasure proposed 7500 mm² outside tolerance. Add selected was disabled
+until checked. Selection added one row and Undo and Redo restored counts
+of zero and one. Physical phones and large-assembly timings are unverified.
+
+A structural match cannot prove design intent. Check symmetric features
+before accepting. Limits are 100,000 triangles per part, 2,048 outline
+segments and a 30 second remeasurement timeout. Next MEAS-02 work is
+two-feature mesh distance and angle revision review. Native CAD identity
+and remeshed geometry remain open. Keep motion deferred.
+
 ### MEAS-02 · Single feature annotations
 
 Site v46 adds Save after one supported feature pick. Edge and Midpoint

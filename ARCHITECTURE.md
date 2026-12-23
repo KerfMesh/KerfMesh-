@@ -137,6 +137,25 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Explicit mesh revision review (MEAS-02)
+
+The mesh worker assigns exact welded vertices first-appearance indices
+and records the ordered triangle connectivity together with a sorted
+boundary signature, seed triangle and quantity family. Position changes
+can preserve this reference. Segment and rim queries use a seed segment
+midpoint. The face query uses a point inside the revised seed triangle.
+The resolved boundary and connectivity must still match. Part ID, name
+and assembly path must also agree. Neither triangle identity nor a numeric
+match proves engineering intent, so every proposal requires user review.
+No nearest-feature search or CAD face index matching crosses revisions.
+
+The standard SDK reader rejects mismatched geometry. The separate review
+reader validates recorded data for comparison and never writes it into
+the current document. Only approved, freshly computed candidates can
+enter the list. Each preserves its title, notes, visibility and limits.
+A failed check or cancellation leaves the open list untouched. The
+source file stays unchanged. Linked rows require dimension JSON v4.
+
 ### Single feature annotations (MEAS-02)
 
 Mesh preview produces SI feature information and dimension choices in
@@ -155,7 +174,7 @@ does not infer one from the display mesh. No native references enter the
 saved dimensions file.
 
 The optional feature field identifies length, radius, diameter or area.
-A file containing any such row uses version 3. Pair-only files remain
+A file with single features and no mesh links uses version 3. Pair-only files remain
 version 2. The reader verifies witness lengths, occurrence identity,
 quantity and limit units before appending the list. Areas are snapshots
 checked for validity, without reconstructing the original face. The
