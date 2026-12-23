@@ -1,7 +1,8 @@
 import { meshCenter, poseMesh, projectGuide } from './joint-display'
 import type { XYZ } from './contracts'
 import * as T from 'three'
-import { materialSet, showAppearance } from './display-material'
+import { pickable } from './surface'
+import { materialSet, showAppearance, studioLight, type DisplayMaterial } from './display-material'
 import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
@@ -15,12 +16,13 @@ import type { Renderer, Reading } from './contracts'
 function geometry(p: Part) {
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(p.positions, 3))
+  if (p.surfaceUV) g.setAttribute('uv1', new T.BufferAttribute(p.surfaceUV,2))
   if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2))
   if (p.normals) g.setAttribute('normal', new T.BufferAttribute(p.normals, 3))
   else g.computeVertexNormals()
   return g
 }
-type Mesh = T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>
+type Mesh = T.Mesh<T.BufferGeometry, DisplayMaterial>
 
 function release(mesh: Mesh): void {
   mesh.geometry.dispose()
@@ -36,7 +38,7 @@ function stage(parts: Part[]) {
     for (const part of parts) {
       const mesh = new T.Mesh(geometry(part), materials.create(part))
       next.push(mesh)
-      if (part.finish === 'turned') turnedFinish(mesh.material)
+      if (part.finish === 'turned' && mesh.material instanceof T.MeshPhongMaterial) turnedFinish(mesh.material)
       mesh.name = part.id
       mesh.userData = part
       bounds.expandByObject(mesh, true)
@@ -68,6 +70,7 @@ export function createViewer(
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
   let palette = materialSet()
+  let environment:T.DataTexture|undefined
   const key = new T.DirectionalLight(0xffffff, 2.25)
   key.position.set(4, 7, 2)
   const rim = new T.DirectionalLight(0xffffff, 1.7)
@@ -176,7 +179,11 @@ export function createViewer(
       camera,
     )
     const hit = ray.intersectObjects<T.Mesh>(meshes.filter((m) => m.visible))
-      .find(h => !plane || plane.distanceToPoint(h.point) >= 0)
+      .find(h => {
+        if (plane && plane.distanceToPoint(h.point)<0) return false
+        const mesh = h.object as Mesh
+        return pickable(mesh.material.userData.surface,mesh.userData.appearance?.map,h.uv)
+      })
     if (cad.active) return hit && cad.hit(hit)
     if (!measurement.mode) return pick(hit?.object.name ?? '')
     if (hit) measurement.hit(hit,plane)
@@ -242,6 +249,8 @@ export function createViewer(
       cad.model = model
       clear()
       palette = materials
+      scene.environment = context && parts.some(p=>p.appearance?.surface)
+        ? environment ??= studioLight() : null
       measurement.choose(null,false)
       plane = undefined
       renderer.clippingPlanes = []
@@ -284,6 +293,7 @@ export function createViewer(
       observer.disconnect()
       controls.dispose()
       clear()
+      environment?.dispose()
       renderer.dispose()
     },
   }

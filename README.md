@@ -38,14 +38,22 @@ in **Commands** to switch between imported appearance and neutral shading.
 Opening a model restores source colors. The switch changes the display only.
 The project retains the original files and rebuilds the appearance on open.
 
-Static glTF and GLB support opaque base color factors and PNG or JPEG base
-color textures. GLB images must use embedded buffer views. Texture decoding
+[Open the guarded conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=materials)
+or choose **Commands → Try guarded conveyor** from the sample assembly.
+Select **Guard window** and expand **Clear blue** to see its source values.
+Toggle **Source colors** for neutral, opaque inspection. Selecting a part
+temporarily highlights it as a solid. Clear selection to see its finish.
+
+Static glTF and GLB support opaque, masked and blended surfaces, base
+color and metallic and roughness factors, and PNG or JPEG textures for
+these inputs. GLB images must use embedded buffer views. Texture decoding
 requires worker support for ImageBitmap and OffscreenCanvas. Use baked UVs,
 up to 64 decoded images, dimensions up to 4096 pixels per side and at most
 8,388,608 pixels across the set including distinct sampler variants.
 The CPU renderer uses nearest sampling. WebGL uses filtered mipmaps.
-Lighting can affect the displayed color. This inspection mode ignores
-transparency, vertex colors, normal maps and metallic and roughness maps.
+Lighting affects displayed color. The CPU estimates highlights. Overlapping
+transparent parts may sort incorrectly when they intersect. This viewer
+does not simulate refraction or apply vertex colors or normal maps.
 A material name or tint conveys no validated engineering properties.
 
 ## Inspect a Wavefront OBJ

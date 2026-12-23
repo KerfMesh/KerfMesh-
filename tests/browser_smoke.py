@@ -659,6 +659,16 @@ endsolid test
         expect(page.locator(".details .row")).to_contain_text("480.00")
         button("Sample").click()
         expect(colors).to_have_count(0)
+        button("Commands").click()
+        page.get_by_role("option", name=re.compile("Try guarded conveyor")).click()
+        expect(footer).to_contain_text("26 / 26 parts")
+        button("Guard window").click()
+        page.locator(".finish-info summary").click()
+        for value in ("Metallic 0%", "Roughness 15%", "Opacity 22%"):
+            expect(page.locator(".finish-values")).to_contain_text(value)
+        colors.click()
+        expect(colors).to_have_attribute("aria-pressed","false")
+        expect(footer).to_contain_text("26 / 26 parts")
     assert not errors, errors
     page.close()
     print(f"Passed {backend} {width}x{height}")

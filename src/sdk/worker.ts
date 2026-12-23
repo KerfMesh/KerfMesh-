@@ -11,6 +11,8 @@ self.onmessage = async ({ data }: MessageEvent<{file:File;scale:number;companion
     for (const part of parts) {
       buffers.add(part.positions.buffer)
       if (part.uv) buffers.add(part.uv.buffer)
+      if (part.surfaceUV) buffers.add(part.surfaceUV.buffer)
+      if (part.appearance?.surface?.map) buffers.add(part.appearance.surface.map.image.data.buffer)
       if (part.appearance?.map) buffers.add(part.appearance.map.image.data.buffer)
     }
     self.postMessage({ parts }, { transfer: [...buffers] })

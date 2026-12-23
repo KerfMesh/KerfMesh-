@@ -1,21 +1,23 @@
 import { Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
-import type { BaseMap, Wrap } from './texture'
+import type { BaseMap, Surface } from './texture'
+import { coverage, pixel } from './surface'
 import type { Part } from './document'
 
-function texel(t:number, wrap:Wrap, size:number) {
-  if (wrap === 33071) t = Math.min(1,Math.max(0,t))
-  else {
-    const whole = Math.floor(t)
-    t -= whole
-    if (wrap === 33648 && whole%2) t = 1-t
-  }
-  return Math.min(size-1,Math.floor(t*size))
+function sample(map:BaseMap, uv:Float32Array, i:number, u:number, v:number) {
+  return pixel(map,(1-u-v)*uv[i]+u*uv[i+2]+v*uv[i+4],
+    (1-u-v)*uv[i+1]+u*uv[i+3]+v*uv[i+5])
+}
+
+// Only one triangle owns a shared edge during a transparent pass.
+function inclusive(dx:number,dy:number,sign:number) {
+  return dy*sign < 0 || (dy===0 && dx*sign>0)
 }
 
 /** Draw a flat-shaded triangle into a shared, orthographic depth buffer. */
 export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: Vector3, c: Vector3,
   shade: number, da = 0, db = 0, dc = 0, green = shade, blue = shade, specular = 0,
   map?:BaseMap, uv?:Float32Array, offset = 0,
+  surface?:Surface, surfaceUV?:Float32Array, highlight = 0,
 ) {
   const { width, height, data } = image
   const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y
@@ -26,6 +28,10 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
   const top = Math.max(0, Math.ceil(Math.min(a.y, b.y, c.y)))
   const bottom = Math.min(height - 1, Math.floor(Math.max(a.y, b.y, c.y)))
   const du = cy / area, dv = -by / area
+  const blend = surface?.alphaMode === 'BLEND'
+  const ab = blend && !inclusive(bx,by,area)
+  const ac = blend && !inclusive(-cx,-cy,area)
+  const bc = blend && !inclusive(cx-bx,cy-by,area)
   for (let y = top; y <= bottom; y++) {
     let u = ((left - a.x) * cy - (y - a.y) * cx) / area
     let v = ((y - a.y) * bx - (left - a.x) * by) / area
@@ -36,21 +42,51 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
       const z = a.z + u * (b.z - a.z) + v * (c.z - a.z)
       const i = y * width + x
       if (z < -1 || z > 1 || z >= depth[i]) continue
-      depth[i] = z
-      let red = shade, g = green, bValue = blue
+      if (blend && ((ab && v<1e-8) || (ac && u<1e-8) || (bc && 1-u-v<1e-8))) continue
+      let red = shade, g = green, bValue = blue, alpha = 255, shine = specular
       if (map && uv) {
-        const s = (1-u-v)*uv[offset] + u*uv[offset+2] + v*uv[offset+4]
-        const t = (1-u-v)*uv[offset+1] + u*uv[offset+3] + v*uv[offset+5]
-        const {width:w,height:h,data:rgba} = map.image
-        const p = 4*(texel(t,map.wrapT,h)*w + texel(s,map.wrapS,w))
+        const rgba = map.image.data
+        const p = sample(map,uv,offset,u,v)
+        alpha = rgba[p+3]
         red *= rgba[p]/255
         g *= rgba[p+1]/255
         bValue *= rgba[p+2]/255
       }
-      data[i*4] = red + specular
-      data[i*4+1] = g + specular
-      data[i*4+2] = bValue + specular
-      data[i * 4 + 3] = 255
+      let opacity = 1
+      if (surface) {
+        opacity = coverage(surface,alpha)
+        if (!opacity) continue
+        let {metallic,roughness} = surface
+        if (surface.map && surfaceUV) {
+          const p = sample(surface.map,surfaceUV,offset,u,v)
+          metallic *= surface.map.image.data[p+2]/255
+          roughness *= surface.map.image.data[p+1]/255
+        }
+        // Approximate the width and tint of a studio highlight without a per-pixel power.
+        const width = .006 + .24*roughness*roughness
+        const lobe = width/(width+1-highlight)
+        const strength = (1-.68*roughness)*lobe*lobe
+        const tint = 1 - .36*metallic + metallic*strength
+        red *= tint
+        g *= tint
+        bValue *= tint
+        shine = (1-metallic)*strength*88
+      }
+      const k = i*4
+      if (blend) {
+        const behind = (1-opacity)*data[k+3]/255
+        const out = opacity+behind
+        data[k] = (Math.min(255,red+shine)*opacity + data[k]*behind)/out
+        data[k+1] = (Math.min(255,g+shine)*opacity + data[k+1]*behind)/out
+        data[k+2] = (Math.min(255,bValue+shine)*opacity + data[k+2]*behind)/out
+        data[k+3] = out*255
+      } else {
+        depth[i] = z
+        data[k] = red + shine
+        data[k+1] = g + shine
+        data[k+2] = bValue + shine
+        data[k+3] = 255
+      }
     }
   }
 }
@@ -64,6 +100,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const a = new Vector3(), b = new Vector3(), c = new Vector3()
   const normal = new Vector3(), edge = new Vector3()
   const light = new Vector3(-0.45, 0.8, 0.55).normalize()
+  const half = light.clone().add(new Vector3(0,0,1)).normalize()
+  const sorted:Mesh[] = []
+  const distances = new WeakMap<Mesh,number>()
   const modelView = new Matrix4(), projection = new Matrix4()
   return {
     clippingPlanes: [] as Plane[],
@@ -85,13 +124,35 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       camera.updateMatrixWorld()
       const screen = new Matrix4().multiplyMatrices(projection, camera.projectionMatrix)
       const cut = this.clippingPlanes[0]?.clone().applyMatrix4(camera.matrixWorldInverse)
+      sorted.length = 0
       for (const mesh of scene.children) {
         if (!(mesh instanceof Mesh) || !mesh.visible) continue
+        if (mesh.material.transparent) {
+          if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+          const z = a.copy(mesh.geometry.boundingSphere.center).applyMatrix4(mesh.matrixWorld)
+            .applyMatrix4(camera.matrixWorldInverse).z
+          distances.set(mesh,z)
+          sorted.push(mesh)
+        } else drawMesh(mesh,image,0)
+      }
+      // Match the WebGL object order and two-sided transparent passes.
+      sorted.sort((a,b)=>distances.get(a)!-distances.get(b)!)
+      for (const mesh of sorted) {
+        drawMesh(mesh,image,-1)
+        drawMesh(mesh,image,1)
+      }
+      sorted.length = 0
+      ctx.putImageData(image,0,0)
+
+      function drawMesh(mesh:Mesh, target:ImageData, side:number) {
+        if (Array.isArray(mesh.material) || !('color' in mesh.material)) return
+        const material = mesh.material as import('./display-material').DisplayMaterial
+        const surface:Surface|undefined = material.userData.surface
         const positions = mesh.geometry.getAttribute('position')
-        const rgb = mesh.material.color.getHex()
+        const rgb = material.color.getHex()
         const red = rgb >> 16, green = (rgb>>8)&255, blue = rgb&255
         const part = mesh.userData as Part
-        const map = mesh.material.map ? part.appearance?.map : undefined
+        const map = material.map ? part.appearance?.map : undefined
         modelView.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)
         for (let i = 0; i < positions.count; i += 3) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
@@ -102,13 +163,14 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           const dc = cut?.distanceToPoint(c) ?? 0
           if (da < 0 && db < 0 && dc < 0) continue
           normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
+          if (side && normal.z*side <= 0) continue
           if (normal.z < 0) normal.negate()
           const diffuse = 0.42 + 0.68 * Math.max(0, light.dot(normal))
-          rasterize(image, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen),
-            red*diffuse, da, db, dc, green*diffuse, blue*diffuse, 18*normal.z**12, map, part.uv, 2*i)
+          rasterize(target, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen),
+            red*diffuse, da, db, dc, green*diffuse, blue*diffuse, surface ? 0 : 18*normal.z**12, map, part.uv, 2*i,
+            surface,part.surfaceUV,Math.max(0,normal.dot(half)))
         }
       }
-      ctx.putImageData(image, 0, 0)
     },
     dispose() {
       image = undefined

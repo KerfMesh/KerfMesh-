@@ -1,7 +1,7 @@
 import type { JointPose } from '../lib/motion'
 import type { Part } from './document'
 import type { MeasurementProvenance, BRepSession, FaceRef, AnalyticSurface, ReferenceComparison } from './kernel'
-export type { Appearance, BaseMap, Pixels, Wrap } from './texture'
+export type { Appearance, Surface, BaseMap, Pixels, Wrap } from './texture'
 export type { Part, Group, Action, TreeRow } from './document'
 
 export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'

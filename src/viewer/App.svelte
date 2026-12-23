@@ -114,6 +114,11 @@
     sync()
   }
 
+  function tryMaterials() {
+    const {file,files} = conveyorFiles(true,true)
+    void open(file,1,'mesh',files)
+  }
+
   const available = () => navigation.active && ready && !busy && !pending
   const commands = viewerCommands({
     available, document: () => doc, selected: () => id,
@@ -121,7 +126,7 @@
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
     sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
-    saveProject, tryConveyor: () => {
+    saveProject, tryMaterials, tryConveyor: () => {
       const {file,files} = conveyorFiles(true)
       void open(file,1,'mesh',[],files)
     }, tryVise: () => { error = ''; pending = viseFile() },
@@ -194,6 +199,7 @@
       sync()
       const example = new URLSearchParams(location.search).get('demo')
       if (example === 'gears') void tryGears()
+      if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
         const {file,files} = conveyorFiles(true)
         void open(file,1,'mesh',files)
@@ -343,6 +349,7 @@
   const hasColors = $derived(doc.parts.some(p=>p.appearance))
   let selected = $derived(doc.parts.find((p) => p.id === id))
   const look = $derived(selected?.appearance)
+  const surface = $derived(look?.surface)
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
     doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
@@ -501,15 +508,37 @@
       {:else if hasColors && !preview}
         <div class="appearance">
           <button aria-pressed={sourceColors} aria-label="Source colors" class={{active:sourceColors}}
-            title="Toggle imported colors and textures" onclick={() => commands.execute('source-colors')}>
+            title="Toggle source colors, textures and transparency" onclick={() => commands.execute('source-colors')}>
             {@render icon('M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 2v20M12 8l4-4M12 14l7-7M12 20l9-9')}
             Source colors
           </button>
           {#if look}
+            {#snippet swatch()}
             <span title={look.name + (look.map ? ' · Base color texture' : '')}>
               <i style:background={'#'+look.color.toString(16).padStart(6,'0')}></i>
               {look.name}{look.map ? ' · Texture' : ''}
             </span>
+            {/snippet}
+            {#if surface}
+              <details class="finish-info">
+                <summary>{@render swatch()}</summary>
+                <div class="finish-values">
+                  <strong>Source factors</strong>
+                  <div>Metallic <b>{Math.round(surface.metallic*100)}%</b></div>
+                  <div>Roughness <b>{Math.round(surface.roughness*100)}%</b></div>
+                  {#if surface.alphaMode === 'MASK'}
+                    <div>Alpha cutoff <b>{surface.cutoff}</b></div>
+                  {:else if surface.alphaMode === 'BLEND'}
+                    <div>Opacity <b>{Math.round(surface.alpha*100)}%</b></div>
+                  {:else}
+                    <div>Alpha mode <b>Opaque</b></div>
+                  {/if}
+                  {#if surface.map}<small>Metallic and roughness texture</small>{/if}
+                </div>
+              </details>
+            {:else}
+              {@render swatch()}
+            {/if}
           {/if}
         </div>
       {:else if demo && !preview}<label

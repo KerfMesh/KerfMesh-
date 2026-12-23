@@ -8,6 +8,7 @@ interface ViewerActions {
   saveProject(): void
   tryVise(): void
   tryConveyor(): void
+  tryMaterials(): void
   sourceColors(): boolean
   toggleColors(): void
   manageVisibility(): void
@@ -79,6 +80,11 @@ export function viewerCommands(app: ViewerActions) {
       id: 'gltf-example', label: 'Try roller conveyor (glTF)', group: 'File', keywords: 'example sample multipart companion bin',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
       run: app.tryConveyor,
+    },
+    {
+      id: 'surface-example', label: 'Try guarded conveyor', group: 'File', keywords: 'glTF metallic roughness transparency materials',
+      disabled: () => app.document().sample ? undefined : 'Return to the sample first',
+      run: app.tryMaterials,
     },
     {
       id: 'source-colors', label: 'Source colors', group: 'Display', keywords: 'materials texture neutral appearance',

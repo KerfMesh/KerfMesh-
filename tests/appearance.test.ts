@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3, SRGBColorSpace, MirroredRepeatWrapping } from 'three'
+import { Vector3, MeshStandardMaterial, NoColorSpace, SRGBColorSpace, MirroredRepeatWrapping } from 'three'
 import { readScene } from '../src/sdk/gltf'
 import { importers } from '../src/sdk/importers'
 import { materialSet, showAppearance } from '../src/sdk/display-material'
@@ -141,7 +141,8 @@ test('untextured glTF base factors use linear RGB and no image APIs',async()=>{
   const m = model()
   const json = {...m,images:[],textures:[],materials:[{pbrMetallicRoughness:{baseColorFactor:[0,1,.5,1]}}]}
   const [p] = await importers.gltf(new TextEncoder().encode(JSON.stringify(json)).buffer,'rail.gltf',1,[files[0]])
-  assert.deepEqual(p.appearance,{name:'Material 1',color:0x00ffbc})
+  assert.deepEqual(p.appearance,{name:'Material 1',color:0x00ffbc,
+    surface:{alphaMode:'OPAQUE',alpha:1,cutoff:.5,metallic:1,roughness:1}})
   assert.equal(p.uv,undefined)
 })
 
@@ -176,4 +177,53 @@ test('two tints sharing one image and sampler also share a GPU map',async()=>{
   const [a,b] = await readScene(m,files,undefined,decode)
   assert.notEqual(a.appearance?.color,b.appearance?.color)
   assert.equal(a.appearance?.map,b.appearance?.map)
+})
+
+test('packed metal and roughness maps share decoded pixels but use a linear GPU channel',async()=>{
+  const m = model()
+  Object.assign(m.materials[0],{alphaMode:'MASK',alphaCutoff:.6})
+  Object.assign(m.materials[0].pbrMetallicRoughness,{metallicRoughnessTexture:{index:0,texCoord:1}})
+  let calls = 0
+  const [a,b] = await readScene(m,files,undefined,async()=>{calls++;return pixels})
+  assert.equal(calls,1)
+  assert.equal(a.uv,a.surfaceUV)
+  assert.equal(b.uv,b.surfaceUV)
+  const palette = materialSet(), mat = palette.create(a)
+  assert.ok(mat instanceof MeshStandardMaterial)
+  const packed = mat.metalnessMap!
+  assert.equal(packed,mat.roughnessMap)
+  assert.notEqual(packed,mat.map)
+  assert.equal(packed.channel,1)
+  assert.equal(packed.colorSpace,NoColorSpace)
+  assert.equal(mat.alphaTest,.6)
+  showAppearance(mat,a,false,false,false)
+  assert.equal(mat.metalnessMap,null)
+  assert.equal(mat.alphaTest,0)
+  let count = 0
+  packed.addEventListener('dispose',()=>count++)
+  mat.dispose()
+  palette.dispose()
+  assert.equal(count,1)
+})
+
+test('packed maps can use an independent UV set on mirrored meshes',async()=>{
+  const m = model()
+  m.accessors.push({...m.accessors[1],bufferView:3})
+  m.bufferViews.push({buffer:0,byteOffset:38,byteLength:10,byteStride:4})
+  Object.assign(m.meshes[0].primitives[0].attributes,{TEXCOORD_0:3})
+  Object.assign(m.materials[0].pbrMetallicRoughness,{metallicRoughnessTexture:{index:0}})
+  const [a,b] = await readScene(m,files,undefined,decode)
+  for (const part of [a,b]) {
+    assert.notDeepEqual(part.uv,part.surfaceUV)
+    assert.deepEqual(part.surfaceUV,new Float32Array(6))
+  }
+})
+
+test('invalid alpha and scalar values stop import before decoding',async()=>{
+  for (const bad of [{alphaMode:'OTHER'},{alphaCutoff:-1},{metallicFactor:2},{roughnessFactor:NaN}]){
+    const m = model()
+    Object.assign(m.materials[0],bad)
+    Object.assign(m.materials[0].pbrMetallicRoughness,bad)
+    await assert.rejects(readScene(m,files,undefined,async()=>assert.fail('unexpected decode')),/Invalid glTF/)
+  }
 })

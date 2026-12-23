@@ -120,6 +120,28 @@ clamp, repeat and mirrored repeat. Neutral mode and selection temporarily
 detach maps. A failed stage, scene replacement or disposal frees the
 texture cache independently of which maps are currently displayed.
 
+### Surface shading (IO-05)
+
+The static reader and GLB adapter preserve alpha mode, cutoff, opacity,
+metallic and roughness factors. Optional packed textures supply green
+roughness and blue metalness. UV streams share memory when their glTF
+channel matches. The worker decodes each image once and budgets each
+combination of color space and wrapping separately. WebGL binds the
+base map to UV0 as sRGB and the packed map to UV1 as linear data.
+Imported surfaces use Three.js standard materials and a procedural
+studio environment owned and released by the viewport.
+
+Opaque parts ignore alpha. A mask writes depth only where factor times
+texel alpha meets the cutoff. Blended parts depth-test against solid
+geometry without writing depth. The software path sorts blended parts
+by camera depth, draws back faces before front faces and composites
+each shared triangle edge once. Its highlights are approximate.
+Intersecting transparent parts can still show ordering artifacts.
+Picks sample nearest alpha and can differ at filtered WebGL boundaries.
+Neutral display and selection override appearance with opaque shading.
+The panel reports source factors before texture modulation. Bounds,
+measurement geometry and physical assignments remain unchanged.
+
 ### Native property queries
 
 The STEP worker keeps placed leaf shapes and source faces in its private property index. Only tessellation and serializable reports cross the worker boundary. A caller passes a part borrowed from the active B-Rep session and an optional issued face reference. The session checks instance and revision ownership, cancellation and finite SI outputs. The reader caches part integrals for the model lifetime. Face area is evaluated on demand. Visibility changes, section planes and display deflection do not change the reported physical scope. The panel preserves any incomplete-preview notice in its export.

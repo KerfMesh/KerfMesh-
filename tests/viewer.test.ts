@@ -43,7 +43,7 @@ test('GLB bakes translation into positions and retains its assigned tint', async
     scenes: [{ nodes: [0] }],
     nodes: [{ name: 'Gearbox', children: [1], translation: [2, 0, 0] }, { mesh: 0 }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material:0 }] }],
-    materials: [{name:'Ceramic',pbrMetallicRoughness:{baseColorFactor:[0,.5,1,1]}}],
+    materials: [{name:'Ceramic',alphaMode:'BLEND',pbrMetallicRoughness:{baseColorFactor:[0,.5,1,.4],metallicFactor:.3,roughnessFactor:.7}}],
     accessors: [
       { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
     ],
@@ -58,6 +58,7 @@ test('GLB bakes translation into positions and retains its assigned tint', async
   new Float32Array(bytes, 28 + n).set([0, 0, 0, 1, 0, 0, 0, 1, 0])
   const [part] = await importers.glb(bytes, 'fixture', 1)
   assert.equal(part.positions[3], 3)
-  assert.deepEqual(part.appearance,{name:'Ceramic',color:0x00bcff})
+  assert.deepEqual(part.appearance,{name:'Ceramic',color:0x00bcff,
+    surface:{alphaMode:'BLEND',alpha:.4,cutoff:.5,metallic:.3,roughness:.7}})
   assert.deepEqual(part.groups, [{id:'g1', name:'Gearbox'}])
 })

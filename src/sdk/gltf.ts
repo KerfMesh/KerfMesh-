@@ -5,11 +5,17 @@ import type { Group, Importer, Part } from './document'
 
 interface View { buffer:number; byteOffset?:number; byteLength:number; byteStride?:number }
 interface Accessor { bufferView:number; byteOffset?:number; type:string; componentType:number; count:number; sparse?:unknown; normalized?:boolean }
+interface MapInfo {index:number;texCoord?:number;extensions?:{KHR_texture_transform?:unknown}}
 interface Material {
+  alphaMode?:'OPAQUE'|'MASK'|'BLEND'
+  alphaCutoff?:number
   name?:string
   pbrMetallicRoughness?:{
     baseColorFactor?: number[]
-    baseColorTexture?: {index:number;texCoord?:number;extensions?:{KHR_texture_transform?:unknown}}
+    baseColorTexture?: MapInfo
+    metallicRoughnessTexture?: MapInfo
+    metallicFactor?:number
+    roughnessFactor?:number
   }
 }
 interface Primitive { attributes:{POSITION:number;[key:string]:number}; material?:number; indices?:number; mode?:number; targets?:unknown[] }
@@ -109,15 +115,28 @@ function coordinate(view:DataView, offset:number, size:number) {
   return size === 4 ? view.getFloat32(offset,true) : size === 2 ? view.getUint16(offset,true)/65535 : view.getUint8(offset)/255
 }
 
-function triangles(model:Model, views:DataView[], primitive:Primitive, world:Matrix4, budget:number, channel?:number) {
+interface Binding { appearance?:Appearance; channel?:number; surfaceChannel?:number }
+
+function triangles(model:Model, views:DataView[], primitive:Primitive, world:Matrix4, budget:number,
+    {channel,surfaceChannel}:Binding) {
   if ((primitive.mode ?? 4) !== 4 || primitive.targets?.length) throw Error('Export static triangle primitives without morph targets')
   const p = accessor(model,views,primitive.attributes.POSITION,'position')
   const ix = primitive.indices === undefined ? undefined : accessor(model,views,primitive.indices,'index')
-  const tex = channel === undefined ? undefined : accessor(model,views,primitive.attributes['TEXCOORD_'+channel],'uv')
-  if (tex && tex.count !== p.count) throw Error('UV count must match position count')
   const n = ix?.count ?? p.count
   if (n%3 || n > budget) throw Error('Invalid triangle count or more than one million triangles')
-  const uv = tex && new Float32Array(n*2)
+  const channels = new Map<number,{tex:ReturnType<typeof accessor>;uv:Float32Array}>()
+  function coordinates(id?:number) {
+    if (id === undefined) return
+    const existing = channels.get(id)
+    if (existing) return existing.uv
+    const tex = accessor(model,views,primitive.attributes['TEXCOORD_'+id],'uv')
+    if (tex.count !== p.count) throw Error('UV count must match position count')
+    const uv = new Float32Array(n*2)
+    channels.set(id,{tex,uv})
+    return uv
+  }
+  const uv = coordinates(channel), surfaceUV = coordinates(surfaceChannel)
+  const streams = [...channels.values()]
   const result = new Float32Array(n*3)
   const v = new Vector3()
   const mirror = world.determinant() < 0
@@ -132,60 +151,76 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
     v.set(p.view.getFloat32(b,true),p.view.getFloat32(b+4,true),p.view.getFloat32(b+8,true)).applyMatrix4(world)
     const corner = mirror ? i + 2 - 2*(i%3) : i
     v.toArray(result,3*corner)
-    if (tex && uv) {
+    for (let j=0;j<streams.length;j++) {
+      const {tex,uv} = streams[j]
       const t = tex.start + index*tex.stride
       uv[2*corner] = coordinate(tex.view,t,tex.component)
       uv[2*corner+1] = coordinate(tex.view,t+tex.component,tex.component)
     }
   }
   if (!result.every(Number.isFinite)) throw Error('Non-finite glTF geometry')
-  if (uv && !uv.every(Number.isFinite)) throw Error('Non-finite glTF texture coordinates')
-  return {positions:result,uv}
+  if (streams.some(s=>!s.uv.every(Number.isFinite))) throw Error('Non-finite glTF texture coordinates')
+  return {positions:result,uv,surfaceUV}
 }
 
 function label(value:unknown, fallback:string) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0,256) : fallback
 }
 
+export function baseAppearance(material:Material,index:number):Appearance {
+  const pbr = material.pbrMetallicRoughness
+  const factor = pbr?.baseColorFactor ?? [1,1,1,1]
+  const unit = (n:number) => Number.isFinite(n) && n>=0 && n<=1
+  if (!Array.isArray(factor) || factor.length !== 4 || !factor.every(unit)) throw Error('Invalid glTF base color')
+  const {alphaMode='OPAQUE',alphaCutoff:cutoff=.5} = material
+  const {metallicFactor:metallic=1,roughnessFactor:roughness=1} = pbr ?? {}
+  if (!['OPAQUE','MASK','BLEND'].includes(alphaMode) || !Number.isFinite(cutoff) || cutoff<0)
+    throw Error('Invalid glTF alpha mode or cutoff')
+  if (!unit(metallic) || !unit(roughness)) throw Error('Invalid glTF metallic or roughness factor')
+  return {name:label(material.name,'Material '+(index+1)),color:new Color().fromArray(factor).getHex(),
+    surface:{alphaMode,alpha:factor[3],cutoff,metallic,roughness}}
+}
+
 function appearances(model:Model, images:DataView[], decode?:Decode) {
   const read = imageReader(decode)
   const maps = new Map<string,BaseMap>()
   let texturePixels = 8_388_608
-  const materials = new Map<number,{appearance:Appearance; channel?:number}>()
+  const materials = new Map<number,Binding>()
   const pending: (()=>Promise<void>)[] = []
-  function resolve(index?:number): {appearance?:Appearance;channel?:number} {
+  function bind(info:MapInfo|undefined, target:{map?:BaseMap}, role:string) {
+    if (!info) return
+    const channel = info.texCoord ?? 0
+    if (!nat(channel) || info.extensions?.KHR_texture_transform)
+      throw Error('Export textures with baked UV coordinates')
+    const texture = at(model.textures ?? [],info.index)
+    const sampler = texture.sampler === undefined ? {} : at(model.samplers ?? [],texture.sampler)
+    const source = at(images,texture.source)
+    const wrapS = wrapping(sampler.wrapS), wrapT = wrapping(sampler.wrapT)
+    // Packed scalar maps and sRGB colors require distinct GPU color spaces.
+    const key = [role,texture.source,wrapS,wrapT].join('/')
+    pending.push(async()=>{
+      let map = maps.get(key)
+      if (!map) {
+        const image = await read(source)
+        texturePixels -= image.width*image.height
+        if (texturePixels < 0) throw Error('Too many texture sampler variants')
+        map = {image,wrapS,wrapT}
+        maps.set(key,map)
+      }
+      target.map = map
+    })
+    return channel
+  }
+  function resolve(index?:number):Binding {
     if (index === undefined) return {}
     const previous = materials.get(index)
     if (previous) return previous
     const material = at(model.materials ?? [],index)
     const pbr = material.pbrMetallicRoughness
-    const factor = pbr?.baseColorFactor ?? [1,1,1,1]
-    if (!Array.isArray(factor) || factor.length !== 4 || !factor.every(n=>Number.isFinite(n) && n>=0 && n<=1))
-      throw Error('Invalid glTF base color')
-    const appearance:Appearance = {name:label(material.name,'Material '+(index+1)),color:new Color().fromArray(factor).getHex()}
-    const info = pbr?.baseColorTexture
-    const channel = info && (info.texCoord ?? 0)
-    if (info) {
-      if (!nat(channel!) || info.extensions?.KHR_texture_transform)
-        throw Error('Export base color textures with baked UV coordinates')
-      const texture = at(model.textures ?? [],info.index)
-      const sampler = texture.sampler === undefined ? {} : at(model.samplers ?? [],texture.sampler)
-      const source = at(images,texture.source)
-      const wrapS = wrapping(sampler.wrapS), wrapT = wrapping(sampler.wrapT)
-      const key = [texture.source,wrapS,wrapT].join('/')
-      pending.push(async()=>{
-        let map = maps.get(key)
-        if (!map) {
-          const image = await read(source)
-          texturePixels -= image.width*image.height
-          if (texturePixels < 0) throw Error('Too many texture sampler variants')
-          map = {image,wrapS,wrapT}
-          maps.set(key,map)
-        }
-        appearance.map = map
-      })
-    }
-    const result = {appearance,channel}
+    const appearance = baseAppearance(material,index)
+    const channel = bind(pbr?.baseColorTexture,appearance,'color')
+    const surfaceChannel = bind(pbr?.metallicRoughnessTexture,appearance.surface!,'scalar')
+    const result = {appearance,channel,surfaceChannel}
     materials.set(index,result)
     return result
   }
@@ -229,13 +264,13 @@ export async function readScene(model:Model,files:readonly Companion[],binary?:A
         throw Error('Empty glTF mesh or more than 500 parts')
       const multi = mesh.primitives.length > 1
       mesh.primitives.forEach((primitive,i) => {
-        const {appearance,channel} = colors.resolve(primitive.material)
-        const {positions,uv} = triangles(model,views,primitive,world,remaining,channel)
+        const binding = colors.resolve(primitive.material)
+        const {positions,uv,surfaceUV} = triangles(model,views,primitive,world,remaining,binding)
         remaining -= positions.length/3
         const id = String(parts.length+1)
         const title = label(node.name,label(mesh.name,'Part '+id))
         parts.push({id, name:multi ? title+' · '+(i+1) : title, groups:multi ? [...groups,group] : groups,
-          positions,uv,appearance,shade:0x999999,lift:0})
+          positions,uv,surfaceUV,appearance:binding.appearance,shade:0x999999,lift:0})
       })
     }
     if (!Array.isArray(node.children ?? [])) throw Error('Invalid glTF children')

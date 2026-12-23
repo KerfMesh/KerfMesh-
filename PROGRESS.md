@@ -2,6 +2,29 @@
 
 ## Main branch
 
+### IO-05 · glTF and GLB surface shading
+
+[Guarded conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=materials)
+adds three translucent panels and four uprights. Expand a selected
+material name to inspect its factors. Source colors toggles between
+the original finish and solid inspection shading. See the
+[rendering contract](ARCHITECTURE.md#surface-shading-io-05).
+The project format is unchanged. Motion stays paused.
+
+39 focused checks passed across surface shading, appearance, glTF,
+Viewer, camera, inspection and the epic register. Build diagnostics
+were clean. Standalone HTML is 1,192,213 bytes (+8,463 within 40 KiB).
+No new dependencies. The scheduled browser script was extended and
+syntax checked. The full suite remains on its morning schedule.
+
+Chromium CPU preview loaded all 26 parts and 1,356 triangles. The guard
+reported 22% opacity. Roller 5 reported 85% metallic and 23% roughness.
+The neutral toggle retained all 26 parts. Preview screenshot capture
+timed out. Separate software pixel tests checked mask holes, seams,
+scalar channels and depth sorting. Verify independent exports, WebGL
+and physical phones separately. Intersecting transparent surfaces can
+have ordering artifacts. Roll back the demo to Site v32 if needed.
+
 ### IO-04 · Imported base colors and textures
 
 [Conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf) on v32
@@ -19,8 +42,8 @@ Chromium CPU preview showed the blue frame, amber texture bands and both
 material labels. The live toggle retained 19 parts and a 480 mm width.
 Neutral screenshot capture timed out. The morning matrix includes a CPU
 pixel comparison and WebGL UI checks. Live GPU and physical phone behavior
-remain unverified. Independent exporter validation, transparency and
-metallic and roughness shading remain open.
+remain unverified. IO-05 subsequently added transparency and metallic
+and roughness shading.
 
 ### IO-03 · Multipart glTF and companion files
 

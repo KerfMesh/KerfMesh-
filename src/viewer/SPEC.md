@@ -187,3 +187,12 @@ history or measurements. Select a part to read its material name and
 texture indicator. The selection highlight temporarily overrides the
 material. Reopening uses the original appearance. The conveyor has
 an Ocean blue frame and nine rollers sharing the Banded steel texture.
+
+## IO-05 · Source factors
+
+Choose Try guarded conveyor from the sample or open `?demo=materials`.
+Expect 26 parts and 1,356 triangles. Select Guard window and expand
+Clear blue to inspect the source factors. Expect 22% opacity and 15%
+roughness. Select Roller 5 to inspect 85% metallic and 23% roughness.
+Neutral shading and the selection highlight remain opaque. Clear the
+selection and enable Source colors to inspect translucent parts.

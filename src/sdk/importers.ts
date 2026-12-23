@@ -1,4 +1,4 @@
-import { gltf, readScene } from './gltf'
+import { baseAppearance, gltf, readScene } from './gltf'
 import { obj } from './obj'
 import type { MeshExtension } from '../lib/interchange'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
@@ -78,8 +78,8 @@ const glb: Importer = async (bytes) => {
       groups.push(group)
     }
     const material = m.material
-    const assigned = !Array.isArray(material) && parser.associations.get(material)?.materials !== undefined
-    const appearance = assigned && material.color ? {name:material.name || 'Material',color:material.color.getHex()} : undefined
+    const index = Array.isArray(material) ? undefined : parser.associations.get(material)?.materials
+    const appearance = index === undefined ? undefined : baseAppearance(json.materials[index],index)
     parts.push({ id, appearance, groups: groups.reverse(), name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
   })
   if (!parts.length) throw Error('No meshes')

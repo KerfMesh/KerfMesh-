@@ -2,7 +2,15 @@
 export interface Pixels { width:number; height:number; data:Uint8Array<ArrayBuffer> }
 export type Wrap = 33071 | 33648 | 10497
 export interface BaseMap { image:Pixels; wrapS:Wrap; wrapT:Wrap }
-export interface Appearance { name:string; color:number; map?:BaseMap }
+export interface Surface {
+  alphaMode:'OPAQUE'|'MASK'|'BLEND'
+  alpha:number
+  cutoff:number
+  metallic:number
+  roughness:number
+  map?:BaseMap
+}
+export interface Appearance { name:string; color:number; map?:BaseMap; surface?:Surface }
 
 export function wrapping(value:number = 10497):Wrap {
   if (value === 33071 || value === 33648 || value === 10497) return value
@@ -49,7 +57,7 @@ const decode:Decode = async (view,{width,height,type}) => {
   } finally { bitmap.close() }
 }
 
-/** Decode only referenced base maps, serially, once per source image. */
+/** Decode only referenced maps, serially, once per source image. */
 export function imageReader(read:Decode = decode) {
   const cache = new Map<DataView,Pixels>()
   let budget = 8_388_608

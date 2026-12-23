@@ -272,6 +272,16 @@ footer {
 }
 .appearance button { flex:none; min-height:36px; }
 .appearance span { padding-right:7px; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+.finish-info { min-width:0; max-width:100%; }
+.finish-info summary { display:flex; align-items:center; cursor:pointer; min-height:32px; padding:0 5px; }
+.finish-info summary::after { content:''; flex:none; width:6px; height:6px; border:solid currentColor; border-width:1px 1px 0 0; transform:rotate(-45deg); }
+.finish-info[open] summary::after { transform:rotate(135deg); }
+.finish-values {
+  position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  width:min(220px,78cqw); padding:12px; background:var(--bg); border:1px solid var(--line);
+  border-radius:12px; box-shadow:0 3px 15px #0001; font-size:12px; line-height:1.7;
+}
+.finish-values div { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; }
 .appearance i { display:inline-block; vertical-align:-1px; height:11px; width:11px; border-radius:3px; border:1px solid var(--line); margin-right:3px; }
 @container (max-width:520px) {
   .appearance { bottom:9px; flex-direction:column-reverse; gap:3px; max-width:calc(100% - 146px); }

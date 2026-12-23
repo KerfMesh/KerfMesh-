@@ -74,3 +74,14 @@ mirrored instances, normalized UVs, texture sampling, disposal and project
 reopen. Budget 32 KiB over 1,175,149 standalone bytes. Preserve the
 25 MiB source cap. No new dependencies. Full PBR and transparency are
 outside this opaque inspection pass.
+
+## IO-05 / E3, E5 · Surface response and transparency
+
+Read OPAQUE, MASK and BLEND, cutoff, base alpha, metallic and roughness
+from glTF and GLB. Support packed G/B maps and independently indexed UV
+sets within existing texture and triangle budgets. Preserve measurement
+geometry. Skip invisible fragments on viewport picks. Keep a neutral
+inspection mode. Validate range errors, depth and ordering, map channels,
+selection, project reopen and resource disposal. Target 40 KiB additional
+standalone HTML over 1,183,750 bytes. No new dependencies. The fallback
+estimates highlights. Refraction and exact intersecting layers are out of scope.
