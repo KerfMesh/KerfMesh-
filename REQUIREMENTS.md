@@ -16,7 +16,11 @@ Target backlog; implementation status lives in PROGRESS.md. Original E0–E20 ep
 | ENG-01 | Mass, centroid, inertia, curvature, thickness, draft, undercut, comparison and manufacturing analysis. |
 | DRAFT-01 | 2D layers, dimensions, orthographic/section views, sheet layouts, sheet metal and flat patterns. |
 | DUCT-01 | Generic routing and profile catalog, fittings, support placement/suggestions, beam statics, clash, airflow/pressure loss, rule packs, BOM/cut list/support report. Validate against hand calculations and applicable standards. |
-| SIM-01 | Solver plugins, rigid bodies, result layers, timeline; FEA/CFD/CAM later with independent validation. |
+| SIM-01 | P0 shared solver SDK: SI body frames, mass/inertia, gravity, forces, torque, contacts/friction, constraints, fixed steps, revisioned results, cancellation, diagnostics and result layers. Validate rigid-body adapter independently; structural, dynamic, thermal and fluid solvers are distinct. |
+| ADD-01 | P0 public add-in contract: versioned manifest, lazy activation, independent package, capability grants, scoped commands/panels, explicit shared documents, unload and isolation; host works without Interior Designer. |
+| INT-01 | Interior Designer independent hybrid add-in via public SDK only; room and parametric cabinet with real hinge/slider physics, clearance, portable save/reopen, then full design-to-manufacturing workflow. |
+| BIM-01 | Generic architectural entities, stable IDs, levels, openings, parameter regeneration and verified IFC exchange. |
+| STR-01 | Separate beam/frame/FEA and modal/dynamic solvers with independently validated loads, convergence, material data and qualified structural review. |
 | UI-01 | Original premium monochrome design, docking, command palette, context tools, inspector, shortcuts, accessibility and touch. |
 | REVIEW-01 | E26 browser review without a full CAD authoring seat. Provide format and conversion guidance, responsive large-assembly navigation, dimension and clearance checks and revision-aware collaboration. Validate with suppliers and shop-floor reviewers. |
 | PERF-01 | Measure first load, memory, frame times on 100k/1M/10M triangle scenes and 500-part assembly; set hardware-specific budgets before release. |

@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### E27–E34 · Platform-only and physics priority decision (documentation)
+
+Owner approved prioritizing shared physics and an independent Interior Designer add-in. The register preserves E0–E26 and adds eight Planned scopes (35 total: 19 Partial, 13 Planned, 2 Deferred, 1 Example, 0 Accepted). ADD-01 and PHY-01/02/03 take priority over new Viewer-only features; INT-01 follows the shared dependencies. Existing Viewer/Drawing remain independent, Duct Planner stays in scope, and dedicated server investment remains conditional on customer demand. Viewer-specific prescribed motion work stays paused. No runtime, new dependency, new app, deployment or physics solver is delivered by this planning change. Site v52 remains the preceding runtime release. The register tests now require the added scopes; full regression remains scheduled for morning.
+
 ### MEAS-02, DOC-01, E9, E11 and E24 · Engineering inspection
 
 Site v52 delivers ten increments.

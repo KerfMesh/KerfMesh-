@@ -1,7 +1,7 @@
 # KerfMesh vision
 KerfMesh is an independent browser-first engineering platform and framework-neutral SDK for 2D, 3D and hybrid applications. The platform is the product; applications demonstrate its capabilities.
 ## Product direction
-- Viewer 3D first, followed by Duct Planner (the original second application); introduce a 2D viewer early to validate the host.
+- Viewer and Drawing remain existing independent applications. Interior Designer is the first new commercial add-in target, with Duct Planner retained as an original application goal. Prioritize generic physics and public add-in hosting before domain implementation. KerfMesh itself stays the platform only.
 - Future applications: sketch, modeling, assembly, inspection, drafting, DFM, comparison, nesting, simulation and third-party applications.
 - Local-first, optional cloud/native computation; no mandatory backend for local inspection.
 - Premium original monochrome design, professional depth, accessible interaction.

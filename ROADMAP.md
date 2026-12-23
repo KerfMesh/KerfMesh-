@@ -2,6 +2,20 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
+## Current P0 execution order — platform physics and independent add-ins
+
+This priority lane takes precedence over new Viewer-only features, while fixing regressions and completing existing validation gates. It does not cancel the original roadmap or reopen the paused Viewer-specific motion UI work.
+
+- [ ] ADD-01 (E15/E16): versioned add-in manifest, public SDK, lazy load/unload, scoped contributions and permissions, independent app package; host works with no interior add-in.
+- [ ] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
+- [ ] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
+- [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
+- [ ] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
+- [ ] E29/E34: furniture/kitchen add-ins, manufacturing and cost services; E30 Home Designer and E32 MEP reuse architectural entities.
+- [ ] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
+
+See [epic register](EPICS.md) for professional acceptance criteria. Browser-first and local-only by default; backend investments remain gated by customer demand (E19).
+
 ## v0.1 — Technical prototype
 Existing viewer: static GLB/glTF/STL/OBJ import, selection, isolation, visibility history, sample explosion and worker processing. CI validates Node 22 and 24.
 
