@@ -60,7 +60,7 @@ export interface JointGuide {
   readonly pivot: readonly [number, number]
   readonly tip: readonly [number, number]
 }
-export type DisplayMode = 'shaded' | 'edges' | 'wireframe'
+export type DisplayMode = 'shaded' | 'edges' | 'wireframe' | 'hlr' | 'hlv'
 
 export interface Renderer {
   /** Switch this viewport only. A superseded request returns false. Loading resets to shaded. */

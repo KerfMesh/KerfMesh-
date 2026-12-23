@@ -214,3 +214,10 @@ The toolbar item is movable and optional. Its compact cube opens the
 same native selector. Keep selection, visible sets, measurements,
 section position and history unchanged. A later mode request supersedes
 pending work. A successful file replacement starts in Shaded.
+
+## VIEW-02 · Hidden-line controls
+
+Expose Hidden lines removed (Shift+R) and Hidden lines visible (Shift+T)
+in Display mode and Commands. Keep selection, section and the current
+revision when switching. The assembly demo accepts ?display=hlr and
+?display=hlv. A newly loaded document still defaults to Shaded.

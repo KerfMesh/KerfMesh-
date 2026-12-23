@@ -217,7 +217,7 @@
       const params = new URLSearchParams(location.search)
       const example = params.get('demo')
       const style = params.get('display')
-      if (!example && (style==='edges' || style==='wireframe')) void setDisplay(style)
+      if (!example && (style==='edges' || style==='wireframe' || style==='hlr' || style==='hlv')) void setDisplay(style)
       if (example === 'gears') void tryGears()
       if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
@@ -482,7 +482,7 @@
           resize={(size, commit) => applyLayout({ ...layout, [stacked ? 'height' : 'width']: size }, commit)} />
       {/key}
     {/if}
-    <article class={{ grid, demo, wireframe:display==='wireframe', inspecting: measuring || cutting }}>
+    <article class={{ grid, demo, wireframe:display==='wireframe' || display==='hlr' || display==='hlv', inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       {#if preview}

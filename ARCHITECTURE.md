@@ -143,6 +143,30 @@ Camera rays continue to test the original retained surfaces, including
 texture cutouts. There are no synthetic line objects to intercept picks.
 This display does not compute analytic silhouettes or hidden-line prints.
 
+### Hidden-line drawing views (VIEW-02)
+
+The first drawing request asks the edge worker for signed, normalized
+16-bit neighbour normals on smooth seams. Each corner costs six extra bytes.
+The renderer tests the neighbour against the current orthographic view to
+restore silhouette edges without extracting the mesh again on orbit.
+An existing feature flag buffer remains valid during an upgrade.
+
+The solid pass uses monochrome faces, feature edges and section contours.
+Masked fragments and zero coverage use the active material policy. Remaining
+coverage occludes fully. Hidden lines visible adds a second pass after all
+visible parts have written depth. Strictly deeper lines receive a 5 on,
+4 off pattern along their dominant screen axis. Minimum blending in light
+mode and maximum in dark mode keep solid strokes readable at crossings.
+
+CPU drawing uses its shared Float32 depth buffer. WebGL draws to one
+resizable color and depth target. Both check neighbouring depths for
+silhouette gaps at subpixel bevels. Discontinuities over three projected
+pixels contribute ink on the near side, with a correction for steep planes.
+WebGL restores source materials and renderer state after each drawing.
+Release the target, contour quad, drawing shaders and geometry attributes
+when replacing a document or disposing the renderer. These screen-space
+outlines can differ from analytic curves and are unsuitable for machining.
+
 ### Source appearance (IO-04)
 
 The optional Part appearance holds a display name, sRGB base tint and

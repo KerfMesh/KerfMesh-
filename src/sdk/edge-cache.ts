@@ -8,9 +8,9 @@ export class EdgeCache {
     this.cancel?.()
   }
 
-  prepare(geometries:BufferGeometry[],create:()=>Worker):Promise<boolean> {
+  prepare(geometries:BufferGeometry[],create:()=>Worker,silhouettes=false):Promise<boolean> {
     this.stop()
-    const pending = geometries.filter(g=>!g.hasAttribute('kmEdge'))
+    const pending = geometries.filter(g=>!g.hasAttribute('kmEdge') || (silhouettes && !g.hasAttribute('kmAdjacent')))
     if (!pending.length) return Promise.resolve(true)
     return new Promise((resolve,reject)=>{
       const worker = create()
@@ -26,16 +26,19 @@ export class EdgeCache {
       const next = ()=>{
         try {
           // Clone through the message channel. Positions remain available for picks.
-          worker.postMessage(pending[index].getAttribute('position').array)
+          worker.postMessage({positions:pending[index].getAttribute('position').array,silhouettes})
         } catch { finish(false,true) }
       }
       worker.onerror = worker.onmessageerror = ()=>finish(false,true)
-      worker.onmessage = ({data}:MessageEvent<Uint8Array>)=>{
+      worker.onmessage = ({data}:MessageEvent<{flags:Uint8Array;adjacent?:Int16Array}>)=>{
         if (this.cancel!==cancel) return
         const geometry = pending[index++]
-        if (!(data instanceof Uint8Array) || data.length!==geometry.getAttribute('position').count)
+        const count = geometry.getAttribute('position').count
+        if (!(data?.flags instanceof Uint8Array) || data.flags.length!==count ||
+            (silhouettes && (!(data.adjacent instanceof Int16Array) || data.adjacent.length!==3*count)))
           return finish(false,true)
-        geometry.setAttribute('kmEdge',new BufferAttribute(data,1))
+        if (!geometry.hasAttribute('kmEdge')) geometry.setAttribute('kmEdge',new BufferAttribute(data.flags,1))
+        if (data.adjacent) geometry.setAttribute('kmAdjacent',new BufferAttribute(data.adjacent,3,true))
         if (index===pending.length) finish(true)
         else next()
       }

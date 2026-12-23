@@ -14,13 +14,17 @@ lets you move or hide it.
 |---|---|---|
 | [Shaded](https://kerfmesh.ideallily8192.chatgpt.site/) | Shift+D | Solid surfaces with their current material settings |
 | [Shaded with edges](https://kerfmesh.ideallily8192.chatgpt.site/?display=edges) | Shift+E | Thin outlines at open boundaries and sharp folds, without flat diagonals |
+| [Hidden lines removed](https://kerfmesh.ideallily8192.chatgpt.site/?display=hlr) | Shift+R | Solid outlines on plain faces, including silhouettes and section cuts |
+| [Hidden lines visible](https://kerfmesh.ideallily8192.chatgpt.site/?display=hlv) | Shift+T | The same view with lighter dashes behind visible faces |
 | [Wireframe](https://kerfmesh.ideallily8192.chatgpt.site/?display=wireframe) | Shift+W | Front and rear mesh lines with lighter triangulation |
 
 A mode change keeps the camera, section, selection, hidden parts and
 measurements. Even in Wireframe, a click picks the nearest retained surface.
 Hide the foreground part to pick through it. Open another model to start
 in Shaded. Display edges come from the mesh and can differ from native CAD
-curves. A smooth silhouette may have no sharp edge.
+curves. Both hidden-line modes treat partially transparent surfaces as
+solid. Fully transparent and masked areas follow the active material
+settings. Use Shaded to inspect the actual transparency.
 
 ## Open a multipart glTF assembly
 

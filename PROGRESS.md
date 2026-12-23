@@ -2,6 +2,29 @@
 
 ## Main branch
 
+### VIEW-02 · Hidden-line drawing views
+
+Site v36 adds [Hidden lines removed](https://kerfmesh.ideallily8192.chatgpt.site/?display=hlr)
+and [Hidden lines visible](https://kerfmesh.ideallily8192.chatgpt.site/?display=hlv)
+to Display mode and Commands. Press Shift+R or Shift+T. Both modes
+preserve visible strokes at crossings and show clipped section contours.
+The second adds dashes behind retained surfaces. These mesh views use
+screen-space silhouettes and treat partial transparency as solid. Exact
+B-Rep curves, section caps and hatching remain open. Motion stays paused.
+The previous site version is v35.
+
+33 focused tests passed across drawing, display, commands, layout,
+surface, camera, inspection and epic tracking. The production build
+reported zero errors and warnings. Standalone HTML is 1,217,013 bytes
+(+8,084 within 24 KiB). No dependency changes. Full tests stay on the
+morning schedule.
+
+Reviewed CPU renders of the six-part demo and corrected silhouette gaps
+at narrow bevels. Chromium CPU preview retained the selected gear, X
+section and R0 across both modes. Verified keyboard commands separately.
+Both shader pairs compiled and linked on Mesa GLES 3.2. Device GPU
+rendering and physical phone checks remain unverified.
+
 ### VIEW-01 · Viewport display modes
 
 Site v35 adds [Shaded with edges](https://kerfmesh.ideallily8192.chatgpt.site/?display=edges)

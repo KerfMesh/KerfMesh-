@@ -41,12 +41,12 @@ test('worker cancellation rejects stale messages and cached parts survive repeat
   const input = g.getAttribute('position').array as Float32Array
   let stopped = 0
   function worker() {
-    return {postMessage(data:Float32Array){assert.equal(data,input)},terminate(){stopped++}} as unknown as Worker
+    return {postMessage(data:{positions:Float32Array}){assert.equal(data.positions,input)},terminate(){stopped++}} as unknown as Worker
   }
   const a = worker(), b = worker()
   const old = cache.prepare([g],()=>a)
   const current = cache.prepare([g],()=>b)
-  const deliver = (w:Worker,data:Uint8Array)=>w.onmessage!({data} as MessageEvent)
+  const deliver = (w:Worker,data:Uint8Array)=>w.onmessage!({data:{flags:data}} as MessageEvent)
   deliver(a,new Uint8Array(input.length/3))
   assert.equal(await old,false)
   assert.equal(g.hasAttribute('kmEdge'),false)

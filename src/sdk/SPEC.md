@@ -106,3 +106,12 @@ camera, measurement geometry and face IDs. Support CPU and WebGL.
 Test seams, scale, winding, clipping, selection, replacement and UI.
 Target 20 KiB over 1,199,530 standalone bytes. No new dependencies.
 Hidden-line drawings and exact B-Rep outlines are separate work.
+
+## VIEW-02 / E3 · Hidden lines
+
+Provide monochrome mesh drawing views with solid visible features and
+optional dashed occluded features. Retain smooth silhouettes, cut contours,
+source cutouts, selection, camera and picking. Reuse part geometry and
+cache extra adjacency only on demand. Test depth order and clipping on CPU,
+shader passes and cleanup on WebGL. Target 24 KiB over 1,208,929 standalone
+bytes. Exact B-Rep curves and drawing export remain separate.

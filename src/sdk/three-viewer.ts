@@ -13,6 +13,7 @@ import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
 import type { Renderer, Reading, DisplayMode } from './contracts'
 import { installDisplayMode, lineStyle } from './display-mode'
+import { HiddenLines, drawingMode } from './hidden-lines'
 import { EdgeCache } from './edge-cache'
 import EdgeWorker from './edge-worker?worker&inline'
 
@@ -74,6 +75,7 @@ export function createViewer(
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
   const edges = new EdgeCache()
+  const drawing = new HiddenLines()
   let display:DisplayMode = 'shaded', selected = '', darkTheme = false, generation = 0
   const updateLine = (mesh:Mesh) => lineStyle(mesh.material,display,mesh.name===selected,darkTheme,renderer.getPixelRatio())
   let palette = materialSet()
@@ -103,7 +105,9 @@ export function createViewer(
     if (!frame)
       frame = requestAnimationFrame(() => {
         frame = 0
-        renderer.render(scene, camera)
+        if (renderer instanceof T.WebGLRenderer && drawingMode(display)) {
+          drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
+        } else renderer.render(scene, camera)
         orient?.(cubeFaces(camera.quaternion))
         measurement.project()
         cad.project()
@@ -206,6 +210,7 @@ export function createViewer(
       scene.remove(m)
       release(m)
     }
+    drawing.dispose()
     palette.dispose()
     meshes.length = 0
   }
@@ -214,7 +219,7 @@ export function createViewer(
       const request = ++generation
       edges.stop()
       if (mode!=='shaded') {
-        const complete = await edges.prepare(meshes.map(m=>m.geometry),()=>new EdgeWorker())
+        const complete = await edges.prepare(meshes.map(m=>m.geometry),()=>new EdgeWorker(),drawingMode(mode))
         if (!complete || generation!==request) return false
       }
       display = mode

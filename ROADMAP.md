@@ -50,7 +50,9 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] P1 document services — register adapters and define explicit ownership and lifetime for multiple views of the same document. Extend transactions beyond mesh visibility.
 - [x] P2 Viewer layout — dock and resize Structure, customize viewport actions and remember browser preferences.
 - [x] E3 / VIEW-01 — Shaded, Shaded with edges and Wireframe in the toolbar, command palette and keyboard shortcuts. Cached mesh features on WebGL and CPU.
-- [ ] E3 — Hidden-line removed and hidden-line visible views. Verify depth, dashed occluded edges, section cuts and orthographic silhouettes across backends.
+- [x] E3 / VIEW-02 — Hidden lines removed and Hidden lines visible for orthographic meshes. Depth-tested dashes, section contours and silhouettes on CPU and WebGL.
+- [ ] E3 — Verify hidden-line pixel quality on device GPUs and phones. Cover thin features, cutouts and repeated document replacement at high pixel ratios.
+- [ ] E3 — Add section caps and optional hatching for closed solids. Preserve through holes and identify open boundaries.
 - [x] Viewer and Drawing visual refresh — graphite app frame, camera controls, orientation axes, direct part visibility and improved sample presentation.
 - [ ] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
 - [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.

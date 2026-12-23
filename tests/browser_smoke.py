@@ -240,6 +240,11 @@ def check(browser, backend, width, height):
         expect(display).to_have_attribute("aria-busy","false")
         expect(display).to_have_value("edges")
         button("Section").click()
+        for mode in ("hlv", "hlr"):
+            display.select_option(mode)
+            expect(display).to_have_attribute("aria-busy","false")
+            expect(display).to_have_value(mode)
+            expect(button("Section")).to_have_attribute("aria-pressed","true")
         display.select_option("wireframe")
         expect(display).to_have_value("wireframe")
         expect(button("Section")).to_have_attribute("aria-pressed","true")

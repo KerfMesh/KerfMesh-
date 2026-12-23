@@ -27,11 +27,11 @@
       {:else if id === 'display'}
         <div class="mode" title={'Display mode · '+displayModes[display].label}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
-            {#if display!=='wireframe'}
+            {#if display==='shaded' || display==='edges'}
               <path d="M3 7 12 2 21 7 12 12Z" fill="currentColor" stroke="none"/>
               <path d="M3 7 12 12V22L3 17Z" fill="currentColor" opacity=".55" stroke="none"/>
-            {:else}
-              <path d="M3 17 12 12 21 17M12 12V2" stroke-dasharray="2 2"/>
+            {:else if display!=='hlr'}
+              <path d="M3 17 12 12 21 17M12 12V2" stroke-dasharray={display==='hlv'?'2 2':'none'}/>
             {/if}
             <path d="M3 7 12 2 21 7V17L12 22 3 17Z M3 7 12 12 21 7M12 12V22"/>
             {#if display==='edges'}<path d="M3 7 12 12 21 7M12 12V22" stroke="#202226" stroke-width="2"/>{/if}

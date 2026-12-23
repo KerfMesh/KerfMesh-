@@ -34,6 +34,8 @@ interface ViewerActions {
 export const displayModes = {
   shaded: {label:'Shaded',shortcut:'Shift+D'},
   edges: {label:'Shaded with edges',shortcut:'Shift+E'},
+  hlr: {label:'Hidden lines removed',shortcut:'Shift+R'},
+  hlv: {label:'Hidden lines visible',shortcut:'Shift+T'},
   wireframe: {label:'Wireframe',shortcut:'Shift+W'},
 } as const satisfies Record<DisplayMode,{label:string;shortcut:string}>
 

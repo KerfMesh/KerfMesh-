@@ -1,3 +1,4 @@
+import { drawingMode, drawingStyle } from './hidden-lines'
 import { Color } from 'three'
 import type { DisplayMode } from './contracts'
 import type { DisplayMaterial } from './display-material'
@@ -9,6 +10,7 @@ export interface Stroke {
   rgb:number
   color:Color
   width:number
+  drawing?:ReturnType<typeof drawingStyle>
 }
 
 /** Compose with the original material, including the turned finish and alpha tests. */
@@ -65,6 +67,12 @@ export function lineStyle(material:DisplayMaterial,mode:DisplayMode,selected:boo
   if (mode!==line.mode) {
     line.mode = mode
     material.needsUpdate = true
+  }
+  const scale = Math.max(1,ratio)
+  line.drawing = drawingMode(mode) ? drawingStyle(dark,selected,scale) : undefined
+  if (line.drawing) {
+    line.width = (selected ? 1.3 : .88)*scale
+    return
   }
   const wire = mode==='wireframe'
   const ink = wire

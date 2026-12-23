@@ -3,7 +3,7 @@
  * Match exact Float32 endpoints within a part, independent of index and
  * direction. Open edges and creases of at least 25 degrees survive.
  */
-export function featureEdges(positions:Float32Array) {
+export function featureEdges(positions:Float32Array, adjacent?:Int16Array) {
   if (positions.length%9) throw Error('Expected expanded triangles')
   const count = positions.length/3
   const flags = new Uint8Array(count).fill(1)
@@ -51,7 +51,17 @@ export function featureEdges(positions:Float32Array) {
           } else {
             mate[prior] = i+k+1
             const dot = normals[i]*normals[j]+normals[i+1]*normals[j+1]+normals[i+2]*normals[j+2]
-            if ((reversed ? dot : -dot)>threshold) flags[i+k] = flags[prior] = 0
+            if ((reversed ? dot : -dot)>threshold) {
+              flags[i+k] = flags[prior] = 0
+              // Store the neighbour in the local winding for view-dependent silhouettes.
+              if (adjacent) {
+                const scale = reversed ? 32767 : -32767
+                for (let axis=0;axis<3;axis++) {
+                  adjacent[3*(i+k)+axis] = Math.round(scale*normals[j+axis])
+                  adjacent[3*prior+axis] = Math.round(scale*normals[i+axis])
+                }
+              }
+            }
           }
           break
         }
