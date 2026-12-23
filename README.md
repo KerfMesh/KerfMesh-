@@ -47,6 +47,25 @@ snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
 margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
+## Save perpendicular triangles and angles
+
+In **Measure**, use **Edge** and pick two edges. Select **⊥ to A**,
+**⊥ to B** or **⊥ both** when available, then **Save → Distance**.
+The viewer keeps the perpendicular, offset and diagonal. Clear the active
+reading to see the saved diagram alone. A square marks the right angle
+when the view has room. Rotate the model if the triangle looks flat.
+
+Choose **Save → Angle** for a separate angular annotation when the pair
+has directional references. This includes mesh edges and planar faces
+and supported CAD planes and cylinder axes. Enter angle limits in degrees,
+even when lengths display in inches. The angle is unsigned from 0° to 90°.
+The arc illustrates the directions at the midpoint between the witnesses.
+Use the numeric reading for the actual 3D angle.
+
+**Saved → Save JSON** writes version 2. Older files reopen with their
+recorded lengths but cannot reconstruct the missing triangle corner.
+Use **Export CSV** to compare angular and linear checks in separate columns.
+
 ## Review a dimension and clearance
 
 [Open the roller inspection](https://kerfmesh.ideallily8192.chatgpt.site/?demo=review)

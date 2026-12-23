@@ -3,7 +3,8 @@
   import { saveDimension, dimensionText, dimensionStatus, dimensionsCSV, openDimensions, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
-  import { formatLength, savedBadges, type Unit } from './dimensions'
+  import { annotationLayout, projectionPlan } from './annotation-layout'
+  import { formatLength, type Unit } from './dimensions'
 
   let {doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
@@ -20,18 +21,24 @@
   let editing=$state<number>()
   const current=$derived(editing===undefined ? undefined : rows[editing])
   let title=$state(''),note=$state(''),error=$state(''),notice=$state('')
-  let nominalMM=$state<number|undefined>(),toleranceMM=$state<number|undefined>()
+  let nominal=$state<number|undefined>(),tolerance=$state<number|undefined>()
+  let angular=$state(false)
+  const angle=$derived(result.comparison?.angleRad===undefined ? result.angle : result.comparison.angleRad*180/Math.PI)
+  const angleNames={lines:'Line angle',planes:'Plane angle',axes:'Axis angle','line-plane':'Line to plane','axis-plane':'Axis to plane'}
+  const degrees=(value:number)=>value.toFixed(digits)+'°'
+  const value=(d:SavedDimension)=>d.angular?degrees(d.angleDegrees!):format(d.distanceMM)
+  const plan=$derived(projectionPlan(visible.map(row=>row.d)))
   let job=$state.raw<AbortController>()
   let opened=$state(false)
   const names=$derived(new Map(doc.parts.map(p=>[p.id,p.name])))
   const format=(mm:number)=>formatLength(mm,unit,digits)+' '+unit
   const methods={minimum:'Minimum',toA:'Perpendicular to A',toB:'Perpendicular to B',common:'Common normal'}
-  const badges=$derived(savedBadges({width,height,tray},points,visible.map(({d,i})=>
-    (i+1)+' · '+(d.title==='Dimension '+(i+1)?'':d.title.slice(0,14)+(d.title.length>14?'…':'')+' · ')+format(d.distanceMM))))
+  const badges=$derived(annotationLayout({width,height,tray},points,plan,format,visible.map(({d,i})=>
+    (i+1)+' · '+(d.title==='Dimension '+(i+1)?'':d.title.slice(0,14)+(d.title.length>14?'…':'')+' · ')+(d.angular?'∠ ':'')+value(d))))
   $effect(()=>{count=rows.length})
   $effect(()=>{
     points=[]
-    viewer.projectDimensions?.(visible.flatMap(({d})=>d.witnesses.map(w=>w.pointM)),value=>points=value)
+    viewer.projectDimensions?.(plan.points,value=>points=value)
     return ()=>viewer.projectDimensions?.([])
   })
   onDestroy(()=>job?.abort())
@@ -42,8 +49,9 @@
     const d=i===undefined ? undefined : rows[i]
     title=d?.title??'Dimension '+(rows.length+1)
     note=d?.note??''
-    nominalMM=d?.nominalMM
-    toleranceMM=d?.toleranceMM
+    angular=!!d?.angular
+    nominal=d?.nominalDeg??d?.nominalMM
+    tolerance=d?.toleranceDeg??d?.toleranceMM
   }
   export function open(add:boolean) {
     opened=true
@@ -59,9 +67,10 @@
   function apply() {
     if (editing===undefined) return
     try {
-      const text=dimensionText({title,note,nominalMM,toleranceMM})
+      const text=dimensionText(angular ? {title,note,nominalDeg:nominal,toleranceDeg:tolerance}
+        : {title,note,nominalMM:nominal,toleranceMM:tolerance})
       if (editing===rows.length) {
-        commit([...rows,saveDimension(doc.parts,result,text,cutting)])
+        commit([...rows,saveDimension(doc.parts,result,text,cutting,angular?'angle':'distance')])
         modal.close()
       } else commit(rows.map((d,i)=>i===editing ? {...d,...text} : d))
     } catch (e) {error=(e as Error).message}
@@ -92,9 +101,31 @@
 
 {#if visible.length}
   <svg class="pins" aria-label="Saved dimension markers" width="100%" height="100%" bind:clientWidth={width} bind:clientHeight={height}>
-    {#each badges as {a,b,x,y,text,w,index}}
+    {#each badges as {a,b,x,y,text,w,index,diagram,arc}}
       <g>
         <title>{visible[index].d.title} · {text}</title>
+        {#if diagram}
+          <g class="saved-triangle">
+            <polygon points={diagram.vertices} fill="var(--fg)" fill-opacity=".06"/>
+            {#each ['var(--bg)','var(--fg)'] as ink,j}
+              <g fill="none" stroke={ink} stroke-width={j?1:2.5}>
+                <path d={diagram.legs} stroke-dasharray="5 3"/>
+                {#if diagram.square}<polyline points={diagram.square}/>{/if}
+              </g>
+            {/each}
+            <circle cx={diagram.base.x} cy={diagram.base.y} r="3" fill="var(--bg)" stroke="var(--fg)"/>
+            {#each diagram.labels as label}
+              <rect x={label.x-label.width/2} y={label.y-10} width={label.width} height="20" rx="4" fill="var(--bg)" stroke="var(--fg)" stroke-width=".7"/>
+              <text x={label.x} y={label.y+4} text-anchor="middle" fill="var(--fg)">{label.text}</text>
+            {/each}
+          </g>
+        {/if}
+        {#if arc}
+          <g class="saved-angle" fill="none">
+            <path d={arc} stroke="var(--bg)" stroke-width="3.5"/>
+            <path d={arc} stroke="var(--fg)" stroke-width="1.4"/>
+          </g>
+        {/if}
         <path d={`M${a.x} ${a.y} L${b.x} ${b.y} M${(a.x+b.x)/2} ${(a.y+b.y)/2} L${x} ${y}`} stroke="var(--bg)" stroke-width="3"/>
         <path d={`M${a.x} ${a.y} L${b.x} ${b.y} M${(a.x+b.x)/2} ${(a.y+b.y)/2} L${x} ${y}`} stroke="var(--fg)" stroke-width="1"/>
         {#each [a,b] as p}<circle cx={p.x} cy={p.y} r="3" fill="var(--fg)" stroke="var(--bg)"/>{/each}
@@ -115,14 +146,24 @@
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if editing!==undefined}
       <form onsubmit={e=>{e.preventDefault();apply()}}>
-        <b>{format(current?.distanceMM??result.mm??0)} · {methods[current?.method??result.method??'minimum']}</b>
+        {#if !current && result.angleReference && angle!==undefined}
+          <div class="choices" role="group" aria-label="Annotation type">
+            <button type="button" aria-pressed={!angular} onclick={()=>{if(angular){angular=false;nominal=tolerance=undefined;error=''}}}>Distance · {format(result.mm!)}</button>
+            <button type="button" aria-pressed={angular} onclick={()=>{if(!angular){angular=true;nominal=tolerance=undefined;error=''}}}>Angle · {degrees(angle)}</button>
+          </div>
+        {/if}
+        {#if angular}
+          <b>{degrees(current?.angleDegrees??angle!)} · {angleNames[(current?.angular??result.angleReference!).kind]}</b>
+        {:else}
+          <b>{format(current?.distanceMM??result.mm??0)} · {methods[current?.method??result.method??'minimum']}</b>
+        {/if}
         <label>Dimension title<input maxlength="64" required bind:value={title} /></label>
         <label>Note<textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
         <div class="limits">
-          <label>Nominal (mm)<input type="number" min="0" step="any" placeholder="Optional" bind:value={nominalMM} /></label>
-          <label>± Tolerance (mm)<input type="number" min="0" step="any" placeholder="Optional" bind:value={toleranceMM} /></label>
+          <label>Nominal ({angular?'°':'mm'})<input type="number" min="0" max={angular?90:undefined} step="any" placeholder="Optional" bind:value={nominal} /></label>
+          <label>± Tolerance ({angular?'°':'mm'})<input type="number" min="0" step="any" placeholder="Optional" bind:value={tolerance} /></label>
         </div>
-        <p>Limits use mm. Save JSON before closing or replacing the model to keep your annotations.</p>
+        <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use mm.'} Save JSON before closing or replacing the model to keep your annotations.</p>
         <div class="line">
           <button type="button" onclick={()=>edit()}>All dimensions</button>
           <button class="primary" type="submit">{current?'Apply changes':'Add dimension'}</button>
@@ -142,10 +183,14 @@
       <div class="list">
         {#each rows as d,i}
           <div class="item">
-            <div class="line"><b>{i+1} · {d.title}</b><strong>{format(d.distanceMM)}</strong></div>
-            <p>{d.witnesses.map(w=>names.get(w.part)).join(' ↔ ')} · {methods[d.method]}{d.extended?' on extension':''}{d.sectioned?' · Section active at capture':''}</p>
+            <div class="line"><b>{i+1} · {d.title}</b><strong>{value(d)}</strong></div>
+            <p>{d.witnesses.map(w=>names.get(w.part)).join(' ↔ ')} · {d.angular?angleNames[d.angular.kind]:methods[d.method]}{d.extended?' on extension':''}{d.sectioned?' · Section active at capture':''}</p>
+            {#if d.offsetMM!==undefined && d.diagonalMM!==undefined}
+              <p>{d.triangle?.facet?'Plane offset':'Offset'} {format(d.offsetMM)} · Diagonal {format(d.diagonalMM)}{d.triangle?'':' · Legacy values only'}</p>
+            {/if}
             <p>{d.provenance.source==='mesh'?'Mesh estimate':d.provenance.kernel+' · tolerance '+d.provenance.toleranceMetres+' m'}
-              {#if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
+              {#if d.nominalDeg!==undefined} · {d.nominalDeg} ± {d.toleranceDeg}° · <b>{dimensionStatus(d)}</b>
+              {:else if d.nominalMM!==undefined} · {d.nominalMM} ± {d.toleranceMM} mm · <b>{dimensionStatus(d)}</b>{/if}
             </p>
             {#if d.note}<div class="note">{d.note}</div>{/if}
             <div class="line">
@@ -158,7 +203,7 @@
           <p>Pick two features in Measure and choose Save, or open an existing dimensions file.</p>
         {/each}
       </div>
-      <p>Save JSON before leaving this model. Open JSON adds recorded values to the list. Check critical readings against the original. At limit means a margin below 0.0005 mm in magnitude.</p>
+      <p>Save JSON before leaving this model. Open JSON adds recorded values to the list. Check critical readings against the original. At limit means a margin below 0.0005 mm or 0.0005° in magnitude.</p>
     {/if}
   {/if}
 </dialog>
@@ -178,6 +223,9 @@
   form { display:grid; min-width:0; gap:12px; margin-top:16px }
   label { all:unset; display:grid; gap:6px; min-width:0; font-size:13px }
   label input,textarea { padding:10px; width:100%; min-width:0; font:inherit; color:inherit; border-radius:7px; background:var(--canvas); border:1px solid var(--line); cursor:text }
+  .choices { display:flex; gap:6px; flex-wrap:wrap }
+  .choices button { flex:1 }
+  .choices [aria-pressed=true] { background:var(--fg); color:var(--bg) }
   .limits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
   .list { max-height:47dvh; overflow:auto; margin-top:12px; border-block:1px solid var(--line) }
   .item { padding:12px 2px }

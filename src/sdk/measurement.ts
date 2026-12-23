@@ -51,7 +51,7 @@ export class Measurement {
       ? { name: 'Minimum distance', ends } : analysis[method]
     if (!choice) return
     this.triangle = method === 'minimum' ? undefined : dimensionTriangle(analysis,method)
-    this.status = { angle, method, features: analysis.features, common: !!analysis.common,
+    this.status = { angle, angleReference:this.pair.angleReference, method, features: analysis.features, common: !!analysis.common,
       reference: choice.name, extended: choice.extended, unavailable: choice.explanation }
     this.picks.forEach((p,i) => p.position.fromArray(choice.ends?.[i] ?? analysis.features[i].anchor))
     if (choice.ends) {

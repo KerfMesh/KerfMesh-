@@ -2,6 +2,32 @@
 
 ## Main branch
 
+### MEAS-02 · Persistent perpendicular triangles and angle annotations
+
+Site v45 retains the third point and foot of new perpendicular triangles.
+Save distance and angle separately for supported direction pairs. Angles
+use 0–90° and separate degree limits and CSV columns. The viewer projects
+the saved triangle and angle with the camera and omits ambiguous glyphs
+edge-on. Save JSON before leaving the model. The v2 reader accepts v1
+values without inventing missing geometry. No project archive, motion or
+dependency changes. Redeploy v44 to roll back and keep v2 files for v45.
+
+38 focused checks passed across annotations, kernel inspection, dimension
+geometry, feature resolution, projection, analytic measurements and the
+epic register. Build and type checks passed with zero errors or warnings.
+Standalone HTML is 1,310,349 bytes (+8,250). No full suite rerun.
+
+Chromium preview on a 100 × 60 mm right triangle OBJ recorded 40.03 mm
+perpendicular, 30.07 mm offset, 50.07 mm diagonal and an independent
+90° line angle within 90 ± 0.1°. Both overlays remained after Clear
+and switching to isometric. Exported both dimensions in a single JSON.
+Kernel references were checked with a fixture adapter. Live STEP and
+physical phone verification remain open.
+
+Next MEAS-02 work is saving single-feature measurements such as radius,
+diameter, edge length and face area. Saved values remain snapshots.
+Automatic remeasurement after geometry changes is still open.
+
 ### MEAS-02 · Saved distance annotations and combined reports
 
 Site v44 adds Save and Saved to Measure. Capture completed mesh and

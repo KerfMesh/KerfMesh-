@@ -292,3 +292,12 @@ roller 4 to verify only its label disappears. Restore visibility, edit
 the second title, remove and undo. Export CSV and JSON. A fresh model
 must start empty. Reopen JSON to recover 8 and 112 mm and the title edit.
 Reject corrupt or mismatched batches without changing the list.
+
+## Saved triangles and angle checks
+
+Measure two perpendicular boundary edges at nonzero offsets. Save the
+perpendicular and angle as independent rows. Verify three side lengths,
+a right-angle mark, a degree badge, separate limits and the CSV header.
+Clear the live pair. Orbit, hide and restore a part, and reopen the v2
+file on matching geometry. A v1 file must keep numeric values without
+adding a triangle at an arbitrary point.

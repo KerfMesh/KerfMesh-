@@ -3,11 +3,11 @@ import { closest, type Primitive } from './closest'
 import { analyze, describe, type Analysis } from './projection'
 import { circleAt } from './circle'
 
-import type { Snap as Kind, XYZ } from '../contracts'
+import type { Snap as Kind, XYZ, AngleReference } from '../contracts'
 export type { Snap as Kind, XYZ } from '../contracts'
 export type Pick = { kind: Kind; point: XYZ; index: number; positions?: Float32Array; normal?: XYZ; triangle?: XYZ[] }
 export type Request = { a: Pick; b: Pick; cut?: { normal: XYZ; constant: number } }
-export type Result = { ends: [XYZ, XYZ]; angle?: number; lines: XYZ[]; analysis: Analysis } | { error: string }
+export type Result = { ends: [XYZ, XYZ]; angle?: number; angleReference?:AngleReference; lines: XYZ[]; analysis: Analysis } | { error: string }
 export type Shape = { pieces: Primitive[]; direction?: Vector3; outline?: Line3[]; circle?: { radius: number; residual: number } }
 type Resolver = (pick: Pick, plane?: Plane) => Shape
 
@@ -158,11 +158,15 @@ export function evaluate({ a,b,cut }: Request): Result {
   const left = resolvers[a.kind](a,plane), right = resolvers[b.kind](b,plane)
   const pair = closest(left.pieces,right.pieces)
   const isLine = (p: Pick) => p.kind === 'edge' || p.kind === 'midpoint'
-  let angle: number | undefined
+  let angle: number | undefined, angleReference:AngleReference|undefined
   if (left.direction && right.direction) {
     angle = Math.acos(Math.min(1, Math.abs(left.direction.dot(right.direction)))) * 180 / Math.PI
-    if (isLine(a) !== isLine(b)) angle = 90 - angle
+    const mixed=isLine(a)!==isLine(b)
+    if (mixed) angle = 90 - angle
+    const x=left.direction.toArray(),y=right.direction.toArray()
+    angleReference={kind:mixed?'line-plane':isLine(a)?'lines':'planes',
+      directions:mixed && isLine(b)?[y,x]:[x,y]}
   }
   const lines = segments(left,plane).concat(segments(right,plane))
-  return { ends: [pair.a.toArray(),pair.b.toArray()], angle, lines, analysis: analyze(a,b,left,right,plane) }
+  return { ends: [pair.a.toArray(),pair.b.toArray()], angle, angleReference, lines, analysis: analyze(a,b,left,right,plane) }
 }

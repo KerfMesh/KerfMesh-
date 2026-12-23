@@ -137,6 +137,29 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Saved angle and triangle geometry (MEAS-02)
+
+Version 2 of the local dimensions JSON adds a perpendicular foot index,
+a world-space base in metres and the facet flag. Loading verifies all
+three lengths and the right-triangle relation. Version 1 records lack
+the third point. They retain their numeric values without an invented
+base. Loading still requires matching assembly geometry.
+
+An angular annotation retains the two occurrence witnesses for placement,
+two unit directions and a reference type. Lines and axes use their
+directions. Planes use normals. A mixed comparison places the line or
+axis first and uses its projection on the plane. The label shows the
+smaller unsigned angle in degrees. Its optional nominal and tolerance
+are separate from length limits. The CSV leaves the distance and mm
+limit cells empty for angular records. Reopening verifies consistency
+between the directions and angle without invoking a new CAD query.
+
+The orthographic renderer projects witness positions, triangle bases
+and angle directions together. Arc glyphs sit at the witness midpoint
+and depict the directions at a common scale. Projected angles can be
+foreshortened. Edge-on and degenerate views omit ambiguous marks.
+The list retains measurements when overlay labels cannot fit.
+
 ### Saved distance annotations (MEAS-02)
 
 The mesh tool publishes its chosen projection endpoints. The CAD tool

@@ -201,3 +201,12 @@ and provenance. Support local undo, redo and atomic import against matching
 geometry. Limit JSON input and output to 1 MiB. Generate spreadsheet-safe
 CSV and rerender labels with camera changes. Budget 18 KiB over v43
 (1,284,181 bytes). Keep project archives and motion unchanged.
+
+## MEAS-02 · Persistent triangles and angles
+
+Retain the foot, world base and facet flag of a perpendicular triangle.
+Support a separate smaller unsigned angle annotation with explicit degree
+limits and source directions. Validate lengths, directions and units.
+Read v1 dimensions without synthesizing missing geometry. Write v2 and
+keep the existing size and count limits. Budget 14 KiB over v44
+(1,302,099 bytes). No new dependency or change to motion.

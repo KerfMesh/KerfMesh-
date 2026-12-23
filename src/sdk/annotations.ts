@@ -1,4 +1,4 @@
-import type { DistanceWitness, Metric, Part, Reading } from './contracts'
+import type { DistanceWitness, Metric, Part, Reading, AngleReference, DimensionTriangle, XYZ } from './contracts'
 import { meshProvenance, type MeasurementProvenance } from './kernel'
 import { comparison } from './review'
 import { fingerprint } from './review-package'
@@ -8,6 +8,8 @@ export interface DimensionText {
   note:string
   nominalMM?:number
   toleranceMM?:number
+  nominalDeg?:number
+  toleranceDeg?:number
 }
 
 export interface SavedDimension extends DimensionText {
@@ -21,6 +23,9 @@ export interface SavedDimension extends DimensionText {
   offsetMM?:number
   diagonalMM?:number
   angleDegrees?:number
+  /** Present only for an independent angle annotation. */
+  angular?:AngleReference
+  triangle?:Pick<DimensionTriangle,'base'|'foot'|'facet'>
 }
 
 export const maxDimensions=100
@@ -29,16 +34,59 @@ const invalid='Invalid saved dimension.'
 const nonnegative=(n:unknown):n is number=>typeof n==='number' && Number.isFinite(n) && n>=0
 const plain=(s:unknown,n:number):s is string=>typeof s==='string' && s.length<=n
 
-export function dimensionText({title,note,nominalMM,toleranceMM}:DimensionText):DimensionText {
+export function dimensionText({title,note,nominalMM,toleranceMM,nominalDeg,toleranceDeg}:DimensionText):DimensionText {
   if (!plain(title,64) || !title.trim() || !plain(note,500)) throw Error('Enter a title up to 64 characters and a note up to 500.')
   if ((nominalMM!==undefined || toleranceMM!==undefined) && (!nonnegative(nominalMM) || !nonnegative(toleranceMM)))
     throw Error('Enter both nominal and ± tolerance in mm, or leave both empty.')
-  return {title:title.trim(),note,nominalMM,toleranceMM}
+  if ((nominalDeg!==undefined || toleranceDeg!==undefined) &&
+      (!nonnegative(nominalDeg) || nominalDeg>90 || !nonnegative(toleranceDeg)))
+    throw Error('Enter a nominal angle from 0 to 90° and a non-negative tolerance, or leave both empty.')
+  return {title:title.trim(),note,nominalMM,toleranceMM,nominalDeg,toleranceDeg}
 }
 
 export function dimensionStatus(d:SavedDimension) {
+  if (d.angular) return d.nominalDeg===undefined || d.toleranceDeg===undefined ? 'Unchecked'
+    : comparison(d.toleranceDeg-Math.abs(d.angleDegrees!-d.nominalDeg))
   if (d.nominalMM===undefined || d.toleranceMM===undefined) return 'Unchecked'
   return comparison(d.toleranceMM-Math.abs(d.distanceMM-d.nominalMM))
+}
+
+function vector(v:unknown):v is XYZ {
+  return Array.isArray(v) && v.length===3 && v.every(Number.isFinite)
+}
+const lengthMM=(a:XYZ,b:XYZ)=>Math.hypot(...a.map((n,i)=>n-b[i]))*1000
+const close=(a:number,b:number)=>Math.abs(a-b)<=Math.max(1e-6,b*1e-12)
+
+function triangleData(d:SavedDimension) {
+  const t=d.triangle
+  if (t===undefined) return
+  if (!t || !vector(t.base) || (t.foot!==0 && t.foot!==1) || typeof t.facet!=='boolean'
+    || d.method==='minimum' || (d.method==='toA' && t.foot!==0) || (d.method==='toB' && t.foot!==1)
+    || !nonnegative(d.offsetMM) || !nonnegative(d.diagonalMM)
+    || !close(lengthMM(t.base,d.witnesses[t.foot].pointM),d.offsetMM)
+    || !close(lengthMM(t.base,d.witnesses[1-t.foot].pointM),d.diagonalMM)
+    || !close(Math.hypot(d.offsetMM,d.distanceMM),d.diagonalMM)) throw Error('Invalid perpendicular triangle.')
+  const base:XYZ=[...t.base]
+  return {foot:t.foot,facet:t.facet,base}
+}
+
+function angleData(d:SavedDimension):AngleReference|undefined {
+  const ref=d.angular
+  if (ref===undefined) {
+    if (d.nominalDeg!==undefined || d.toleranceDeg!==undefined) throw Error(invalid)
+    return
+  }
+  if (!ref || !['lines','planes','line-plane','axes','axis-plane'].includes(ref.kind)
+    || !Array.isArray(ref.directions) || ref.directions.length!==2
+    || !ref.directions.every(v=>vector(v) && Math.abs(Math.hypot(...v)-1)<1e-9)
+    || d.triangle!==undefined || d.offsetMM!==undefined || d.nominalMM!==undefined || d.toleranceMM!==undefined
+    || !nonnegative(d.angleDegrees) || d.angleDegrees>90) throw Error('Invalid angle annotation.')
+  const [a,b]=ref.directions
+  const dot=Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])
+  const radians=d.angleDegrees*Math.PI/180
+  const expected=ref.kind.endsWith('-plane')?Math.sin(radians):Math.cos(radians)
+  if (Math.abs(expected-dot)>1e-9) throw Error('Angle does not match its references.')
+  return {kind:ref.kind,directions:[[...a],[...b]]}
 }
 
 function validated(d:SavedDimension,ids:Set<string>):SavedDimension {
@@ -46,13 +94,13 @@ function validated(d:SavedDimension,ids:Set<string>):SavedDimension {
       !['minimum','toA','toB','common'].includes(d.method) || typeof d.extended!=='boolean' ||
       typeof d.sectioned!=='boolean' || typeof d.shown!=='boolean' || !nonnegative(d.distanceMM)) throw Error(invalid)
   function witness(w:DistanceWitness):DistanceWitness {
-    if (!w || !ids.has(w.part) || !Array.isArray(w.pointM) || w.pointM.length!==3 || !w.pointM.every(Number.isFinite))
+    if (!w || !ids.has(w.part) || !vector(w.pointM))
       throw Error('Missing part or invalid dimension point.')
     return {part:w.part,pointM:[...w.pointM]}
   }
   const a=witness(d.witnesses[0]), b=witness(d.witnesses[1])
-  const distance=Math.hypot(...a.pointM.map((v,i)=>v-b.pointM[i]))*1000
-  if (!Number.isFinite(distance) || Math.abs(distance-d.distanceMM)>Math.max(1e-6,d.distanceMM*1e-12))
+  const distance=lengthMM(a.pointM,b.pointM)
+  if (!close(distance,d.distanceMM))
     throw Error('Dimension does not match the saved points.')
   const p=d.provenance
   let provenance:MeasurementProvenance
@@ -64,16 +112,21 @@ function validated(d:SavedDimension,ids:Set<string>):SavedDimension {
   if ((angleDegrees!==undefined && !Number.isFinite(angleDegrees)) ||
     ((offsetMM!==undefined || diagonalMM!==undefined) && (!nonnegative(offsetMM) || !nonnegative(diagonalMM)))) throw Error(invalid)
   return {...dimensionText(d),witnesses:[a,b],distanceMM:d.distanceMM,method:d.method,extended:d.extended,
-    shown:d.shown,sectioned:d.sectioned,provenance,offsetMM,diagonalMM,angleDegrees}
+    shown:d.shown,sectioned:d.sectioned,provenance,offsetMM,diagonalMM,angleDegrees,triangle:triangleData(d),angular:angleData(d)}
 }
 
-export function saveDimension(parts:readonly Part[],reading:Reading,text:DimensionText,sectioned=false):SavedDimension {
+export function saveDimension(parts:readonly Part[],reading:Reading,text:DimensionText,sectioned=false,kind:'distance'|'angle'='distance'):SavedDimension {
   const {witnesses,mm,provenance,triangle}=reading
   if (!witnesses || mm===undefined || !provenance || reading.error || reading.unavailable || reading.calculating)
     throw Error('Finish a distance measurement first.')
+  const angular=kind==='angle' ? reading.angleReference : undefined
+  if (kind==='angle' && !angular) throw Error('Choose two directional features to save an angle.')
+  const legs=angular ? undefined : triangle
+  const angle=reading.comparison?.angleRad
   return validated({...text,witnesses,distanceMM:mm,provenance,method:reading.method??'minimum',
-    extended:!!reading.extended,shown:true,sectioned,angleDegrees:reading.angle,
-    offsetMM:triangle?.offsetMM,diagonalMM:triangle?.diagonalMM},new Set(parts.map(p=>p.id)))
+    extended:!!reading.extended,shown:true,sectioned,angular,triangle:legs,
+    angleDegrees:angle===undefined?reading.angle:angle*180/Math.PI,
+    offsetMM:legs?.offsetMM,diagonalMM:legs?.diagonalMM},new Set(parts.map(p=>p.id)))
 }
 
 function checkRows(parts:readonly Part[],rows:SavedDimension[]) {
@@ -84,7 +137,7 @@ function checkRows(parts:readonly Part[],rows:SavedDimension[]) {
 
 export async function packDimensions(parts:readonly Part[],items:SavedDimension[],signal:AbortSignal) {
   const dimensions=checkRows(parts,items)
-  const data={format:'KerfMesh Dimensions',version:1,geometry:await fingerprint(parts,signal),dimensions}
+  const data={format:'KerfMesh Dimensions',version:2,geometry:await fingerprint(parts,signal),dimensions}
   if (new Blob([JSON.stringify(data,null,2)]).size>limit) throw Error('Dimensions exceed 1 MiB.')
   return data
 }
@@ -95,8 +148,9 @@ export async function openDimensions(parts:readonly Part[],file:Blob,signal:Abor
   let data
   try { data=JSON.parse(await file.text()) } catch { throw Error('Invalid dimensions file.') }
   signal.throwIfAborted()
-  if (data?.format!=='KerfMesh Dimensions' || data.version!==1) throw Error('Choose a KerfMesh dimensions JSON file.')
+  if (data?.format!=='KerfMesh Dimensions' || ![1,2].includes(data.version)) throw Error('Choose a KerfMesh dimensions JSON file.')
   const rows=checkRows(parts,data.dimensions)
+  if (data.version===1 && rows.some(d=>d.angular || d.triangle)) throw Error('Invalid legacy dimensions file.')
   if (data.geometry!==await fingerprint(parts,signal)) throw Error('Geometry changed. Open the original model and try again.')
   return rows
 }
@@ -115,9 +169,11 @@ export function dimensionsCSV(parts:readonly Part[],items:SavedDimension[]) {
     const [a,b]=d.witnesses
     const p=d.provenance
     return [i+1,d.title,a.part,names.get(a.part),b.part,names.get(b.part),d.method,d.sectioned?'Yes':'No',d.extended?'Yes':'No',
-      d.distanceMM,d.nominalMM,d.toleranceMM,d.nominalMM===undefined?undefined:d.distanceMM-d.nominalMM,
+      d.angular?undefined:d.distanceMM,d.nominalMM,d.toleranceMM,d.nominalMM===undefined?undefined:d.distanceMM-d.nominalMM,
       dimensionStatus(d),d.offsetMM,d.diagonalMM,d.angleDegrees,p.source,p.source==='brep'?p.kernel:undefined,
-      p.toleranceMetres??undefined,d.note,...a.pointM,...b.pointM].map(cell).join(',')
+      p.toleranceMetres??undefined,d.note,...a.pointM,...b.pointM,d.angular?'Angle':'Distance',d.angular?.kind,
+      d.nominalDeg,d.toleranceDeg,d.nominalDeg===undefined?undefined:d.angleDegrees!-d.nominalDeg,
+      d.triangle ? (d.triangle.foot?'B':'A') : undefined,...(d.triangle?.base??[undefined,undefined,undefined])].map(cell).join(',')
   })
-  return ['No,Title,Part A ID,Part A,Part B ID,Part B,Method,Section active,On extension,Distance mm,Nominal mm,Tolerance +/- mm,Deviation mm,Result,Offset mm,Diagonal mm,Angle deg,Source,Kernel,Kernel tolerance m,Note,Ax m,Ay m,Az m,Bx m,By m,Bz m',...lines].join('\r\n')+'\r\n'
+  return ['No,Title,Part A ID,Part A,Part B ID,Part B,Method,Section active,On extension,Distance mm,Nominal mm,Tolerance +/- mm,Deviation mm,Result,Offset mm,Diagonal mm,Angle deg,Source,Kernel,Kernel tolerance m,Note,Ax m,Ay m,Az m,Bx m,By m,Bz m,Annotation,Angle reference,Nominal deg,Tolerance +/- deg,Deviation deg,Foot,Base X m,Base Y m,Base Z m',...lines].join('\r\n')+'\r\n'
 }

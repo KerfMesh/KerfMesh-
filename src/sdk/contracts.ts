@@ -34,7 +34,13 @@ export type CapReport = { busy:boolean; failed:boolean; filled:number; open:numb
 export type Section = { axis:'x'|'y'|'z'; fraction:number; flipped:boolean; fill?:SectionFill }
 export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
 export type DistanceWitness = {part:string; pointM:XYZ}
+// For mixed references the line or axis always comes first.
+export type AngleReference = {
+  kind:'lines'|'planes'|'line-plane'|'axes'|'axis-plane'
+  directions:[XYZ,XYZ]
+}
 export type Reading = {
+  angleReference?:AngleReference
   /** Absent on empty readings and legacy adapters. Decimal precision is independent. */
   provenance?: MeasurementProvenance
   method?: Metric

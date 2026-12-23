@@ -82,6 +82,7 @@ test('native axis spacing supplements the finite minimum and clears at the next 
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(last().mm, 25)
   assert.equal(last().comparison?.spacingM, 0.037)
+  assert.deepEqual(last().angleReference,{kind:'axes',directions:[[0,0,1],[0,0,1]]})
   assert.equal(last().features?.[1].surface?.kind, 'cylinder')
   assert.equal(last().features?.[1].cadFace?.faceId, 'B')
   hit(0)

@@ -1,6 +1,6 @@
 import { compareSurfaces } from './analytic'
 import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
-import type { Reading } from './contracts'
+import type { Reading, AngleReference } from './contracts'
 import type { BRepSession, FaceRef } from './kernel'
 
 type Target = { ref: FaceRef; label: string; position: Vector3 }
@@ -64,8 +64,15 @@ export class CadInspection {
         this.picks.forEach((pick,i) => pick.position.fromArray(answer.witnesses[i]))
         const [start, end] = this.picks
         const comparison = answer.surfaces && compareSurfaces(...answer.surfaces)
+        const [u,v]=answer.surfaces??[]
+        let angleReference:AngleReference|undefined
+        if (u && v && u.kind!=='sphere' && v.kind!=='sphere') {
+          const mixed=u.kind!==v.kind
+          angleReference={kind:mixed?'axis-plane':u.kind==='plane'?'planes':'axes',
+            directions:mixed && u.kind==='plane' ? [v.direction,u.direction] : [u.direction,v.direction]}
+        }
         this.status = {
-          comparison,
+          comparison,angleReference,
           witnesses:[{part:a.partId,pointM:answer.witnesses[0]},{part:b.partId,pointM:answer.witnesses[1]}],
           provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
           features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref,

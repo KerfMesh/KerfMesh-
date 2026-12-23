@@ -34,21 +34,21 @@ function free(p: Badge, frame: Frame, used: Badge[], vertices: Point[]) {
 }
 
 /** Place horizontal values outside each side, keeping the toolbar and nearby values readable. */
-export function badges(frame: Frame, vertices: Point[], values: string[]): Badge[] {
+export function badges(frame: Frame, vertices: Point[], values: string[], reserved:Badge[]=[]): Badge[] {
   const used: Badge[] = []
   const [f,s,b] = vertices
   const signed = area(f,s,b)
   if (Math.abs(signed) < 0.1*length(f,s)*length(f,b) || Math.abs(signed) < 250) return []
   for (const [i,[a,z]] of [[f,s],[b,f],[s,b]].entries()) {
     const d = length(a,z)
-    if (d < 26) continue
+    if (d < 26 || !values[i]) continue
     const text = values[i], width = 12 + text.length*6.4
     const nx = (z.y-a.y)*Math.sign(signed)/d, ny = (a.x-z.x)*Math.sign(signed)/d
     const gap = 5 + Math.abs(nx)*width/2 + Math.abs(ny)*10
     for (const fraction of [0.5,0.33,0.67,0.2,0.8]) {
       const p = along(a,z,fraction)
       const box = {x:p.x+nx*gap,y:p.y+ny*gap,width,text,primary:i===0}
-      if (free(box,frame,used,vertices)) { used.push(box); break }
+      if (free(box,frame,used,vertices) && free(box,frame,reserved,vertices)) { used.push(box); break }
     }
   }
   return used
