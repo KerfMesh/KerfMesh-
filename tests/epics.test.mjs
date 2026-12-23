@@ -7,12 +7,14 @@ const rows = register.split('\n').filter(line => /^\| E\d+ \|/.test(line))
   .map(line => line.split('|').slice(1,-1).map(field => field.trim()))
 const states = ['Partial','Planned','Deferred','Example','Accepted']
 
-test('the epic register preserves all 26 scopes and reconciles its status counts', () => {
-  assert.deepEqual(rows.map(row => row[0]), Array.from({length:26}, (_,i) => 'E' + i))
+test('the epic register preserves the original 26 scopes and the supplier review epic and reconciles its status counts', () => {
+  assert.deepEqual(rows.map(row => row[0]), Array.from({length:27}, (_,i) => 'E' + i))
   const counts = states.map(state => rows.filter(row => row[2] === state).length)
   assert.ok(register.includes('| ' + states.join(' | ') + ' |\n'))
   assert.ok(register.includes('| ' + counts.join(' | ') + ' |\n'))
   assert.equal(rows[21][2],'Example')
+  assert.match(rows[26][1],/Engineering Tool Friction/)
+  for (let i=1;i<=4;i++) assert.ok(register.includes('**S26.'+i+' ·'))
 })
 
 test('every epic identifies its scope, evidence or dependency, and an exit check', () => {

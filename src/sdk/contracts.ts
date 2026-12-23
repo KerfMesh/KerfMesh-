@@ -27,7 +27,9 @@ export type DimensionTriangle = {
   facet: boolean
 }
 
-export type Section = { axis: 'x' | 'y' | 'z'; fraction: number; flipped: boolean }
+export type SectionFill = 'open' | 'solid' | 'hatch' | 'cross'
+export type CapReport = { busy:boolean; failed:boolean; filled:number; open:number; skipped:number }
+export type Section = { axis:'x'|'y'|'z'; fraction:number; flipped:boolean; fill?:SectionFill }
 export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
 export type Reading = {
   /** Absent on empty readings and legacy adapters. Decimal precision is independent. */
@@ -96,7 +98,7 @@ export interface Renderer {
 export interface ViewerServices<Target, Source> {
   /** Attach a renderer to an application-owned surface. */
   createViewer(target: Target, pick: (id: string) => void, orient?: (faces: CubeFace[]) => void,
-    report?: (reading: Reading) => void): Renderer
+    report?: (reading: Reading) => void, caps?: (state:CapReport)=>void): Renderer
   /** Parse local model data with explicit metres per source unit. */
   read(source: Source, scale: number, signal: AbortSignal, companions?: readonly Source[]): Promise<Part[]>
   /** Start an optional CAD worker after consent. */

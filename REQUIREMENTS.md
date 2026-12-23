@@ -18,5 +18,6 @@ Target backlog; implementation status lives in PROGRESS.md. Original E0–E20 ep
 | DUCT-01 | Generic routing and profile catalog, fittings, support placement/suggestions, beam statics, clash, airflow/pressure loss, rule packs, BOM/cut list/support report. Validate against hand calculations and applicable standards. |
 | SIM-01 | Solver plugins, rigid bodies, result layers, timeline; FEA/CFD/CAM later with independent validation. |
 | UI-01 | Original premium monochrome design, docking, command palette, context tools, inspector, shortcuts, accessibility and touch. |
+| REVIEW-01 | E26 browser review without a full CAD authoring seat. Provide format and conversion guidance, responsive large-assembly navigation, dimension and clearance checks and revision-aware collaboration. Validate with suppliers and shop-floor reviewers. |
 | PERF-01 | Measure first load, memory, frame times on 100k/1M/10M triangle scenes and 500-part assembly; set hardware-specific budgets before release. |
 | SEC-01 | Untrusted file limits, plugin permissions, local-first privacy, dependency and license review. |

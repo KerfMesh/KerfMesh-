@@ -115,3 +115,12 @@ source cutouts, selection, camera and picking. Reuse part geometry and
 cache extra adjacency only on demand. Test depth order and clipping on CPU,
 shader passes and cleanup on WebGL. Target 24 KiB over 1,208,929 standalone
 bytes. Exact B-Rep curves and drawing export remain separate.
+
+## VIEW-03 · Mesh section caps
+
+Intersect the assembled mesh in metres with the current axis plane.
+Fill only closed cuts, preserving through holes. Leave open or ambiguous
+parts uncapped with feedback. Keep cap resources out of the document,
+picking, mass, bounds and measurements. Cancel stale work and release
+temporary geometry. Verify dimensions, nesting, degeneracies, cancellation
+and rendering. Target 20 KiB over 1,217,013 standalone bytes.

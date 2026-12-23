@@ -11,9 +11,11 @@ import { softwareRenderer } from './software'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
-import type { Renderer, Reading, DisplayMode } from './contracts'
+import type { Renderer, Reading, DisplayMode, CapReport } from './contracts'
 import { installDisplayMode, lineStyle } from './display-mode'
 import { HiddenLines, drawingMode } from './hidden-lines'
+import { SectionLayer } from './section-layer'
+import SectionWorker from './section-worker?worker&inline'
 import { EdgeCache } from './edge-cache'
 import EdgeWorker from './edge-worker?worker&inline'
 
@@ -64,6 +66,7 @@ export function createViewer(
   pick: (id: string) => void,
   orient?: (faces: CubeFace[]) => void,
   report?: (result: Reading) => void,
+  reportCaps?: (state:CapReport)=>void,
 ): Renderer {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
   const renderer = context
@@ -76,6 +79,7 @@ export function createViewer(
   const meshes: Mesh[] = []
   const edges = new EdgeCache()
   const drawing = new HiddenLines()
+  const caps = new SectionLayer(scene,draw,()=>new SectionWorker(),reportCaps)
   let display:DisplayMode = 'shaded', selected = '', darkTheme = false, generation = 0
   const updateLine = (mesh:Mesh) => lineStyle(mesh.material,display,mesh.name===selected,darkTheme,renderer.getPixelRatio())
   let palette = materialSet()
@@ -105,6 +109,7 @@ export function createViewer(
     if (!frame)
       frame = requestAnimationFrame(() => {
         frame = 0
+        caps.sync(selected,darkTheme,renderer.getPixelRatio(),display==='wireframe')
         if (renderer instanceof T.WebGLRenderer && drawingMode(display)) {
           drawing.render(renderer,scene,camera,meshes,plane,display==='hlv')
         } else renderer.render(scene, camera)
@@ -210,6 +215,7 @@ export function createViewer(
       scene.remove(m)
       release(m)
     }
+    caps.clear()
     drawing.dispose()
     palette.dispose()
     meshes.length = 0
@@ -264,11 +270,15 @@ export function createViewer(
     section(cut) {
       cad.reset()
       cad.active = false
-      plane = cut ? sectionPlane(assembled, cut) : undefined
+      const next = cut ? sectionPlane(assembled,cut) : undefined
+      if (!next || !plane?.equals(next)) measurement.reset()
+      plane = next
       renderer.clippingPlanes = plane ? [plane] : []
-      measurement.reset()
+      const offset = plane && cut ? -plane.constant * plane.normal[cut.axis] : 0
+      if (cut) caps.set(meshes,'xyz'.indexOf(cut.axis),offset,cut.fill ?? 'open')
+      else caps.clear()
       draw()
-      return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
+      return offset*1000
     },
     load(parts, model) {
       const { next, bounds, materials } = stage(parts)

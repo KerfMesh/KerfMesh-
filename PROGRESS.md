@@ -2,6 +2,36 @@
 
 ## Main branch
 
+### E26 · Engineering Tool Friction
+
+Added a planned supplier and shop-floor review epic. The register now
+tracks 27 IDs, keeping the original E0–E25. Its four scenarios cover
+CAD access and conversion, large assemblies, browser inspection and
+revision-aware collaboration. This planning change adds no proprietary
+translator, hosted service or performance guarantee.
+
+### VIEW-03 · Section caps and hatching
+
+Site v37 adds [cross-hatched sections](https://kerfmesh.ideallily8192.chatgpt.site/?section=cross).
+Choose Open, Solid, Hatch or Cross-hatch. The default Viewer fill is Hatch.
+Wireframe hides caps. Picks continue to target retained source geometry.
+Open boundaries, non-opaque parts and budget limits can leave cuts unfilled.
+These fills use mesh estimates. Exact CAD sections and robust handling of
+overlapping or self-intersecting shells remain open. Motion stays paused.
+The previous deployment is v36.
+
+34 focused checks passed across section geometry, rendering, inspection,
+measurement and the epic register. A nested 8 × 8 fixture with a 4 × 4 hole,
+a 2 × 2 island and a disjoint 2 × 2 square returned 56 square units within
+0.0001. An open tube produced no cap. The production build had no errors
+or warnings. Standalone size is 1,225,531 bytes (+8,518 within 20 KiB).
+No dependencies added. Full regression stays on the morning schedule.
+
+Chromium CPU preview showed five capped parts on the centre X and Z cuts
+and three on Y. Tested all fill choices, Flip and hidden-line mode with
+history at R0. Reviewed CPU renders and compiled the hatch shader snippet
+with Mesa GLES 3.2. Physical phones and hardware GPU output remain untested.
+
 ### VIEW-02 · Hidden-line drawing views
 
 Site v36 adds [Hidden lines removed](https://kerfmesh.ideallily8192.chatgpt.site/?display=hlr)

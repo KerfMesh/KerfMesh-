@@ -1,6 +1,6 @@
 # KerfMesh Viewer · 0.4.2 inspection pilot
 
-See [the 26-epic register and release checks](EPICS.md) for tested capabilities, remaining scope and acceptance criteria.
+See [the 27-epic register and release checks](EPICS.md) for tested capabilities, remaining scope and acceptance criteria.
 
 After building, open dist/index.html in a modern browser. WebGL 2 is preferred. If WebGL 2 is unavailable, the viewer uses Canvas 2D with a CPU depth buffer and flat shading. The footer shows which renderer is running. Large files and high zoom levels can be slow in CPU mode. The mesh demo runs offline. STEP requires the complete dist directory served over HTTPS or localhost.
 
@@ -427,7 +427,8 @@ In the panel, **History** lets you return to any retained visibility state. Redo
 - **Part** lets you select two different visible parts on the canvas or in Structure. Try the sample spur gear and drive sleeve for a gap of about 8.29 mm. The result is the minimum between mesh surfaces. Intersecting surfaces give zero. Enclosure can still give a positive gap, so this tool cannot determine interference or penetration depth.
 - You can change the selector between picks, for example from Vertex to Face. The solid dimension line connects the closest locations on the finite features. Two edges or two faces also show the smaller unsigned angle (0–90°) between directions or normals. A zero angle can describe parallel or antiparallel features.
 - **Midpoint** snaps to the centre of a retained boundary segment. **Circle** fits a centre to the closest closed rim on a flat face. Tap just outside a hole on the flat material. Select two circles for centre spacing. For example, opposite holes in the sample gear are 130 mm apart with 32 mm rim diameters. A bevel can change the rim diameter relative to the bore.
-- Use **Section** to move a single X, Y or Z plane through the assembled model. The slider shows its world coordinate in millimetres. Flip reverses the visible side. You can measure through the opening. The cut is uncapped and leaves the source geometry, bounds and triangle counts unchanged.
+- Use **Section** to move a single X, Y or Z plane through the assembled model. The slider shows its world coordinate in millimetres. Flip reverses the visible side. You can measure through the opening. Choose **Open**, **Solid**, **Hatch** (default) or **Cross-hatch** from **Fill**. [Try a cross-hatched cut](https://kerfmesh.ideallily8192.chatgpt.site/?section=cross). The fill is a display aid. Picks pass through it to the retained mesh. The source geometry, bounds and triangle counts stay unchanged.
+- **Capped** counts visible parts with a filled section. **Open** identifies parts with an open or ambiguous boundary. **Skipped** covers a processing limit, a transparent or masked material, or a temporary pose. Wireframe hides fill. Caps are mesh estimates. Very thin features, overlapping shells and self-intersections may give incomplete or misleading contours. Use Open to inspect the underlying cut.
 - Either inspection tool returns the sample to its assembled position. Changing the cut, hiding a measured part or loading a new file clears the reading. Toggle a tool again to close it. Escape closes Measure first.
 - Expand or collapse GLB, glTF or OBJ groups in Structure. Search reveals matching paths and restores the prior fold state when cleared. The sample contains Transmission, Hub and Mounting groups.
 

@@ -2,7 +2,7 @@ Viewer mounts one Renderer. Selection is shared by the tree and canvas. Open is 
 
 The orientation cube projects visible faces from the camera rotation. The Views menu provides all axis directions and the isometric preset. Fit preserves the current orbit angle. Search filters the list only. Desktop properties show the selection or visible assembly triangle count and axis bounds. The compact layout prioritizes bounds. Failed imports retain the current document.
 
-The inspection controls can coexist. Opening either resets explosion to zero. The SVG markers follow the orbiting camera. A third point begins a new pair. The displayed distance describes mesh geometry and defaults to two decimal places in millimetres. Section controls move one uncapped plane at a time, with an optional side reversal. A changed cut invalidates the reading. Search temporarily reveals matching branches without changing stored fold state.
+The inspection controls can coexist. Opening either resets explosion to zero. The SVG markers follow the orbiting camera. A third point begins a new pair. The displayed distance describes mesh geometry and defaults to two decimal places in millimetres. Section controls move one axis plane at a time, with an optional side reversal. A changed plane invalidates the reading. Changing only the fill retains it. Search temporarily reveals matching branches without changing stored fold state.
 
 The type selector applies to the next pick. With one pick present it preserves that feature so an edge and a face can be combined. Part mode also accepts visible parts from Structure. Clear, Cancel and closing the tool discard pending work.
 
@@ -221,3 +221,11 @@ Expose Hidden lines removed (Shift+R) and Hidden lines visible (Shift+T)
 in Display mode and Commands. Keep selection, section and the current
 revision when switching. The assembly demo accepts ?display=hlr and
 ?display=hlv. A newly loaded document still defaults to Shaded.
+
+## VIEW-03 · Section fill
+
+Offer Open, Solid, Hatch and Cross-hatch. Default to Hatch. Keep the
+position readout in millimetres, Flip and keyboard access. Show a status
+for pending, incomplete, open, skipped and capped parts. Let users inspect
+through a fill without snapping to synthetic geometry. Show why wireframe
+hides the fill. The assembly demo supports ?section=cross.

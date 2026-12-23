@@ -52,7 +52,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E3 / VIEW-01 — Shaded, Shaded with edges and Wireframe in the toolbar, command palette and keyboard shortcuts. Cached mesh features on WebGL and CPU.
 - [x] E3 / VIEW-02 — Hidden lines removed and Hidden lines visible for orthographic meshes. Depth-tested dashes, section contours and silhouettes on CPU and WebGL.
 - [ ] E3 — Verify hidden-line pixel quality on device GPUs and phones. Cover thin features, cutouts and repeated document replacement at high pixel ratios.
-- [ ] E3 — Add section caps and optional hatching for closed solids. Preserve through holes and identify open boundaries.
+- [x] E3 / VIEW-03 — Section fill for closed opaque meshes with open, solid, hatch and cross-hatch choices. Preserve holes and report open or skipped parts.
+- [ ] E3 — Validate caps on physical devices and imported thin shells. Extend to kernel section curves and identified per-part diagnostics.
 - [x] Viewer and Drawing visual refresh — graphite app frame, camera controls, orientation axes, direct part visibility and improved sample presentation.
 - [ ] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
 - [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
@@ -105,6 +106,13 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
 - [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
+
+## Cross-release epic E26 — Engineering Tool Friction
+
+- [ ] S26.1 — Map supported CAD versions and dependencies to local readers, neutral exchange or licensed converters. Provide missing-reference and fidelity reports.
+- [ ] S26.2 — Measure load, navigation, memory and cancellation on large assemblies. Test progressive loading and instancing against the E18 baselines.
+- [ ] S26.3 — Validate dimensions, section views and clearance checks in a supplier review without a full CAD seat.
+- [ ] S26.4 — Exchange revision-aware browser review packages with saved views and comments. Keep hosted collaboration subject to E19.
 
 ## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)
 - [ ] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.

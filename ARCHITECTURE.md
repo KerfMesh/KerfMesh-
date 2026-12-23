@@ -167,6 +167,33 @@ Release the target, contour quad, drawing shaders and geometry attributes
 when replacing a document or disposing the renderer. These screen-space
 outlines can differ from analytic curves and are unsuitable for machining.
 
+### Mesh section fill (VIEW-03)
+
+Section coordinates use assembled world metres. The Viewer starts with
+hatching. Existing SDK calls that omit the fill keep their open plane.
+A new plane clips immediately and replaces the pending worker after
+80 ms of slider inactivity. The worker receives one part at a time.
+Flipping the plane or switching between filled styles reuses the cap.
+
+A per-part grid of 1e-8 times the longest extent matches coincident
+vertices. Each undirected edge must have two incident triangles. The
+worker intersects triangles using a half-open plane rule, sorts projected
+crossings in each strip and triangulates alternate spans. This even-odd
+rule preserves nested holes and islands for non-intersecting shells.
+It cannot certify manifold solids or resolve overlapping volumes.
+Reject open seams, ambiguous strip crossings and odd crossing counts.
+Skip parts above 1M triangles, 100k cut segments or 500k sweep visits.
+Limit the whole cut to 100k output triangles. Worker failure keeps the
+original clipping plane usable.
+
+A disposable scene layer writes ordinary depth and draws diagonal strokes
+in screen pixels with alternating direction per part. Wireframe, hidden
+parts, non-opaque source materials and temporary poses suppress fills.
+Rendering never adds these triangles to the document, pick targets, bounds,
+reports or measurements. Moving the plane, opening the cut, replacing the
+model or disposing the viewer terminates old jobs and releases geometry.
+Native B-Rep section queries remain independent.
+
 ### Source appearance (IO-04)
 
 The optional Part appearance holds a display name, sRGB base tint and

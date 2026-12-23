@@ -1,6 +1,7 @@
 import { Matrix4, Mesh, Vector3, type Plane, type OrthographicCamera, type Scene } from 'three'
 import type { BaseMap, Surface } from './texture'
 import { coverage, pixel } from './surface'
+import type { CapPaint } from './section-layer'
 import type { Stroke } from './display-mode'
 import type { Part } from './document'
 
@@ -14,12 +15,17 @@ function inclusive(dx:number,dy:number,sign:number) {
   return dy*sign < 0 || (dy===0 && dx*sign>0)
 }
 
+function stripe(t:number) {
+  const f = Math.max(0,Math.min(1,(1.16-Math.abs(t-10*Math.round(t/10)))/.84))
+  return f*f*(3-2*f)
+}
+
 /** Draw a flat-shaded triangle into a shared, orthographic depth buffer. */
 export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: Vector3, c: Vector3,
   shade: number, da = 0, db = 0, dc = 0, green = shade, blue = shade, specular = 0,
   map?:BaseMap, uv?:Float32Array, offset = 0,
   surface?:Surface, surfaceUV?:Float32Array, highlight = 0,
-  line?:Stroke, flags?:ArrayLike<number>, outline=0, concealed=false,
+  line?:Stroke, flags?:ArrayLike<number>, outline=0, concealed=false, cap?:CapPaint,
 ) {
   const { width, height, data } = image
   const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y
@@ -56,6 +62,18 @@ export function rasterize(image: ImageData, depth: Float32Array, a: Vector3, b: 
       let z = a.z + u * (b.z - a.z) + v * (c.z - a.z)
       const i = y * width + x
       if (z < -1 || z > 1) continue
+      if (cap) {
+        if (z>=depth[i]) continue
+        depth[i]=z
+        const along = (height-y-.5)*cap.direction
+        let w = cap.fill==='solid' ? 0 : stripe((x+.5+along)/cap.ratio)
+        if (cap.fill==='cross') w=Math.max(w,stripe((x+.5-along)/cap.ratio))
+        data[4*i] = shade*(1-w)+(cap.ink>>16)*w
+        data[4*i+1] = green*(1-w)+((cap.ink>>8)&255)*w
+        data[4*i+2] = blue*(1-w)+(cap.ink&255)*w
+        data[4*i+3] = 255
+        continue
+      }
       if (drawing && line) {
         // Compare both passes at buffer precision so a face cannot hide itself.
         z = Math.fround(z)
@@ -253,6 +271,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
         const material = mesh.material as import('./display-material').DisplayMaterial
         const surface:Surface|undefined = material.userData.surface
         const positions = mesh.geometry.getAttribute('position')
+        const cap:CapPaint|undefined = material.userData.cap
         const stroke:Stroke|undefined = material.userData.stroke
         const line = stroke?.mode==='shaded' ? undefined : stroke
         const flags = mesh.geometry.getAttribute('kmEdge')?.array
@@ -266,9 +285,9 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
           b.fromBufferAttribute(positions, i + 1).applyMatrix4(modelView)
           c.fromBufferAttribute(positions, i + 2).applyMatrix4(modelView)
-          const da = cut?.distanceToPoint(a) ?? 0
-          const db = cut?.distanceToPoint(b) ?? 0
-          const dc = cut?.distanceToPoint(c) ?? 0
+          const da = cap ? 0 : cut?.distanceToPoint(a) ?? 0
+          const db = cap ? 0 : cut?.distanceToPoint(b) ?? 0
+          const dc = cap ? 0 : cut?.distanceToPoint(c) ?? 0
           if (da < 0 && db < 0 && dc < 0) continue
           normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
           if (side && normal.z*side <= 0) continue
@@ -283,10 +302,10 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
             }
           }
           if (normal.z < 0) normal.negate()
-          const diffuse = 0.42 + 0.68 * Math.max(0, light.dot(normal))
+          const diffuse = cap ? 1 : 0.42 + 0.68 * Math.max(0, light.dot(normal))
           rasterize(target, depth, a.applyMatrix4(screen), b.applyMatrix4(screen), c.applyMatrix4(screen),
             red*diffuse, da, db, dc, green*diffuse, blue*diffuse, surface ? 0 : 18*normal.z**12, map, part.uv, 2*i,
-            surface,part.surfaceUV,Math.max(0,normal.dot(half)),line,flags,outline,concealed)
+            surface,part.surfaceUV,Math.max(0,normal.dot(half)),line,flags,outline,concealed,cap)
         }
       }
     },

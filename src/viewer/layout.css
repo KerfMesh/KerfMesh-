@@ -239,6 +239,9 @@ canvas.measuring { cursor: crosshair; }
 .reading { flex: 1; text-align: center; }
 .reading small { display: block; margin-bottom: 3px; letter-spacing: 0; }
 .reading b, .cut span { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.caprow { justify-content:space-between; padding-inline:4px; }
+.caprow label { display:flex; gap:8px; align-items:center; }
+.caprow small { text-align:right; font-size:12px; }
 .cut input { flex: 1; min-width: 32px; }
 .cut span { text-align: right; min-width: 76px; }
 @container (max-width: 850px) {

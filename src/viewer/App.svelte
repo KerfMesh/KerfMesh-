@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
   import CompanionDialog from './CompanionDialog.svelte'
-  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
+  import { MissingCompanions, conveyorFiles, meshFormats, isProject, openProject, restoreProject, standardGravity, stepSample, DocumentSession, type ViewerServices, type Renderer, type DisplayMode, type MeshDocument, type View, type CubeFace, type Section, type SectionFill, type CapReport, type ViewerSnap, type Reading, type BRepSession } from '../sdk'
   import { centeredFrame, driveLinks, gearProject, type JointFrame, type JointGuide, type MotionStudy } from '../sdk'
   import MotionPanel from './MotionPanel.svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -94,6 +94,8 @@
   let result = $state.raw<Reading>({ markers: [] })
   let axis = $state<Section['axis']>('x'), percent = $state(50), flipped = $state(false)
   let offset = $state(0)
+  let fill = $state<SectionFill>('hatch')
+  let caps = $state.raw<CapReport>()
 
   let study = $state.raw<MotionStudy>()
   let preview = $state.raw<MotionStudy>()
@@ -187,7 +189,7 @@
     viewer.measure(measuring ? snap : null)
   }
   function updateCut() {
-    offset = viewer.section(cutting ? { axis, fraction: percent / 100, flipped } : null)
+    offset = viewer.section(cutting ? { axis, fraction: percent / 100, flipped, fill } : null)
   }
   function toggleCut() {
     assemble()
@@ -209,7 +211,7 @@
         if (preview) return
         id = x
         sync()
-      }, (next) => (faces = next), (value) => (result = value))
+      }, (next) => (faces = next), (value) => (result = value), (state) => (caps = state))
       viewer.load(doc.parts)
       backend = viewer.backend
       ready = true
@@ -218,6 +220,10 @@
       const example = params.get('demo')
       const style = params.get('display')
       if (!example && (style==='edges' || style==='wireframe' || style==='hlr' || style==='hlv')) void setDisplay(style)
+      if (!example && params.get('section')==='cross') {
+        fill='cross'
+        toggleCut()
+      }
       if (example === 'gears') void tryGears()
       if (example === 'materials') tryMaterials()
       if (example === 'gltf') {
@@ -258,6 +264,7 @@
     sourceColors = true
     snap = cad ? 'cad' : 'surface'
     cutting = flipped = false
+    caps = undefined
     measuring = cad
     if (cad) viewer.measure('cad')
     axis = 'x'
@@ -535,6 +542,28 @@
               <span>{offset.toFixed(2)} mm</span>
               <button aria-pressed={flipped} class={{ active: flipped }}
                 onclick={() => { flipped = !flipped; updateCut() }}>Flip</button>
+            </div>
+            <div class="toolrow caprow">
+              <label>Fill
+                <select aria-label="Section fill" value={fill} onchange={e=>{
+                  fill=e.currentTarget.value as SectionFill
+                  updateCut()
+                }}>
+                  <option value="open">Open</option>
+                  <option value="solid">Solid</option>
+                  <option value="hatch">Hatch</option>
+                  <option value="cross">Cross-hatch</option>
+                </select>
+              </label>
+              <small role="status" title="Only closed, opaque parts receive caps. Picks pass through the fill.">
+                {#if fill==='open'}No fill
+                {:else if display==='wireframe'}Wireframe hides fill
+                {:else if caps?.failed}Fill incomplete
+                {:else if !caps || caps.busy}Preparing fill…
+                {:else}
+                  {caps.filled} capped{caps.open ? ' · '+caps.open+' open' : ''}{caps.skipped ? ' · '+caps.skipped+' skipped' : ''}
+                {/if}
+              </small>
             </div>
           {/if}
         </div>

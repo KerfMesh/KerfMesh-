@@ -4,9 +4,9 @@
 
 | Partial | Planned | Deferred | Example | Accepted |
 | ---: | ---: | ---: | ---: | ---: |
-| 18 | 5 | 2 | 1 | 0 |
+| 18 | 6 | 2 | 1 | 0 |
 
-The register covers 26 identifiers. E21 is a design exercise. E19 is optional.
+The register covers 27 identifiers. E0–E25 retain their original IDs. E26 is a product addition from 23 December 2026. E21 is a design exercise. E19 is optional.
 The counts describe evidence coverage. They do not measure effort or percent complete.
 The highest-risk gaps for a paying Viewer customer are model fidelity, recovery of edits,
 repeatable performance and independent user validation. The first product test is whether
@@ -51,7 +51,7 @@ part of an epic. Site version numbers count deployments independently of product
 | E0 | Foundation and tooling · S0.1–5 | Partial | [Build matrix](.github/workflows/ci.yml) runs strict checks, tests and a static bundle in a single package. | Establish package and layer checks. A clean checkout must build with locked dependencies, reject a forbidden import and a complexity violation, bundle workers and reproduce a benchmark. Document the native workspace decision. |
 | E1 | Core runtime · S1.1–5 | Partial | [Host tests](tests/platform.test.ts) and [commands](tests/commands.test.ts) exercise trusted registration, lifecycle, dispatch and cancellation. | Add dependency resolution, scheduling and typed errors. Test duplicate IDs, dependency cycles, failed activation, cancellation under load, disposal during work and zero stale callbacks after remount. |
 | E2 | Document model and persistence · S2.1–5 | Partial | [Project tests](tests/project.test.ts), [motion versions](tests/motion.test.ts) and [session history](tests/session.test.ts) cover local source bytes, placements, visibility and applied settings. | Extend transactions to property, transform, layer and annotation edits. Undo, branch, migrate and reopen repeated instances. Kill the tab during autosave, recover the last committed revision and reject corrupt replacements without changing the open model. |
-| E3 | Rendering · S3.1–7 | Partial | [Renderer](src/sdk/three-viewer.ts) and [browser checks](tests/browser_smoke.py) cover on-demand drawing, CPU fallback, selection, section and overlays. [Appearance checks](tests/appearance.test.ts) cover source tints, texture sampling and disposal. [Surface tests](tests/surface.test.ts) cover alpha and depth ordering. [Display mode tests](tests/display-mode.test.ts) cover crease detection, cancellation, shader variants, clipped wires and scoped commands. [Hidden-line checks](tests/hidden-lines.test.ts) cover depth, cutouts, contours and pass cleanup. | Verify visible sets and picks on hardware across shaded, edge, wireframe, hidden-line and section modes. Verify clipping, instancing, LOD, result legends and GPU disposal under repeated loads on devices. Record WebGPU evaluation and fallback behavior. |
+| E3 | Rendering · S3.1–7 | Partial | [Renderer](src/sdk/three-viewer.ts) and [browser checks](tests/browser_smoke.py) cover on-demand drawing, CPU fallback, selection, section and overlays. [Appearance checks](tests/appearance.test.ts) cover source tints, texture sampling and disposal. [Surface tests](tests/surface.test.ts) cover alpha and depth ordering. [Display mode tests](tests/display-mode.test.ts) cover crease detection, cancellation, shader variants, clipped wires and scoped commands. [Hidden-line checks](tests/hidden-lines.test.ts) cover depth, cutouts, contours and pass cleanup. [Section tests](tests/section-cap.test.ts) check holes, open shells, pattern changes and cancellation. | Verify visible sets and picks on hardware across shaded, edge, wireframe, hidden-line and section modes. Verify clipping, instancing, LOD, result legends and GPU disposal under repeated loads on devices. Record WebGPU evaluation and fallback behavior. |
 | E4 | Camera and interaction · S4.1–6 | Partial | [Camera](tests/camera.test.ts), [finite features](tests/features.test.ts) and [dimensions](tests/dimension.test.ts) exercise view presets, snapping and projections. | Add box selection, perspective, snapped transforms and app-defined tools. Test mouse, touch, pen and keyboard against the same IDs. Verify finite versus extended feet, occlusion, clipped picks and unit conversion after orbit and zoom. |
 | E5 | Import and export · S5.1–6 | Partial | [Mesh tests](tests/viewer.test.ts), [OBJ and format discovery](tests/obj.test.ts) and [STEP fixtures](tests/step_smoke.py) cover STL, static GLB, polygonal OBJ and opt-in STEP. The [multipart glTF tests](tests/gltf.test.ts) cover missing companions, repeated placements, invalid ranges and portable saves. [Appearance tests](tests/appearance.test.ts) cover static glTF, packed channels and embedded GLB. [Project checks](tests/surface.test.ts) cover transparent panel restoration. [Wavefront checks](tests/obj-material.test.ts) cover MTL assignments, diffuse UVs, file recovery and textured project reopen. | Define how hosts extend worker providers. Compare appearance with independent exporters on physical devices and verify exports with an independent reader. Validate IGES separately. Keep native proprietary providers unavailable pending license and fidelity review. |
 | E6 | Geometry kernel · S6.1–5 and S18b.1–4 | Partial | [B-Rep contracts](tests/kernel.test.ts) and [OCCT investigation](experiments/occt/ADR.md) cover native queries and tessellation. | Validate against independent files and known solids. Exercise topology invalidation, tolerance, cache keys, cancellation and disposal. Construct and regenerate primitives, profiles, sketches, booleans, fillets and nested placements via the headless API, then reopen and compare geometry. |
@@ -84,6 +84,36 @@ part of an epic. Site version numbers count deployments independently of product
 | E23 | Spec and test pipeline · S23.1–4 | Partial | [CI](.github/workflows/ci.yml) checks the register and Node 24 build on changes. The daily 08:00 India time run includes unit tests on Node 22/24 and [12 browser scenarios](tests/browser_smoke.py) in isolated sessions. [Register checks](tests/epics.test.mjs) verify scope coverage. | Require each story to link its spec, negative case and acceptance scenario. Run a golden workflow per app, include kernel and performance gates and demonstrate CI rejecting a seeded regression. Review generated tests independently. |
 | E24 | Properties and PMI · §19 | Partial | [Native properties](tests/step_smoke.py) and [mass studies](tests/assembly-mass.test.ts) cover selected physical values and inertia. | Separate derived mass properties from simulation inputs and BOM metadata. Preserve occurrence overrides, datums, GD&T, surface finish and dimensions through edits, drawings and neutral exports. Flag stale references. Verify repeated-part tensors against independent results. |
 | E25 | Content Library · S25.1–6 | Planned | Depends on E2, E6, E8, E15 and E24. A bundled example is not a catalogue. | Implement CatalogProvider with searchable starter items, thumbnails, symbols, parameters and versioned properties. Change an elbow diameter, update two linked instances, detach one and verify BOM independence. Enforce provenance and permissions for organization and supplier items. |
+| E26 | Engineering Tool Friction (CAD, File Formats & Performance) · S26.1–4 | Planned | [Review requirements](REQUIREMENTS.md) bring E3, E4, E5, E8, E18 and E19 together for suppliers and shop-floor reviewers. | Demonstrate the four review scenarios below on a permitted customer assembly without requiring the reviewer to own a full CAD authoring seat. |
+
+### E26 · Supplier and shop-floor review
+
+A designer sends a large assembly to a supplier. The reviewer needs to
+identify the relevant parts, verify a dimension and clearance, then send
+a precise question back against the correct revision in a browser.
+
+- **S26.1 · File access and conversion.** Publish a versioned compatibility
+  matrix for direct import, licensed translation, neutral export and
+  unsupported files. Test a native assembly with external references and
+  a STEP equivalent. Report missing components, units, hierarchy, placements
+  and fidelity loss. Offer an actionable fallback and require consent
+  before any upload. Local review must work without a conversion service.
+- **S26.2 · Large assemblies.** Use the Viewer promotion matrix below,
+  including a 500-part case. Record time to first usable view, memory,
+  frame times, cancellation and recovery. Test progressive loading,
+  repeated components and detail reduction against full-resolution picks.
+- **S26.3 · Browser inspection.** A supplier and a shop-floor reviewer each
+  open, isolate and section an assembly, read a known dimension and check
+  a clearance against agreed tolerances. Show units, revision and whether
+  results come from a mesh or the kernel. Record accuracy and task time.
+- **S26.4 · Review handoff.** Round-trip a local review package with a
+  saved camera, visibility, cut, comment and dimension anchored to part IDs.
+  Detect stale references on revision change. Hosted collaboration remains
+  conditional on E19, including access control and revocation tests.
+
+These scenarios reuse the existing technical epics. The project makes no
+native format support or performance claim until the corresponding fixture
+and device results are recorded.
 
 ## Required evidence for a feature
 
