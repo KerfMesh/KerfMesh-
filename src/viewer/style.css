@@ -263,3 +263,17 @@ footer {
   top: 35%;
   white-space: normal;
 }
+
+.appearance {
+  position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:8px; background:var(--bg);
+  padding:4px; border:1px solid var(--line); border-radius:12px; box-shadow:0 3px 15px #0001;
+  max-width:calc(100% - 174px); white-space:nowrap;
+}
+.appearance button { flex:none; min-height:36px; }
+.appearance span { padding-right:7px; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+.appearance i { display:inline-block; vertical-align:-1px; height:11px; width:11px; border-radius:3px; border:1px solid var(--line); margin-right:3px; }
+@container (max-width:520px) {
+  .appearance { bottom:9px; flex-direction:column-reverse; gap:3px; max-width:calc(100% - 146px); }
+  .appearance span { max-width:100%; padding:3px 3px 0; }
+}

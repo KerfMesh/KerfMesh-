@@ -1,6 +1,7 @@
 import type { JointPose } from '../lib/motion'
 import type { Part } from './document'
 import type { MeasurementProvenance, BRepSession, FaceRef, AnalyticSurface, ReferenceComparison } from './kernel'
+export type { Appearance, BaseMap, Pixels, Wrap } from './texture'
 export type { Part, Group, Action, TreeRow } from './document'
 
 export type Snap = 'surface' | 'vertex' | 'edge' | 'face' | 'part' | 'circle' | 'midpoint'
@@ -69,7 +70,7 @@ export interface Renderer {
   /** Replace the assembled geometry in metres. */
   load(parts: Part[], cad?: BRepSession): void
   /** Update visibility, selection, theme and sample explosion. */
-  sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number): void
+  sync(hidden: ReadonlySet<string>, id: string, dark: boolean, lift: number, sourceColors?: boolean): void
   /** Fit visible parts. Supply a preset or a world vector from target to eye to reorient. */
   fit(view?: View | XYZ): void
   /** Scale camera zoom about the orbit target. */

@@ -624,6 +624,41 @@ endsolid test
     expect(page.locator(".drawing footer")).to_contain_text("100%")
     assert page.locator("main").count() == 2
     assert page.locator("canvas").count() == 1
+    if width in (390, 1280):
+        button("3D Viewer").click()
+        button("Sample").click()
+        expect(footer).to_contain_text("6 / 6 parts")
+        button("Commands").click()
+        page.get_by_role("option", name=re.compile("Try roller conveyor")).click()
+        button("Use sample files").click()
+        expect(footer).to_contain_text("19 / 19 parts")
+        colors = button("Source colors")
+        expect(colors).to_have_attribute("aria-pressed","true")
+        def colored_pixels():
+            return canvas.evaluate("""async canvas => {
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+                const rgb = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+                let blue = 0, amber = 0
+                for (let i=0; i<rgb.length; i+=4) {
+                    if (rgb[i+2] > rgb[i]+20) blue++
+                    if (rgb[i] > rgb[i+2]+45) amber++
+                }
+                return [blue,amber]
+            }""")
+        if backend == "CPU":
+            assert min(colored_pixels()) > 10
+        colors.click()
+        expect(colors).to_have_attribute("aria-pressed","false")
+        if backend == "CPU":
+            assert colored_pixels() == [0,0]
+        colors.click()
+        button("Roller 5").click()
+        expect(page.locator(".appearance")).to_contain_text("Banded steel")
+        button("Front rail").click()
+        expect(page.locator(".appearance")).to_contain_text("Ocean blue")
+        expect(page.locator(".details .row")).to_contain_text("480.00")
+        button("Sample").click()
+        expect(colors).to_have_count(0)
     assert not errors, errors
     page.close()
     print(f"Passed {backend} {width}x{height}")

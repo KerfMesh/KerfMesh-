@@ -1,4 +1,4 @@
-import { gltf } from './gltf'
+import { gltf, readScene } from './gltf'
 import { obj } from './obj'
 import type { MeshExtension } from '../lib/interchange'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
@@ -33,17 +33,26 @@ const glb: Importer = async (bytes) => {
       size > bytes.byteLength - 20) throw Error('Incomplete or invalid GLB file')
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)))
   if (
-    json.images?.length ||
     json.skins?.length ||
     json.animations?.length ||
     json.extensionsRequired?.length ||
     json.buffers?.some((b: { uri?: string }) => b.uri)
   )
-    throw Error('Use a static uncompressed GLB without textures or links')
+    throw Error('Use a static uncompressed GLB without links')
+  if (json.images?.length) {
+    const start = 20+size
+    const length = json.buffers?.[0]?.byteLength
+    if (bytes.byteLength > 25*1024*1024 || json.buffers?.length !== 1 || !Number.isSafeInteger(length) || length <= 0 ||
+        start+8 > bytes.byteLength || h.getUint32(start+4,true) !== 0x004e4942 ||
+        h.getUint32(start,true) !== bytes.byteLength-start-8 || Math.ceil(length/4)*4 !== bytes.byteLength-start-8 ||
+        json.images.some((image:{uri?:string})=>image.uri !== undefined))
+      throw Error('Use a GLB with one embedded binary chunk and embedded image views')
+    return readScene(json,[],bytes.slice(start+8,start+8+length))
+  }
   const manager = new LoadingManager().setURLModifier(() => {
     throw Error('External resource blocked')
   })
-  const { scene } = await new GLTFLoader(manager).parseAsync(bytes, '')
+  const { scene, parser } = await new GLTFLoader(manager).parseAsync(bytes, '')
   scene.updateMatrixWorld(true)
   const parts: Part[] = []
   const branches = new Map<number, Group>()
@@ -68,7 +77,10 @@ const glb: Importer = async (bytes) => {
       }
       groups.push(group)
     }
-    parts.push({ id, groups: groups.reverse(), name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
+    const material = m.material
+    const assigned = !Array.isArray(material) && parser.associations.get(material)?.materials !== undefined
+    const appearance = assigned && material.color ? {name:material.name || 'Material',color:material.color.getHex()} : undefined
+    parts.push({ id, appearance, groups: groups.reverse(), name: m.name || 'Part ' + id, positions: checked(a), shade: 0x999999, lift: 0 })
   })
   if (!parts.length) throw Error('No meshes')
   return parts

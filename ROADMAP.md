@@ -69,7 +69,9 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
 - [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
 - [x] E5 / IO-02 — Shared built-in mesh format lookup and offline OBJ import with explicit units, selectable named parts and .km restoration. Companion materials and textures remain open.
-- [x] E5 / IO-03 — Static multipart glTF 2.0, local companion selection and recovery, repeated placements and portable .km archives. Texture display remains open.
+- [x] E5 / IO-03 — Static multipart glTF 2.0, local companion selection and recovery, repeated placements and portable .km archives.
+- [x] E5 / E3 / IO-04 — Opaque base colors and PNG/JPEG textures for static glTF and embedded GLB. Source colors switch, material labels, WebGL caching and CPU sampling.
+- [ ] Check independent exporter fixtures and rendering on physical devices. Extend appearance fidelity to alpha modes and metallic and roughness inputs.
 - [x] DOC-01 first slice — one versioned .km project with original STEP/STL/GLB, scale, occurrence materials, gravity and visibility. Save As, download and transactional reopen.
 - [x] Open legacy .kerfmesh files and detect renamed project downloads without relying on MIME filters.
 - [x] Independent materials and physics source libraries, headless project codec and browser worker adapter.

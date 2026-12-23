@@ -7,7 +7,13 @@ self.onmessage = async ({ data }: MessageEvent<{file:File;scale:number;companion
     if (!format) throw Error('Unsupported mesh format')
     const files = await Promise.all(data.companions.map(async f=>({name:f.name,bytes:await f.arrayBuffer()})))
     const parts = await importers[format.extension](await data.file.arrayBuffer(), data.file.name, data.scale, files)
-    self.postMessage({ parts }, { transfer: parts.map((p) => p.positions.buffer) })
+    const buffers = new Set<Transferable>()
+    for (const part of parts) {
+      buffers.add(part.positions.buffer)
+      if (part.uv) buffers.add(part.uv.buffer)
+      if (part.appearance?.map) buffers.add(part.appearance.map.image.data.buffer)
+    }
+    self.postMessage({ parts }, { transfer: [...buffers] })
   } catch (e) {
     self.postMessage({ missing: e instanceof MissingCompanions ? e.names : undefined, error: e instanceof Error ? e.message : 'Import failed' })
   }

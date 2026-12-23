@@ -5,6 +5,8 @@ export type Part = {
   name: string
   positions: Float32Array
   normals?: Float32Array
+  uv?: Float32Array
+  appearance?: import('./texture').Appearance
   shade: number
   finish?: 'turned'
   lift: number

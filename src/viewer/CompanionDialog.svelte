@@ -36,7 +36,7 @@
     <ul>
       {#each request.missing as name}<li>{name}</li>{/each}
     </ul>
-    <p class="note">Files stay on this device. The 25 MiB limit includes all files. Images are saved with the project. The Viewer shows geometry with neutral shading.</p>
+    <p class="note">Files stay on this device. The 25 MiB limit includes all files. Images are saved with the project. The Viewer displays base colors and PNG or JPEG textures.</p>
     {#if warning}<p role="alert">{warning}</p>{/if}
     <div>
       <button onclick={() => { dialog.close(); request=undefined }}>Cancel</button>

@@ -85,13 +85,40 @@ commits the source and companion set. An incomplete project fails to open.
 The glTF adapter resolves relative URIs against an explicit selection by
 case-sensitive basename after percent decoding. Conflicting subpaths,
 absolute and parent paths, remote links and unused inputs fail. Base64
-data URIs need no companion. Image signatures are checked without decoding
-or fetching textures. At most 64 files supplement the root. Both buffers
+data URIs need no companion. Image signatures are checked before decoding.
+No texture URLs are fetched. At most 64 files supplement the root. Both buffers
 and images have a 256-record limit. The default scene traverses up to
 10,000 nodes and 64 levels. Each triangle primitive becomes one selectable
 occurrence in traversal order. Nodes can reuse mesh data. World transforms
 are applied in metres and negative determinants reverse winding. Output
 is limited to 500 parts and one million expanded triangles.
+
+### Source appearance (IO-04)
+
+The optional Part appearance holds a display name, sRGB base tint and
+an optional RGBA8 map. This descriptor is independent of physical
+material assignments. Local glTF and image-bearing GLB use the same
+static scene decoder. Untextured GLB retains the existing loader and
+reads the assigned material color. The adapter expands the specified
+TEXCOORD channel in the same order as positions, reversing both when
+a placement reflects the geometry. Inputs may use floats or normalized
+unsigned bytes or shorts. Bake UV transforms before export.
+
+The worker reads image dimensions before decoding referenced PNG and
+JPEG maps via ImageBitmap and OffscreenCanvas. It closes each bitmap
+after reading the pixels. Limits are 4096 per side, 64 decoded images
+and 8,388,608 pixels total, also enforced across sampler variants.
+Instances sharing an image and wrapping share a map even with different
+tints. The worker transfers each backing buffer once. No pixels are
+serialized into the project in addition to its original files.
+
+Each staged scene owns a Three.js texture cache. WebGL uses sRGB data
+textures with top-left coordinates, linear filtering and mipmaps. The
+orthographic software renderer interpolates UVs in screen space and
+uses nearest sampling with approximate color modulation. Both support
+clamp, repeat and mirrored repeat. Neutral mode and selection temporarily
+detach maps. A failed stage, scene replacement or disposal frees the
+texture cache independently of which maps are currently displayed.
 
 ### Native property queries
 

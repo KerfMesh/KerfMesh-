@@ -36,13 +36,14 @@ test('binary STL converts 100 mm to metres', async () => {
 test('malformed STL refused', async () => {
   await assert.rejects(importers.stl(new ArrayBuffer(0), 'broken', 1))
 })
-test('GLB bakes translation into positions', async () => {
+test('GLB bakes translation into positions and retains its assigned tint', async () => {
   const data = JSON.stringify({
     asset: { version: '2.0' },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ name: 'Gearbox', children: [1], translation: [2, 0, 0] }, { mesh: 0 }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material:0 }] }],
+    materials: [{name:'Ceramic',pbrMetallicRoughness:{baseColorFactor:[0,.5,1,1]}}],
     accessors: [
       { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
     ],
@@ -57,5 +58,6 @@ test('GLB bakes translation into positions', async () => {
   new Float32Array(bytes, 28 + n).set([0, 0, 0, 1, 0, 0, 0, 1, 0])
   const [part] = await importers.glb(bytes, 'fixture', 1)
   assert.equal(part.positions[3], 3)
+  assert.deepEqual(part.appearance,{name:'Ceramic',color:0x00bcff})
   assert.deepEqual(part.groups, [{id:'g1', name:'Gearbox'}])
 })

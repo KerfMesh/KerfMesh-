@@ -2,6 +2,26 @@
 
 ## Main branch
 
+### IO-04 · Imported base colors and textures
+
+[Conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf) on v32
+shows the Ocean blue frame and Banded steel rollers. Toggle Source colors
+for neutral inspection. Static glTF and embedded GLB can display PNG and
+JPEG base maps. Project files keep their existing layout. See the
+[appearance contract](ARCHITECTURE.md#source-appearance-io-04).
+Motion remains paused. Site v31 is the previous build.
+
+31 focused tests passed across appearance, glTF, Viewer, camera, inspection
+and epic tracking. Build diagnostics were clean. Standalone HTML is
+1,183,750 bytes (+8,601 within 32 KiB). No new dependencies.
+
+Chromium CPU preview showed the blue frame, amber texture bands and both
+material labels. The live toggle retained 19 parts and a 480 mm width.
+Neutral screenshot capture timed out. The morning matrix includes a CPU
+pixel comparison and WebGL UI checks. Live GPU and physical phone behavior
+remain unverified. Independent exporter validation, transparency and
+metallic and roughness shading remain open.
+
 ### IO-03 · Multipart glTF and companion files
 
 The [roller conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf)

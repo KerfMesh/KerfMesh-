@@ -178,3 +178,12 @@ with the root and offers both missing buffers. Expect 19 selectable
 parts, a 480 mm rail, 1,272 triangles and a save summary listing two
 companion files. Reopening the .km restores visibility with no prompt
 for missing names.
+
+## IO-04 · Source colors
+
+Show Source colors in the viewport and command palette for imported
+appearances. Toggle neutral shading without changing bounds, visibility,
+history or measurements. Select a part to read its material name and
+texture indicator. The selection highlight temporarily overrides the
+material. Reopening uses the original appearance. The conveyor has
+an Ocean blue frame and nine rollers sharing the Banded steel texture.

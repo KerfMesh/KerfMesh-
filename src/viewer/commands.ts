@@ -8,6 +8,8 @@ interface ViewerActions {
   saveProject(): void
   tryVise(): void
   tryConveyor(): void
+  sourceColors(): boolean
+  toggleColors(): void
   manageVisibility(): void
   hasCad(): boolean
   properties(): void
@@ -77,6 +79,11 @@ export function viewerCommands(app: ViewerActions) {
       id: 'gltf-example', label: 'Try roller conveyor (glTF)', group: 'File', keywords: 'example sample multipart companion bin',
       disabled: () => app.document().sample ? undefined : 'Return to the sample first',
       run: app.tryConveyor,
+    },
+    {
+      id: 'source-colors', label: 'Source colors', group: 'Display', keywords: 'materials texture neutral appearance',
+      disabled: () => app.document().parts.some(p=>p.appearance) ? undefined : 'Open a model with materials',
+      pressed: () => app.document().parts.some(p=>p.appearance) && app.sourceColors(), run: app.toggleColors,
     },
     {
       id: 'save', label: 'Save project as', group: 'File', shortcut: 'Mod+S', keywords: 'kerfmesh download',

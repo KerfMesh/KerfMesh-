@@ -26,8 +26,27 @@ dense floating-point positions, optional unsigned indices and triangle
 lists. Limits are 25 MiB combined, 64 companion files, 500 parts and one
 million triangles after expanding repeated placements. Use uncompressed
 geometry without required extensions, skins, animations or morph targets.
-Images are retained for portability. Materials and textures are not
-rendered. Treat a saved project as containing every selected source file.
+Treat a saved project as containing every selected source file.
+
+## Inspect imported colors and textures
+
+The [conveyor](https://kerfmesh.ideallily8192.chatgpt.site/?demo=gltf)
+has an ocean-blue frame and a PNG texture with amber bands on each roller.
+Select **Roller 5** to see **Banded steel · Texture**. Selection temporarily
+highlights the part. Use **Source colors** at the bottom of the viewport or
+in **Commands** to switch between imported appearance and neutral shading.
+Opening a model restores source colors. The switch changes the display only.
+The project retains the original files and rebuilds the appearance on open.
+
+Static glTF and GLB support opaque base color factors and PNG or JPEG base
+color textures. GLB images must use embedded buffer views. Texture decoding
+requires worker support for ImageBitmap and OffscreenCanvas. Use baked UVs,
+up to 64 decoded images, dimensions up to 4096 pixels per side and at most
+8,388,608 pixels across the set including distinct sampler variants.
+The CPU renderer uses nearest sampling. WebGL uses filtered mipmaps.
+Lighting can affect the displayed color. This inspection mode ignores
+transparency, vertex colors, normal maps and metallic and roughness maps.
+A material name or tint conveys no validated engineering properties.
 
 ## Inspect a Wavefront OBJ
 
@@ -471,6 +490,6 @@ After the build, generate the sample with `node --import tsx examples/export.ts`
 
 ## Scope
 
-This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. GLB support is limited to basic static triangle meshes in a single binary, without textures, animation, skins or required extensions. The worker flattens transforms and the renderer applies neutral shading. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Original materials, persistent identity across imports and CAD topology are not preserved. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
+This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. GLB support is limited to basic static triangle meshes in a single binary, without animation, skins or required extensions. The worker flattens transforms and preserves supported base colors and textures. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Full material effects, persistent identity across imports and CAD topology are outside this preview. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
 
 The project uses one Vite package with independent materials, physics and project libraries under `src/lib`. Svelte owns the shell. The SDK owns visibility history, worker import and the Three.js adapter. Rendering is on demand on the main thread. See ROADMAP.md for the next engineering gates.

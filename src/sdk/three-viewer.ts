@@ -1,6 +1,7 @@
 import { meshCenter, poseMesh, projectGuide } from './joint-display'
 import type { XYZ } from './contracts'
 import * as T from 'three'
+import { materialSet, showAppearance } from './display-material'
 import { turnedFinish } from './turned-finish'
 import { sectionPlane } from './inspection'
 import { Measurement } from './measurement'
@@ -14,6 +15,7 @@ import type { Renderer, Reading } from './contracts'
 function geometry(p: Part) {
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(p.positions, 3))
+  if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2))
   if (p.normals) g.setAttribute('normal', new T.BufferAttribute(p.normals, 3))
   else g.computeVertexNormals()
   return g
@@ -27,13 +29,12 @@ function release(mesh: Mesh): void {
 
 // Build all resources before removing the existing renderable document.
 function stage(parts: Part[]) {
+  const materials = materialSet()
   const next: Mesh[] = []
   const bounds = new T.Box3()
   try {
     for (const part of parts) {
-      const mesh = new T.Mesh(geometry(part), new T.MeshPhongMaterial({
-        color: part.shade, side: T.DoubleSide, specular: 0x555555, shininess: 38,
-      }))
+      const mesh = new T.Mesh(geometry(part), materials.create(part))
       next.push(mesh)
       if (part.finish === 'turned') turnedFinish(mesh.material)
       mesh.name = part.id
@@ -42,8 +43,9 @@ function stage(parts: Part[]) {
     }
     if (bounds.isEmpty() || !bounds.getSize(new T.Vector3()).toArray().every(Number.isFinite))
       throw Error('Invalid mesh bounds')
-    return { next, bounds }
+    return { next, bounds, materials }
   } catch (error) {
+    materials.dispose()
     next.forEach(release)
     throw error
   }
@@ -65,6 +67,7 @@ export function createViewer(
     camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
+  let palette = materialSet()
   const key = new T.DirectionalLight(0xffffff, 2.25)
   key.position.set(4, 7, 2)
   const rim = new T.DirectionalLight(0xffffff, 1.7)
@@ -184,6 +187,7 @@ export function createViewer(
       scene.remove(m)
       release(m)
     }
+    palette.dispose()
     meshes.length = 0
   }
   return {
@@ -231,12 +235,13 @@ export function createViewer(
       return plane && cut ? -plane.constant * plane.normal[cut.axis] * 1000 : 0
     },
     load(parts, model) {
-      const { next, bounds } = stage(parts)
+      const { next, bounds, materials } = stage(parts)
       cad.reset()
       cad.active = false
       cad.model?.dispose()
       cad.model = model
       clear()
+      palette = materials
       measurement.choose(null,false)
       plane = undefined
       renderer.clippingPlanes = []
@@ -247,13 +252,13 @@ export function createViewer(
       }
       fit('iso')
     },
-    sync(hidden, id, dark, lift) {
+    sync(hidden, id, dark, lift, sourceColors = true) {
       cad.sync(hidden)
       measurement.sync(hidden,lift)
       for (const m of meshes) {
         m.visible = !hidden.has(m.name)
         if (!moving.has(m)) m.position.y = m.userData.lift * lift
-        m.material.color.setHex(m.name === id ? (dark ? 0xffffff : 0x282828) : m.userData.shade)
+        showAppearance(m.material, m.userData as Part, sourceColors, m.name === id, dark)
         m.material.wireframe = false
       }
       draw()

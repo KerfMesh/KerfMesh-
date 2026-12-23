@@ -1,6 +1,6 @@
-The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. GLB support covers only static, self-contained untextured geometry.
+The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. GLB supports static, self-contained geometry and embedded base color textures.
 
-The optional orientation callback emits projected cube faces. The renderer uses WebGL 2 when available and a Canvas 2D software depth buffer otherwise. Both paths use the same orthographic camera, orbit controls, ray picking and scene geometry. The software rendering path assumes unindexed, monochrome triangle meshes and caps the render target at approximately 1.5 million pixels.
+The optional orientation callback emits projected cube faces. The renderer uses WebGL 2 when available and a Canvas 2D software depth buffer otherwise. Both paths use the same orthographic camera, orbit controls, ray picking and scene geometry. The software rendering path assumes unindexed triangle meshes with optional base color textures and caps the render target at approximately 1.5 million pixels.
 
 Measurement anchors store world positions in metres. The renderer reports normalized viewport coordinates and an optional Euclidean distance in millimetres. The first surviving ray intersection supplies the surface hit. Vertex mode chooses the closest corner of that triangle on the retained side. A cut uses the assembled world bounds of the whole file and clips rendering and picking without altering geometry. GLB group paths use session-local identifiers independent of display names.
 
@@ -57,8 +57,20 @@ placements, metre scale and indexed geometry. Resolve only explicitly
 selected local files. Report missing names and reject ambiguous paths,
 extra files, malformed ranges, unsupported geometry and oversized sets.
 Keep source and companions byte-for-byte in a portable .km. Retain PNG
-and JPEG payloads for portability without rendering textures. Keep the
+and JPEG payloads for portability. IO-04 adds base color display. Keep the
 25 MiB combined budget, 500 parts and one million triangles. Target at
 most 32 KiB additional standalone HTML over 1,158,967 bytes. No dependency
 changes. Verify multiple buffers, independent placements, recovery,
 archive corruption, bounds and existing GLB/OBJ behavior.
+
+## IO-04 / E5, E3 · Source appearance
+
+Render glTF base colors and PNG/JPEG base color maps from local data.
+Keep inspection geometry and selection independent of display mode.
+Validate UV and sampler inputs, bound image dimensions before decoding
+in a worker, share repeated textures and release GPU resources on close.
+Support neutral shading on demand and a CPU fallback. Test color space,
+mirrored instances, normalized UVs, texture sampling, disposal and project
+reopen. Budget 32 KiB over 1,175,149 standalone bytes. Preserve the
+25 MiB source cap. No new dependencies. Full PBR and transparency are
+outside this opaque inspection pass.

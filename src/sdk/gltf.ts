@@ -1,16 +1,27 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { imageReader, wrapping, type Appearance, type BaseMap, type Decode } from './texture'
+import { Color, Matrix4, Quaternion, Vector3 } from 'three'
 import { checkSelection, resources, type Companion } from '../lib/interchange/companions'
 import type { Group, Importer, Part } from './document'
 
 interface View { buffer:number; byteOffset?:number; byteLength:number; byteStride?:number }
 interface Accessor { bufferView:number; byteOffset?:number; type:string; componentType:number; count:number; sparse?:unknown; normalized?:boolean }
-interface Primitive { attributes:{POSITION:number}; indices?:number; mode?:number; targets?:unknown[] }
+interface Material {
+  name?:string
+  pbrMetallicRoughness?:{
+    baseColorFactor?: number[]
+    baseColorTexture?: {index:number;texCoord?:number;extensions?:{KHR_texture_transform?:unknown}}
+  }
+}
+interface Primitive { attributes:{POSITION:number;[key:string]:number}; material?:number; indices?:number; mode?:number; targets?:unknown[] }
 interface NodeDef {
   name?:string; children?:number[]; mesh?:number
   translation?:number[]; rotation?:number[]; scale?:number[]; matrix?:number[]
   extensions?:{ EXT_mesh_gpu_instancing?:unknown }
 }
 interface Model {
+  materials?: Material[]
+  textures?: {source:number; sampler?:number}[]
+  samplers?: {wrapS?:number; wrapT?:number}[]
   asset:{version:string}; scene?:number; scenes:{nodes:number[]}[]; nodes:NodeDef[]
   meshes:{name?:string;primitives:Primitive[]}[]
   buffers:{uri:string;byteLength:number}[]; bufferViews:View[]; accessors:Accessor[]
@@ -40,10 +51,10 @@ function local(node:NodeDef) {
     q.normalize(), new Vector3().fromArray(tuple(node.scale ?? [1,1,1],3)))
 }
 
-function resolveViews(model:Model, files:readonly Companion[]) {
+function resolveViews(model:Model, files:readonly Companion[], binary?:ArrayBuffer) {
   const refs = resources(files)
   const buffers = model.buffers.map(b => {
-    const bytes = refs.get(b.uri)
+    const bytes = binary ?? refs.get(b.uri)
     if (!nat(b.byteLength) || !b.byteLength || (bytes && bytes.byteLength !== b.byteLength))
       throw Error('glTF buffer length mismatch · ' + b.uri.slice(0,80))
     return bytes
@@ -62,40 +73,51 @@ function resolveViews(model:Model, files:readonly Companion[]) {
       throw Error('Invalid glTF byte stride')
     return new DataView(bytes,offset,v.byteLength)
   })
-  // Keep image bytes for portable saves. Never invoke a decoder or a URL loader.
-  images.forEach((bytes,i) => {
+  const imageViews = images.map((bytes,i) => {
     const image = model.images![i]
     const view = bytes ? new DataView(bytes) : at(views,image.bufferView!)
     const png = view.byteLength >= 8 && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a
     const jpeg = view.byteLength >= 3 && view.getUint16(0) === 0xffd8 && view.getUint8(2) === 0xff
     if (!(png || jpeg) || (image.mimeType && image.mimeType !== (png ? 'image/png' : 'image/jpeg')))
       throw Error('Expected a PNG or JPEG companion · image ' + (i+1))
+    return view
   })
-  return views
+  return { views, imageViews }
 }
 
-function accessor(model:Model, views:DataView[], index:number, positions:boolean) {
+function accessor(model:Model, views:DataView[], index:number, kind:'position'|'index'|'uv') {
   const a = at(model.accessors,index)
   const view = at(views,a.bufferView)
   const size = a.componentType === 5121 ? 1 : a.componentType === 5123 ? 2 : a.componentType === 5125 ? 4 : 0
-  if (a.normalized || a.sparse || (positions ? a.type !== 'VEC3' || a.componentType !== 5126 : a.type !== 'SCALAR' || !size))
-    throw Error('Use dense float positions and unsigned triangle indices')
-  const step = positions ? 12 : size
+  const float = a.componentType === 5126 && !a.normalized
+  const valid = kind === 'position' ? a.type === 'VEC3' && float :
+    kind === 'index' ? a.type === 'SCALAR' && size && !a.normalized :
+    a.type === 'VEC2' && (float || ((size === 1 || size === 2) && a.normalized === true))
+  if (!valid || a.sparse) throw Error('Unsupported glTF ' + kind + ' accessor')
+  const component = float ? 4 : size
+  const step = kind === 'position' ? 12 : kind === 'index' ? size : 2*component
   const stride = model.bufferViews[a.bufferView].byteStride ?? step
   const start = a.byteOffset ?? 0
-  const alignment = positions ? 4 : step
+  const alignment = component
   if (!nat(start) || start%alignment || view.byteOffset%alignment || !nat(a.count) || !a.count ||
-      stride < step || (!positions && stride !== step) || start + (a.count-1)*stride + step > view.byteLength)
+      stride < step || (kind === 'index' && stride !== step) || start + (a.count-1)*stride + step > view.byteLength)
     throw Error('Invalid glTF accessor range or alignment')
-  return {view,start,stride,count:a.count}
+  return {view,start,stride,count:a.count,component}
 }
 
-function triangles(model:Model, views:DataView[], primitive:Primitive, world:Matrix4, budget:number) {
+function coordinate(view:DataView, offset:number, size:number) {
+  return size === 4 ? view.getFloat32(offset,true) : size === 2 ? view.getUint16(offset,true)/65535 : view.getUint8(offset)/255
+}
+
+function triangles(model:Model, views:DataView[], primitive:Primitive, world:Matrix4, budget:number, channel?:number) {
   if ((primitive.mode ?? 4) !== 4 || primitive.targets?.length) throw Error('Export static triangle primitives without morph targets')
-  const p = accessor(model,views,primitive.attributes.POSITION,true)
-  const ix = primitive.indices === undefined ? undefined : accessor(model,views,primitive.indices,false)
+  const p = accessor(model,views,primitive.attributes.POSITION,'position')
+  const ix = primitive.indices === undefined ? undefined : accessor(model,views,primitive.indices,'index')
+  const tex = channel === undefined ? undefined : accessor(model,views,primitive.attributes['TEXCOORD_'+channel],'uv')
+  if (tex && tex.count !== p.count) throw Error('UV count must match position count')
   const n = ix?.count ?? p.count
   if (n%3 || n > budget) throw Error('Invalid triangle count or more than one million triangles')
+  const uv = tex && new Float32Array(n*2)
   const result = new Float32Array(n*3)
   const v = new Vector3()
   const mirror = world.determinant() < 0
@@ -110,16 +132,67 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
     v.set(p.view.getFloat32(b,true),p.view.getFloat32(b+4,true),p.view.getFloat32(b+8,true)).applyMatrix4(world)
     const corner = mirror ? i + 2 - 2*(i%3) : i
     v.toArray(result,3*corner)
+    if (tex && uv) {
+      const t = tex.start + index*tex.stride
+      uv[2*corner] = coordinate(tex.view,t,tex.component)
+      uv[2*corner+1] = coordinate(tex.view,t+tex.component,tex.component)
+    }
   }
   if (!result.every(Number.isFinite)) throw Error('Non-finite glTF geometry')
-  return result
+  if (uv && !uv.every(Number.isFinite)) throw Error('Non-finite glTF texture coordinates')
+  return {positions:result,uv}
 }
 
 function label(value:unknown, fallback:string) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0,256) : fallback
 }
 
-/** Decode only geometry from the default scene. No loader sees a user-controlled URL. */
+function appearances(model:Model, images:DataView[], decode?:Decode) {
+  const read = imageReader(decode)
+  const maps = new Map<string,BaseMap>()
+  let texturePixels = 8_388_608
+  const materials = new Map<number,{appearance:Appearance; channel?:number}>()
+  const pending: (()=>Promise<void>)[] = []
+  function resolve(index?:number): {appearance?:Appearance;channel?:number} {
+    if (index === undefined) return {}
+    const previous = materials.get(index)
+    if (previous) return previous
+    const material = at(model.materials ?? [],index)
+    const pbr = material.pbrMetallicRoughness
+    const factor = pbr?.baseColorFactor ?? [1,1,1,1]
+    if (!Array.isArray(factor) || factor.length !== 4 || !factor.every(n=>Number.isFinite(n) && n>=0 && n<=1))
+      throw Error('Invalid glTF base color')
+    const appearance:Appearance = {name:label(material.name,'Material '+(index+1)),color:new Color().fromArray(factor).getHex()}
+    const info = pbr?.baseColorTexture
+    const channel = info && (info.texCoord ?? 0)
+    if (info) {
+      if (!nat(channel!) || info.extensions?.KHR_texture_transform)
+        throw Error('Export base color textures with baked UV coordinates')
+      const texture = at(model.textures ?? [],info.index)
+      const sampler = texture.sampler === undefined ? {} : at(model.samplers ?? [],texture.sampler)
+      const source = at(images,texture.source)
+      const wrapS = wrapping(sampler.wrapS), wrapT = wrapping(sampler.wrapT)
+      const key = [texture.source,wrapS,wrapT].join('/')
+      pending.push(async()=>{
+        let map = maps.get(key)
+        if (!map) {
+          const image = await read(source)
+          texturePixels -= image.width*image.height
+          if (texturePixels < 0) throw Error('Too many texture sampler variants')
+          map = {image,wrapS,wrapT}
+          maps.set(key,map)
+        }
+        appearance.map = map
+      })
+    }
+    const result = {appearance,channel}
+    materials.set(index,result)
+    return result
+  }
+  return {resolve, async finish() { for (const load of pending) await load() }}
+}
+
+/** No loader sees a user-controlled URL. */
 export const gltf:Importer = async (bytes,name,scale,files=[]) => {
   if (scale !== 1) throw Error('glTF uses metres')
   checkSelection(name,files.map(f=>f.name))
@@ -127,13 +200,18 @@ export const gltf:Importer = async (bytes,name,scale,files=[]) => {
   let model: Model
   try { model = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)) }
   catch { throw Error('Expected UTF-8 glTF JSON') }
+  return readScene(model,files)
+}
+
+export async function readScene(model:Model,files:readonly Companion[],binary?:ArrayBuffer,decode?:Decode) {
   if (model?.asset?.version !== '2.0' || model.animations?.length || model.skins?.length || model.extensionsRequired?.length)
     throw Error('Use static glTF 2.0 without skins, animation or required extensions')
   for (const list of [model.scenes,model.nodes,model.meshes,model.buffers,model.bufferViews,model.accessors])
     if (!Array.isArray(list) || !list.length || list.length > 65536) throw Error('Missing or oversized glTF table')
   if (model.buffers.length > 256 || !Array.isArray(model.images ?? []) || (model.images?.length ?? 0) > 256)
     throw Error('Invalid or excessive glTF resources')
-  const views = resolveViews(model,files)
+  const {views,imageViews} = resolveViews(model,files,binary)
+  const colors = appearances(model,imageViews,decode)
   const seen = new Set<number>()
   const parts:Part[] = []
   let remaining = 3_000_000
@@ -151,12 +229,13 @@ export const gltf:Importer = async (bytes,name,scale,files=[]) => {
         throw Error('Empty glTF mesh or more than 500 parts')
       const multi = mesh.primitives.length > 1
       mesh.primitives.forEach((primitive,i) => {
-        const positions = triangles(model,views,primitive,world,remaining)
+        const {appearance,channel} = colors.resolve(primitive.material)
+        const {positions,uv} = triangles(model,views,primitive,world,remaining,channel)
         remaining -= positions.length/3
         const id = String(parts.length+1)
         const title = label(node.name,label(mesh.name,'Part '+id))
         parts.push({id, name:multi ? title+' · '+(i+1) : title, groups:multi ? [...groups,group] : groups,
-          positions,shade:0x999999,lift:0})
+          positions,uv,appearance,shade:0x999999,lift:0})
       })
     }
     if (!Array.isArray(node.children ?? [])) throw Error('Invalid glTF children')
@@ -166,5 +245,6 @@ export const gltf:Importer = async (bytes,name,scale,files=[]) => {
   if (!Array.isArray(roots)) throw Error('Missing glTF scene nodes')
   for (const root of roots) visit(root,new Matrix4(),[])
   if (!parts.length) throw Error('No meshes in glTF scene')
+  await colors.finish()
   return parts
 }

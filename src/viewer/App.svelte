@@ -47,6 +47,7 @@
   let saveDialog: ReturnType<typeof SaveProject>
   let source: File | undefined
   let sourceScale = 1
+  let sourceColors = $state(true)
   let companions:File[] = []
   let companionDialog:ReturnType<typeof CompanionDialog>
   let stepDialog: ReturnType<typeof StepPreview>
@@ -119,8 +120,9 @@
     moving: () => !!preview, toggleMotion: () => startMotion(),
     measuring: () => measuring, cutting: () => cutting, expanded: () => !collapsed,
     toggleParts: () => { collapsed = !collapsed }, toggleMeasure, toggleCut, fit,
+    sourceColors:()=>sourceColors, toggleColors:()=>{ sourceColors = !sourceColors },
     saveProject, tryConveyor: () => {
-      const {file,files} = conveyorFiles()
+      const {file,files} = conveyorFiles(true)
       void open(file,1,'mesh',[],files)
     }, tryVise: () => { error = ''; pending = viseFile() },
     layout: () => layoutDialog.show(),
@@ -193,7 +195,7 @@
       const example = new URLSearchParams(location.search).get('demo')
       if (example === 'gears') void tryGears()
       if (example === 'gltf') {
-        const {file,files} = conveyorFiles()
+        const {file,files} = conveyorFiles(true)
         void open(file,1,'mesh',files)
       }
       if (example === 'vise') void open(viseFile(),0.001)
@@ -208,17 +210,18 @@
     }
   })
   function sync() {
-    viewer?.sync(doc.hidden, id, dark, lift)
+    viewer?.sync(doc.hidden, id, dark, lift, sourceColors)
     dimensions = viewer?.size(id) ?? []
   }
   $effect(() => {
-    const mode = dark
-    untrack(() => viewer?.sync(doc.hidden, id, mode, lift))
+    const mode = dark, colors = sourceColors
+    untrack(() => viewer?.sync(doc.hidden, id, mode, lift, colors))
   })
   function fit(v?: View) {
     viewer?.fit(v)
   }
   function resetView() {
+    sourceColors = true
     snap = cad ? 'cad' : 'surface'
     cutting = flipped = false
     measuring = cad
@@ -337,7 +340,9 @@
       if (token === selection) error = 'Cannot read this file. Save a local copy and try again.'
     }
   }
+  const hasColors = $derived(doc.parts.some(p=>p.appearance))
   let selected = $derived(doc.parts.find((p) => p.id === id))
+  const look = $derived(selected?.appearance)
   let inspectCount = $derived(selected ? selected.positions.length / 9 :
     doc.parts.reduce((n, p) => n + (doc.hidden.has(p.id) ? 0 : p.positions.length / 9), 0))
   let triangles = $derived(doc.parts.reduce((n, p) => n + p.positions.length / 9, 0))
@@ -491,6 +496,20 @@
               <button aria-pressed={flipped} class={{ active: flipped }}
                 onclick={() => { flipped = !flipped; updateCut() }}>Flip</button>
             </div>
+          {/if}
+        </div>
+      {:else if hasColors && !preview}
+        <div class="appearance">
+          <button aria-pressed={sourceColors} aria-label="Source colors" class={{active:sourceColors}}
+            title="Toggle imported colors and textures" onclick={() => commands.execute('source-colors')}>
+            {@render icon('M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 2v20M12 8l4-4M12 14l7-7M12 20l9-9')}
+            Source colors
+          </button>
+          {#if look}
+            <span title={look.name + (look.map ? ' · Base color texture' : '')}>
+              <i style:background={'#'+look.color.toString(16).padStart(6,'0')}></i>
+              {look.name}{look.map ? ' · Texture' : ''}
+            </span>
           {/if}
         </div>
       {:else if demo && !preview}<label
