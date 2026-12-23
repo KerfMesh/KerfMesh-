@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
-  import { proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
+  import { cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
     maxDimensions, type DocumentSnapshot, type Renderer, type Reading, type SavedDimension } from '../sdk'
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
   import { formatArea, formatLength, type Unit } from './dimensions'
 
-  let {repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
-    repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
+  let {model,repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
+    model?:BRepSession;repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
   }=$props()
   let modal:HTMLDialogElement
@@ -44,38 +44,56 @@
   let opened=$state(false)
   let changed=$state.raw<SavedDimension[]>()
   let review=$state.raw<RevisionRow[]>()
+  const linked=$derived(changed?.filter(d=>d.link||d.pair).length??0)
+  const hasCad=$derived(changed?.some(d=>d.provenance.source==='brep'))
+  let replacing=$state<number>()
   let accepted=$state<number[]>([])
+  function repairSaved(index:number) {
+    if (job || cutting || cadRepairBlock(rows[index],model)) return
+    replacing=index
+    changed=[rows[index]]
+    review=[{before:rows[index],reason:'Pick replacement CAD faces.'}]
+    startRepair(0)
+  }
   let previousSnap:ViewerSnap
   let repairIndex:number
   function startRepair(i:number) {
-    if (!review || cutting) return
+    if (!review || cutting || job) return
     const {before}=review[i]
     repairIndex=i
     previousSnap=snap
     error=notice=''
     repair=before
-    resetPick(before.pair?.[0].snap??(before.feature==='length'?'edge':before.feature==='area'?'face':'circle'))
+    resetPick(before.provenance.source==='brep'?'cad':before.pair?.[0].snap??(before.feature==='length'?'edge':before.feature==='area'?'face':'circle'))
     modal.close()
   }
-  export function finishRepair(use:boolean,resume=true) {
+  export async function finishRepair(use:boolean,resume=true) {
     if (!repair || !review) return
-    const index=repairIndex
-    if (use) {
-      try {
-        const proposed=proposeRepair(doc.parts,repair,result,cutting)
-        review=review.map((row,i)=>i===index?proposed:row)
-        accepted=accepted.filter(i=>i!==index)
-        notice='Check the replacement and tick Include to add it.'
-      } catch(e) {error=(e as Error).message}
-    }
+    const index=repairIndex, before=repair, reading=result
     repair=undefined
     resetPick(previousSnap==='cad' && cutting?'surface':previousSnap)
     if (!resume) return discard()
     opened=true
     modal.showModal()
+    if (use) {
+      const controller=job=new AbortController()
+      try {
+        const native=before.provenance.source==='brep'
+        if (native && !model) throw Error('Open a STEP model to repair CAD readings.')
+        const proposed=native ? await proposeCadRepair(model!,before,reading,controller.signal,cutting)
+          : proposeRepair(doc.parts,before,reading,cutting)
+        if (controller.signal.aborted || !modal.open) return
+        review=review.map((row,i)=>i===index?proposed:row)
+        accepted=accepted.filter(i=>i!==index)
+        notice=replacing===undefined?'Check the replacement and tick Include to add it.':'Check the new reading before replacing the saved dimension.'
+      } catch(e) {
+        if (!controller.signal.aborted) error=(e as Error).message
+      } finally {if(job===controller) job=undefined}
+    }
     tick().then(()=>modal?.querySelector<HTMLElement>('[data-row="'+index+'"]')?.focus())
   }
   function discard() {
+    replacing=undefined
     changed=review=undefined
     accepted=[]
     error=notice=''
@@ -96,6 +114,12 @@
     const added=review.flatMap(({after},i)=>after && accepted.includes(i)?[after]:[])
     if (!added.length) return
     try {
+      if (replacing!==undefined) {
+        commit(rows.map((d,i)=>i===replacing?added[0]:d))
+        discard()
+        notice='Replaced one CAD dimension. Undo to restore the original.'
+        return
+      }
       commit([...rows,...added])
       discard()
       notice=added.length===1?'Added one remeasured dimension. Undo to remove it.':'Added '+added.length+' remeasured dimensions. Undo to remove them.'
@@ -215,53 +239,72 @@
 <dialog aria-label="Saved dimensions" bind:this={modal} onclose={()=>{if (modal.open || repair) return; opened=false;job?.abort();job=undefined;discard()}}>
   {#if opened}
     <div class="heading">
-      <h2>{changed ? 'Review changed model' : editing===undefined ? 'Saved dimensions' : editing===rows.length ? 'Save dimension' : 'Edit dimension'}</h2>
+      <h2>{replacing!==undefined ? 'Review CAD repair' : changed ? 'Review changed model' : editing===undefined ? 'Saved dimensions' : editing===rows.length ? 'Save dimension' : 'Edit dimension'}</h2>
       <button aria-label="Close dimensions" onclick={()=>modal.close()}>×</button>
     </div>
     <p>{doc.name} · {rows.length} / {maxDimensions} saved in this session</p>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if changed}
-      <p role="status">Geometry changed. No readings have been imported.</p>
+      <p role="status">{replacing!==undefined?'Your saved reading stays unchanged until you confirm.':'Geometry changed. No readings have been imported.'}</p>
       {#if review}
-        <p>Check the part and feature before choosing a result. The same mesh layout can represent a different feature after an edit.</p>
+        <p>Check each part and feature before choosing a result. {hasCad?'Face IDs apply only to the open CAD model.':'The same mesh layout can represent a different feature after an edit.'}</p>
         <div class="list">
-          {#each review as {before,after,reason,manual},i}
+          {#each review as {before,after,reason,manual,cadLabels},i}
             <div class="item" tabindex="-1" data-row={i}>
               <b>{before.title} · {before.feature?featureNames[before.feature]:before.angular?angleNames[before.angular.kind]:methods[before.method]}</b>
-              {#if before.pair || before.link}
+              {#if before.provenance.source==='brep'}
+                <p>Original · {before.feature?before.witnesses[0].part:before.witnesses.map(w=>w.part).join(' ↔ ')} · {before.provenance.kernel}</p>
+                {#if before.provenance.toleranceMetres!==null}
+                  <p>Distance solver tolerance · {before.provenance.toleranceMetres} m{#if after} → {after.provenance.toleranceMetres} m{/if}</p>
+                  {#if after && after.provenance.toleranceMetres!==null && after.provenance.toleranceMetres>before.provenance.toleranceMetres}
+                    <p><b>Solver tolerance increased. Check the new reading before accepting.</b></p>
+                  {/if}
+                {/if}
+              {:else if before.pair || before.link}
                 <p>Original · {referenceLabel(before)}</p>
               {/if}
               {#if after}
-                <p>{manual?'Manually picked · ':''}{referenceLabel(after)} · Mesh estimate{after.extended?' · On extension':''}</p>
+                {#if cadLabels}
+                  <p>Manually picked · {cadLabels.join(' ↔ ')} · B-Rep</p>
+                {:else}
+                  <p>{manual?'Manually picked · ':''}{referenceLabel(after)} · Mesh estimate{after.extended?' · On extension':''}</p>
+                {/if}
                 <p>Recorded {value(before)} → Current <strong>{value(after)}</strong> · {dimensionStatus(after)}</p>
                 {#if after.triangle}
                   <p>Offset {format(after.offsetMM!)} · Diagonal {format(after.diagonalMM!)}</p>
                 {/if}
-                <label class="include"><input type="checkbox" value={i} bind:group={accepted} /> Include {before.title}</label>
+                <label class="include"><input type="checkbox" disabled={!!job} value={i} bind:group={accepted} /> Include {before.title}</label>
               {:else}
-                <p>Recorded {value(before)} · {reason}</p>
+                <p>Recorded {value(before)} · {before.provenance.source==='brep' ? cadRepairBlock(before,model)??reason : reason}</p>
               {/if}
-              {#if before.link || before.pair}
+              {#if before.link || before.pair || !cadRepairBlock(before,model)}
                 {#if cutting}<p>Turn off Section to repair references.</p>
-                {:else}<button onclick={()=>startRepair(i)}>{after?'Pick again':'Repair'}</button>{/if}
+                {:else}<button disabled={!!job} onclick={()=>startRepair(i)}>{after?'Pick again':'Repair'}</button>{/if}
               {/if}
             </div>
           {/each}
         </div>
         <div class="line">
-          <button onclick={discard}>Discard</button>
-          <button class="primary" disabled={!accepted.length} onclick={accept}>Add selected ({accepted.length})</button>
+          {#if job}
+            <span role="status">Checking CAD faces…</span>
+            <button onclick={()=>job?.abort()}>Cancel</button>
+          {:else}
+            <button onclick={discard}>Discard</button>
+            <button class="primary" disabled={!accepted.length} onclick={accept}>{replacing===undefined?'Add selected ('+accepted.length+')':'Replace saved dimension'}</button>
+          {/if}
         </div>
       {:else}
-        <p>{changed.filter(d=>d.link||d.pair).length} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary. Other readings need a fresh pick.</p>
+        {#if linked}<p>{linked} of {changed.length} readings have mesh references. Remeasure checks the part, mesh connectivity and boundary.</p>{/if}
+        {#if hasCad}<p>CAD readings need fresh face picks on the revised STEP model. Review each replacement before adding it.</p>
+        {:else if !linked}<p>These mesh snapshots have no links. Measure the features again on this model.</p>{/if}
         <div class="line">
           {#if job}
             <span role="status">Remeasuring…</span>
             <button onclick={()=>job?.abort()}>Cancel</button>
           {:else}
             <button onclick={discard}>Back</button>
-            {#if changed.some(d=>d.link||d.pair)}<button class="primary" onclick={remeasure}>Remeasure</button>{/if}
+            {#if linked || hasCad}<button class="primary" onclick={remeasure}>{linked?'Remeasure':'Review CAD readings'}</button>{/if}
           {/if}
         </div>
       {/if}
@@ -328,6 +371,9 @@
             </p>
             {#if d.note}<div class="note">{d.note}</div>{/if}
             <div class="line">
+              {#if !cadRepairBlock(d,model)}
+                <button disabled={!!job || cutting} onclick={()=>repairSaved(i)}>Repair CAD</button>
+              {/if}
               <button disabled={!!job} onclick={()=>edit(i)}>Edit</button>
               <button disabled={!!job} onclick={()=>commit(rows.map((row,k)=>k===i ? {...row,shown:!row.shown} : row))}>{d.shown?'Hide label':'Show label'}</button>
               <button disabled={!!job} onclick={()=>commit(rows.filter((_,k)=>k!==i))}>Remove</button>

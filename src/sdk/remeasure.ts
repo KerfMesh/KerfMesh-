@@ -8,6 +8,8 @@ import { proposeDimensions } from './dimension-revision'
 /** Copy only the current one or two occurrences. Cancel or time out the whole review. */
 export async function remeasureDimensions(parts:readonly Part[],rows:SavedDimension[],signal:AbortSignal) {
   signal.throwIfAborted()
+  if (!rows.some(d=>d.link || d.pair))
+    return proposeDimensions(parts,rows,signal,async()=>[])
   const worker=new GeometryWorker()
   const timeout=new AbortController()
   const request=AbortSignal.any([signal,timeout.signal])

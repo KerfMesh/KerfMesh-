@@ -105,6 +105,8 @@ export class BRepSession {
     if (!kernel.name.trim()) throw Error('Missing kernel identity')
   }
 
+  get kernelName() { return this.kernel.name }
+
   get physics() {
     if (!this.active) throw Error('No active CAD model')
     return this.active.physics

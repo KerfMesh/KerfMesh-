@@ -39,7 +39,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] MEAS-02 — Detect geometry changes and explicitly remeasure linked mesh lengths, planar areas, radii and diameters on compatible revisions. Review results before adding them.
 - [x] MEAS-02 — Review linked mesh pair distances and angles on compatible revisions. Preserve both pick positions and recompute perpendicular diagrams and tolerance results.
 - [x] MEAS-02 — Repair linked mesh features and pairs after remeshing with fresh picks and explicit approval.
-- [ ] MEAS-02 — Support manual replacement of native CAD face measurements across revisions with kernel and tolerance checks. Persistent CAD identity remains open.
+- [x] MEAS-02 — Manually replace native CAD face measurements across revisions or in the saved list with kernel and tolerance checks.
+- [ ] MEAS-02 — Investigate persistent CAD reference identity across STEP revisions, including repeated occurrences, ambiguous faces and explicit review.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations

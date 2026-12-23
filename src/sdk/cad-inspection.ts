@@ -1,7 +1,6 @@
-import { cadMeasures } from './feature-dimensions'
-import { compareSurfaces } from './analytic'
+import { cadFeatureReading, cadPairReading } from './cad-reading'
 import { Vector3, type Camera, type Intersection, type Mesh } from 'three'
-import type { Reading, AngleReference } from './contracts'
+import type { Reading } from './contracts'
 import type { BRepSession, FaceRef } from './kernel'
 
 type Target = { ref: FaceRef; label: string; position: Vector3 }
@@ -53,12 +52,9 @@ export class CadInspection {
       else if (part && this.model) {
         const job = this.request = new AbortController()
         const anchor = hit.point.toArray()
-        void this.model.properties(part,ref,job.signal).then(properties=>{
+        void cadFeatureReading(this.model,ref,anchor,job.signal).then(reading=>{
           if (job.signal.aborted) return
-          this.status = {
-            features:[{anchor,cadFace:ref,surface:properties.surface,area:properties.faceAreaM2}],
-            single:{part:ref.partId,kernel:properties.kernel,choices:cadMeasures(anchor,properties)}
-          }
+          this.status = reading
           this.project()
         }).catch(()=>{
           // Adapters without properties still support the two-face minimum.
@@ -77,29 +73,12 @@ export class CadInspection {
     const job = this.request = new AbortController()
     this.status = { calculating: true }
     try {
-      const answer = await this.model.minimum(a, b, job.signal)
+      const reading=await cadPairReading(this.model,a,b,job.signal)
       if (job.signal.aborted) return
-      if (answer.status === 'unavailable') this.status = { unavailable: answer.reason }
-      else {
-        this.picks.forEach((pick,i) => pick.position.fromArray(answer.witnesses[i]))
-        const [start, end] = this.picks
-        const comparison = answer.surfaces && compareSurfaces(...answer.surfaces)
-        const [u,v]=answer.surfaces??[]
-        let angleReference:AngleReference|undefined
-        if (u && v && u.kind!=='sphere' && v.kind!=='sphere') {
-          const mixed=u.kind!==v.kind
-          angleReference={kind:mixed?'axis-plane':u.kind==='plane'?'planes':'axes',
-            directions:mixed && u.kind==='plane' ? [v.direction,u.direction] : [u.direction,v.direction]}
-        }
-        this.status = {
-          comparison,angleReference,
-          witnesses:[{part:a.partId,pointM:answer.witnesses[0]},{part:b.partId,pointM:answer.witnesses[1]}],
-          provenance: answer.provenance, reference: 'Minimum distance', mm: answer.metres * 1000,
-          features: answer.witnesses.map((anchor, i) => ({ anchor, cadFace: this.picks[i].ref,
-            surface: answer.surfaces?.[i] })),
-          deltaMM: end.position.clone().sub(start.position).multiplyScalar(1000).toArray(),
-        }
-      }
+      this.picks.forEach((pick,i)=>{
+        if (reading.witnesses) pick.position.fromArray(reading.witnesses[i].pointM)
+      })
+      this.status=reading
     } catch (error) {
       if (job.signal.aborted) return
       this.status = { error: error instanceof Error ? error.message : 'CAD query failed' }

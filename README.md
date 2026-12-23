@@ -47,6 +47,30 @@ snapshots. Check critical readings in the original model. The tolerance
 comparison uses mm even with inch display. **At limit** means the absolute
 margin is below 0.0005 mm. Display precision cannot improve mesh accuracy.
 
+## Repair native CAD measurements
+
+For the STEP viewer, use **CAD face** to save a trimmed face area, a
+cylinder or sphere radius or diameter, a minimum gap, or a supported
+plane or axis angle. Save the dimensions JSON before opening a revision.
+
+1. Open the revised STEP file. In **Measure**, clear any live picks and go
+   to **Saved → Open JSON**. Select the previous dimensions file.
+2. When the geometry differs, choose **Review CAD readings**. In a mixed
+   list with mesh links, choose **Remeasure**. Choose **Repair** on the
+   CAD row. For an already saved reading, use **Repair CAD** in Saved.
+3. Select one full face for a property or two different faces for a
+   distance or angle. Use the same angle type. Choose **Review**.
+4. Check the part, face, original and new readings and limit result.
+   Tick **Include** and use **Add selected** or **Replace saved dimension**.
+   Undo restores the prior list. Save a new JSON file to keep the result.
+
+Face identifiers are local to the open model. The active kernel must
+match the recorded kernel and version. The viewer queries the new faces
+again on review. The distance solver tolerance in metres is separate from
+the design limits, including degree limits on angles. A larger solver
+tolerance triggers a warning. Face properties have no solver tolerance.
+Recheck critical dimensions in the design model.
+
 ## Remeasure a revised mesh
 
 1. In **Measure**, save a single mesh measurement or a distance or angle
@@ -82,9 +106,9 @@ and **⊥ both**. It rebuilds the offset, diagonal and extension flag. A
 missing reference or unavailable projection leaves that reading unchecked
 and unavailable for import. Save angles separately from distances.
 
-Sectioned picks, native CAD readings and older files without references
-remain snapshots and need new measurements on a changed model.
-Manual repair requires a linked mesh dimension and v49 or later.
+Sectioned mesh picks and older mesh files without references remain
+snapshots and need new measurements on a changed model.
+Manual mesh repair requires a linked mesh dimension and v49 or later.
 Linked pairs require v48 or later to read.
 
 ## Save a single feature

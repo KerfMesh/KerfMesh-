@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { repairIssue, type SavedDimension } from '../sdk'
+  import { cadRepairIssue, repairIssue, type SavedDimension } from '../sdk'
   import type { Metric, Reading, ViewerSnap as Snap } from '../sdk'
   import MeasureDetails from './MeasureDetails.svelte'
   import { formatArea, formatLength, type Unit } from './dimensions'
@@ -28,10 +28,13 @@
     ['toB','⊥ to B','Perpendicular from A to B'],
     ['common','⊥ both','Common perpendicular to both lines'],
   ] as const
-  const issue=$derived(repair && repairIssue(repair,result,cutting))
+  const native=$derived(repair?.provenance.source==='brep')
+  const issue=$derived(repair && (native?cadRepairIssue:repairIssue)(repair,result,cutting))
+  const cadAngles={planes:'Plane angle',axes:'Axis angle','axis-plane':'Axis to plane',lines:'Line angle','line-plane':'Line to plane'}
   const format = (mm: number) => formatLength(mm,unit,digits)
   let target = $derived(snap === 'cad' ? 'CAD face' : snap === 'surface' || snap === 'vertex' ? 'point' : snap)
-  let prompt = $derived(result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
+  let prompt = $derived(native && repair?.feature && result.single?.choices.some(c=>c.kind===repair?.feature)
+    ? 'Ready to review' : result.markers.length ? 'Pick second ' + target : 'Pick first ' + target)
   const references = {
     axes: ['Axis spacing', 'Axis angle'], planes: ['Plane offset', 'Plane angle'],
     'axis-plane': ['Axis to plane', 'Axis–plane angle'], centers: ['Center spacing', ''],
@@ -49,14 +52,18 @@
   <div class="toolrow repair">
     <div role="status">
       <b>Repair · {repair.title}</b>
+      {#if native}
+        <div>CAD · {repair.feature??(repair.angular?cadAngles[repair.angular.kind]:'Minimum distance')}</div>
+      {:else}
       <div>{repair.pair ? 'A · '+repair.pair[0].snap+' → B · '+repair.pair[1].snap+' · '+methods.find(m=>m[0]===repair.method)?.[1]+(repair.angular?' · Angle':'') : 'Single feature · '+repair.feature}</div>
+      {/if}
       {#if issue}<div>{issue}</div>{/if}
     </div>
     <button onclick={()=>finish(false)}>Back to review</button>
   </div>
 {/if}
 <div class="toolrow">
-  <select aria-label="Snap to" title={tips[snap]} value={snap}
+  <select disabled={native && snap==='cad'} aria-label="Snap to" title={tips[snap]} value={snap}
     onchange={(e) => choose(e.currentTarget.value as Snap)}>
     {#if cad}<option value="cad">CAD face</option>{/if}
     <option value="surface">Surface</option>
@@ -86,7 +93,7 @@
 <div class="targets" title={result.labels?.join(' ↔ ') ?? tips[snap]}>
   {#if result.labels?.length}
     {#each result.labels as label,i}<span>{i ? 'B' : 'A'} · {label}</span>{/each}
-    {#if result.labels.length === 1}<span>{snap === 'cad' ? 'Pick another CAD face' : 'Switch type or pick again'}</span>{/if}
+    {#if result.labels.length === 1 && !(native && repair?.feature)}<span>{snap === 'cad' ? 'Pick another CAD face' : 'Switch type or pick again'}</span>{/if}
   {:else}
     <span>{tips[snap]}</span>
   {/if}

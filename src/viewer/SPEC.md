@@ -337,3 +337,12 @@ method, gate Review on valid replacements and return to the same row.
 Cancel preserves the previous selection. New picks require fresh approval.
 Compare both part identities, values and current limit status, then verify
 Add selected, Undo and Redo. Keep growth within 16 KiB of 1,331,606 bytes.
+
+## MEAS-02 · Native reference repair
+
+Offer manual review on a changed STEP model with CAD-only or mixed rows.
+Permit in-place repair of a saved native reading. Lock CAD face selection
+during repair, show quantity and support requirements, compare old and
+new values and flag any larger solver tolerance. Start unchecked. Discard
+or cancel must leave the saved list unchanged. Confine acceptance to one
+undoable change. Keep growth within 16 KiB of 1,336,060 bytes.

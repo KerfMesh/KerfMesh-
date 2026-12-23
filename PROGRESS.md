@@ -2,6 +2,39 @@
 
 ## Main branch
 
+### MEAS-02 · Native CAD measurement repair
+
+Site v50 adds manual repair for saved STEP face area, radius, diameter,
+minimum gap and supported plane and axis angles. On a changed model use
+Saved → Open JSON → Review CAD readings. Use Remeasure for mixed lists
+with mesh links. Repair CAD in Saved replaces one reading in place.
+Pick the new faces, choose Review, compare the values and limits, tick
+Include and confirm. Undo restores the prior list. Save the revised JSON.
+
+The active B-Rep session checks face ownership and repeats the kernel
+query. The recorded kernel must match. A larger distance solver tolerance
+is flagged separately from design limits. No automatic matching of CAD
+faces, schema changes, added dependencies or motion work. Redeploy v49
+to roll back.
+
+52 distinct focused checks passed across native repair, CAD inspection,
+kernel, analytic references, mesh revision and repair, annotations,
+features and the epic register. Production build and type checks passed
+with zero diagnostics. Standalone HTML is 1,342,612 bytes (+6,552 within
+16 KiB). Full regression remains on the morning schedule.
+
+Chromium preview used Open CASCADE on the sample and a second STEP with
+the roller moved 10 mm along X. The 25.00 mm original gap became
+34.57 mm, outside 25 ± 0.1 mm. Both solver tolerances were 1e-10 m.
+Review started unchecked. In-place replacement kept one saved row.
+Undo and Redo restored the expected list counts. Properties and angles
+have focused SDK coverage. Physical phones and industrial scale remain
+unverified.
+
+Next investigate stable native reference identity across revisions,
+including repeated occurrences and ambiguous candidates. Never trust a
+face number across files. Keep motion deferred.
+
 ### MEAS-02 · Manual mesh reference repair
 
 Site v49 allows fresh picks for failed links or a questionable automatic

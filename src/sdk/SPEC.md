@@ -247,3 +247,11 @@ dimension. Reject missing links, cuts, native readings, mismatched quantities,
 ordered snaps, methods and angular references. Preserve the recorded row,
 limits, notes and visibility. Verify both single and paired repairs remain
 remeasurable after exchange. Never infer identity across a remesh.
+
+## MEAS-02 · Native reference repair
+
+Resolve current session face handles again on review. Reject stale, copied,
+duplicate, sectioned, mesh or incompatible picks and invalid kernel results.
+Test changed diameter, area, radius, gap and analytic angle, changed kernel,
+preserved limits, solver tolerance, cancellation and JSON round trips.
+No CAD row may be matched automatically using part names or face numbers.

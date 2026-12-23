@@ -4,7 +4,7 @@ import type { PairQuery, PairAnswer } from './geometry/pair-link'
 import { meshProvenance } from './kernel'
 import { occurrence, saveDimension, saveFeature, dimensionText, type SavedDimension } from './annotations'
 
-export type RevisionRow={before:SavedDimension;after?:SavedDimension;reason?:string;manual?:boolean}
+export type RevisionRow={before:SavedDimension;after?:SavedDimension;reason?:string;manual?:boolean;cadLabels?:string[]}
 
 /** Read a display name from the recorded occurrence, even if the part has since been removed. */
 export function referenceName(d:SavedDimension,index:0|1) {
@@ -85,6 +85,10 @@ export async function proposeDimensions(parts:readonly Part[],rows:SavedDimensio
   const groups=new Map<Part,{row:RevisionRow;query:Recheck}[]>()
   const proposals:RevisionRow[]=rows.map(before=>({before}))
   for (const row of proposals) {
+    if (row.before.provenance.source==='brep') {
+      row.reason='Pick replacement CAD faces on the current revision.'
+      continue
+    }
     if (row.before.pair) {
       signal.throwIfAborted()
       Object.assign(row,await revisePair(row.before,byId,signal,checkPair))

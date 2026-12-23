@@ -137,6 +137,24 @@ camera input. Original meshes stay attached to all picking and geometry
 queries. Turning Fast navigation off forces full drawing without unloading
 the cached streams. Closing the viewer cancels pending redraws.
 
+### Manual native CAD repair (MEAS-02)
+
+On geometry mismatch, keep CAD rows as manual proposals, including in
+mixed files. Only linked mesh rows use the mesh worker. The Saved list
+also supports in-place repair when a tessellation still matches. Face
+handles never cross documents. The STEP adapter owns the loaded revision,
+verifies its picks by object identity and aborts work when the model closes.
+
+Inspection and repair share the same native reading functions. On review,
+query properties or the bounded minimum again using the current session.
+Recreate analytic angle directions from the new support surfaces. Require
+the recorded kernel and quantity family, reject duplicates and unsupported
+angles, and display solver tolerance separately from design limits. A
+change to a larger distance tolerance warrants a visible warning. A face
+property retains a null solver tolerance. Only newly computed witnesses
+and values enter the saved list. The UI holds face labels until review
+ends. The serialized dimension stays a snapshot without native handles.
+
 ### Manual mesh reference repair (MEAS-02)
 
 The viewer suspends review, clears pending picks and starts a new measurement

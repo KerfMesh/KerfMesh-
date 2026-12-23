@@ -635,7 +635,7 @@
       {#if preparing}<div class="edge-status" role="status">Preparing edges…</div>{/if}
       {#if ready}
         {#key doc.generation}
-          <DimensionBook bind:repair {snap} {resetPick} {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
+          <DimensionBook {model} bind:repair {snap} {resetPick} {doc} {viewer} {result} {unit} {digits} {cutting} blocked={!!preview || !!lift || cutting || reviewing}
             tray={measuring?tray:0} bind:count={savedCount} bind:this={book} />
         {/key}
       {/if}
