@@ -10,14 +10,22 @@ export async function solve(s:Study):Promise<Result>{
     world.timestep=1/s.hz
     world.numSolverIterations=10
     const base=world.createRigidBody(R.RigidBodyDesc.fixed())
-    const dynamic=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...s.body.center).setCcdEnabled(true))
+    const desc=R.RigidBodyDesc.dynamic().setTranslation(...s.body.center).setCcdEnabled(true)
+    if(s.push)desc.lockRotations().enabledTranslations(s.push.axis==='x',true,s.push.axis==='z')
+    const dynamic=world.createRigidBody(desc)
     const shape=([x,y,z]:Vec)=>R.ColliderDesc.cuboid(x/2,y/2,z/2).setFriction(.45).setRestitution(.05)
-    const collider=world.createCollider(shape(s.body.size).setMass(s.massKg),dynamic)
-    for(const b of s.obstacles){
-      const half=-(b.yaw??0)/2
-      world.createCollider(shape(b.size).setTranslation(...b.center)
-        .setRotation({x:0,y:Math.sin(half),z:0,w:Math.cos(half)}),base)
+    const oriented=(box:Study['body'])=>{
+      const half=-(box.yaw??0)/2
+      return shape(box.size).setRotation({x:0,y:Math.sin(half),z:0,w:Math.cos(half)})
     }
+    const collider=world.createCollider(oriented(s.body).setMass(s.massKg),dynamic)
+    const obstacles=new Map<number,number>()
+    s.obstacles.forEach((b,index)=>{
+      const fixed=world.createCollider(oriented(b).setTranslation(...b.center),base)
+      obstacles.set(fixed.handle,index)
+    })
+    // Resting on the floor is support, not an obstruction to travel.
+    if(s.push)world.createCollider(oriented(s.push.floor).setTranslation(...s.push.floor.center),base)
     if(s.force)dynamic.addForce(vector(s.force),true)
     if(s.torque)dynamic.addTorque(vector(s.torque),true)
     const j=s.joint
@@ -30,15 +38,20 @@ export async function solve(s:Study):Promise<Result>{
     }
     const frames:Frame[]=[]
     for(let step=0;step<=Math.round(s.seconds*s.hz);step++){
+      if(s.push&&step===Math.round(s.push.duration*s.hz)+1)dynamic.resetForces(true)
       if(step)world.step()
       const p=dynamic.translation(),q=dynamic.rotation()
-      let contact=false
-      world.contactPairsWith(collider,other=>world.contactPair(collider,other,m=>{
-        for(let i=0;i<m.numContacts();i++) if(m.contactDist(i)<=.0001)contact=true
-      }))
+      let hit:number|undefined
+      world.contactPairsWith(collider,other=>{
+        const index=obstacles.get(other.handle)
+        if(index===undefined)return
+        world.contactPair(collider,other,m=>{
+          for(let i=0;i<m.numContacts();i++)if(m.contactDist(i)<=.0001)hit=index
+        })
+      })
       const angle=-2*Math.atan2(q.y,q.w)
       if(![p.x,p.y,p.z,angle].every(Number.isFinite))throw Error('Solver produced an invalid frame')
-      frames.push({time:step/s.hz,center:[p.x,p.y,p.z],angle,contact})
+      frames.push({time:step/s.hz,center:[p.x,p.y,p.z],angle,contact:hit!==undefined,hit})
     }
     return {revision:s.revision,engine:'Rapier '+R.version(),hz:s.hz,frames}
   }finally{world.free()}

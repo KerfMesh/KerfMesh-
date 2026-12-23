@@ -6,7 +6,12 @@ export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'
 const sources=['Design','Tape','Laser']
 type Measurement={source:string;uncertainty:number}
 const manual=():Measurement=>({source:'Design',uncertainty:0})
-export type Item=Measurement & {existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+const massDefaults:Record<Kind,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Table:20}
+function physical(kind:Kind,load=3){
+ const mass=massDefaults[kind]
+ return {mass,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
+}
+export type Item=Measurement & {mass:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak']
 }
@@ -17,7 +22,7 @@ export const items:Definition[]=(Object.keys(presets) as Kind[]).map((id,i)=>({
 }))
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
   const [width,height,depth,finish]=presets[kind]
-  return {...manual(),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
+  return {...manual(),...physical(kind),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
 }
 const rates={
  'Ply 18 mm':800,Walnut:1450,Oak:960,Stone:1250,Linen:720,Sage:850,Leather:1950,
@@ -27,12 +32,12 @@ const rates={
 type SKU=keyof typeof rates
 const roomDefaults=()=>({...manual(),decor:true,doorWidth:.92,doorHeight:2.18,doorRight:.36,
   windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
-export type Design={version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;load:number;date:string}
+export type Design={version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
 const defaultRoom=()=>({...roomDefaults(),width:5.6,depth:4.4,height:2.85})
 export function sample():Design{
  return {version:2,snapAngle:'15°',id:crypto.randomUUID(),room:defaultRoom(),
  parts:[make('Cabinet',2.65,.34,'sideboard'),make('Sofa',.61,2.66,'lounge'),make('Table',2.25,2.7,'coffee'),make('Planter',.58,.61,'olive')],
- prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,load:3,date:'2026-12-23'}
+ prices:{...rates},budget:150000,waste:10,labor:8500,tax:0,delivery:2000,sheet:false,date:'2026-12-23'}
 }
 export function box(i:Item):Box{return {yaw:i.rotation*Math.PI/180,center:[i.x,i.height/2,i.z],size:[i.width,i.height,i.depth]}}
 export function emptyRoom(d:Design){
@@ -46,7 +51,7 @@ export function distances(d:Design,p:Item){
  const b=footprint(box(p))
  return {Left:p.x-b.x,Back:p.z-b.z,Right:d.room.width-p.x-b.x,Front:d.room.depth-p.z-b.z}
 }
-function doorway(d:Design):Box{
+export function doorway(d:Design):Box{
  const gate=door(d)
  return {center:[gate.x,gate.height/2,.0275],size:[gate.width,gate.height,.055]}
 }
@@ -68,7 +73,7 @@ function num(id:string,label:string,unit:string,min:number,max:number,path:strin
 export function fields(d:Design):Field[]{
  const fs:Field[]=[{id:'snapAngle',target:'room',label:'Rotation snap',unit:'°',type:'choice',
    choices:['Free','15°','45°','90°'],path:['Interior','Room']},num('room.width','Width','m',4.2,10,['Room']),num('room.depth','Depth','m',3.6,9,['Room']),
-  num('room.height','Height','m',2.5,5,['Room']),num('load','Drawer payload','kg',0,35,['Simulation'],.5)]
+  num('room.height','Height','m',2.5,5,['Room'])]
  function measured(target:string,path:string[]){
    fs.push({id:target+'.source',label:'Dimensions from',target,type:'choice',unit:'',path:['Interior',...path],choices:sources},
      num(target+'.uncertainty','Uncertainty','mm',0,500,path,1))
@@ -84,6 +89,10 @@ export function fields(d:Design):Field[]{
   const path=[p.kind+' '+(n+1)]
   fs.push({id:p.id+'.existing',target:p.id,type:'boolean',unit:'',label:'Existing · exclude cost',path:['Interior',...path]})
   measured(p.id,path)
+  const simulation=['Simulation',...path]
+  fs.push(num(p.id+'.mass','Mass','kg',p.kind==='Cabinet'?5:2,500,simulation,.1),
+    num(p.id+'.pushForce','Push force','N',0,1500,simulation,1))
+  if(p.kind==='Cabinet')fs.push(num(p.id+'.load','Drawer payload','kg',0,35,simulation,.5))
   fs.push(num(p.id+'.rotation','Rotation','°',0,360,path,.1))
   for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){
     const limits=p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
@@ -118,7 +127,7 @@ export function fits(d:Design,p:Item){
 export function validate(d:Design){
  if(d.version!==2||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
- for(const p of d.parts)if(typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
+ for(const p of d.parts)if((p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
     ['room','prices','budget','tax','labor','waste','sheet','delivery','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
  for(const f of fields(d)){
   const v=read(d,f.id)
@@ -142,7 +151,10 @@ export function decode(text:string):Design{
  }
  if(d?.version===2&&d.room&&Array.isArray(d.parts)){
    d.room={...roomDefaults(),...d.room}
-   d.parts=d.parts.map((p:Item)=>Object.assign(manual(),{existing:false},p))
+   // Earlier files kept one payload for every cabinet.
+   if(d.load!==undefined&&(!Number.isFinite(d.load)||d.load<0||d.load>35))throw Error('Invalid drawer payload')
+   d.parts=d.parts.map((p:Item)=>Object.assign(manual(),physical(p.kind,d.load),{existing:false},p))
+   delete d.load
  }
  validate(d)
  return d
@@ -201,7 +213,7 @@ export function motion(d:Design,key:string,kind:'hinge'|'slide'|'entry',revision
      b.yaw=(b.yaw??0)-yaw
    }
  }
- return {version:1,revision,units:'SI',body,massKg:slide?4+d.load:w*h*depth*(entry?520:650),
+ return {version:1,revision,units:'SI',body,massKg:slide?4+(p?.load??0):w*h*depth*(entry?520:650),
   joint:{kind:slide?'slide':'hinge',anchor:[x-w/2,y,z],travel:slide?depth*.8:Math.PI/2},
   gravity:[0,-9.80665,0],obstacles,seconds:1.6,hz:120}
 }

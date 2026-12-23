@@ -192,3 +192,12 @@
  .interior .options{padding:0 13px 12px}
  .interior .sceneList small{font-size:11px}
 }
+.interior .targetCard{display:flex;width:100%;padding:9px 12px;gap:12px;background:#f6f5f2;border:1px solid var(--rule);justify-content:flex-start;text-align:left}
+.interior .targetCard span{display:grid;gap:4px;flex:1}
+.interior .targetCard b{font-size:15px}
+.interior .targetCard img{width:62px;height:47px;object-fit:contain}
+.interior .pushGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.interior .pushGrid button{border:1px solid #d6d6d4;gap:10px;min-height:40px}
+.interior .pushGrid span{font-size:18px}
+.interior .inspector .readout{margin-top:12px;font-variant-numeric:tabular-nums}
+.interior .simHint{max-width:94%;font-size:12px;text-align:center}

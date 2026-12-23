@@ -4,7 +4,7 @@ Use the hosted build for optional applications. Open **Apps → Interior Designe
 or launch with `?app=kerfmesh.interior`. The shell starts only the requested
 application. Run `npm run build` for both hosted/ and the standalone viewer.
 
-### Interior Designer · 0.4.0 preview
+### Interior Designer · 0.5.0 preview
 
 Use **Design → New room** to start empty or measure the current layout.
 Tap the plan dimension labels to locate width and depth. Edit the back door,
@@ -31,9 +31,13 @@ The file format now writes version 2 and reads version 1 with zero rotations.
    checks use box footprints. In Room, drag empty space to orbit or choose
    **Orbit** to rotate over furniture. Pan with Shift-drag or two fingers.
    Pinch, scroll or use **− / +** to zoom. **Fit** or **0** resets the view.
-3. Select a cabinet. In **Physics**, test a hinged door, a loaded drawer or the
-   room door. **Reset pose** returns to the design. This is a local simulation
-   of one moving box with fixed furniture obstacles. Check hardware independently.
+3. Select any furniture and open **Physics**. Choose a push direction in plan
+   coordinates. The selected object slides against other fixed objects and
+   room boundaries. **Apply position** accepts a clear result as one undoable
+   edit. **Reset pose** discards it. Select another object in the viewport
+   or through the target card. Cabinets also offer door and drawer tests.
+   Choose **Room door** from the card for the entry swing. Set mass, push
+   force and cabinet payload per item. Default values are illustrative.
 4. In **Budget**, set panel waste, sheet purchase, target, labor, delivery, tax
    and local rates. Compare materials, export the CSV or print your estimate.
    Default rates are illustrative. Decorative staging is excluded.

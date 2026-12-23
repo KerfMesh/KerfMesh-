@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v58 · E9, E28 · Interior Designer 0.5.0
+
+Physics follows the active occurrence. All five component kinds support
+directional push previews against the room and other furniture. Rotation
+is held fixed. A validated final placement can be committed through Inputs.
+Selection, navigation to another panel and edits discard simulation output.
+Cabinet door and slider tests follow the selected cabinet. Room door is
+an explicit target. Legacy cabinet payloads migrate to instance fields.
+The checks in tests/interior-physics.test.ts cover contact labels, rotation,
+scope, undo, pricing and local file migration. Box and friction assumptions
+need physical validation. Both epics remain Partial.
+
 ### v57 · E12, E25, E27, E28, E34 · Interior Designer 0.4.0
 
 11. Start an empty, unstaged room or measure a furnished layout.

@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.4.0
+# INT-01 · Interior Designer 0.5.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -50,3 +50,18 @@ Duplicate and replace are proposed purchases. Verify CSV allocation, price
 changes, undo and version 2 round trips. Older files default to design dimensions,
 standard openings, staging on and proposed furniture. Window and door sets
 are priced per unit. Width and height affect wall paint. No camera is requested.
+
+## Selection and physics
+
+Select each furniture kind, including an existing item. Push in a plan
+direction. Check the sample sofa against the table to the right and wall
+to the left. Verify a single undo restores an accepted position. Switch
+targets during playback and confirm old results cannot be applied. Cabinet
+loads, masses and push forces must remain independent after save and reopen.
+
+The study runs for 2 seconds at 120 Hz. A 0.4 second force acts along one
+plan axis with gravity, floor support, friction 0.45 and locked rotations.
+Other occurrences are static boxes. The final placement excludes penetration,
+rounds toward the starting position to a millimetre and requires explicit
+acceptance. Use measured masses for comparisons. This approximation does
+not model tipping, strength, moving neighboring bodies or floor coverings.

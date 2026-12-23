@@ -7,6 +7,7 @@ import {projection,home,pinch,snap,zoomAt,type Camera,type Render,type Point} fr
 export type Tool='Move'|'Orbit'|'Pan'
 type Controls={
  select:(id:string)=>void
+ physics:()=>boolean
  cameraChanged:()=>void
  tool:()=>Tool
  begin:(item:Item)=>boolean
@@ -24,6 +25,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  let active=true,busy=false,queued=false,fast=false,revision=0,last=-1
  let timer=0
  let image:{w:number;h:number;ids:Int16Array;revision:number}|undefined
+ let sentIds:string[]=[],visibleIds:string[]=[]
  function send(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!active||!data||!w||!h)return
@@ -32,6 +34,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   const scale=fast?Math.min(1,Math.sqrt(185000/(w*h))):Math.min(2,Math.sqrt(1550000/(w*h)))
   const msg:Render={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),camera,room:data.room,fast,
     shapes:compose(data,pose,plan,preview),night,revision}
+  sentIds=data.parts.map(item=>item.id)
   worker.postMessage(msg)
  }
  function draw(quick=false){
@@ -61,7 +64,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    tile.getContext('2d')!.putImageData(new ImageData(r.pixels,r.w,r.h),0,0)
    ui.thumbnail(r.kind,tile.toDataURL())
   }else if(!r.cancelled&&active&&r.revision>=last&&(!queued||r.fast)){
-   image=r;last=r.revision
+   image=r;last=r.revision;visibleIds=sentIds
    canvas.width=r.w;canvas.height=r.h
    ctx.putImageData(new ImageData(r.pixels,r.w,r.h),0,0)
   }
@@ -84,10 +87,13 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  }
  const inside=(p:Point)=>p.x>=0&&p.y>=0&&p.x<canvas.clientWidth&&p.y<canvas.clientHeight
  const floor=(p:Point)=>projection(data.room,camera,canvas.clientWidth,canvas.clientHeight).pick(p.x,p.y)
+ // During playback the renderer can trail the solver. Pick the occurrence
+ // actually visible, then resolve its stable ID against the current scene.
  function hit(p:Point){
-  if(!image||image.revision!==revision||!inside(p))return
+  if(!image||(!ui.physics()&&image.revision!==revision)||!inside(p))return
   const i=Math.floor(p.y*image.h/canvas.clientHeight)*image.w+Math.floor(p.x*image.w/canvas.clientWidth)
-  return data.parts[image.ids[i]-1]
+  const id=visibleIds[image.ids[i]-1]
+  return data.parts.find(part=>part.id===id)
  }
  function apply(next:Camera){
   camera=next;ui.magnify(Math.round(camera.zoom*100));draw(true)
@@ -153,7 +159,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   if(action.offset){ui.drop(inside(p));return}
   if(action.drag||!inside(p))return
   if(action.placing){const v=snap(floor(p));ui.move(v.x,v.z)}
-  else if(action.tool==='Move'&&image?.revision===revision)ui.select(hit(p)?.id??'room')
+  else if((ui.physics()&&image)||(action.tool==='Move'&&image?.revision===revision))ui.select(hit(p)?.id??'room')
  },{signal})
  function zoom(factor:number,anchor={x:.5,y:.5}){
   if(!pointers.size)apply(zoomAt(camera,factor,anchor))

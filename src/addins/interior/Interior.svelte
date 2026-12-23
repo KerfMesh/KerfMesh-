@@ -6,6 +6,7 @@
  import {fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
  import {csv,inventory,download,money,precision} from './quote'
  import type {Pose} from './scene'
+ import {directions,pushStudy,position,safePosition,type Direction} from './push'
  import {viewport,type Tool} from './viewport'
  import {fits,clearance,emptyRoom,quantities} from './design'
  import {angle,nearest,align,duplicate,withPiece,type Side} from './layout'
@@ -28,6 +29,8 @@
  let error=$state(''),night=$state(false),rates=$state(false),drawer=$state(false)
  let preview=$state.raw<Item>(),draft=$state<Proposal>(),pose=$state.raw<Pose>()
  let result=$state.raw<Result>(),running=$state(false),status=$state('')
+ let displaced=$state.raw<Item>(),proposal=$state.raw<Item>()
+ let picking=$state(false)
  let job:AbortController|undefined,animation=0
  let canvas:HTMLCanvasElement,file:HTMLInputElement,side:HTMLElement,inputs:Inputs
  let scene:ReturnType<typeof viewport>|undefined
@@ -35,10 +38,12 @@
  let turning=$state(false)
  let spin:{id:number;initial:Item;before?:Item;x:number;y:number;start:number;originX:number;originY:number}|undefined
  const part=$derived(doc.parts.find(p=>p.id===selected))
+ const targetName=$derived(part?part.kind+' '+(doc.parts.indexOf(part)+1):'Room door')
  const valid=$derived(!preview||fits(doc,preview))
  const focus=$derived(preview??part)
  const outline=$derived.by(()=>{
    void cameraTick
+   if(tab==='Physics'&&part)return scene?.outline(displaced??part)
    if(focus&&tool==='Move'&&tab==='Design'&&!running&&!pose&&!draft)
      return scene?.outline(focus)
  })
@@ -75,9 +80,18 @@
  })
  const isCabinet=$derived(part?.kind==='Cabinet')
  const margins=$derived(part?clear(doc,part):0)
+ const studyGap=$derived(part?clearance(doc,displaced??part):undefined)
  function stop(){
    job?.abort();job=undefined;cancelAnimationFrame(animation)
-   result=undefined;running=false;pose=undefined;status=''
+   result=undefined;running=false;pose=undefined;status='';displaced=proposal=undefined
+ }
+ function resetStudy(){
+   if(job||status){stop();scene?.update(doc)}
+ }
+ function pickTarget(id:string){
+   if(draft){error='Apply or cancel your edits before switching components.';return}
+   resetStudy();selected=id;error='';picking=false;drawer=true
+   side?.scrollTo(0,0)
  }
  function refresh(){
    replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
@@ -92,8 +106,10 @@
     locate:id=>{
       const f=params.find(f=>f.id===id)
       if(!f)return
+      if(draft||preview){error='Finish or cancel your edit before locating another input.';return}
+      resetStudy();picking=false
       if(f.path[1]==='Rates'||f.path[1]==='Budget'){tab='Budget';rates=f.path[1]==='Rates'}
-      else if(f.path[1]==='Simulation')tab='Physics'
+      else if(f.path[1]==='Simulation'){selected=f.target;tab='Physics';tool='Move'}
       else {selected=f.target;tab='Design'}
       drawer=true
       requestAnimationFrame(()=>side.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus())
@@ -103,13 +119,18 @@
    replacing=manualMenu=false
    if(preview)cancel()
    if(draft&&id!==selected){error='Apply or cancel the current edits before switching objects.';return}
-   selected=id;tab='Design';error='';drawer=expand
+   resetStudy();selected=id;tab='Design';error='';drawer=expand
    side?.scrollTo(0,0)
  }
- function setTab(t:string){if(preview){error='Finish or cancel placement first.';return}tab=t;drawer=true;side?.scrollTo(0,0)}
+ function setTab(t:string){
+   if(preview){error='Finish or cancel placement first.';return}
+   if(tab!==t)resetStudy()
+   if(t==='Physics')tool='Move'
+   picking=false;tab=t;drawer=true;side?.scrollTo(0,0)
+ }
  function edit(id:string,v:number|string|boolean){
    if(preview){error='Finish placement or cancel it before editing properties.';return}
-   draft??=inputs.propose({})
+   resetStudy();draft??=inputs.propose({})
    draft.changes[id]=v
    error=''
  }
@@ -205,7 +226,7 @@
    else if(!valid)drawer=false
  }
  function begin(item:Item){
-   if(draft||running||preview)return false
+   if(tab==='Physics'||draft||running||preview)return false
    stop();preview=item;dragging=true
    return true
  }
@@ -248,37 +269,59 @@
    finally{file.value=''}
  }
  function changeView(mode:string){if(mode!=='Room'&&tool==='Orbit')tool='Move';view=mode;scene?.view(mode)}
- function panel(page:Panel){host.open(page)}
- async function test(kind:Pose['kind']){
-   stop();error='';running=true;status='Solving at 120 Hz…'
-   const ctl=job=new AbortController()
-   const id=kind==='entry'?'entry':selected
+ function panel(page:Panel){if(running)resetStudy();host.open(page)}
+ async function test(kind:Pose['kind']|Direction){
+   if(draft||preview||running||tab!=='Physics')return
+   resetStudy();error='';running=true;picking=false;status='Solving at 120 Hz…'
+   const ctl=job=new AbortController(),id=selected,rev=revision
+   const stale=()=>ctl.signal.aborted||rev!==revision||selected!==id||tab!=='Physics'
    try{
-    const study=motion(doc,id,kind,revision)
+    const joint=kind==='entry'||kind==='hinge'||kind==='slide'?kind:undefined
+    const push=joint?undefined:pushStudy(doc,id,kind as Direction,rev)
+    const study=push?.study??motion(doc,id,joint!,rev)
     const solved=await simulate(study,ctl.signal)
-    if(ctl.signal.aborted||solved.revision!==revision)return
+    if(stale()||solved.revision!==rev)return
     result=solved
+    const hit=solved.frames.find(f=>f.contact)
+    const obstacle=push&&hit?.hit!==undefined?push.labels[hit.hit]:undefined
+    const contact=obstacle?'Contact with '+obstacle:hit?'Contact detected':'No obstruction'
+    const end=push?safePosition(doc,push,solved.frames):undefined
     const start=performance.now()
     const frame=(time:number)=>{
+      if(stale())return
       const i=Math.min(solved.frames.length-1,Math.floor(Math.max(0,time-start)*solved.hz/1000))
-      const f=solved.frames[i],value=kind==='slide'?f.center[2]-study.body.center[2]:f.angle
-      pose={id,kind,value}
-      const more=i<solved.frames.length-1
-      scene?.update(doc,undefined,pose,more)
-      status=(kind==='slide'?(value*1000).toFixed(1)+' mm':(value*180/Math.PI).toFixed(1)+'°')+' · '+(more?'Moving':solved.frames.some(f=>f.contact)?'Contact detected':'No contact detected')
+      const f=solved.frames[i],more=i<solved.frames.length-1
+      let measure:string
+      if(push){
+       displaced=more?position(push,f):end??push.selected
+       const distance=Math.hypot(displaced.x-push.selected.x,displaced.z-push.selected.z)
+       measure=kind+' · '+(distance*1000).toFixed(0)+' mm'
+       scene?.update(withPiece(doc,displaced),undefined,undefined,more)
+      }else{
+       const value=joint==='slide'?f.center[2]-study.body.center[2]:f.angle
+       pose={id,kind:joint!,value}
+       measure=joint==='slide'?(value*1000).toFixed(1)+' mm':(value*180/Math.PI).toFixed(1)+'°'
+       scene?.update(doc,undefined,pose,more)
+      }
+      status=measure+' · '+(more?'Simulating':contact)
       if(more)animation=requestAnimationFrame(frame)
-      else running=false
+      else {running=false;proposal=end}
     }
     animation=requestAnimationFrame(frame)
-   }catch(e){if(!ctl.signal.aborted){running=false;status='';error=(e as Error).message}}
+   }catch(e){if(!stale()){stop();scene?.update(doc);error=(e as Error).message}}
+ }
+ function applyPosition(){
+   const p=proposal
+   if(!p||!part||running||draft||selected!==p.id||result?.revision!==revision)return
+   const key=p.x!==part.x?'x':'z'
+   attempt(()=>inputs.apply(inputs.propose({[p.id+'.'+key]:p[key]})))
  }
  const support=$derived.by(()=>{
    if(!isCabinet||!part)return
-   const p=part,w=p.width,d=p.depth,h=p.height
-   const frame=650*.018*(2*w*d+3*(h-.16)*d+2*w*(h-.12)),drawerKg=4+doc.load
+   const p=part,d=p.depth,drawerKg=4+(p.load??0),loaded=p.mass+(p.load??0)
    const travel=pose?.id===p.id&&pose.kind==='slide'?pose.value:0
-   const offset=(d-.128)/2+drawerKg*travel/(frame+drawerKg)
-   return reactions((frame+drawerKg)*9.80665,d-.128,offset)
+   const offset=(d-.128)/2+drawerKg*travel/loaded
+   return reactions(loaded*9.80665,d-.128,offset)
  })
  function keys(e:KeyboardEvent){
   if(!canvas?.clientWidth||document.querySelector('dialog[open]'))return
@@ -300,12 +343,12 @@
  }
  onMount(()=>{
    bind()
-   scene=viewport(canvas,{cameraChanged:()=>cameraTick++,select,move,begin,drop,tool:()=>tool,magnify:v=>percent=v,
+   scene=viewport(canvas,{physics:()=>tab==='Physics',cameraChanged:()=>cameraTick++,select:id=>tab==='Physics'?pickTarget(id):select(id),move,begin,drop,tool:()=>tool,magnify:v=>percent=v,
      thumbnail:(kind,url)=>images[providerId+'/'+kind]=url,
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v&&running)cancel()})
+   host.visible(v=>{scene?.visible(v);if(!v)resetStudy()})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
@@ -351,7 +394,7 @@
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
    <canvas aria-label="Interactive room" bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
-   {#if planGuide}
+   {#if planGuide&&tab!=='Physics'}
     <svg class="guide" aria-hidden="true">
      <path class="swingArc" d={planGuide.arc}/>
      <path class="sizeLine" d={planGuide.lines}/>
@@ -364,11 +407,11 @@
    {#if outline&&focus}
     <svg class="guide" aria-hidden="true">
      <polygon points={outline.points} class={valid?'allowed':'conflict'}/>
-     {#if !dragging}
+     {#if !dragging&&tab==='Design'}
       <line x1={outline.center.x} y1={outline.center.y} x2={outline.handle.x} y2={outline.handle.y}/>
      {/if}
     </svg>
-    {#if !dragging}
+    {#if !dragging&&tab==='Design'}
      <button class="turnHandle" style:left={outline.handle.x+'px'} style:top={outline.handle.y+'px'}
        aria-label={'Rotate '+focus.kind} title="Drag to rotate · Tap for 90° · Shift for free rotation"
        onpointerdown={turnStart} onpointermove={turnMove} onpointerup={e=>turnEnd(e)}
@@ -376,7 +419,9 @@
        onclick={e=>{if(!e.detail)rotate(90)}}><Icon name="rotate" size={21}/></button>
     {/if}
    {/if}
-   {#if turning}
+   {#if tab==='Physics'&&status}
+    <div class="dropHint simHint">{targetName} · {status}</div>
+   {:else if turning}
     <div class={['dropHint',{blocked:!valid}]} role="status">{focus?.rotation}° {warning?' · '+warning:''}</div>
    {:else if dragging}
     <div class={['dropHint',{blocked:!valid}]} role="status">
@@ -408,9 +453,9 @@
     <button aria-label="Fit" title="Fit room (0)" onclick={()=>changeView(view)}><Icon name="fit"/><span>Fit</span></button>
    </div>
    {#if !preview&&!dragging}
-    <div class="footnote">{tool==='Pan'?'Drag to pan':tool==='Orbit'?'Drag to orbit':view!=='Room'?'Drag furniture or pan on empty space':'Drag furniture to move · Drag empty space to orbit'} · Scroll or pinch to zoom</div>
+    <div class="footnote">{tab==='Physics'&&tool==='Move'?'Select a component to test · Drag empty space to orbit':tool==='Pan'?'Drag to pan':tool==='Orbit'?'Drag to orbit':view!=='Room'?'Drag furniture or pan on empty space':'Drag furniture to move · Drag empty space to orbit'} · Scroll or pinch to zoom</div>
    {/if}
-   {#if !preview&&!dragging&&!drawer}<div class="touchHint">Drag a piece into the room · Pinch to zoom</div>{/if}
+   {#if tab!=='Physics'&&!preview&&!dragging&&!drawer}<div class="touchHint">Drag a piece into the room · Pinch to zoom</div>{/if}
    {#if error}<div role="alert"><button class="issue" onclick={()=>error=''}>{error} ×</button></div>{/if}
   </div>
   <div class={['inspector',{drawer}]}>
@@ -470,7 +515,7 @@
       </details>
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
-     {#each params.filter(f=>f.target===selected).sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
+     {#each params.filter(f=>f.target===selected&&f.path[1]!=='Simulation').sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
       {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>{/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
@@ -481,29 +526,65 @@
       <div class="controlrow">
        <button disabled={busyEdit} onclick={()=>transact(d=>d.parts=d.parts.filter(i=>i.id!==selected))}>Remove</button>
       </div>
-      {#if isCabinet}<button class="wide" onclick={()=>setTab('Physics')}>Test door & drawer →</button>{/if}
+      <button class="wide" disabled={!!draft||!!preview} onclick={()=>setTab('Physics')}>Test {part.kind.toLowerCase()} physics →</button>
      {/if}
     {:else if tab==='Physics'}
-     <div class="eyebrow">RIGID BODY · RAPIER</div>
-     <h2>Clearance study</h2>
-     <p>Test one joint against the room’s furniture. Select a cabinet for door and drawer tests.</p>
-     {#each doc.parts.filter(p=>p.kind==='Cabinet') as p}
-      <button class="wide" aria-pressed={p.id===selected} onclick={()=>{cancel();selected=p.id}}>▥　{p.finish} cabinet · {p.x} m</button>
-     {/each}
-     {@render field(params.find(f=>f.id==='load')!)}
-     <div class="controlrow">
-      <button disabled={!isCabinet||running||!!draft} onclick={()=>test('hinge')}>Swing door</button>
-      <button disabled={!isCabinet||running||!!draft} onclick={()=>test('slide')}>Slide drawer</button>
-     </div>
-     <button class="wide" disabled={running||!!draft} onclick={()=>test('entry')}>Test room door</button>
-     {#if status}<div role="status" class="readout">{status}</div><button class="wide" onclick={cancel}>{running?'Stop':'Reset pose'}</button>{/if}
+     <div class="eyebrow">Selected component</div>
+     <button class="targetCard" aria-expanded={picking} disabled={!!draft} onclick={()=>picking=!picking}>
+      {#if part&&images[providerId+'/'+part.kind]}<img src={images[providerId+'/'+part.kind]} alt=""/>{:else}<Icon name="room"/>{/if}
+      <span><b>{targetName}</b><small>{part?part.finish+(part.existing?' · Existing':' · Proposed'):'Back wall'}</small></span>
+      <Icon name={picking?'up':'down'}/>
+     </button>
+     {#if picking}
+      <div class="sceneList">
+       {#each doc.parts as item,i}
+        <button aria-pressed={item.id===selected} onclick={()=>pickTarget(item.id)}>{item.kind} {i+1}<small>{item.finish}</small></button>
+       {/each}
+       <button aria-pressed={!part} onclick={()=>pickTarget('room')}>Room door</button>
+      </div>
+     {/if}
+     {#if part}
+      <div class="eyebrow">Push in plan direction</div>
+      <div class="pushGrid">
+       {#each directions as direction}
+        <button disabled={running||!!draft} onclick={()=>test(direction)} aria-label={'Push '+direction.toLowerCase()}>
+         <span aria-hidden="true">{{Left:'←',Right:'→',Back:'↑',Front:'↓'}[direction]}</span>{direction}
+        </button>
+       {/each}
+      </div>
+     {:else}
+      <button class="wide primaryKM" disabled={running||!!draft} onclick={()=>test('entry')}>Test room door</button>
+     {/if}
+     {#if isCabinet}
+      <div class="controlrow">
+       <button disabled={running||!!draft} onclick={()=>test('hinge')}>Swing door</button>
+       <button disabled={running||!!draft} onclick={()=>test('slide')}>Slide drawer</button>
+      </div>
+     {/if}
+     {#if status}
+      <div role="status" class="readout">{status}</div>
+      <div class="controlrow">
+       <button onclick={resetStudy}>{running?'Stop':'Reset pose'}</button>
+       {#if proposal}<button class="primaryKM" onclick={applyPosition}>Apply position</button>{/if}
+      </div>
+     {/if}
      {#if result}<p>{result.engine} · {result.hz} Hz · {result.frames.length} frames</p>{/if}
+     {#if part}
+      <div class="eyebrow">Simulation settings</div>
+      {#each params.filter(f=>f.path[1]==='Simulation'&&f.target===selected) as f (f.id)}
+       {@render field(f)}
+      {/each}
+      <p>Illustrative mass and force. Push for 0.4 s with floor friction 0.45. Only {targetName} slides. Rotation stays fixed. Other components act as obstacles.</p>
+      {#if studyGap}<p>{displaced?'Preview':'Nearest'} clearance · {precision(Math.max(0,studyGap.gap)*1000)} mm to {studyGap.label}</p>{/if}
+     {:else}
+      <p>Select furniture in the room or from the list above to test it.</p>
+     {/if}
      {#if support}
       <div class="eyebrow">ESTIMATED SUPPORT LOADS</div>
       <p>Rear {support.left.toFixed(1)} N · Front {support.right.toFixed(1)} N</p>
-      <p>{support.outside?'Resultant outside base. Check tipping.':'Resultant inside base.'} Static two-support approximation. Assumes 650 kg/m³ panels and a 4 kg empty drawer.</p>
+      <p>{support.outside?'Resultant outside base. Check tipping.':'Resultant inside base.'} Static two-support approximation. Mass includes a 4 kg empty drawer. Payload adds to it.</p>
      {/if}
-     <p>Box colliders · one driven joint · friction 0.45. Decorative details and internal fittings excluded. Verify before fabrication.</p>
+     <p>Box colliders exclude decorative details and fittings. This preview does not test tipping or structural strength.</p>
     {:else}
      <div class="eyebrow">ROOM ESTIMATE · INR</div>
      <h2>{money(total.total)}</h2>
