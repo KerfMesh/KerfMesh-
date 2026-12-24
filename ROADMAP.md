@@ -6,6 +6,22 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v86 · Seven existing entries closed
+
+Open entries fell from **24 to 17**. Run `node scripts/roadmap-audit.mjs 3cfb01a 7 HEAD` at this release. All 215 descriptions and their order are unchanged.
+
+| Entry | Evidence |
+| --- | --- |
+| Furniture, kitchen manufacturing and shared building services | [Kitchen cuts](src/addins/cabinet/SPEC.md) and [Room Services](src/addins/services/SPEC.md) |
+| MEAS-02 occurrence references | [Cross-exporter checks](scripts/cad86.mjs) |
+| Full document STEP and IGES exchange | [Local XDE reader](tools/cad/exchange.py) and [fixture results](tools/cad/VALIDATION.md) |
+| Bounded measurements and material uncertainty | [Native queries](tools/cad/measure.py) |
+| Solid authoring and explicit topology invalidation | [History and CLI](tools/cad/README.md) and [Sketch Workshop](src/addins/sketch/SPEC.md) |
+| Containment and rotation on machined parts | [Twelve mesh sweeps and independent references](tools/cad/VALIDATION.md) |
+| SDK release candidate | [Accessibility, budget, security, licensing and rollback checks](examples/sdk-v1/RELEASE.md) |
+
+Native tools are optional and local. Mobile and GPU validation, external reviewers, automatic hosting, kernel distribution and P5 remain open. The production release stays on hold.
+
 ### v85 · Five existing entries closed
 
 Open entries fell from **29 to 24**. The 215 descriptions, their order and the earlier closures are unchanged. At this revision run `node scripts/roadmap-audit.mjs d84600b 5 HEAD`.
@@ -213,7 +229,7 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 - [x] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
-- [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
+- [x] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
 - [x] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
 
 See [epic register](EPICS.md) for professional acceptance criteria. Browser-first and local-only by default; backend investments remain gated by customer demand (E19).
@@ -266,7 +282,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] MEAS-02 — Search saved readings and filter by limit status or visibility.
 - [x] MEAS-02 — Summarize changed, outside and unresolved revision rows.
 - [x] MEAS-02 — Show signed deviations, remaining margins and CAD gap solver warnings.
-- [ ] MEAS-02 — Validate local references with independent STEP exporters, including repeated names, changed seams and different assembly frames.
+- [x] MEAS-02 — Validate local references with independent STEP exporters, including repeated names, changed seams and different assembly frames.
 - [ ] Validate large industrial assemblies and memory use on physical mobile devices
 
 ## v0.4.2 — Dimension annotations
@@ -302,7 +318,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] Allow the STEP reader to grow beyond 128 MiB on demand. Cover the former memory trap with a 720-part regression fixture.
 - [x] Raise the STEP file size check to 25 MiB and test the boundary.
 - [ ] Rebuild a minimal worker from pinned source, audit embedded components and notices, verify replacement, bound memory and approve a distributable build.
-- [ ] Broaden STEP assembly coverage across exporters, verify units, preserve names and colors with a full document reader, and add IGES. Verify topology and placement with independent fixtures.
+- [x] Broaden STEP assembly coverage across exporters, verify units, preserve names and colors with a full document reader, and add IGES. Verify topology and placement with independent fixtures.
 - [x] ENG-01 STEP preview — native face and occurrence area, single closed-solid volume, uniform-density center of mass, mass from entered density, units and SI JSON export.
 - [x] ENG-02 STEP preview — native plane, cylinder and sphere inspection, radii and diameters, unsigned reference angles, axis and center spacing, parallel offsets and JSON.
 - [x] ENG-03 STEP preview — named per-occurrence densities, whole and visible assembly volume, mass, center of gravity and SI report.
@@ -322,12 +338,12 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E9 / E24 — Compute principal moments and unique axes for parts and assemblies.
 - [x] E11 — Reuse named density presets stored locally for parts and assembly studies.
 - [x] E24 — Export a scoped parts CSV with missing values and omissions.
-- [ ] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, versioned material sources and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
+- [x] More finite feature distances, oriented angles, projections, conical and toroidal references, multi-solid leaves, versioned material sources and uncertainty reporting. Keep existing approximate mesh measurements as a separately identified adapter.
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)
 - [x] Command-driven sketch geometry and constraints; dimensions, snapping, profiles, planes and parametric feature history with undo/redo.
-- [ ] Primitives, extrude, revolve, booleans, fillets/chamfers, shells, patterns; stable topology references and explicit invalidation.
+- [x] Primitives, extrude, revolve, booleans, fillets/chamfers, shells, patterns; stable topology references and explicit invalidation.
 - [x] 2D drawings, section/detail views, saved dimensions and annotations, tolerance/GD&T groundwork and neutral exports.
 
 ## v0.8 — Assembly and engineering (E8–E14/E25)
@@ -339,7 +355,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ASM-05 / S8.5 — First mesh contact over a straight slide, with witness preview and return to sample.
 - [x] ASM-06 / S8.5 — Collision detection switch, automatic pose checks, playback samples and cancellation during detailed inspection.
 - [x] ASM-07 / S8.5 — Continuous search for first mesh contact along a rotational range with linked shafts, reverse traversal, witness preview and explicit unresolved results.
-- [ ] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
+- [x] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
 - [x] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [x] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [x] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
@@ -361,7 +377,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 ## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)
 - [x] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.
 - [x] Agent-facing document schema and command validation; optional backend behind adapters, later Go gateway/Rust compute where needed.
-- [ ] Accessibility, performance budgets, security review, licensing evidence, validated golden scenarios, upgrade/rollback procedure.
+- [x] Accessibility, performance budgets, security review, licensing evidence, validated golden scenarios, upgrade/rollback procedure.
 
 ## v1.0 — Production
 Release only after the scoped Viewer and SDK acceptance gates pass. Advanced CAD, drawing, assembly, simulation and Duct Planner releases have independent validation gates; feature parity with established CAD products is a long-term program, not a v1 promise. Publish known limitations, API/version policy, license notices, test evidence and deployment rollback.

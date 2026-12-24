@@ -166,6 +166,9 @@
       <p>{current?.route==='preview'?'Check the structure against the original assembly. Generic solid labels may replace source names.':'Mesh measurements are estimates. Native CAD features and assembly constraints are unavailable.'}</p>
       <p>Verify a known dimension, part count and placement before using this model for review.</p>
     {:else}
+      <details><summary>Local CAD tools · STEP and IGES</summary>
+        <p>With the optional KerfMesh Python tools installed, run <code>python tools/cad/km.py inspect part.igs review</code> on a trusted file. Open review/display.glb here for a mesh preview. The separate report.json contains SI topology, placements and native query results. See tools/cad/README.md for feature history and measurements.</p>
+      </details>
       {#each matches as f}
         <div class="format">
           <div class="title"><h3>{f.label}</h3><b>{f.route==='preview' && !step?'Hosted only':labels[f.route]}</b></div>

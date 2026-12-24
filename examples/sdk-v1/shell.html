@@ -2,12 +2,14 @@
 <title>Panel designer · KerfMesh SDK</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#172026;background:#f5f6f6;margin:0}main{max-width:920px;margin:auto;padding:24px 16px}small{font-weight:600;color:#41535d}h1{margin:8px 0 4px;letter-spacing:-.04em}p{margin:8px 0}section{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid #ced4d8}canvas{display:block;width:100%;border-radius:12px;border:1px solid #d7dfe2;background:white;margin:18px 0}button,input{font:inherit;line-height:1.3;min-height:44px;padding:10px 14px;border:1px solid #a8b1b6;border-radius:8px;background:white;color:#182026}button{cursor:pointer}button:disabled{opacity:.55}input{display:block;max-width:126px}#edit,#confirm:enabled{background:#172026;color:white}#status{padding:12px;background:#dce9eb;border-radius:8px}label{font-size:14px}a{color:#145369}summary{cursor:pointer;margin-top:14px}
+:focus-visible{outline:3px solid #005a78;outline-offset:3px}input[aria-invalid=true]{border:2px solid #922f14}input,button{border-color:#586770}h2{overflow-wrap:anywhere}
 </style>
 <main><small id="version"></small><h1>Panel designer</h1>
 <p>Change the footprint of a 120 mm thick panel. The drawing scales to fit.</p>
-<canvas width="900" height="360" id="drawing" aria-label="Panel geometry"></canvas>
-<h2 id="size"></h2>
-<section><label>Width (mm)<input type="number" id="width" min="100" max="3000" step="1"></label><label>Depth (mm)<input type="number" id="depth" min="100" max="3000" step="1"></label><button id="edit">Apply size</button><button id="undo">Undo</button><button id="redo">Redo</button></section>
+<canvas width="900" height="360" id="drawing" role="img" aria-label="Panel geometry" aria-describedby="size"></canvas>
+<h2 id="size" aria-live="polite"></h2>
+<form><section><label>Width (mm)<input type="number" required aria-describedby="range status" id="width" min="100" max="3000" step="1"></label><label>Depth (mm)<input type="number" required aria-describedby="range status" id="depth" min="100" max="3000" step="1"></label><button type="submit" id="edit">Apply size</button></section></form><p id="range">Use 100–3000 whole millimetres for each dimension.</p>
+<section><button id="undo">Undo</button><button id="redo">Redo</button></section>
 <section><button id="save">Save locally</button><button id="restore">Restore local</button><button id="migrate">Load v1 example</button></section>
 <section><button id="preview">Preview +50 mm</button><button id="confirm" disabled>Apply preview</button></section>
 <p id="status" role="status"></p>

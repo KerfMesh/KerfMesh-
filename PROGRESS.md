@@ -2,6 +2,16 @@
 
 ## Main branch
 
+### v86 · Seven roadmap closures, 24 → 17 open
+
+The requested ten closures were limited to seven validated entries. No entry was renamed, added or split. P5 stays open by owner decision. [Reproduction guide](tools/cad/README.md) and [reference results](tools/cad/VALIDATION.md) cover the optional local tools and benchmarks.
+
+- Room Services 1.0.0 used the shared room and cost model for three 5.40 m runs, totalling ₹7,569.45. Undo restored the offset plan at ₹11,383.65. Cabinet Studio 0.4.0 used eight sheets instead of nine for 29 pieces. The browser downloaded the kitchen CSV and the Sketch Workshop 1.2.0 CAD recipe.
+- Native XDE exchange and measurement checks used FreeCAD and CadQuery STEP exports, IGES and BREP. Both exporters use the OCCT family. Twelve rotational estimates matched the analytic and native references. Local tools produce native STEP from recipes and a display GLB. The website does not bundle Python or a new kernel.
+- The packaged hybrid SDK kept focus and the old drawing on a 99 mm error. Migration converted 120 × 60 cm to 1200 × 600 mm. Preview, apply and restore returned from 1250 to 1200 mm. The hybrid example measured 26,577 bytes raw and 10,051 gzip.
+- 122 focused tests passed before the two epic checks. Both builds, Svelte diagnostics, boundaries, notices, distribution inventories, offline SDK checks and built study workers passed. Interior measured 30,377 gzip bytes under the 30 KiB limit. Full regression stays on its morning schedule.
+- The mobile performance entry remains open. A 390 × 844 software canvas on a shared computer reached 188.7 ms p95 at 28,860 triangles. This gives no physical phone or GPU qualification. The public preview is manually deployed. Automatic hosting, physical AR and mobile checks, supplier and shop trials, and a pinned rebuild with redistribution review remain outstanding. Production remains on hold.
+
 ### v85 · Five roadmap closures, 29 → 24 open
 
 [Roadmap audit](scripts/roadmap-audit.mjs) against d84600b preserves 215 entries. E33 moves from Planned to Partial. This batch closes five checklist entries while the wider engineering epics retain their separate exit criteria.

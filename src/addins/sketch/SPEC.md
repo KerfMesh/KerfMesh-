@@ -1,4 +1,4 @@
-# Sketch Workshop 1.1.0
+# Sketch Workshop 1.2.0
 
 Open from Apps. The starting rectangle has driving dimensions. Edit one of those dimensions, select an edge and try an arc or S curve. To draw a new profile choose **New outline**, tap points counterclockwise on the grid, then choose **Close profile**. A valid profile creates a body. Choose XY, YZ or XZ and edit depth, pattern or a full revolution. Undo and redo operate on document commands. View rotation changes only the preview.
 
@@ -15,3 +15,7 @@ Close a profile and choose **Drawing sheet**. The main view shows the local prof
 The v1 document retains dimensions, sheet annotation, form tolerance, zoom and cut. Earlier drawings default to mid-height, 3× detail and no form note. Use **Sheet SVG** or **Sheet DXF** for a 500 × 400 mm drawing at the labelled scales. DXF layers separate profile, cut, hatch, section, detail, dimensions, frame and notes. Geometry is sampled, and dimensions become linework and text in neutral output. Keep the project for editing.
 
 [Section and persistence tests](../../../tests/workshop85.test.ts) include a concave cut and turned ring. The [independent DXF reader](../../../scripts/validate85.py) verified both examples in millimetres and found zero audit errors.
+
+## Native handoff
+
+CAD recipe exports the solved profile in millimetres in XY, YZ or ZX. The [local authoring tool](../../../tools/cad/README.md) turns Profile.json into a native STEP solid and a GLB. Curves use the preview's sampled segments, up to 128 vertices. Copies with no gap are refused by the native pattern operation. Retain .kmsketch for editable dimensions, rules and drawing notes.

@@ -39,9 +39,9 @@ function panelList(v:V){
  const hinges=Array.from({length:hingeCount},(_,i)=>100+(leafH-200)*i/(hingeCount-1))
  return {parts,insideD,bay,clear,pins,hinges,leaf,leafH,pair}
 }
-function purchases(v:V,sheets:number,edgeM:number,hinges:number,pins:number){
+function purchases(v:V,sheets:number,edgeM:number,hinges:number,pins:number,handles=hinges?2:0){
  const lines:[string,number,number][]=[['Sheet',sheets,v.sheetPrice],['Edge tape',edgeM,v.edgePrice],['Hinge',hinges,v.hingePrice],
-  ['Handle',hinges?2:0,v.pullPrice],['Shelf pin',pins,v.pinPrice]]
+  ['Handle',handles,v.pullPrice],['Shelf pin',pins,v.pinPrice]]
  const usage:Usage[]=[],rates:Record<string,Rate>={}
  for(const [sku,quantity,price] of lines){
   if(!quantity)continue
@@ -97,3 +97,35 @@ export const spec:StudySpec={manifest,sections,defaults,calculate,presets:{
  'Base unit':{width:1000,depth:500,height:900,divisions:1,shelves:2,doors:'Pair'},
  'Tall pantry':{width:900,depth:600,height:2050,divisions:2,shelves:4,doors:'Pair'},
  'Open shelves':{width:1400,depth:420,height:1350,divisions:2,shelves:3,doors:'Open'}}}
+
+// A kitchen wall uses the saved case alongside one pantry and a wall unit.
+// Always include separate nesting as a candidate to avoid buying extra sheets.
+export function kitchen(doc:StudyDoc){
+ const v=doc.values as V
+ const stock={widthMm:v.stockW-v.margin*2,heightMm:v.stockH-v.margin*2,kerfMm:v.kerf}
+ const locked=v.grain==='Locked'
+ const units=[{...v,name:'Case'},
+  {...v,name:'Pantry',width:900,height:2050,depth:600,shelves:4,divisions:1,doors:'Pair'},
+  {...v,name:'Wall',width:900,height:740,depth:380,shelves:2,divisions:1,doors:'Pair'}]
+ let separate=0,hinges=0,pins=0,handles=0
+ const split=units.map(u=>{
+  const p=panelList(u),parts=p.parts.map(a=>({...a,id:u.name+' '+a.id}))
+  const plan=planPanels(parts,stock,locked)
+  const offset=separate
+  separate+=plan.sheets
+  hinges+=2*p.hinges.length
+  pins+=p.pins.length*u.divisions*4
+  handles+=p.pair?2:0
+  return {parts,cuts:plan.cuts.map(c=>({...c,sheet:c.sheet+offset}))}
+ })
+ const parts=split.flatMap(s=>s.parts)
+ const batch=planPanels(parts,stock,locked)
+ const cuts=batch.sheets<=separate?batch.cuts:split.flatMap(s=>s.cuts)
+ const sheets=Math.min(batch.sheets,separate)
+ const edgeM=parts.reduce((n,p)=>n+p.edgeMm,0)/1000
+ const cost=batch.oversize.length?null:purchases({...v,labor:v.labor*3},sheets,edgeM,hinges,pins,handles)
+ const rows=cuts.map(c=>[c.id,c.sheet,c.x+v.margin,c.y+v.margin,c.widthMm,c.heightMm,c.turned?90:0,
+  parts.find(p=>p.id===c.id)!.edgeMm])
+ return {units,separate,sheets,cuts,cost,oversize:batch.oversize,rows:[
+  ['Panel','Sheet','X mm','Y mm','Placed X size mm','Placed Y size mm','Turn deg','Edge mm'],...rows]}
+}

@@ -2,6 +2,7 @@
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
  import Stock from './Stock.svelte'
+ import Kitchen from './Kitchen.svelte'
  import CutSequence from './CutSequence.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {spec,build,library} from './model'
@@ -23,11 +24,13 @@
   {const color=$derived(({Walnut:'#855e49',Oak:'#cba67a',Sage:'#90a592',Stone:'#a7a6a2'} as Record<string,string>)[v.finish])}
   <section>
    <div class="views" role="group" aria-label="View controls"><b>{v.finish} · {v.width} × {v.height} × {v.depth} mm</b>
-    {#each ['Inside','Front','Swing','Sheets','Compare stock','Shelf loads'] as option}
+    {#each ['Inside','Front','Swing','Sheets','Kitchen run','Compare stock','Shelf loads'] as option}
      <button aria-pressed={mode===option} onclick={()=>mode=option}>{option}</button>
     {/each}
    </div>
-   {#if mode==='Compare stock'}
+   {#if mode==='Kitchen run'}
+    <Kitchen {doc}/>
+   {:else if mode==='Compare stock'}
     <Stock {r} {set}/>
    {:else if mode==='Shelf loads'}
     {#if r.cases}

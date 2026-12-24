@@ -1,3 +1,4 @@
+import {audit} from './sdk-release.mjs'
 // Run after npm run build. Import only what a consumer receives.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -6,6 +7,7 @@ for(const root of ['dist','hosted']){
  const dir=new URL('../'+root+'/sdk-v1/',import.meta.url)
  const read=name=>readFileSync(new URL(name,dir),'utf8')
  const release=JSON.parse(read('release.json'))
+ assert.deepEqual(audit(Object.fromEntries(release.files.map(k=>[k,read(k)]))),release.evidence)
  for(const file of release.files)assert.equal(read(file),readFileSync(new URL('../dist/sdk-v1/'+file,import.meta.url),'utf8'))
  const api=await import(new URL('api.mjs',dir))
  const {panel}=await import(new URL('template.js',dir))
@@ -27,6 +29,17 @@ for(const root of ['dist','hosted']){
   assert.deepEqual(migrated.view.snapshot().value,{width:1200,depth:600})
   assert.throws(()=>panel(mode,grants,saved.replace('120','-1')))
   assert.throws(()=>panel(mode,grants,saved.replace('"version":1','"version":3')))
+  for(const unsafe of ['x'.repeat(4097),saved.replace('120','"<svg>"'),saved.replace('120','120,"__proto__":{}'),
+    '{"format":"example.panel","version":2,"value":{"width":2000,"depth":"<script>"}}']){
+   assert.throws(()=>panel(mode,grants,unsafe))
+  }
+  const backup=migrated.serialize()
+  migrated.inputs.apply(migrated.inputs.propose({depth:777}))
+  const rollback=panel(mode,grants,backup)
+  assert.equal(rollback.inputs.read('depth'),600)
+  assert.equal(rollback.serialize(),backup)
+  assert.equal(migrated.inputs.read('depth'),777)
+  rollback.close()
   const proposal=one.inputs.propose({width:1300})
   assert.throws(()=>two.inputs.apply(proposal))
   one.inputs.apply(proposal)

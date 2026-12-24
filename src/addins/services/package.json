@@ -1,0 +1,10 @@
+{
+  "name": "@kerfmesh/services",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./entry.ts",
+    "./manifest": "./manifest.ts"
+  }
+}

@@ -2,3 +2,5 @@ node_modules/
 dist/
 examples/Drive.glb
 hosted/
+
+__pycache__/

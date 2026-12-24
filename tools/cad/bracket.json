@@ -1,0 +1,11 @@
+{
+  "version": 1, "units": "mm", "result": "rail",
+  "features": [
+    {"id":"blank","op":"extrude","profile":[[0,0],[60,0],[60,25],[0,25]],"height":8},
+    {"id":"rounded","op":"fillet","select":"|Z","base":"blank","size":3},
+    {"id":"tool","op":"cylinder","radius":3,"height":12,"offset":[10,12.5,-2]},
+    {"id":"holes","op":"pattern","base":"tool","step":[20,0,0],"count":3},
+    {"id":"drilled","op":"cut","base":"rounded","tool":"holes"},
+    {"id":"rail","op":"chamfer","select":">Z","base":"drilled","size":0.5}
+  ]
+}

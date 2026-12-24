@@ -1,0 +1,9 @@
+# Local geometry adapter · v86
+
+Support E5/E6/E24 authoring, measurement and neutral exchange without adding a native binary to the browser. The optional local process uses the preinstalled CadQuery 2.7.0 and cadquery-ocp 7.8.1.1.post1 stack from the v85 validation toolchain. The command line is a separate adapter. The existing hosted mesh path and opt-in STEP preview stay independent. Do not distribute a kernel binary or permit uploads. Use a fresh process, time and file limits, and only local, trusted CAD files. The fixture producers use the existing FreeCAD installation and CadQuery separately. No new package is installed.
+
+The exchange contract is a JSON occurrence report in SI and a display-only GLB in metres. Check a 100 mm box, a repeated cylinder, a rotated instance, seam changes, ambiguous paths, distinct colours and multiple solids. Require local lengths within 1 µm, transformed centres within 1 µm and rotations within 1e-7. A geometry change cannot silently rebind a selected face. Preserve the operation history and explicitly invalidate unmatched references. Unsupported representations and unrecognized units must be visible failures.
+
+Compare the mesh sweep to an independent native solid distance crossing for a machined link and stop. Target agreement within 0.002 rad at the fine mesh. Measure worker time and memory separately from display frames. The software budget for the small-screen profile is distinct from field validation on phones.
+
+For E29/E32/E34 extend existing cabinet optimization and reuse the same room and pricing model as Home Designer. Test an unobstructed straight run, an obstacle, a blocked room, cost reconciliation, edits and reload. No structural or regulatory approval. For E15/E17 use the shipped offline templates as golden examples. Check keyboard use, invalid file recovery, migration, packaging and rollback before publication.

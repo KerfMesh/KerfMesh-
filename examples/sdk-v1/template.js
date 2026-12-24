@@ -9,11 +9,12 @@ export const adapter={
  },
  apply(v,changes){Object.assign(v,changes)},
  migrate(v,from){
-  if(from!==1||![v.widthCm,v.depthCm].every(Number.isFinite))throw Error('Invalid centimetre drawing.')
+  if(!v||Object.keys(v).length!==2||from!==1||![v.widthCm,v.depthCm].every(Number.isFinite))throw Error('Invalid centimetre drawing.')
   return {width:v.widthCm*10,depth:v.depthCm*10}
  }
 }
 export function panel(mode,grants,saved){
+ if(saved!==undefined&&(typeof saved!=='string'||saved.length>4096))throw Error('Drawing exceeds 4096 characters.')
  const meta={id:'example.panel-'+mode,name:'Panel designer',mode,sdk:1,version:'1.0.0',
   category:'Sample',publisher:'KerfMesh',description:'Footprint and volume',grants:['inputs','local-files']}
  const reason=compatibility(meta,grants)
@@ -70,6 +71,8 @@ export async function launch(root,mode){
   function render(){
    const {value,revision}=state.view.snapshot()
    for(const f of state.inputs.describe().fields)find(f.id).value=value[f.id]
+   for(const id of ['width','depth'])find(id).removeAttribute('aria-invalid')
+   find('preview').disabled=false
    draw(find('drawing'),mode,value)
    find('size').textContent=value.width+' × '+value.depth+' mm · '+(value.width*value.depth/1e6).toFixed(3)+' m² · Revision '+revision
    pending=undefined;find('confirm').disabled=true
@@ -82,7 +85,28 @@ export async function launch(root,mode){
    const next=panel(mode,grants,text)
    state.close();state=next;state.view.subscribe(render);render()
   }
-  action('edit',()=>state.inputs.apply(state.inputs.propose({width:find('width').valueAsNumber,depth:find('depth').valueAsNumber})))
+  const form=find('edit').form
+  form.noValidate=true
+  form.oninput=()=>{
+   pending=undefined
+   find('confirm').disabled=true
+   find('preview').disabled=true
+   status('Apply the edited size before previewing a change.')
+  }
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const invalid=['width','depth'].map(find).filter(el=>!el.validity.valid)
+   for(const el of invalid)el.setAttribute('aria-invalid','true')
+   if(invalid.length){
+    status('Check '+invalid.map(el=>el.id).join(' and ')+'. Use 100–3000 whole millimetres.')
+    invalid[0].focus()
+    return
+   }
+   try{
+    state.inputs.apply(state.inputs.propose({width:find('width').valueAsNumber,depth:find('depth').valueAsNumber}))
+    render()
+   }catch(error){status(error.message)}
+  }
   action('undo',()=>state.inputs.undo());action('redo',()=>state.inputs.redo())
   action('save',()=>{localStorage.setItem(key,state.serialize());status('Saved on this device')})
   action('restore',()=>{const text=localStorage.getItem(key);if(!text)throw Error('No local drawing.');load(text);status('Local drawing restored')})
@@ -98,7 +122,7 @@ export async function launch(root,mode){
   })
   action('confirm',()=>{if(pending)state.inputs.apply(pending)})
   state.view.subscribe(render);render()
-  return ()=>{state.close();for(const b of target.querySelectorAll('button'))b.onclick=null}
+  return ()=>{form.onsubmit=form.oninput=null;state.close();for(const b of target.querySelectorAll('button'))b.onclick=null}
  }})
  await host.activate(id)
  root.querySelector('#version').textContent='KerfMesh SDK '+sdkVersion+' / '+mode.toUpperCase()

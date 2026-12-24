@@ -5,6 +5,7 @@
  import {sketchPath,type Rule} from '../../sdk/profile'
  import {drawing,properties,encode,initial,type Drawing} from './model'
  import {drawingDXF,drawingSVG} from './sheet'
+ import {historyFile} from './native'
  import {paint,plan,stl} from './output'
  let {studio,data}:{studio:Studio;data?:Drawing}=$props()
  const host=untrack(()=>studio),adapter=new DocumentService().register(drawing)
@@ -12,6 +13,7 @@
  let snap=$state.raw(view.snapshot()),edge=$state(0),rotation=$state(.64),message=$state('')
  let showSheet=$state(false)
  function output(type:string){
+  if(type==='json')return new Blob([historyFile(doc)],{type:'application/json'})
   if(type==='dxf')return new Blob([drawingDXF(doc)],{type:'application/dxf'})
   if(type==='sheet')return new Blob([drawingSVG(doc)],{type:'image/svg+xml'})
   return type==='stl'?new Blob([stl(doc)],{type:'model/stl'}):
@@ -80,6 +82,7 @@
  <button onclick={()=>download('kmsketch')}>Save</button>
  <button disabled={!p.closed} aria-pressed={showSheet} onclick={()=>showSheet=!showSheet}>Drawing sheet</button>
  <button disabled={!p.closed} onclick={()=>download('svg')}>SVG</button>
+ <button disabled={!p.closed} onclick={()=>download('json')}>CAD recipe</button>
  <button disabled={!p.closed} onclick={()=>download('stl')}>STL · mm</button></header>
  <div class="bar">
   <button onclick={()=>command({type:'clear'})}>New outline</button>
@@ -135,6 +138,7 @@
    <canvas bind:this={canvas} width="800" height="640" aria-label="Shaded mesh preview"></canvas>
    <div class="bar"><button onclick={()=>rotation-=Math.PI/6}>Rotate left</button><button onclick={()=>rotation+=Math.PI/6}>Rotate right</button></div>
    <p>{doc.mode==='Revolve'?'Turns around the left axis of the grid.':'Copies follow the first sketch axis. Overlapping bodies remain separate.'}</p>
+   <p>CAD recipe exports the solved outline as straight segments. Run the local CAD author tool to create STEP. Separate patterned bodies must have a gap.</p>
    <p>Sampled mesh · Check dimensions before fabrication.</p>
   </section>
   {/if}

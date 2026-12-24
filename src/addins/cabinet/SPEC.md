@@ -1,4 +1,4 @@
-# Cabinet Studio 0.3.0
+# Cabinet Studio 0.4.0
 
 Open **Apps → Cabinet Studio**. Select a case preset, then edit dimensions, stock, shelf properties and rates. View the inside, front, door swing or sheet layouts. The starting case uses a 1000 × 900 × 500 mm envelope and 18 mm board. It produces nine panels, eight shelf pins and 11.22 m of edge allowance. Save .kmcab to preserve parameters and reopen from Apps. Projects use v1 with a 64 KB limit.
 
@@ -21,3 +21,7 @@ Within the selected plan, step through full-length cuts on rectangular blanks. C
 Shelf loads compares the same simple span unloaded, at the quarter points, at midspan and with a uniformly spread payload. Each case includes the board weight once and uses the Shelf tab's payload independently. The table reports left and right reactions for the whole end, peak sag and peak moment. Report JSON adds the load positions, maximum sag locations and equilibrium residuals. No pin load distribution, creep, material verification or capacity check is implied.
 
 Compare stock uses a worker to repeat the panel search on the current cut list. Set a sheet size in Stock and a price in Rates, then keep that option before changing either. Retain up to four options while this view is open. The remaining examples scale the current price by gross area and round to paise per sheet. The comparison covers the same thickness, grain setting, trim and kerf. It ranks complete options by board cost and then unused gross area. Incomplete rows have no price or apply action. Export comparison retains the basis and missing panels in CSV. Apply sets length, width and price together through Inputs. Undo restores all three. Save persists the selected values in the existing project format. Verify stock availability, grain and quotes separately.
+
+## Kitchen run
+
+The current case is grouped with a paired 900 × 2050 × 600 mm pantry and 900 × 740 × 380 mm wall unit. All three use the same material, thickness, reveal, trim, kerf, stock and grain. The optimizer compares combined nesting to the sum of separate optimized plans. The layout with fewer sheets wins and ties use the combined plan. This is a bounded search. Kitchen CSV records placed dimensions, trim-adjusted sheet coordinates, turn and tape per labelled part. Oversize stock blocks the quote and download. Shared hardware rates and three labour allowances are included. The normal Save restores the case and common parameters. The default case report remains a single-unit estimate.
