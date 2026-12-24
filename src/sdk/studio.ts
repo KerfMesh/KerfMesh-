@@ -99,7 +99,21 @@ export class Inputs {
     this.uses.set(id,{...u,pin:!u.pin});this.save()
   }
   history(on:boolean) {this.require();this.track=on;if(!on)this.clear();else this.save()}
-  clear() {this.require();this.uses.clear();this.save()}
+  clear() {
+    this.require()
+    for(const [id,u] of this.uses)if(u.pin)this.uses.set(id,{pin:true,count:0,time:0});else this.uses.delete(id)
+    this.last=0
+    this.save()
+  }
+  discard(p:Proposal,id:string):Proposal|undefined {
+    this.require()
+    const fields=this.schema().fields
+    const target=fields.find(f=>f.id===id)
+    if(p.binding!==this.binding||!target)throw Error('Unavailable input')
+    const changes={...p.changes}
+    for(const f of fields)if(f.id===id||target.link&&f.link===target.link)delete changes[f.id]
+    return Object.keys(changes).length?{...p,changes}:undefined
+  }
   read(id:string) {
     this.require()
     if (!this.schema().fields.some(f=>f.id===id)) throw Error('Unknown input')
@@ -157,6 +171,8 @@ export interface Provider {
   id:string
   items:readonly Definition[]
   preview(item:Definition):void
+  resolve?(id:string,signal:AbortSignal):Promise<Definition|undefined>
+  transfer?():Promise<{backup():string;review(text:string):{count:number;apply():void}}>
   configure?(item:Definition):Promise<Binding>
   remove?(item:Definition):void
   thumbnail?(item:Definition):string|undefined
@@ -173,7 +189,7 @@ export class Catalog {
     try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
   }
   private providers=new Map<string,Provider>()
-  constructor(private mode:ApplicationMode,private allowed:()=>boolean,private storage?:Persistence,private namespace='',private canConfigure:()=>boolean=allowed){
+  constructor(private mode:ApplicationMode,private allowed:()=>boolean,private storage?:Persistence,private namespace='',private canConfigure:()=>boolean=allowed,private files:()=>boolean=allowed){
     try{
       const data=JSON.parse(storage?.getItem('km.recent.'+namespace)??'[]')
       if(Array.isArray(data))this.recent=data.filter(k=>typeof k==='string'&&k.length<=200).slice(0,20)
@@ -193,6 +209,20 @@ export class Catalog {
         (this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
         [i.name,i.id,i.version,provider.id,i.supplier??'',i.category,...i.tags,...(i.materials??[])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
       .map(item=>({item,provider})))
+  }
+  transferable(){
+    return this.allowed()&&this.files()?[...this.providers.values()].filter(p=>p.transfer):[]
+  }
+  async resolve(provider:string,id:string,signal:AbortSignal){
+    signal.throwIfAborted()
+    const source=this.providers.get(provider)
+    const active=()=>this.allowed()&&this.providers.get(provider)===source
+    if(!source||!active())throw Error('Unavailable provider')
+    const latest=source.resolve?await source.resolve(id,signal):source.items.find(i=>i.id===id)
+    signal.throwIfAborted()
+    if(!active()||latest&&(latest.id!==id||!latest.version||this.mode!=='hybrid'&&this.mode!==latest.mode))
+     throw Error('Component source changed or unavailable.')
+    return latest
   }
   async configure(provider:Provider,item:Definition){
     const version=item.version
@@ -218,6 +248,7 @@ export class Catalog {
 }
 export type Panel='Apps'|'Inputs'|'Library'
 export interface Studio {
+  readonly recovery?:import('./recovery').Checkpoint
   readonly instance:string
   readonly signal:AbortSignal
   readonly tracker?:import('./tracking').Tracker

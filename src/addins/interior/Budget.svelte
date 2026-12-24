@@ -3,7 +3,7 @@
  import type {Field} from '../../sdk/studio'
  import {quote,takeoff,type Item,type Design} from './design'
  import {money,precision,download} from './format'
- import {rateFile,compareRates,type Review} from './pricing'
+ import {rateFile,shortlist,type Review} from './pricing'
  import {csv,inventory,finishOptions} from './quote'
  let {doc,part,params,field,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
   doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
@@ -15,16 +15,20 @@
  const usage=$derived(takeoff(doc))
  const existingCount=$derived(doc.parts.filter(p=>p.existing).length)
  let picker=$state<HTMLInputElement>(),review=$state.raw<Review>(),error=$state('')
+ let cards=$state.raw<ReturnType<typeof shortlist>>([])
  let request=0
  async function load(){
-   const file=picker?.files?.[0]
-   if(!file||!picker)return
-   picker.value='';error='';review=undefined
+   const files=Array.from(picker?.files??[])
+   if(!files.length||!picker)return
+   picker.value='';error='';review=undefined;cards=[]
    const current=++request
    try{
-     if(file.size>64000)throw Error('Use a rate card smaller than 64 KB')
-     const text=await file.text()
-     if(current===request&&!signal.aborted)review=compareRates(doc,text)
+     if(files.length>5||files.some(f=>f.size>64000))throw Error('Select up to five rate cards of 64 KB each.')
+     const texts=await Promise.all(files.map(f=>f.text()))
+     if(current===request&&!signal.aborted){
+      cards=shortlist(doc,texts)
+      if(cards.length===1)review=cards[0]
+     }
    }catch(e){if(current===request)error=e instanceof SyntaxError?'Choose a valid KerfMesh rate card.':(e as Error).message}
  }
  function apply(){
@@ -57,10 +61,19 @@
      {/if}
      <p class="origin">{doc.pricing.supplier} · {doc.pricing.source} · {doc.date}{doc.pricing.adjusted?' · locally edited':''}</p>
      <div class="rateActions">
-      <input hidden type="file" accept=".kmr,.json" bind:this={picker} onchange={load}/>
+      <input hidden type="file" multiple accept=".kmr,.json" bind:this={picker} onchange={load}/>
       <button disabled={draft} onclick={()=>picker?.click()}>Import rates</button>
       <button disabled={draft} onclick={()=>download('Room-rates.kmr',rateFile(doc))}>Save rates</button>
      </div>
+     <small>Compare up to five rate cards at once. Verify each supplier and date.</small>
+     {#if cards.length>1}
+      {#each cards as row}
+       <button class="wide supplier" aria-pressed={review===row} disabled={draft} onclick={()=>review=row}>
+        <span>{row.pricing.supplier} · {row.date}<small>{row.pricing.source}</small></span>
+        <span>{money(row.total)}<small>{row.difference===null?'Missing prices':row.difference===0?'Same total':(row.difference<0?'Save ':'Add ')+money(Math.abs(row.difference))}</small></span>
+       </button>
+      {/each}
+     {/if}
      {#if review}
       <section aria-label="Compare rate card">
        <b>{review.pricing.supplier} · {review.date}</b>
@@ -116,6 +129,8 @@
  p[role=alert]{color:#a23a13}
  @media print{section,.rateActions,p[role=alert]{display:none}}
 
+ .supplier{white-space:normal!important;justify-content:space-between!important;text-align:left;overflow-wrap:anywhere}
+ .supplier small{display:block}
  .finishes{padding:12px 0;border-block:1px solid #ddd;margin:12px 0}
  .finishes .wide{justify-content:space-between;text-align:right;margin:4px 0;font-size:14px}
  .finishes .wide[aria-pressed=true]{opacity:1}

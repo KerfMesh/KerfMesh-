@@ -1,3 +1,4 @@
+import {Checkpoint,RecoveryStore} from '../sdk/recovery'
 import { ProjectError,readProject,type LocalProject } from '../sdk/addin-project'
 import { EntryUnavailable } from './entry-loader'
 import { ApplicationRegistry } from '../platform'
@@ -27,9 +28,11 @@ export class Suite {
   private reading?:AbortController
   private projects=new Map<string,LocalProject>()
   storage?:Storage
+  disk?:RecoveryStore
   constructor(private root:HTMLElement) {
     try {
       this.storage=localStorage
+      this.disk=new RecoveryStore(localStorage)
       const d=JSON.parse(localStorage.getItem('km.disabled')??'[]')
       if(Array.isArray(d)) this.disabled=d.filter(v=>typeof v==='string')
     } catch { /* optional */ }
@@ -48,7 +51,9 @@ export class Suite {
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
       let inputs:Inputs|undefined
       const studio:Studio={
-        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id,()=>this.active===id&&meta.grants.includes('inputs')),
+        recovery:this.disk&&meta.project&&meta.grants.includes('local-files')&&meta.grants.includes('inputs')?
+         new Checkpoint(this.disk,meta,live):undefined,
+        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id,()=>this.active===id&&meta.grants.includes('inputs'),()=>this.active===id&&meta.grants.includes('local-files')),
         tracker:meta.grants.includes('camera')?async(root,signal)=>{
           if(!live()||this.active!==id||document.hidden||!target.target.contains(root)||!navigator.xr)
             throw Error('Inactive tracking session')

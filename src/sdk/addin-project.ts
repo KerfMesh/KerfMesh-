@@ -1,7 +1,7 @@
 import type {Manifest} from './studio'
 
 /** Trusted manifest metadata. Project data cannot supply an executable entry point. */
-export type ProjectFormat={extension:string;versions:readonly number[];maxBytes:number}
+export type ProjectFormat={extension:string;taggedFrom?:number;versions:readonly number[];maxBytes:number}
 export class ProjectError extends Error {}
 export type LocalProject=Readonly<{application:string;text:string;version:number}>
 const limit=2_000_000
@@ -28,7 +28,7 @@ export async function readProject(file:Pick<File,'size'|'name'|'text'>,manifests
  if(m!==routeProject(file.name,file.size,manifests,status)||text.length>file.size)throw new ProjectError('Project changed. Choose the file again.')
  let data
  try{data=JSON.parse(text)}catch{throw new ProjectError('Invalid project file. Choose a saved JSON project.')}
- if(!data||typeof data!=='object'||Array.isArray(data)||data.application!==undefined&&data.application!==m.id)
+ if(!data||typeof data!=='object'||Array.isArray(data)||(data.application!==undefined||data.version>=(m.project!.taggedFrom??Infinity))&&data.application!==m.id)
   throw new ProjectError('The file does not match the selected project type.')
  if(!Number.isSafeInteger(data.version)||!m.project!.versions.includes(data.version))
   throw new ProjectError('This project requires a different version of '+m.name+'. The file is unchanged.')

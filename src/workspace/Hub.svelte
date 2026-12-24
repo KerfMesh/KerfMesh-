@@ -37,15 +37,33 @@
     if(!inputs||!draft)return
     try{return {changes:inputs.preview(draft)}}catch(e){return {error:(e as Error).message}}
   })
+  type Branch={label:string;children:Map<string,Branch>;leaves:typeof rows}
   const groups=$derived.by(()=>{
-    const result=new Map<string,typeof rows>()
+    const root:Branch={label:'',children:new Map(),leaves:[]}
     for(const row of rows){
-      const key=row.field.path.join(' › ')
-      if(!result.has(key))result.set(key,[])
-      result.get(key)!.push(row)
+      let parent=root
+      for(const label of row.field.path){
+        if(!parent.children.has(label))parent.children.set(label,{label,children:new Map(),leaves:[]})
+        parent=parent.children.get(label)!
+      }
+      parent.leaves.push(row)
     }
-    return [...result]
+    return root
   })
+  function navigate(e:KeyboardEvent){
+    if(!(e.target instanceof HTMLElement)||e.target.tagName!=='SUMMARY')return
+    const node=e.target.parentElement as HTMLDetailsElement
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      node.open=e.key==='ArrowRight';e.preventDefault();return
+    }
+    if(!['Home','End','ArrowUp','ArrowDown'].includes(e.key))return
+    const list=Array.from(modal.querySelectorAll<HTMLElement>('.hierarchy summary')).filter(i=>i.getClientRects().length)
+    const next=e.key==='Home'?0:e.key==='End'?list.length-1:list.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)
+    list[next]?.focus();e.preventDefault()
+  }
+  function expandAll(open:boolean){
+    modal.querySelectorAll<HTMLDetailsElement>('.hierarchy details').forEach(node=>node.open=open)
+  }
   let material=$state(''),supplier=$state(''),source=$state('')
   let configuring=$state.raw<{item:Definition;load:ReturnType<typeof loadEditor>}>()
   async function loadEditor(provider:Provider,item:Definition){
@@ -106,7 +124,7 @@
   function close(){suite.open()}
 </script>
 
-<svelte:window onkeydowncapture={shortcut}/>
+<svelte:window onkeydowncapture={e=>{shortcut(e);navigate(e)}}/>
 {#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
 <dialog bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
   <div class="tabs">
@@ -129,6 +147,9 @@
         <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
         <small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
       </div>
+      {#await import('./Recovery.svelte') then recovery}
+       <recovery.default {suite}/>
+      {:catch}<p role="alert">Recovery controls unavailable.</p>{/await}
       <div class="tabs">
         {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
       </div>
@@ -161,6 +182,11 @@
         </section>
       {:else}<p>No packages match. Only trusted bundled apps are supported.</p>{/each}
     {:else if suite.page==='Library'}
+      {#each ctx?.catalog.transferable()??[] as provider (provider)}
+       {#await import('./LibraryFile.svelte') then transfer}
+        <transfer.default catalog={ctx!.catalog} {provider} changed={()=>suite.version++}/>
+       {:catch}<p role="alert">Library transfer unavailable.</p>{/await}
+      {/each}
       <div class="tabs">
         {#each ['','Recent','Favorites',...new Set(available.map(i=>i.item.category))] as opt}
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>
@@ -229,10 +255,12 @@
         {/each}
       </div>
       <div class="tabs"><small>{rows.length} fields · {inputs.namespace}</small><button class="end" onclick={downloadSchema}>Export schema</button></div>
-      {#key suite.version}{#each groups as [path,children]}
-        <details open>
-          <summary>{path}</summary>
-          {#each children as {field:f,value:live,usage} (f.id)}
+      <div class="tabs">
+       <button onclick={()=>expandAll(true)}>Expand all</button>
+       <button onclick={()=>expandAll(false)}>Collapse all</button>
+      </div>
+      {#snippet hierarchy(branch:Branch)}
+          {#each branch.leaves as {field:f,value:live,usage} (f.id)}
             {const value=$derived(draft?.changes[f.id]??review?.changes?.find(c=>c.field.id===f.id)?.to??live)}
             <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}{f.link?' · linked':''}<small>{usage.count} uses · {live}</small></label>
               {#if f.type==='choice'}
@@ -247,10 +275,15 @@
               <button onclick={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}>Locate</button>
             </div>
           {/each}
-        </details>
-      {:else}<p>No inputs here. Browse All inputs or open an editable document.</p>{/each}{/key}
+       {#each [...branch.children.values()] as child (child.label)}
+        <details open><summary>{child.label}</summary>{@render hierarchy(child)}</details>
+       {/each}
+      {/snippet}
+      {#if rows.length}
+       <div class="hierarchy">{#key filter+query}{@render hierarchy(groups)}{/key}</div>
+      {:else}<p>No inputs here. Browse All inputs or open an editable document.</p>{/if}
       <div class="tabs">
-        <button onclick={()=>action(()=>inputs?.clear())}>Clear history</button>
+        <button onclick={()=>action(()=>inputs?.clear())}>Clear history</button><small>Pins are kept</small>
         {#key suite.version}<button onclick={()=>action(()=>inputs?.history(!inputs.track))}>History {inputs.track?'on':'off'}</button>{/key}
       </div>
     {:else}<p>Open a document with registered inputs.</p>{/if}
@@ -261,7 +294,7 @@
        {#if review.error}<span role="alert">{review.error}</span>
        {:else if review.changes}
         {#each review.changes as c}
-         <div>{c.field.path.at(-1)} · {c.field.label} <b>{c.from} → {c.to} {c.field.unit}</b></div>
+         <div><button aria-label={'Discard '+c.field.label+' for '+c.field.path.at(-1)} onclick={()=>{draft=inputs?.discard(draft!,c.field.id);error=''}}>×</button> {c.field.path.at(-1)} · {c.field.label} <b>{c.from} → {c.to} {c.field.unit}</b></div>
         {/each}
        {/if}
       </div>
@@ -310,5 +343,9 @@
   dialog .grid section.catalogRow{display:block;padding:10px;overflow-wrap:anywhere}
   .grid .catalogTile{width:100%;aspect-ratio:1.6;justify-content:center;margin-bottom:8px}
   .grid .catalogTile img{max-height:90px;object-fit:contain}
+  .hierarchy details details{border:0;border-left:1px solid #ddd;margin:10px 0 0 2px;padding:3px 0 5px 9px;border-radius:0}
+  .hierarchy summary{padding:5px 0}
+  .hierarchy summary:focus-visible{outline:2px solid #265d85}
+  .review button{padding:4px 8px;font-size:16px}
   .bottom{border-top:1px solid #ddd}
 </style>

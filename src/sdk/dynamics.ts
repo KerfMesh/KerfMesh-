@@ -3,14 +3,16 @@ export type Box={center:Vec;size:Vec;yaw?:number}
 export type Study={
   version:1;revision:number;units:'SI';body:Box;massKg:number
   // One-axis translation on a horizontal supporting surface. Yaw is fixed.
-  push?:{axis:'x'|'z';duration:number;floor:Box}
-  joint?:{kind:'hinge'|'slide';anchor:Vec;travel:number}
+  push?:{axis:'x'|'z';duration:number;friction?:number;floor:Box}
+  joint?:{kind:'hinge'|'slide';anchor:Vec;travel:number;reverse?:boolean}
   gravity:Vec;force?:Vec;torque?:Vec;obstacles:Box[];seconds:number;hz:60|120|240
 }
 export function validate(s:Study){
   const vec=(v:Vec)=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=1e5)
   const box=(b:Box)=>!!b&&(b.yaw===undefined||Number.isFinite(b.yaw))&&vec(b.center)&&vec(b.size)&&b.size.every(n=>n>=.001&&n<=100)
   const j=s.joint,p=s.push
+  if(p?.friction!==undefined&&(!Number.isFinite(p.friction)||p.friction<0||p.friction>1.5))throw Error('Invalid friction')
+  if(j?.reverse!==undefined&&(j.kind!=='hinge'||typeof j.reverse!=='boolean'))throw Error('Invalid hinge direction')
   if(p&&(j||s.torque||!s.force||!vec(s.force)||!['x','z'].includes(p.axis)||!box(p.floor)||
     !Number.isFinite(p.duration)||p.duration<=0||p.duration>s.seconds||
     s.force[1]!==0||s.force[p.axis==='x'?2:0]!==0))throw Error('Invalid push study')

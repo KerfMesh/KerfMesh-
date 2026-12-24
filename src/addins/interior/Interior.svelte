@@ -9,9 +9,9 @@
  import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
- import {directions,type Direction} from './directions'
+ import type {Direction} from './directions'
  import {viewport,type Tool} from './viewport'
- import {fits,clearance,emptyRoom,quantities} from './design'
+ import {fits,clearance,emptyRoom,quantities,hasDoor} from './design'
  import {angle,nearest,align,duplicate,addCopy,unlink,withPiece,type Side} from './layout'
  import type {Shelf} from './shelf'
  import {libraryKey} from './library-key'
@@ -24,15 +24,16 @@
  let shelf=$state.raw<Shelf>()
  let awake=false,manage=$state(false)
  let removeLocal:(()=>void)|undefined
- async function loadShelf(save?:Item){
+ async function loadShelf(save?:Item,force=false){
    try{
     if(!shelf){
-     if(!save&&!localStorage.getItem(libraryKey))return
+     if(!force&&!save&&!localStorage.getItem(libraryKey))return
      const {Shelf,restore}=await import('./shelf')
      if(!awake||host.signal.aborted)return
      if(!shelf){
       const local=new Shelf(localStorage)
       removeLocal=host.catalog.register({id:savedProvider,items:local.items,
+       resolve:async(id,signal)=>{signal.throwIfAborted();local.refresh();return local.items.find(i=>i.id===id)},
        configure:async d=>(await import('./configure')).configure(restore(local.find(d),0,0),p=>insert(p.kind,p)),
        thumbnail:d=>images[providerId+'/'+local.find(d).recipe.kind],
        preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
@@ -105,12 +106,12 @@
  let picking=$state(false)
  let job:AbortController|undefined,animation=0
  let canvas:HTMLCanvasElement,file:HTMLInputElement,side:HTMLElement,inputs:Inputs
- let scene:ReturnType<typeof viewport>|undefined
- let cameraTick=$state(0)
+ let scene=$state.raw<ReturnType<typeof viewport>>()
+ let cameraTick=$state(0),metrics=$state(false)
  let turning=$state(false)
  let spin:{id:number;initial:Item;before?:Item;x:number;y:number;start:number;originX:number;originY:number}|undefined
  const part=$derived(doc.parts.find(p=>p.id===selected))
- const targetName=$derived(part?part.kind+' '+(doc.parts.indexOf(part)+1):doc.room.openings?'Room door':'Room')
+ const targetName=$derived(part?part.kind+' '+(doc.parts.indexOf(part)+1):hasDoor(doc)?'Room door':'Room')
  const valid=$derived(!preview||fits(doc,preview))
  const focus=$derived(preview??part)
  const outline=$derived.by(()=>{
@@ -147,11 +148,9 @@
  const staged=$derived.by(()=>{
    if(!draft)return
    const copy=structuredClone(doc)
-   try{change(copy,draft.changes);validate(copy);return quote(copy).total}catch{return null}
+   try{change(copy,draft.changes);validate(copy);return money(quote(copy).total)}catch(e){return (e as Error).message}
  })
- const isCabinet=$derived(part?.kind==='Cabinet')
  const margins=$derived(part?clear(doc,part):0)
- const studyGap=$derived(part?clearance(doc,displaced??part):undefined)
  function stop(){
    job?.abort();job=undefined;cancelAnimationFrame(animation)
    result=undefined;running=false;pose=undefined;status='';displaced=proposal=undefined
@@ -167,11 +166,14 @@
  function refresh(){
    manage=false;replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
    if(!doc.parts.some(i=>i.id===selected))selected='room'
+   host.recovery?.changed()
+   if(host.recovery?.error)error=host.recovery.error
    scene?.update(doc);host.changed()
  }
  function transact(edit:(d:Design)=>void){history.change(edit);refresh()}
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
+  host.recovery?.bind(doc.id,()=>serialize(doc))
   inputs=host.bind({document:doc.id,revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
     validate:v=>{
      if(scanCommit)return
@@ -194,7 +196,8 @@
       else if(f.path[1]==='Simulation'){selected=f.target;tab='Physics';tool='Move'}
       else {selected=f.target;tab='Design'}
       drawer=true
-      requestAnimationFrame(()=>side.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus())
+      const ready=tab==='Physics'?import('./Physics.svelte'):tab==='Budget'?import('./Budget.svelte'):Promise.resolve()
+      void ready.then(()=>requestAnimationFrame(()=>side?.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus()),()=>{})
     }})
  }
  function select(id:string,expand=true){
@@ -411,6 +414,14 @@
   if(e.key==='Escape'){scene?.abort();cancel();drawer=false}
   if(dragging||turning)return
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)){
+   if(e.target===canvas&&tab==='Design'&&focus&&!draft&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault()
+    const delta=e.shiftKey?.1:.01
+    const axis=e.key==='ArrowLeft'||e.key==='ArrowRight'?'x':'z'
+    const offset=e.key==='ArrowLeft'||e.key==='ArrowUp'?-delta:delta
+    stagePiece({...focus,[axis]:+(focus[axis]+offset).toFixed(8)},true)
+    return
+   }
    if(e.key.toLowerCase()==='r'&&tab==='Design'&&!e.repeat)rotate(e.shiftKey?-90:90)
    if(e.key.toLowerCase()==='d'&&part&&!busyEdit&&tab==='Design'&&!e.repeat)attempt(()=>arrange(duplicate(doc,part!,e.shiftKey)))
    if(e.key==='+'||e.key==='=')scene?.zoom(1.25)
@@ -434,7 +445,13 @@
    host.visible(v=>{awake=v;scene?.visible(v);if(!v){opening++;scanning=measuring=undefined;resetStudy()}else void loadShelf()})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
-   const unregister=host.catalog.register({id:providerId,items,configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
+   const unregister=host.catalog.register({id:providerId,items,
+    transfer:async()=>{
+     await loadShelf(undefined,true)
+     if(!shelf||!awake||host.signal.aborted)throw Error('Device library unavailable.')
+     return shelf
+    },
+    configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
    entries=host.catalog.search()
    return ()=>{awake=false;removeLocal?.();unregister();stop();scene?.dispose()}
  })
@@ -497,10 +514,15 @@
     </div>
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
-   <canvas aria-label="Interactive room" bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
+   {#if metrics&&scene}
+    {#await import('./Timings.svelte') then timing}
+     <timing.default times={scene.times}/>
+    {:catch}<p role="alert">Frame timings unavailable.</p>{/await}
+   {/if}
+   <canvas aria-label="Interactive room" title="Arrow keys move 1 cm, Shift moves 10 cm. Enter places, Escape cancels." bind:this={canvas} tabindex="0" class={{placing:!!preview,pan:tool==='Pan'}}></canvas>
    {#if planGuide&&tab!=='Physics'}
     <svg class="guide" aria-hidden="true">
-     {#if doc.room.openings}<path class="swingArc" d={planGuide.arc}/>{/if}
+     {#if hasDoor(doc)}<path class="swingArc" d={planGuide.arc}/>{/if}
      <path class="sizeLine" d={planGuide.lines}/>
     </svg>
     <button class="planSize" disabled={!!draft} title="Edit room width" aria-label="Edit room width"
@@ -552,7 +574,7 @@
     {/each}
     <i></i>
     <button aria-label="Zoom out" title="Zoom out (−)" disabled={percent<=35} onclick={()=>scene?.zoom(.8)}><Icon name="minus"/></button>
-    <output aria-label="Magnification">{percent}%</output>
+    <button class="timingToggle" aria-pressed={metrics} title="Frame timings" aria-label={'Frame timings · Zoom '+percent+'%'} onclick={()=>metrics=!metrics}>{percent}%</button>
     <button aria-label="Zoom in" title="Zoom in (+)" disabled={percent>=600} onclick={()=>scene?.zoom(1.25)}><Icon name="plus"/></button>
     <i></i>
     <button aria-label="Fit" title="Fit room (0)" onclick={()=>changeView(view)}><Icon name="fit"/><span>Fit</span></button>
@@ -583,7 +605,7 @@
       </div>
      {/if}
      <div class="sceneList">
-      <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(doc.room.width*doc.room.depth)} m²</small></button>
+      <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(areas.floor)} m²</small></button>
       {#each doc.parts as item,i}
        <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}
@@ -593,7 +615,11 @@
      </div>
      <button class="wide" disabled={busyEdit||!!measuring} onclick={openRuler}><Icon name="camera"/>Camera ruler</button>
      {#if !part}
-      <p>Rectangular room · {precision(areas.floor)} m² floor · {precision(areas.wall)} m² paintable wall</p>
+      <button class="wide" disabled={busyEdit} onclick={async()=>{
+       try{const {planSVG}=await import('./plan');if(awake&&!busyEdit)download('Room-plan.svg',planSVG(doc))}
+       catch{error='Plan export unavailable. Try again.'}
+      }}>Export measured plan</button>
+      <p>{doc.room.shape} · {precision(areas.floor)} m² floor · {precision(areas.wall)} m² paintable wall</p>
      {/if}
      {#if part}
       <div class="controlrow">
@@ -633,7 +659,7 @@
          {#await import('./Groups.svelte')}
           <p role="status">Loading…</p>
          {:then groups}
-          <groups.default {doc} {part} {shelf} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
+          <groups.default {doc} {part} {shelf} resolve={async(id,signal)=>await host.catalog.resolve(savedProvider,id,signal) as import('./shelf').Saved|undefined} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
          {:catch}<p role="alert">Could not load presets. Close and retry.</p>{/await}
         {/key}
        {/if}
@@ -645,12 +671,17 @@
       </details>
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
-     {#each params.filter(f=>f.target===selected&&f.path[1]!=='Simulation'&&
+     {#each params.filter(f=>f.target===selected&&!['Simulation','Budget'].includes(f.path[1])&&
+       ((draft?.changes['room.shape']??doc.room.shape)==='L-shaped'||f.path[2]!=='Recess')&&
+       ((draft?.changes['room.openings']??doc.room.openings)||!['room.openingType','room.hinge'].includes(f.id))&&
+       ((draft?.changes['room.openingType']??doc.room.openingType)!=='Window only'||(f.path[2]!=='Door'&&f.id!=='room.hinge'))&&
+       ((draft?.changes['room.openingType']??doc.room.openingType)!=='Door only'||f.path[2]!=='Window')&&
        ((draft?.changes['room.openings']??doc.room.openings)||!['Door','Window'].includes(f.path[2]))&&
        (f.id!=='room.useColours'||doc.room.wallTone)).sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
       {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
        {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a scan or ruler reading.</p>{/if}
       {/if}
+      {#if f.id==='room.cutWidth'}<p>Front-right recess. Leave 0.5 m on each side. The rug is omitted.</p>{/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}
@@ -665,70 +696,12 @@
       <button class="wide" disabled={!!draft||!!preview} onclick={()=>setTab('Physics')}>Test {part.kind.toLowerCase()} physics →</button>
      {/if}
     {:else if tab==='Physics'}
-     <div class="eyebrow">Selected component</div>
-     <button class="targetCard" aria-expanded={picking} disabled={!!draft} onclick={()=>picking=!picking}>
-      {#if part&&images[providerId+'/'+part.kind]}<img src={images[providerId+'/'+part.kind]} alt=""/>{:else}<Icon name="room"/>{/if}
-      <span><b>{targetName}</b><small>{part?part.finish+(part.existing?' · Existing':' · Proposed'):'Back wall'}</small></span>
-      <Icon name={picking?'up':'down'}/>
-     </button>
-     {#if picking}
-      <div class="sceneList">
-       {#each doc.parts as item,i}
-        <button aria-pressed={item.id===selected} onclick={()=>pickTarget(item.id)}>{item.kind} {i+1}<small>{item.finish}</small></button>
-       {/each}
-       {#if doc.room.openings}<button aria-pressed={!part} onclick={()=>pickTarget('room')}>Room door</button>{/if}
-      </div>
-     {/if}
-     {#if part}
-      <div class="eyebrow">Push in plan direction</div>
-      <div class="pushGrid">
-       {#each directions as direction}
-        <button disabled={running||!!draft} onclick={()=>test(direction)} aria-label={'Push '+direction.toLowerCase()}>
-         <span aria-hidden="true">{{Left:'←',Right:'→',Back:'↑',Front:'↓'}[direction]}</span>{direction}
-        </button>
-       {/each}
-      </div>
-     {:else if doc.room.openings}
-      <button class="wide primaryKM" disabled={running||!!draft} onclick={()=>test('entry')}>Test room door</button>
-     {:else}
-      <p>Select furniture to test. No room door is modelled.</p>
-     {/if}
-     {#if isCabinet}
-      <div class="controlrow">
-       <button disabled={running||!!draft} onclick={()=>test('hinge')}>Swing door</button>
-       <button disabled={running||!!draft} onclick={()=>test('slide')}>Slide drawer</button>
-      </div>
-     {/if}
-     {#if status}
-      <div role="status" class="readout">{status}</div>
-      <div class="controlrow">
-       <button onclick={resetStudy}>{running?'Stop':'Reset pose'}</button>
-       {#if proposal}<button class="primaryKM" onclick={applyPosition}>Apply position</button>{/if}
-      </div>
-     {/if}
-     {#if result}<p>{result.engine} · {result.hz} Hz · {result.frames.length} frames</p>{/if}
-     {#if part}
-      <div class="eyebrow">Simulation settings</div>
-      {#each params.filter(f=>f.path[1]==='Simulation'&&f.target===selected) as f (f.id)}
-       {@render field(f)}
-      {/each}
-      <p>Illustrative mass and force. Push for 0.4 s with floor friction 0.45. Only {targetName} slides. Rotation stays fixed. Other components act as obstacles.</p>
-      {#if studyGap}<p>{displaced?'Preview':'Nearest'} clearance · {precision(Math.max(0,studyGap.gap)*1000)} mm to {studyGap.label}</p>{/if}
-     {:else}
-      <p>Select furniture in the room or from the list above to test it.</p>
-     {/if}
-     {#if part&&!draft}
-      {#await import('./Stability.svelte')}
-       <p>Loading support estimate…</p>
-      {:then stability}
-       {#key part.id}
-        <stability.default {part} travel={pose?.id===part.id&&pose.kind==='slide'?pose.value:0}/>
-       {/key}
-      {:catch}
-       <p role="alert">Static estimate unavailable. Reopen Physics to retry.</p>
-      {/await}
-     {/if}
-     <p>Box colliders exclude decorative details and fittings. Push playback keeps rotation fixed.</p>
+     {#await import('./Physics.svelte')}
+      <p role="status">Loading physics…</p>
+     {:then physics}
+      <physics.default {doc} {images} {providerId} {part} {selected} {targetName} {params} {field} draft={!!draft}
+       {running} {proposal} {result} {pose} {displaced} {status} bind:picking {pickTarget} {test} {resetStudy} {applyPosition}/>
+     {:catch}<p role="alert">Physics unavailable. Reopen the panel to retry.</p>{/await}
     {:else}
      {#await import('./Budget.svelte')}
       <p>Loading estimate…</p>
@@ -742,7 +715,7 @@
     {/if}
    </div>
    {#if draft}
-    <div class="pending">Proposed · {staged===null?'Check dimensions':money(staged??null)}
+    <div class="pending">Proposed · {staged}
      <div class="controlrow"><button onclick={()=>draft=undefined}>Cancel</button>
      <button class="primaryKM" onclick={()=>attempt(()=>inputs.apply(draft!))}>Apply changes</button></div>
     </div>

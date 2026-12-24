@@ -80,7 +80,7 @@
 .interior .zoom{padding:5px;border-radius:14px}
 .interior .zoom i{height:21px;width:1px;background:#dedddb;margin:0 5px}
 .interior .zoom button{padding:8px 10px;gap:7px;min-width:38px;border-radius:9px}
-.interior .zoom output{min-width:48px;text-align:center;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+.interior .zoom .timingToggle{padding:4px;min-width:48px;text-align:center;font:600 13px system-ui;font-variant-numeric:tabular-nums}
 .interior .footnote{position:absolute;bottom:9px;font-size:11.5px;left:0;right:0;text-align:center;color:#575859;pointer-events:none}
 .interior .placingBar,.interior .dropHint{bottom:91px;flex-wrap:wrap;justify-content:center;padding:6px 10px;font-size:13px}
 .interior .placingBar button{padding:6px 10px}

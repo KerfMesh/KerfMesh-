@@ -1,6 +1,6 @@
 import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
-import { door,cabinetPanel,windowOpening } from './design'
+import { door,cabinetPanel,windowOpening,recess,hasDoor,hasWindow } from './design'
 export type Pose={id:string;kind:'hinge'|'slide'|'entry';value:number}
 export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;tint?:number;mat:string;form:string;ry:number;rz:number;owner:number}
 export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
@@ -16,26 +16,37 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  const gate=door(design)
  const win=windowOpening(design),windowZ=win.z,lo=windowZ-win.width/2,hi=windowZ+win.width/2
  const top=win.sill+win.height,mid=win.sill+win.height/2
- put(W/2,-.062,D/2,W+.02,.124,D,'Floor')
- if(design.room.decor){
+ const cut=recess(design)
+ if(cut){
+  const [w,,d]=cut.size
+  put(W/2,-.062,(D-d)/2,W,.124,D-d,'Floor')
+  put((W-w)/2,-.062,D-d/2,W-w,.124,d,'Floor')
+  // The two near walls stay cut away, like the front and right boundaries.
+  put(W-w/2,.05,D-d+.04,w,.1,.08,'Plaster')
+  put(W-w+.04,.05,D-d/2,.08,.1,d,'Plaster')
+ }else put(W/2,-.062,D/2,W+.02,.124,D,'Floor')
+ if(design.room.decor&&!cut){
   put(W*.46,.009,D*.59,3.3,.018,2.5,'Rug','soft')
   for(const side of [-1,1])for(let i=0;i<3;i++)put(W*.46+side*(1.51+i*.018),.019,D*.59,.008,.002,2.42,'Sand')
  }
  const height=plan?.1:H,left=gate.x-gate.width/2,right=gate.x+gate.width/2
- if(!design.room.openings){
-  put(W/2,height/2,-.065,W,height,.13,'Plaster')
-  put(-.065,height/2,D/2,.13,height,D,'Plaster')
- }else{
+ if(!hasDoor(design))put(W/2,height/2,-.065,W,height,.13,'Plaster')
+ else{
  put(left/2,height/2,-.065,left,height,.13,'Plaster')
  put((W+right)/2,height/2,-.065,W-right,height,.13,'Plaster')
  for(const s of [-1,1])put(gate.x+s*(gate.width/2+.026),Math.min(height,gate.height+.04)/2,.01,.06,Math.min(height,gate.height+.04),.08,'Trim')
+ if(!plan){
+  put(gate.x,(H+gate.height)/2,-.065,gate.width,H-gate.height,.13,'Plaster')
+  put(gate.x,gate.height+.02,.01,gate.width+.11,.07,.08,'Trim')
+  put(left/2,.048,.015,left,.096,.03,'Trim')
+ }
+ }
+ if(!hasWindow(design))put(-.065,height/2,D/2,.13,height,D,'Plaster')
+ else{
  put(-.065,height/2,lo/2,.13,height,lo,'Plaster')
  put(-.065,height/2,(D+hi)/2,.13,height,D-hi,'Plaster')
  if(plan)put(-.065,.01,windowZ,.065,.02,win.width,'Sky')
  else{
-  put(gate.x,(H+gate.height)/2,-.065,gate.width,H-gate.height,.13,'Plaster')
-  put(gate.x,gate.height+.02,.01,gate.width+.11,.07,.08,'Trim')
-  put(left/2,.048,.015,left,.096,.03,'Trim')
   put(-.065,win.sill/2,windowZ,.13,win.sill,win.width,'Plaster')
   put(-.065,(H+top)/2,windowZ,.13,H-top,win.width,'Plaster')
   put(-.135,mid,windowZ,.01,win.height,win.width,'Sky')
@@ -46,13 +57,13 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
    for(const side of [-1,1])for(let i=0;i<10;i++){
     put(.074+Math.cos(i*2.1)*.026,H*.48,windowZ+side*(win.width/2+.16-i*.044),.11,H*.95,.069,'Curtain','tube')
    }
-   if(left>1.04){
+   if(hasDoor(design)&&left>1.04){
     put(.48,H/2,.018,.96,H,.036,'Espresso')
     for(let i=0;i<22;i++)put(i*.044+.015,H/2,.042,.029,H,.038,'Walnut')
     put(.52,1.76,.1,.055,1.24,.075,'Brass')
     put(.52,1.76,.145,.027,1.18,.03,'Glow')
    }
-   if(left>2.85)for(let i=0;i<2;i++){
+   if(hasDoor(design)&&left>2.85)for(let i=0;i<2;i++){
     const x=Math.min(W*.463,left-.91)+(i-.5)*.87
     put(x,1.84,.049,.804,1.065,.054,'Dark')
     put(x,1.84,.079,.77,1.031,.01,'Ivory')
@@ -67,7 +78,11 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
    put(xx(w/2,0),y,zz(w/2,0),w,h,d,mat,'box',-a)
    put(xx(w-.071,.04),y+.02,zz(w-.071,.04),.024,.22,.034,'Brass','tube',-a)
  }
- if(design.room.openings)swing(left,gate.height/2,.026,gate.width,gate.height,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
+ if(hasDoor(design)){
+  const mirror=design.room.hinge==='Right',first=shapes.length
+  swing(left,gate.height/2,.026,gate.width,gate.height,.046,pose?.kind==='entry'?pose.value:0,'Walnut')
+  if(mirror)for(const o of shapes.slice(first)){o.x=2*gate.x-o.x;o.ry=-o.ry}
+ }
  function vase(x:number,y:number,z:number,r:number,mat:string){
   put(x,y+r,z,r*1.5,r*2,r*1.5,mat,'ball')
   put(x,y+r*1.88,z,r*.63,r*.72,r*.63,mat,'tube')

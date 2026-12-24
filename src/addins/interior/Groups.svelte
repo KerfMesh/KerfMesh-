@@ -3,8 +3,9 @@
  import type {Item,Design} from './design'
  import type {Saved,Shelf} from './shelf'
  import {money} from './format'
- let {doc,part,shelf,busy,select,transact,changed}:{
-  doc:Design;part:Item;shelf?:Shelf;busy:boolean;select:(id:string)=>void
+ import {onDestroy} from 'svelte'
+ let {doc,part,shelf,resolve,busy,select,transact,changed}:{
+  doc:Design;part:Item;shelf?:Shelf;resolve:(id:string,signal:AbortSignal)=>Promise<Saved|undefined>;busy:boolean;select:(id:string)=>void
   transact:(fn:(d:Design)=>void)=>void;changed:()=>void
  }=$props()
  let message=$state(''),latest=$state.raw<Saved>(),price=$state<number|null>()
@@ -14,14 +15,24 @@
   message=''
   try{action()}catch(e){message=(e as Error).message}
  }
- function check(){
+ let controller:AbortController|undefined
+ let checking=$state(false)
+ onDestroy(()=>controller?.abort())
+ async function check(){
+  controller?.abort()
+  const ctl=controller=new AbortController()
+  checking=true;message=''
+  try{
   latest=undefined;price=undefined
-  shelf?.refresh();changed()
-  const found=shelf?.items.find(i=>i.id===part.definition?.id)
+  const found=shelf?await resolve(part.definition!.id,ctl.signal):undefined
+  if(ctl.signal.aborted)return
+  changed()
   if(!found){message='Preset unavailable on this device. The room keeps its saved copy.';return}
   latest=found
   if(found.version===part.definition?.version){message='Pinned to the current version.';return}
   price=reviewPreset(doc,part.id,found)
+  }catch(e){if(!ctl.signal.aborted)message=(e as Error).message}
+  finally{if(!ctl.signal.aborted)checking=false}
  }
  function update(){
   if(!shelf||!latest)return
@@ -34,7 +45,7 @@
  function revise(){
   if(!shelf||!confirm('Save a new preset version for future placements? Rooms keep their pinned versions.'))return
   shelf.revise(part)
-  check()
+  void check()
  }
 </script>
 {#if group.length>1}
@@ -50,7 +61,7 @@
 {/if}
 {#if part.definition}
  <p>Saved preset · v{part.definition.version} · {part.definition.id.slice(0,8)}</p>
- <button class="wide" disabled={busy} onclick={()=>act(check)}>Check for update</button>
+ <button class="wide" disabled={busy||checking} onclick={()=>void check()}>{checking?'Checking…':'Check for update'}</button>
  {#if latest?.version===part.definition.version}
   <button class="wide" disabled={busy} onclick={()=>act(revise)}>Save new preset version</button>
  {:else if latest}

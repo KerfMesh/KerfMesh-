@@ -1,5 +1,5 @@
 import type {Box,Frame,Study,Vec} from '../../sdk/dynamics'
-import {box,doorway,fits,type Design,type Item} from './design'
+import {box,doorway,fits,hasDoor,recess,type Design,type Item} from './design'
 
 import {directions,type Direction} from './directions'
 export {directions,type Direction} from './directions'
@@ -16,13 +16,15 @@ export function pushStudy(doc:Design,id:string,direction:Direction,revision:numb
  add('Right wall',{center:[w+.05,h/2,d/2],size:[.1,h,d]})
  add('Back wall',{center:[w/2,h/2,-.05],size:[w,h,.1]})
  add('Front boundary',{center:[w/2,h/2,d+.05],size:[w,h,.1]})
- if(doc.room.openings)add('Closed door',doorway(doc))
+ const cut=recess(doc)
+ if(cut)add('Recess',cut)
+ if(hasDoor(doc))add('Closed door',doorway(doc))
  const axis=direction==='Left'||direction==='Right'?'x':'z'
  const force:Vec=[0,0,0]
  force[axis==='x'?0:2]=selected.pushForce*(direction==='Left'||direction==='Back'?-1:1)
  const study:Study={version:1,revision,units:'SI',body:box(selected),massKg:selected.mass+(selected.load??0),
   gravity:[0,-9.80665,0],force,obstacles,hz:120,seconds:2,
-  push:{axis,duration:.4,floor:{center:[w/2,-.1,d/2],size:[w,.2,d]}}}
+  push:{axis,duration:selected.duration,friction:selected.friction,floor:{center:[w/2,-.1,d/2],size:[w,.2,d]}}}
  return {study,labels,selected,direction}
 }
 export type Push=ReturnType<typeof pushStudy>

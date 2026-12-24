@@ -4,12 +4,26 @@ import type {Direction} from './push'
 
 export function loadCase(p:Item,travel:number,direction?:Direction){
  const cabinet=p.kind==='Cabinet',massKg=p.mass+(p.load??0)
- const comZ=cabinet?(4+(p.load??0))*travel/massKg:0
+ const comX=p.offsetX/1000,comZ=p.offsetZ/1000+(cabinet?(4+(p.load??0))*travel/massKg:0)
  const forceX=direction==='Left'?-p.pushForce:direction==='Right'?p.pushForce:0
  const forceZ=direction==='Back'?-p.pushForce:direction==='Front'?p.pushForce:0
  const spanX=p.width-2*p.insetMm/1000,spanZ=p.depth-2*p.insetMm/1000
  const heightM=p.height*p.forceHeight/100
  const result=balance({massKg,gravityMps2:9.80665,spanX,spanZ,yawRad:p.rotation*Math.PI/180,
-  comX:0,comZ,forceX,forceZ,heightM,friction:.45})
+  comX,comZ,forceX,forceZ,heightM,friction:p.friction})
  return {...result,comZ,heightM,spanX,spanZ}
+}
+
+export function compareLoads(p:Item,travel:number){
+ return ([undefined,'Left','Right','Back','Front'] as const).map(direction=>{
+  const r=loadCase(p,travel,direction)
+  return {direction:direction??'Weight',force:direction?p.pushForce:0,edgeMm:r.margin*1000,
+   frictionN:r.frictionMargin,status:r.status,slips:r.frictionMargin<0}
+ })
+}
+export function loadReport(p:Item,travel:number){
+ return [['Component','Travel mm','Mass kg','Payload kg','Friction','Offset X mm','Offset Z mm','Push height %','Direction','Force N','Edge margin mm','Friction margin N','Support','Sliding demand'],
+  ...compareLoads(p,travel).map(r=>[p.kind,travel*1000,p.mass,p.load??0,p.friction,p.offsetX,p.offsetZ,p.forceHeight,r.direction,r.force,
+   r.edgeMm.toFixed(3),r.frictionN.toFixed(3),r.status,r.slips?'Exceeds friction':'Within friction'])]
+  .map(row=>row.join(',')).join('\r\n')
 }

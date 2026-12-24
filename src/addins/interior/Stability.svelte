@@ -1,7 +1,8 @@
 <script lang="ts">
  import {directions,type Direction} from './directions'
  import type {Item} from './design'
- import {loadCase} from './stability'
+ import {download} from './format'
+ import {loadCase,compareLoads,loadReport} from './stability'
  let {part,travel}:{part:Item;travel:number}=$props()
  let direction=$state<Direction>()
  const r=$derived(loadCase(part,travel,direction))
@@ -38,9 +39,17 @@
 {/if}
 <p>Local plan, front down. Dot shows the required support point. Each pair shares the full weight. Base {mm(r.spanX)} × {mm(r.spanZ)}.</p>
 {#if part.kind==='Cabinet'}
- <p>Centre of mass shifts forward {mm(r.comZ)}. Mass includes a 4 kg drawer. Payload adds to it.</p>
+ <p>Combined centre Z offset {mm(r.comZ)}. Mass includes a 4 kg drawer. Payload adds to it.</p>
 {/if}
-<p>Illustrative rectangular base and centred mass. No anchors, impacts, open-door weight shift or strength checks. This is a separate static estimate. Actual stability is unverified.</p>
+<p>Illustrative static model. Offsets affect this estimate only. No anchors, impacts, open-door weight shift or strength checks. This is a separate static estimate. Actual stability is unverified.</p>
+<details class="alignBox"><summary>Compare all directions</summary>
+ <p>Edge margin · Friction margin</p>
+ {#each compareLoads(part,travel) as row}
+  <div class={['costrow',{warn:row.slips||row.status!=='inside'}]}><b>{row.direction}</b><span>{mm(row.edgeMm/1000)} · {n(row.frictionN)}</span></div>
+ {/each}
+ <p>Negative margins indicate an exceeded limit. Verify assumptions separately.</p>
+ <button class="wide" onclick={()=>download('Support-cases.csv',loadReport(part,travel))}>Export load cases</button>
+</details>
 <style>
  .summaryLoad,.cases{display:flex;gap:5px;align-items:center}
  .cases{flex-wrap:wrap}

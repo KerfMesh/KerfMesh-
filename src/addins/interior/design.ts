@@ -12,9 +12,9 @@ const manual=():Measurement=>({source:'Design',uncertainty:0})
 const massDefaults:Record<Kind,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Chair:7,Object:15,Table:20}
 function physical(kind:Kind,load=3){
  const mass=massDefaults[kind]
- return {mass,forceHeight:50,insetMm:kind==='Cabinet'?64:0,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
+ return {mass,friction:.45,duration:.4,offsetX:0,offsetZ:0,forceHeight:50,insetMm:kind==='Cabinet'?64:0,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
 }
-export type Item=Measurement & {link?:string;definition?:{id:string;version:string};mass:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export type Item=Measurement & {link?:string;definition?:{id:string;version:string};mass:number;friction:number;duration:number;offsetX:number;offsetZ:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export const presets:Record<Kind,[number,number,number,string]>={
  Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak'],
  Chair:[.5,.88,.55,'Walnut'],Object:[.65,.8,.65,'Stone']
@@ -34,7 +34,7 @@ export const rates={
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
 export type SKU=keyof typeof rates
-const roomDefaults=()=>({...manual(),referenceMm:1000,openings:true,decor:true,wallTone:'',floorTone:'',useColours:false,doorWidth:.92,doorHeight:2.18,doorRight:.36,
+const roomDefaults=()=>({...manual(),referenceMm:1000,openings:true,openingType:'Both',hinge:'Left',shape:'Rectangle',cutWidth:1.2,cutDepth:1,buyFloor:true,buyPaint:true,buyOpenings:true,decor:true,wallTone:'',floorTone:'',useColours:false,doorWidth:.92,doorHeight:2.18,doorRight:.36,
   windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
 const budgetDefaults=()=>({installation:0,discount:0,contingency:0,pricing:{supplier:'Unspecified',source:'Local illustrative rates',adjusted:false} as RateHeader})
 export type Design=ReturnType<typeof budgetDefaults> & {version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
@@ -57,7 +57,18 @@ export function emptyRoom(d:Design){
 }
 export const door=({room:r}:Design)=>({width:r.doorWidth,height:r.doorHeight,x:r.width-r.doorRight-r.doorWidth/2})
 export const windowOpening=({room:r}:Design)=>({width:r.windowWidth,height:r.windowHeight,z:r.windowBack+r.windowWidth/2,sill:r.sill})
-export const quantities=(d:Design)=>roomAreas(d.room,d.room.openings?[door(d),windowOpening(d)]:[])
+export const hasDoor=({room:r}:Design)=>r.openings&&r.openingType!=='Window only'
+export const hasWindow=({room:r}:Design)=>r.openings&&r.openingType!=='Door only'
+export function recess({room:r}:Design):Box|undefined{
+ if(r.shape!=='L-shaped')return
+ return {center:[r.width-r.cutWidth/2,r.height/2,r.depth-r.cutDepth/2],size:[r.cutWidth,r.height,r.cutDepth]}
+}
+export function quantities(d:Design){
+ const a=roomAreas(d.room,[...(hasDoor(d)?[door(d)]:[]),...(hasWindow(d)?[windowOpening(d)]:[])])
+ // Cutting a rectangular corner removes and adds equal lengths of wall.
+ if(recess(d))a.floor-=d.room.cutWidth*d.room.cutDepth
+ return a
+}
 export function distances(d:Design,p:Item){
  const b=footprint(box(p))
  return {Left:p.x-b.x,Back:p.z-b.z,Right:d.room.width-p.x-b.x,Front:d.room.depth-p.z-b.z}
@@ -71,7 +82,9 @@ export function clearance(d:Design,p:Item){
  let label='',gap=Infinity
  function check(name:string,v:number){if(v<gap){label=name;gap=v}}
  for(const [side,v] of Object.entries(gaps))check(side+' wall',v)
- if(d.room.openings)check('Doorway',separation(subject,doorway(d)))
+ const cut=recess(d)
+ if(cut)check('Recess',separation(subject,cut))
+ if(hasDoor(d))check('Doorway',separation(subject,doorway(d)))
  d.parts.forEach((other,i)=>{
    if(other.id!==p.id)check(other.kind+' '+(i+1),separation(subject,box(other)))
  })
@@ -93,8 +106,15 @@ export function fields(d:Design):Field[]{
  measured('room',['Room','Measurement'])
  fs.push(num('room.referenceMm','Reference length','mm',50,10000,['Room','Camera ruler'],1))
  fs.push({id:'room.useColours',target:'room',type:'boolean',unit:'',label:'Use scanned colours',path:['Interior','Room']})
- fs.push({id:'room.openings',target:'room',type:'boolean',unit:'',label:'Door and window',path:['Interior','Room']})
+ fs.push({id:'room.openings',target:'room',type:'boolean',unit:'',label:'Openings',path:['Interior','Room']})
  fs.push({id:'room.decor',target:'room',type:'boolean',unit:'',label:'Rug and staging',path:['Interior','Room']})
+ const choice=(id:string,label:string,choices:string[]):Field=>({id:'room.'+id,target:'room',type:'choice',unit:'',label,choices,path:['Interior','Room']})
+ fs.push(choice('openingType','Opening type',['Both','Door only','Window only']),choice('hinge','Door hinge',['Left','Right']),
+  choice('shape','Floor plan',['Rectangle','L-shaped']),num('room.cutWidth','Recess width','m',.25,9.5,['Room','Recess']),
+  num('room.cutDepth','Recess depth','m',.25,8.5,['Room','Recess']))
+ for(const [id,label] of [['buyFloor','Buy flooring'],['buyPaint','Paint walls'],['buyOpenings','Buy door / window']]){
+  fs.push({id:'room.'+id,label,target:'room',type:'boolean',unit:'',path:['Interior','Budget']})
+ }
  const gate=['Room','Door'],win=['Room','Window']
  fs.push(num('room.doorWidth','Door width','m',.6,1.5,gate),num('room.doorHeight','Door height','m',1.8,3,gate),
    num('room.doorRight','Right jamb gap','m',.1,9,gate),num('room.windowWidth','Window width','m',.5,8,win),
@@ -107,6 +127,10 @@ export function fields(d:Design):Field[]{
   const simulation=['Simulation',...path]
   fs.push(num(p.id+'.mass','Mass','kg',p.kind==='Cabinet'?5:2,500,simulation,.1),
     num(p.id+'.pushForce','Push force','N',0,1500,simulation,1),
+    num(p.id+'.duration','Push duration','s',.05,1.5,simulation,.05),
+    num(p.id+'.friction','Friction coefficient','',0,1.5,simulation,.01),
+    num(p.id+'.offsetX','Static mass offset X','mm',-2000,2000,simulation,1),
+    num(p.id+'.offsetZ','Static mass offset Z','mm',-2000,2000,simulation,1),
     num(p.id+'.forceHeight','Static push height','%',0,100,simulation,1),
     num(p.id+'.insetMm','Support inset','mm',0,140,simulation,1))
   if(p.kind==='Cabinet')fs.push(num(p.id+'.load','Drawer payload','kg',0,35,simulation,.5))
@@ -166,7 +190,8 @@ export function change(d:Design,v:Changes,capture?:{id:string;reading:Observatio
 export function fits(d:Design,p:Item){
  if(p.height>d.room.height||Object.values(distances(d,p)).some(v=>v< -1e-7))return false
  const candidate=box(p)
- return (!d.room.openings||!overlaps(candidate,doorway(d)))&&!d.parts.some(i=>i.id!==p.id&&overlaps(candidate,box(i)))
+ const cut=recess(d)
+ return (!cut||!overlaps(candidate,cut))&&(!hasDoor(d)||!overlaps(candidate,doorway(d)))&&!d.parts.some(i=>i.id!==p.id&&overlaps(candidate,box(i)))
 }
 export const validPresetVersion=(v:unknown):v is string=>typeof v==='string'&&/^1\.0\.(0|[1-9]\d{0,5})$/.test(v)
 export function validate(d:Design){
@@ -207,21 +232,30 @@ export function validate(d:Design){
  const r=d.room
  if(!Number.isInteger(r.referenceMm))throw Error('Use whole millimetres for the reference length.')
  for(const color of [r.wallTone,r.floorTone])if(typeof color!=='string'||(color!==''&&!/^#[0-9a-f]{6}$/.test(color)))throw Error('Invalid surface colour')
- if(r.openings&&(r.doorWidth+r.doorRight>r.width-.1+1e-8||r.doorHeight>r.height-.08+1e-8))
+ if(r.shape==='L-shaped'&&(r.width-r.cutWidth<.5||r.depth-r.cutDepth<.5))
+  throw Error('Leave at least 0.5 m of floor on both sides of the recess.')
+ for(const p of d.parts)if(Math.abs(p.offsetX)>p.width*500||Math.abs(p.offsetZ)>p.depth*500)
+  throw Error('Static mass offset must be inside the component.')
+ if(hasDoor(d)&&(r.doorWidth+r.doorRight>r.width-.1+1e-8||r.doorHeight>r.height-.08+1e-8))
    throw Error('Door must leave 100 mm at each side and 80 mm above.')
- if(r.openings&&(r.windowBack+r.windowWidth>r.depth-.25+1e-8||r.sill+r.windowHeight>r.height-.025+1e-8))
+ if(hasWindow(d)&&(r.windowBack+r.windowWidth>r.depth-.25+1e-8||r.sill+r.windowHeight>r.height-.025+1e-8))
    throw Error('Window must leave 250 mm at both sides and 25 mm above.')
  for(const p of d.parts)if(!fits(d,p))
    throw Error(p.kind+' overlaps another object, the doorway or a wall.')
 }
 export function serialize(d:Design){
- const text=JSON.stringify({...d,application:'kerfmesh.interior'})
+ const text=JSON.stringify({...d,version:3,application:'kerfmesh.interior'})
  if(new TextEncoder().encode(text).length>200000)throw Error('Project exceeds 200 KB')
  return text
 }
 export function decode(text:string):Design{
  if(text.length>200000)throw Error('Project exceeds 200 KB')
  const d=JSON.parse(text)
+ if(d?.version===3){
+   if(d.application!=='kerfmesh.interior'||!d.room||!['shape','openingType','hinge','cutWidth','cutDepth','buyFloor','buyPaint','buyOpenings'].every(k=>Object.hasOwn(d.room,k))||
+      !Array.isArray(d.parts)||!d.parts.every((p:Item)=>p&&['friction','duration','offsetX','offsetZ'].every(k=>Object.hasOwn(p,k))))throw Error('Incomplete interior project')
+   d.version=2
+ }
  if(d?.application!==undefined){
    if(d.application!=='kerfmesh.interior')throw Error('Unexpected project application')
    delete d.application
@@ -246,7 +280,11 @@ export function takeoff(d:Design){
  const list:Usage[]=[]
  function add(part:string,sku:SKU,q:number){list.push({part,sku,unit:unit(sku),quantity:q})}
  const area=quantities(d)
- add('Room','Hardwood floor',area.floor);add('Room','Wall paint',area.wall);if(d.room.openings){add('Room','Door set',1);add('Room','Window set',1)}if(d.room.decor)add('Room','Rug',3.3*2.5)
+ if(d.room.buyFloor)add('Room','Hardwood floor',area.floor)
+ if(d.room.buyPaint)add('Room','Wall paint',area.wall)
+ if(d.room.buyOpenings&&hasDoor(d))add('Room','Door set',1)
+ if(d.room.buyOpenings&&hasWindow(d))add('Room','Window set',1)
+ if(d.room.decor&&!recess(d))add('Room','Rug',3.3*2.5)
  for(const p of d.parts){
   if(p.existing)continue
   const {width:w,height:h,depth:b,id}=p

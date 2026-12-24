@@ -1,3 +1,4 @@
+import {FrameTimes} from '../../sdk/performance-window'
 import {corners} from '../../sdk/space'
 import {box,door} from './design'
 import {compose,type Pose} from './scene'
@@ -23,6 +24,8 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  const controller=new AbortController(),signal=controller.signal
  let camera=home(),plan=false,night=false,data:Design,pose:Pose|undefined,preview:Item|undefined
  let active=true,busy=false,queued=false,fast=false,revision=0,last=-1
+ const times={moving:new FrameTimes(),settled:new FrameTimes()}
+ let sentAt=0,interactive=false
  let timer=0
  let image:{w:number;h:number;ids:Int16Array;revision:number}|undefined
  let sentIds:string[]=[],visibleIds:string[]=[]
@@ -30,7 +33,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!active||!data||!w||!h)return
   if(busy){if(!queued)worker.postMessage({cancel:true});queued=true;return}
-  busy=true
+  busy=true;sentAt=performance.now();interactive=fast
   const scale=fast?Math.min(1,Math.sqrt(185000/(w*h))):Math.min(2,Math.sqrt(1550000/(w*h)))
   const msg:Render={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),camera,room:data.room,fast,
     shapes:compose(data,pose,plan,preview),night,revision}
@@ -67,6 +70,8 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    image=r;last=r.revision;visibleIds=sentIds
    canvas.width=r.w;canvas.height=r.h
    ctx.putImageData(new ImageData(r.pixels,r.w,r.h),0,0)
+   const timing=interactive?times.moving:times.settled
+   timing.record(performance.now()-sentAt)
   }
   busy=false
   if(queued){queued=false;send()}else thumbnail()
@@ -172,15 +177,15 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   zoom(Math.exp(-Math.max(-500,Math.min(500,delta))*.002),{x:p.x/canvas.clientWidth,y:p.y/canvas.clientHeight})
  },{passive:false,signal})
  return {
-  zoom,abort,
+  zoom,abort,times,
   dimensions(){
    if(!data||!canvas.clientWidth)return
    const w=canvas.clientWidth,h=canvas.clientHeight
    const {cx,cy,scale,X,Z}=projection(data.room,camera,w,h)
    const l=cx-X*scale,r=cx+X*scale,top=canvas.offsetTop+cy-Z*scale,b=top+2*Z*scale
-   const opening=door(data),x=l+(opening.x-opening.width/2)*scale,radius=opening.width*scale
+   const opening=door(data),sign=data.room.hinge==='Right'?-1:1,x=l+(opening.x-sign*opening.width/2)*scale,radius=opening.width*scale
    return {cx,cy:canvas.offsetTop+cy,bottom:b-22,right:r-22,
-     arc:`M${x} ${top}v${radius}a${radius} ${radius} 0 0 0 ${radius} -${radius}`,
+     arc:`M${x} ${top}v${radius}a${radius} ${radius} 0 0 ${sign===1?0:1} ${sign*radius} -${radius}`,
      lines:`M${l} ${b-22}H${r}M${r-22} ${top}V${b}`}
 
   },

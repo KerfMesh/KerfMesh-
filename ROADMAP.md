@@ -4,8 +4,33 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+### v69 · Platform and Interior Designer
+
+- [x] Check asynchronously for provider revisions and reject cancelled or revoked lookups.
+- [x] Export and merge local component presets (.kmlib) with conflict review.
+- [x] Navigate the nested Inputs tree by keyboard and expand or collapse all branches.
+- [x] Clear recent input history while retaining pinned inputs.
+- [x] Discard a staged input and its linked edits while preserving unrelated proposals.
+- [x] Opt in to local workspace recovery and reopen a copy separately.
+- [x] Position a selected piece with keyboard nudges before committing it.
+- [x] Edit a front-right recess for an L-shaped room with corresponding collision and area checks.
+- [x] Choose door only, window only, both openings or neither.
+- [x] Switch the back door hinge side for the scene, swing and collision study.
+- [x] Export an SVG plan with room dimensions, numbered furniture and opening details.
+- [x] Exclude flooring, wall paint or opening costs independently from the estimate.
+- [x] Rank up to five imported rate cards by total room cost.
+- [x] Update a nearby matching independent component from a reviewed rescan.
+- [x] Undo rotations and removals during scan review.
+- [x] Set friction for each component in motion and support calculations.
+- [x] Adjust push duration independently for each component.
+- [x] Set horizontal centre-of-mass offsets for the static support estimate.
+- [x] Compare directional loads and export the static results as CSV.
+- [x] Inspect moving and settled frame timings separately, including median and p95.
+
+### Earlier increments and remaining work
+
 - [x] INPUT-01 / LIB-01 / INT-01 / COST-01 — Linked room copies, shared parameter review, filterable component configuration, device preset revisions and finish comparison. See v68 evidence in PROGRESS.md.
-- [ ] Extend preset revision checks to asynchronous providers. Verify touch placement, accessibility, browser storage limits and independent supplier data before broader rollout.
+- [ ] Verify touch placement, accessibility, browser storage limits and independent supplier data before broader rollout.
 
 - [x] Opening add-in projects in separate workspaces — Preserves unsaved edits and checks local file grants and versions.
 

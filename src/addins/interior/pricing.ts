@@ -17,3 +17,12 @@ export function compareRates(d:Design,text:string){
  return {date,pricing,edits,changed,total:quote(next).total}
 }
 export type Review=ReturnType<typeof compareRates>
+
+export function shortlist(d:Design,cards:string[]){
+ if(!cards.length||cards.length>5)throw Error('Select one to five rate cards.')
+ const base=quote(d).total
+ return cards.map(text=>{
+  const row=compareRates(d,text)
+  return {...row,difference:base===null||row.total===null?null:row.total-base}
+ }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity))
+}

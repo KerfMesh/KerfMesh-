@@ -5,7 +5,31 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.14.0 preview
+### Interior Designer · 0.15.0 preview
+
+Choose the room in **Design**. Change **Floor plan** to **L-shaped** to
+cut a recess from the front-right corner. Choose the opening type and
+door hinge, or turn off **Openings**. Apply changes before exporting the
+dimensioned SVG plan. Select furniture and focus the canvas to nudge it
+1 cm with the arrow keys or 10 cm with Shift. Enter places it and Esc cancels.
+
+In **Physics**, set the selected piece’s friction and push duration.
+Centre-of-mass offsets affect the static study only. Compare directions
+and export the results as CSV. The zoom percentage opens frame timings.
+In **Budget**, select up to five .kmr cards together to compare room totals.
+Exclude flooring, paint or openings from purchases without changing geometry.
+
+In **Apps and add-ins → Device recovery**, opt in per workspace to keep
+the latest committed design on this browser. Anyone with access to this
+browser profile may see the stored measurements and prices. Stop automatic
+updates to freeze the copy, or delete it to remove it. Open a copy to work
+separately. Keep project files too. Browser storage can be cleared or fill up.
+
+Use **Back up presets** and **Review backup** in Library to transfer
+local definitions. In **Inputs**, expand a branch with Right and collapse
+it with Left. Move between visible headings with Up, Down, Home and End.
+Clearing history preserves pins. Discard an individual staged edit to
+remove its linked changes as well.
 
 In **Library**, filter by material and choose **Configure**. Adjust width,
 depth, height, finish and mass. **Preview changes** creates a placement
@@ -110,7 +134,8 @@ Export furniture CSV from Budget to include existing and proposed items.
 Tap the handle for 90° or use Rotation and Apply changes for an exact angle.
 For the sample sofa, tap **Find space** and **Place** after a blocked turn.
 Use Rotation snap for free, 15°, 45° or 90° increments. Hold Shift for free drag.
-The file format now writes version 2 and reads version 1 with zero rotations.
+New .kmi files use version 3 and need Interior Designer 0.15.0 or later.
+Version 1 and 2 files still open. Version 1 defaults to zero rotation.
 
 1. Select a piece in the room or scene list. Edit dimensions in metres or a finish,
    check the proposed INR total and choose **Apply changes**. Use **Inputs** for

@@ -2,6 +2,29 @@
 
 ## Main branch
 
+### v69 · Shared workspace, room plans, estimates and physics
+
+The [roadmap](ROADMAP.md) records 20 delivered features across active epics.
+These are narrower than the existing acceptance gates. Room shape support
+covers one rectangular corner recess. A rescan requires confirmation before
+changing existing items. Static offset estimates do not change the dynamic
+body model. Frame times include dispatch and drawing, not display latency.
+
+Focused checks cover project migration, room area, directional loads, motion
+limits, rescan review, budget comparison, catalog permissions, input proposals,
+recovery failures and sample retention. See [room tests](tests/interior-plans.test.ts)
+and [workspace tests](tests/studio-recovery.test.ts). Physical camera and touch
+validation, representative performance measurements and independent supplier
+prices remain open. Full regression stays on its scheduled run.
+
+109 focused tests passed. Svelte diagnostics were clean and both production
+builds passed. The hosted Interior chunk measured 29,976 bytes gzip.
+In the managed desktop preview, a 1 cm nudge moved the cabinet to 2.66 m.
+The 1.2 × 1 m recess reduced the sample floor to 23.44 m². Discarding the
+width edit preserved a 2.9 m height edit. A separate recovered workspace
+retained those values, the door-only selection and right hinge. The temporary
+test snapshot was removed. No real-device performance result is implied.
+
 ### v68 · E1, E2, E15, E16, E25, E28, E34 · Linked furniture and library presets
 
 1. Place a linked copy by button or Shift+D.

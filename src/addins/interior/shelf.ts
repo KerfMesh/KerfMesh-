@@ -1,13 +1,13 @@
 import {make,sample,validate,validPresetVersion,type Item} from './design'
 import type {Definition} from '../../sdk/studio'
 
-type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'pushForce'|'forceHeight'|'insetMm'|'load'>
+type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'friction'|'duration'|'offsetX'|'offsetZ'|'pushForce'|'forceHeight'|'insetMm'|'load'>
 export type Saved=Definition & {recipe:Recipe}
 import {libraryKey as key} from './library-key'
 function recipe(p:Recipe):Recipe{
- const {kind,width,depth,height,finish,mass,pushForce,forceHeight=50,insetMm=kind==='Cabinet'?64:0,load}=p
+ const {kind,width,depth,height,finish,mass,pushForce,friction=.45,duration=.4,offsetX=0,offsetZ=0,forceHeight=50,insetMm=kind==='Cabinet'?64:0,load}=p
  if(kind==='Object')throw Error('Choose a library definition before saving a generic shape.')
- return {kind,width,depth,height,finish,mass,pushForce,forceHeight,insetMm,...(kind==='Cabinet'?{load}:{})}
+ return {kind,width,depth,height,finish,mass,pushForce,friction,duration,offsetX,offsetZ,forceHeight,insetMm,...(kind==='Cabinet'?{load}:{})}
 }
 export function restore(item:Saved,x:number,z:number){
  return {...make(item.recipe.kind,x,z),...recipe(item.recipe),definition:{id:item.id,version:item.version}}
@@ -36,9 +36,36 @@ export class Shelf {
    this.items.push(definition(r.recipe,r.id,r.version))
   }
  }
+ private encode(rows:Saved[]){
+  return JSON.stringify(rows.map(({id,version,recipe})=>({id,version,recipe})))
+ }
+ backup(){
+  this.refresh()
+  return JSON.stringify({format:'KerfMesh components',version:1,items:JSON.parse(this.encode(this.items))})
+ }
+ review(text:string){
+  if(text.length>55000)throw Error('Library file too large.')
+  const data=JSON.parse(text)
+  if(data?.format!=='KerfMesh components'||data.version!==1||!Array.isArray(data.items))throw Error('Choose a component backup.')
+  const fresh=new Shelf({getItem:()=>JSON.stringify(data.items),setItem(){}})
+  this.refresh()
+  const before=this.encode(this.items)
+  const additions=fresh.items.filter(row=>{
+   const prev=this.items.find(i=>i.id===row.id)
+   if(!prev)return true
+   if(this.encode([prev])!==this.encode([row]))throw Error('Conflicting preset. Your library is unchanged.')
+   return false
+  })
+  if(this.items.length+additions.length>64)throw Error('Library would exceed 64 presets.')
+  return {count:additions.length,apply:()=>{
+   this.refresh()
+   if(this.encode(this.items)!==before)throw Error('Library changed. Review the file again.')
+   this.write([...additions,...this.items])
+  }}
+ }
  private write(next:Saved[]){
   if(next.length>64)throw Error('Remove a saved component before adding another.')
-  this.storage.setItem(key,JSON.stringify(next.map(({id,version,recipe})=>({id,version,recipe}))))
+  this.storage.setItem(key,this.encode(next))
   this.items.splice(0,this.items.length,...next)
  }
  refresh(){

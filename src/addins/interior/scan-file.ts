@@ -41,16 +41,35 @@ export function turnScan(layout:DraftRoom):DraftRoom{
   observations:{...r.observations,width:r.observations!.depth,depth:r.observations!.width}},
   parts:layout.parts.map(p=>({...p,x:+(r.depth-p.z).toFixed(4),z:p.x,rotation:(p.rotation+90)%360}))}
 }
-export function mergeScan(doc:Design,layout:DraftRoom){
+// Only one nearby, independent, existing object of the same type is eligible.
+// A rescan never overwrites a proposed purchase or silently breaks a link.
+export function matchScan(doc:Design,p:Item){
+ const nearby=doc.parts.filter(i=>Math.hypot(i.x-p.x,i.z-p.z)<.18)
+ const current=nearby[0]
+ if(nearby.length===1&&current.existing&&!current.link&&current.kind===p.kind)return current
+}
+export function mergeScan(doc:Design,layout:DraftRoom,replace:readonly string[]=[]){
  const d=structuredClone(doc)
  for(const k of dimensions)if(Math.abs(d.room[k]-layout.room[k])>.120001)
    throw Error('Room dimensions differ by over 12 cm. Rotate or rescan before merging.')
  let skipped=layout.skipped
- const added:Item[]=[]
+ const added:Item[]=[],updated:Item[]=[]
+ const seen=new Set<string>()
+ for(const id of replace){
+  const p=layout.parts.find(i=>i.id===id)
+  const match=p&&matchScan(doc,p)
+  if(!p||!match||seen.has(match.id))throw Error('Check the rescan match again.')
+  seen.add(match.id)
+  const next=d.parts.find(i=>i.id===match.id)!
+  Object.assign(next,{x:p.x,z:p.z,rotation:p.rotation,width:p.width,height:p.height,depth:p.depth,observations:structuredClone(p.observations)})
+  updated.push(next)
+ }
+ validate(d)
  for(const p of layout.parts){
+  if(replace.includes(p.id))continue
   if(d.parts.length>=32||!fits(d,p)||d.parts.some(other=>other.id===p.id||Math.hypot(p.x-other.x,p.z-other.z)<.18)){skipped++;continue}
   d.parts.push(p);added.push(p)
  }
  validate(d)
- return {room:d.room,parts:d.parts,skipped,added}
+ return {room:d.room,parts:d.parts,skipped,added,updated}
 }

@@ -5,21 +5,34 @@
  import {supported,trackDepth,tone} from '../../sdk/depth'
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
  import {download} from './format'
- import {mergeScan,readScan,encodeScan,turnScan} from './scan-file'
+ import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
  import Tracked from './Tracked.svelte'
  import type {Design,Item} from './design'
  import Icon from './Icon.svelte'
  let {studio,doc,accept,close,item,arrange}:{studio:Studio;doc:Design;item?:Item;arrange:(p:Item)=>void;accept:(layout?:DraftRoom,palette?:Palette)=>void;close:()=>void}=$props()
  let scanFile=$state<HTMLInputElement>()
  let merging=$state(false)
+ let replacements=$state.raw<string[]>([])
+ let revisions=$state.raw<{layout:DraftRoom;replacements:string[]}[]>([])
+ function revise(next:DraftRoom){
+  if(!layout)return
+  revisions=[...revisions.slice(-39),{layout,replacements}]
+  replacements=[]
+  layout=next;failure=''
+ }
+ function undoReview(){
+  const previous=revisions.at(-1)
+  if(!previous)return
+  layout=previous.layout;replacements=previous.replacements;revisions=revisions.slice(0,-1);failure=''
+ }
  let candidate=$state.raw<Item>()
  const result=$derived.by(()=>{
   if(!layout)return
   try{
    if(merging){
-    const merged=mergeScan(doc,layout)
-    if(!merged.added.length)return {error:'No new items fit. Check alignment and remove duplicates.'}
-    return {draft:merged,added:merged.added.length}
+    const merged=mergeScan(doc,layout,replacements)
+    if(!merged.added.length&&!merged.updated.length)return {error:'No new items fit. Check alignment and remove duplicates.'}
+    return {draft:merged,added:merged.added.length,updated:merged.updated.length}
    }
    if(layout.room.depth>9||layout.room.width>10)return {error:'Rotate the plan to fit the supported room size.'}
    return {draft:layout,added:layout.parts.length}
@@ -52,7 +65,7 @@
   stop();failure='';mode=layout||palette?'review':'intro'
  }
  function restart(){
-  merging=false;layout=palette=survey=undefined;back()
+  merging=false;replacements=[];revisions=[];layout=palette=survey=undefined;back()
  }
  async function scan(){
   if(!studio.depth||session)return
@@ -198,21 +211,28 @@
       {/if}
       {#each layout.parts as part,i}
        <g transform={'translate('+part.x+' '+part.z+')'}>
-        <rect x={-part.width/2} y={-part.depth/2} width={part.width} height={part.depth} transform={'rotate('+part.rotation+')'} fill={merging&&!result?.draft?.parts.some(p=>p.id===part.id)?'#bb6442':'#222'} rx=".05" />
+        <rect x={-part.width/2} y={-part.depth/2} width={part.width} height={part.depth} transform={'rotate('+part.rotation+')'} fill={merging&&replacements.includes(part.id)?'#226859':merging&&!result?.draft?.parts.some(p=>p.id===part.id)?'#bb6442':'#222'} rx=".05" />
         <text y=".06" text-anchor="middle" fill="white" font-size=".2">{i+1}</text>
        </g>
       {/each}
      </svg>
      <div class="row">
-      <button onclick={()=>layout=turnScan(layout!)}>Rotate 90°</button>
+      <button onclick={()=>revise(turnScan(layout!))}>Rotate 90°</button>
+      <button disabled={!revisions.length} onclick={undoReview}>Undo review</button>
       <button disabled={!merging&&!layout.parts.length} aria-pressed={merging} onclick={()=>merging=!merging}>{merging?'Replace layout':'Merge items'}</button>
       <button disabled={r.depth>9} onclick={()=>{try{download('Room.kms',encodeScan(doc,layout!))}catch{failure='Cannot export this orientation.'}}}>Save scan</button>
      </div>
      {#if result?.error}<p role="alert">{result.error}</p>{/if}
-     {#if merging}<p>Align the back-left corners. Blue shows current items. Orange items will be skipped. Keep the current room and add {result?.added??0} objects.</p>{/if}
+     {#if merging}<p>Align the back-left corners. Blue shows current items. Orange items are skipped. Green items update existing measurements. Add {result?.added??0} and update {result?.updated??0}.</p>{/if}
      {#each layout.parts as part,i (part.id)}
       <div class="row"><span>{i+1} · Possible {part.kind.toLowerCase()} · {part.width} × {part.depth} m</span>
-       <button onclick={()=>layout=layout&&{...layout,parts:layout.parts.filter(p=>p!==part)}}>Remove</button></div>
+       {const match=$derived(matchScan(doc,part))}
+       {#if merging&&match}
+        <button aria-pressed={replacements.includes(part.id)} onclick={()=>replacements=replacements.includes(part.id)?replacements.filter(id=>id!==part.id):[...replacements,part.id]}>
+         {replacements.includes(part.id)?'Skip update':'Update '+match.kind+' '+(doc.parts.indexOf(match)+1)}
+        </button>
+       {/if}
+       <button onclick={()=>layout&&revise({...layout,parts:layout.parts.filter(p=>p!==part)})}>Remove</button></div>
      {/each}
      {#if layout.skipped}<p>{layout.skipped} conflicting or unsupported shapes excluded.</p>{/if}
      <p>{merging?'Keep existing edits.':'Replaces this layout.'} Furniture labels are tentative. Objects are editable and marked existing. Check dimensions and orientation. Add openings manually. Finishes and rates are placeholders. Undo restores the previous layout.</p>
@@ -222,7 +242,7 @@
      <div class="row"><span><i style:background={palette.wallTone}></i>Wall</span><span><i style:background={palette.floorTone}></i>Floor</span></div>
      <small>Lighting affects colour. Materials and rates stay unchanged.</small>
     {/if}
-    <div class="row"><button onclick={restart}>Start over</button><button class="solid" disabled={!!result?.error} onclick={apply}>{merging?'Add to room':layout?'Create room':'Apply colours'}</button></div>
+    <div class="row"><button onclick={restart}>Start over</button><button class="solid" disabled={!!result?.error} onclick={apply}>{merging?'Apply merge':layout?'Create room':'Apply colours'}</button></div>
    {/if}
    <div hidden={mode!=='colour'}>
     <p role="status">{!running?'Waiting for live camera…':collecting?hint:'Aim the centre at a clear area of the '+surface+'.'}</p>

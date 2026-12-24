@@ -18,20 +18,20 @@ export async function solve(s:Study):Promise<Result>{
       const half=-(box.yaw??0)/2
       return shape(box.size).setRotation({x:0,y:Math.sin(half),z:0,w:Math.cos(half)})
     }
-    const collider=world.createCollider(oriented(s.body).setMass(s.massKg),dynamic)
+    const collider=world.createCollider(oriented(s.body).setFriction(s.push?.friction??.45).setMass(s.massKg),dynamic)
     const obstacles=new Map<number,number>()
     s.obstacles.forEach((b,index)=>{
       const fixed=world.createCollider(oriented(b).setTranslation(...b.center),base)
       obstacles.set(fixed.handle,index)
     })
     // Resting on the floor is support, not an obstruction to travel.
-    if(s.push)world.createCollider(oriented(s.push.floor).setTranslation(...s.push.floor.center),base)
+    if(s.push)world.createCollider(oriented(s.push.floor).setFriction(s.push.friction??.45).setTranslation(...s.push.floor.center),base)
     if(s.force)dynamic.addForce(vector(s.force),true)
     if(s.torque)dynamic.addTorque(vector(s.torque),true)
     const j=s.joint
     if(j){
       const a=vector(j.anchor),b=vector(j.anchor.map((n,i)=>n-s.body.center[i]) as Vec)
-      const desc=j.kind==='hinge'?R.JointData.revolute(a,b,{x:0,y:-1,z:0}):R.JointData.prismatic(a,b,{x:0,y:0,z:1})
+      const desc=j.kind==='hinge'?R.JointData.revolute(a,b,{x:0,y:j.reverse?1:-1,z:0}):R.JointData.prismatic(a,b,{x:0,y:0,z:1})
       const joint=world.createImpulseJoint(desc,base,dynamic,true) as R.RevoluteImpulseJoint|R.PrismaticImpulseJoint
       joint.setLimits(0,j.travel)
       joint.configureMotorPosition(j.travel,68,17)
@@ -49,7 +49,7 @@ export async function solve(s:Study):Promise<Result>{
           for(let i=0;i<m.numContacts();i++)if(m.contactDist(i)<=.0001)hit=index
         })
       })
-      const angle=-2*Math.atan2(q.y,q.w)
+      const angle=(j?.reverse?2:-2)*Math.atan2(q.y,q.w)
       if(![p.x,p.y,p.z,angle].every(Number.isFinite))throw Error('Solver produced an invalid frame')
       frames.push({time:step/s.hz,center:[p.x,p.y,p.z],angle,contact:hit!==undefined,hit})
     }

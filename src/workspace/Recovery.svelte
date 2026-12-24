@@ -1,0 +1,63 @@
+<script lang="ts">
+ import type {Suite} from './suite.svelte'
+ import {Inputs} from '../sdk/studio'
+ import type {Snapshot} from '../sdk/recovery'
+ let {suite}:{suite:Suite}=$props()
+ let entries=$state.raw<Snapshot[]>([]),error=$state(''),opened=$state(false)
+ const current=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio.recovery})
+ const enabled=$derived.by(()=>{void suite.version;return current?.active})
+ function reload(){
+  try{entries=suite.disk?.list()??[]}catch{error='Cannot read device storage.'}
+ }
+ function run(action:()=>void){
+  try{error='';action();suite.version++}catch(e){error=e instanceof DOMException?'Storage unavailable or full. Save a project file.':(e as Error).message}
+  reload()
+ }
+ function toggle(){
+  const checkpoint=current
+  if(!checkpoint)return
+  const active=suite.active
+  const settings=new Inputs('workspace.recovery',{document:active,revision:()=>suite.version,
+   fields:()=>[{id:'enabled',label:'Keep a recovery copy',path:['Workspace','Recovery'],type:'boolean',unit:'',scope:'preference',target:active,trackable:false}],
+   read:()=>checkpoint.active,commit:v=>v.enabled?checkpoint.start():checkpoint.stop(),undo(){},redo(){},locate(){}},
+   ()=>suite.active===active&&current===checkpoint&&suite.page==='Apps')
+  settings.apply(settings.propose({enabled:!checkpoint.active}))
+ }
+ function remove(row:Snapshot){
+  if(!confirm('Delete this local recovery copy? Saved files are unchanged.'))return
+  suite.disk!.remove(row)
+  for(const session of suite.sessions.values())if(session.studio.recovery?.owns(row.key))session.studio.recovery.stop()
+ }
+ function restore(row:Snapshot){
+  const meta=suite.packages.find(p=>p.meta.id===row.app)?.meta
+  if(!meta)throw Error('The add-in for this copy is unavailable.')
+  void suite.openProject(suite.disk!.file(row,meta))
+ }
+</script>
+<section>
+ <button aria-expanded={opened} onclick={()=>{opened=!opened;if(opened)reload()}}>Device recovery{enabled?' · On':''}</button>
+ {#if opened}
+  <p>Keep the latest committed design, including measurements and prices, on this browser. The copy remains until deleted or browser data is cleared.</p>
+  {#if current?.ready}
+   <button aria-pressed={enabled} onclick={()=>run(toggle)}>{enabled?'Stop automatic updates':'Enable for this workspace'}</button>
+  {/if}
+  {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
+  {#if error||current?.error}<p role="alert">{error||current?.error}</p>{/if}
+  {#each entries as row}
+   <div>
+    <b>{suite.packages.find(p=>p.meta.id===row.app)?.meta.name??row.app} · {row.document.slice(0,8)}</b>
+    <p>{new Date(row.at).toLocaleString()} · {Math.ceil(row.bytes/1000)} kB</p>
+    <button disabled={suite.busy} onclick={()=>run(()=>restore(row))}>Open a copy</button>
+    <button disabled={suite.busy} onclick={()=>run(()=>remove(row))}>Delete copy</button>
+   </div>
+  {:else}<p>No recovery copies yet.</p>{/each}
+ {/if}
+</section>
+<style>
+ section{margin:12px 0;padding:10px;background:white;border:1px solid #ddd;border-radius:8px;font:14px/1.45 system-ui}
+ div{border-top:1px solid #ddd;margin-top:10px;padding:10px 0}
+ p{margin:5px 0;color:#50545b}
+ button{padding:8px 10px;border:1px solid #ccc;border-radius:6px;background:white;color:#171717;cursor:pointer;font:inherit}
+ button[aria-pressed=true]{background:#222;color:white}
+ p[role=alert]{color:#962c15}
+</style>
