@@ -4,7 +4,7 @@
  import {DocumentService} from '../documents'
  import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
  import {readSpace} from '../room-exchange'
- let {studio,spec,data,children}:{studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void]>}=$props()
+ let {studio,spec,data,children}:{studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number]>}=$props()
  const host=untrack(()=>studio),config=untrack(()=>spec)
  const model=studyAdapter(config),service=new DocumentService().register(model)
  const owner=service.create(untrack(()=>data)),view=owner.attach(true)
@@ -82,7 +82,7 @@
   <div class="results">
    <div class="numbers" aria-live="polite">{#each report.summary as [label,value]}<div><small>{label}</small><b>{value}</b></div>{/each}</div>
    {#each report.warnings as warning}<p class="notice">{warning}</p>{/each}
-   {@render children(doc,set)}
+   {@render children(doc,set,snap.revision)}
    <div class="sheet">
     <table><thead><tr>{#each report.rows[0] as title}<th>{title}</th>{/each}</tr></thead>
      <tbody>{#each report.rows.slice(1) as row}<tr>{#each row as n}<td>{typeof n==='number'?+n.toFixed(3):n}</td>{/each}</tr>{/each}</tbody>

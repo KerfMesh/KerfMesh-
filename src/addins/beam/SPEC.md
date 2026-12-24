@@ -1,4 +1,4 @@
-# Beam Lab 0.1
+# Beam Lab 0.2.0
 
 Use Apps → Beam Lab, or open a local `.kmbeam` study. An edit to span and load location can be made together through Inputs. All coordinates measure from the left support. Both pressures use the corresponding nominal contact area. Load positions are inactive when their force is zero. Save retains input units, original source text and revision. JSON includes the input document, SI model, response and comparison diagnostics. CSV contains stations including both sides of shear discontinuities.
 
@@ -13,3 +13,9 @@ The shared SDK computes force and moment balance, exact superposed vertical disp
 The [Itasca 9.2 verification problem](https://docs.itascacg.com/itasca920/common/sel/test3d/Beam/ConcentratedLoadsBeam/ConcentratedLoadsBeam.html) supplies an independent published FLAC3D result. No third-party solver code, example files or graphics ship here. With two 10 kN forces at 3 m and 6 m, the 9 m span gives 10 kN per end, a 30 kN·m plateau and a 15.5312 mm published centre displacement. The reference lists I as 8.33 × 10⁻⁵ m⁴. Using this rounded inertia, the independent midpoint integration must reproduce the published displacement within 0.0005%. Using a 1 m by 0.1 m rectangle and 200 GPa modulus without rounding I gives 15.525 mm. Relative deviation must stay below 0.05%. In the Third points preset self-weight is excluded and density and contact areas are illustrative. The reference covers linear displacement and internal forces only.
 
 [Focused tests](../../../tests/member73.test.ts) include PL³/(48EI) and 5wL⁴/(384EI), a concentrated midspan demand of 1.8 MPa, asymmetric reactions, coincident and endpoint forces, zero loading, mixed units, mirrored off-grid positions and an actual Cabinet Studio model. More restraints, independent test data for material properties and physical support tests remain open.
+
+## Mode shapes and worker checks
+
+Select Mode 1, 2 or 3 to see normalized vertical displacements at 97 equally spaced stations. Dots mark the supports and interior nodes. For mode n, the pinned uniform beam has shape sin(nπx/L) and frequency (nπ/L)² √(EI/ρA) / (2π). Compare the analytical value with the corresponding discrete second-difference eigenvalues at 24, 48 and 96 intervals. Report JSON includes all shapes and frequencies. Static payloads add no inertia here. The model omits damping, boundary compliance and forced response.
+
+Run convergence check launches a separate cancellable static integration. Six grids from 64 through 2048 intervals show the greatest displacement change at common stations and the absolute difference between each sampled peak and the analytical peak. The latter includes peak location sampling error. Download check saves JSON with document ID, revision, source, material issue, SI inputs and residuals. An edit, undo or redo clears the result. The regular report remains available without this optional worker check. Numerical agreement cannot validate material values or certify strength.

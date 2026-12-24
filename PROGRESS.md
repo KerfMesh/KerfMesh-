@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v83 · Stock comparisons, shelf cases, beam analysis and duct supports
+
+Five different [open entries](ROADMAP.md) gained software changes. Cabinet Studio 0.3.0 compares five shelf load cases and sheet purchase options. Beam Lab 0.2.0 adds three normalized bending modes and a cancellable grid comparison. Duct Planner 0.2.0 checks ceiling drops against obstacles and reports nominal straight steel weight per support. Saved study formats stay at v1. Cabinet Studio and Beam Lab now declare worker access.
+
+Managed preview checks covered the example cabinet estimate changing from ₹7,657 to ₹8,269 and back with Undo. The left-quarter case gave a 96.7 N left reaction. In the third-points example the third mode had nodes at 3 and 6 m. The worker returned a 15.525 mm analytical peak and six grid levels. A subsequent edit cleared the report. Lower run added a fourth ceiling drop. The beam check and duct CSV downloaded successfully.
+
+146 focused tests passed including [12 new cases](tests/roadmap83.test.ts). Both builds, Svelte diagnostics, license inventories and [built worker checks](scripts/study-smoke.mjs) passed. Interior remains under 30 KiB compressed. The existing Three.js chunk warning remains. Run the full matrix on its normal schedule. These calculations use example assumptions and simplified geometry. Independent material, load, fabrication and field checks remain open.
+
 ### v82 · Recovery, room plans and capture review
 
 The [first five open entries](ROADMAP.md) each gained a tested change. Interior 0.24.0 and Home Designer 0.2.0 share eight plan templates. Recovery now exports committed edits after a quota failure. The component tray ignores delayed clicks after cancelled placement. Opening a different .kmi now binds recovery and Inputs to the incoming project ID before refresh. See the [new checks](tests/roadmap82.test.ts) and [recovery tests](tests/studio-recovery.test.ts).

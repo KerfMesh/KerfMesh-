@@ -6,6 +6,16 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v83 · Cabinet, beam and duct studies
+
+- [x] PHY-03 · Compare end reactions, moment and sag for five [shelf load cases](src/addins/cabinet/SPEC.md).
+- [x] E29/E34 · Compare stock offers against the actual panel list, export the comparison and apply the chosen size and price in one edit.
+- [x] E31/E33 · Plot the first three [pinned beam modes](src/addins/beam/SPEC.md) and compare discrete frequency estimates.
+- [x] Worker solver APIs and provenance · Run a cancellable six-grid deflection check and download revision-specific solver evidence.
+- [x] Duct Planner alpha · Check [ceiling supports](src/addins/duct/SPEC.md) against obstacles, update cost and export the candidate schedule.
+
+[Tests](tests/roadmap83.test.ts) cover software behaviour and analytical examples. These changes advance five separate open entries. Independent physical checks, supplier evidence, broader solvers and verified rule packs remain outstanding.
+
 ### v82 · Five improvements to the first five open entries
 
 - [x] Placement and storage · Suppress delayed clicks after a cancelled touch drag and [download the latest committed edit](tests/studio-recovery.test.ts) when automatic recovery pauses.

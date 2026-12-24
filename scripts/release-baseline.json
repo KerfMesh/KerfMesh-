@@ -740,7 +740,9 @@
       "BeamRequest",
       "beamReport",
       "bearingStudy",
-      "conduction"
+      "bendingModes",
+      "conduction",
+      "convergence"
     ],
     "sdk/beam-worker": [
       "studyBeam"

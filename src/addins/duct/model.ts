@@ -1,3 +1,4 @@
+import {hangers} from './hangers'
 import {section,type Report,type StudyDoc,type StudySpec} from '../../sdk/studies'
 import {airLoss,fanPoint} from '../../sdk/airflow'
 import {planPassage} from '../../sdk/lanes'
@@ -37,16 +38,12 @@ function blockers(v:V,room:StudyDoc['room']){
  }
  return items
 }
-function measure(points:XYZ[],v:V){
+function measure(points:XYZ[],v:V,obstacles:Obstruction[]){
  const widthMm=Math.PI*v.diameter+v.seam
  return points.slice(1).map((b,i)=>{
   const a=points[i],lengthM=Math.hypot(b[0]-a[0],b[2]-a[2])
-  const count=Math.max(1,Math.ceil(lengthM/v.spacing))
-  const supports=Array.from({length:count},(_,j)=>{
-   const t=(j+.5)/count
-   return {x:a[0]+t*(b[0]-a[0]),z:a[2]+t*(b[2]-a[2]),dropM:v.height-v.level-v.diameter/2000}
-  })
-  return {id:'S'+(i+1),start:a,end:b,lengthM,widthMm,massKg:lengthM*widthMm*v.gauge*.00785,supports}
+  const span={id:'S'+(i+1),start:a,end:b,lengthM,widthMm,massKg:lengthM*widthMm*v.gauge*.00785}
+  return {...span,...hangers(span,v,obstacles)}
  })
 }
 function pricing(v:V,mass:number,bends:number,supports:number){
@@ -63,17 +60,22 @@ export function run(doc:StudyDoc){
  const obstacles=blockers(v,doc.room)
  const route=planPassage({width:v.width,height:v.height,depth:v.depth,obstacles,radiusM:v.diameter/2000,gapM:v.gap/1000,
   from:[v.fromX,v.level,v.fromZ],to:[v.toX,v.level,v.toZ]})
- const segments=measure(route.points,v)
+ const segments=measure(route.points,v,obstacles)
  const massKg=segments.reduce((a,s)=>a+s.massKg,0),supports=segments.flatMap(s=>s.supports)
  const air={lengthM:route.lengthM,diameterM:v.diameter/1000,bends:route.bends,flowM3s:v.flow/3600,density:v.rho,darcy:v.darcy,elbowK:v.elbow,endK:v.terminal}
  const loss=airLoss(air),fan=fanPoint(air,v.fanPa,v.free/3600)
  const suggested=sizes.find(d=>v.flow/3600/(Math.PI*(d/2000)**2)<=v.target)
- const cost=route.resolved?pricing(v,massKg,route.bends,supports.length):undefined
- return {v,obstacles,route,segments,massKg,supports,loss,fan,suggested,cost,assumptions:'Example 1. Constant Darcy and K, no leakage. Steel 7850 kg/m³. Centreline allowances only. No jurisdiction or approved design rules.'}
+ const supportsClear=route.resolved&&segments.every(s=>s.resolved)
+ const extra=segments.reduce((total,s)=>total+s.extra,0)
+ const steelN=supports.reduce((total,p)=>total+p.steelN,0)
+ const cost=supportsClear?pricing(v,massKg,route.bends,supports.length):undefined
+ return {supportsClear,extra,steelN,v,obstacles,route,segments,massKg,supports,loss,fan,suggested,cost,assumptions:'Example 1. Constant Darcy and K, no leakage. Steel 7850 kg/m³. Centreline allowances only. No jurisdiction or approved design rules.'}
 }
 function warnings(r:ReturnType<typeof run>){
  const w=[]
  if(!r.route.resolved)w.push('Blocked by '+r.route.blockers.join(', ')+'. No clear direct or single detour found. Cost withheld.')
+ else if(!r.supportsClear)w.push('Duct path clear but ceiling drops are blocked. Check the support schedule. Cost withheld.')
+ if(r.extra)w.push('Extra supports to avoid overhead obstacles · '+r.extra+'. Check all attachments.')
  if(!r.fan)w.push('Fan operating point unavailable. Enter both fan values.')
  else if(!r.fan.meetsDemand)w.push('Estimated fan flow is below demand.')
  if(r.loss.speedMps>r.v.target)w.push('Above target air speed.')
@@ -85,7 +87,7 @@ function calculate(d:StudyDoc):Report{
  return {details:r,warnings:warnings(r),summary:[['Centreline',r.route.lengthM.toFixed(2)+' m'],['Elbows',String(r.route.bends)],
   ['Speed',r.loss.speedMps.toFixed(2)+' m/s'],['Loss',r.loss.totalPa.toFixed(1)+' Pa'],
   ['Materials',r.cost?'₹'+(r.cost.total!/100).toFixed(0):'Blocked']],
-  rows:[['Section','Length m','Blank width mm','Steel kg','Supports','Route'],...r.segments.map(s=>[s.id,s.lengthM,s.widthMm,s.massKg,s.supports.length,r.route.resolved?'Candidate':'Blocked'])]}
+  rows:[['Section','Length m','Blank width mm','Steel kg','Supports','Route'],...r.segments.map(s=>[s.id,s.lengthM,s.widthMm,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
 export const spec:StudySpec={manifest,sections,defaults,calculate,
  presets:{'Straight run':{beam:'Off',fromZ:.5,toZ:.5},'Beam detour':{...defaults},'Lower run':{level:1.95}},

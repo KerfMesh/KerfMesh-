@@ -1,3 +1,4 @@
+import {shelfCases} from './compare'
 import {section,type StudyDoc,type Report,type StudySpec} from '../../sdk/studies'
 import {estimate,type Usage,type Rate} from '../../sdk/estimate'
 import {planPanels} from '../../sdk/panel-planner'
@@ -70,7 +71,8 @@ export function build(d:StudyDoc){
  const waste=nesting.sheets*v.stockW*v.stockH/1e6-nesting.areaMm2/1e6
  const trim=waste-nesting.wasteMm2/1e6
  const savingPaise=cost?(nesting.baselineSheets-nesting.sheets)*Math.round(v.sheetPrice*100):null
- return {v,panels,nesting,area,edgeM,massKg,cost,shelf,waste,trim,savingPaise,source:'Illustrative board and rates. No hardware mass, fixings, service clearances or load rating.'}
+ const cases=shelf?.analysis?shelfCases(shelf.analysis.input,v.load):undefined
+ return {cases,v,panels,nesting,area,edgeM,massKg,cost,shelf,waste,trim,savingPaise,source:'Illustrative board and rates. No hardware mass, fixings, service clearances or load rating.'}
 }
 function calculate(d:StudyDoc):Report{
  const r=build(d),warnings:string[]=[]

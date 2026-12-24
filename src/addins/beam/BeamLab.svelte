@@ -2,6 +2,8 @@
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
  import type {MemberReport} from '../../sdk/member'
+ import Checks from './Checks.svelte'
+ import Modes from './Modes.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {spec,solve,display as fmt} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
@@ -22,7 +24,7 @@
  }
 </script>
 <Study {studio} {data} {spec}>
- {#snippet children(doc)}
+ {#snippet children(doc,_set,revision)}
   {const r=$derived(solve(doc))}
   {const path=$derived(graph(r,view))}
   <div class="card">
@@ -51,6 +53,8 @@
    <p>Peak moment at {fmt(1000*r.bending.xM)} mm · peak deflection at {fmt(1000*r.sag.xM)} mm · peak shear {fmt(r.shearN)} N</p>
    <p>Resultant {fmt(r.forceN)} N {r.resultantM===null?'':'at '+fmt(1000*r.resultantM)+' mm from left'} · Diagram scaled to fit.</p>
   </div>
+  <Modes result={r}/>
+  {#key revision}<Checks result={r} {revision} signal={studio.signal}/>{/key}
   <div class="card">
    <strong>Section and support estimates</strong>
    <p>Peak bending stress {fmt(r.flexurePa/1e6)} MPa · Peak shear stress {fmt(r.shearPa/1e6)} MPa</p>

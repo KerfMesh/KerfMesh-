@@ -2,9 +2,16 @@
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
  import Study from '../../sdk/ui/Study.svelte'
+ import {scheduleCSV} from './hangers'
  import {spec,run} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
  let end=$state('Inspect')
+ function exportSchedule(r:ReturnType<typeof run>){
+  if(!r.supportsClear)return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([scheduleCSV(r.supports)],{type:'text/csv'}))
+  a.download='Support-schedule.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
 </script>
 <Study {studio} {data} {spec}>
  {#snippet children(doc,set)}
@@ -31,12 +38,12 @@
     {/each}
     <polyline {points} fill="none" stroke="#6e8c9833" stroke-width={(v.diameter+2*v.gap)/1000}/>
     <polyline {points} fill="none" stroke={route.resolved?'#325a63':'#a53f20'} stroke-width={v.diameter/1000}/>
-    {#each r.supports as p}<circle cx={p.x} cy={p.z} r=".043" fill="white" stroke="#242a2a" stroke-width=".014"/>{/each}
+    {#each r.supports as p}<circle cx={p.x} cy={p.z} r=".043" fill={p.blockers.length?'#fb935c':'white'} stroke="#242a2a" stroke-width=".014"><title>{p.id} · {p.steelN.toFixed(1)} N · {p.blockers.join(', ')||'Candidate'}</title></circle>{/each}
     {#each route.points as p,i}<circle cx={p[0]} cy={p[2]} r=".085" fill="#181b21"/>
      {#if i===0||i===route.points.length-1}<text x={p[0]} y={p[2]-.19} text-anchor="middle" font-size=".15" fill="#121519">{i?'OUT':'IN'}</text>{/if}
     {/each}
    </svg>
-   <p>{route.resolved?'Clear candidate':'Unresolved'} · {v.level} m centre height · white dots mark {r.supports.length} support positions · shaded clearance band. Tap to place on a 50 mm grid or use Route coordinates.</p>
+   <p>{route.resolved?'Clear candidate':'Unresolved'} · {v.level} m centre height · dots mark {r.supports.length} support positions · shaded clearance band. Tap to place on a 50 mm grid or use Route coordinates.</p>
   </section>
   <section>
    <b>Airflow at demand</b>
@@ -44,8 +51,14 @@
    {#if r.fan}<p>Example fan curve intersects at {(r.fan.flowM3s*3600).toFixed(1)} m³/h and {r.fan.pressurePa.toFixed(1)} Pa.</p>{/if}
    {#if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
    {:else}<p>No candidate diameter meets this speed target.</p>{/if}
-   <details><summary>Support schedule · nominal ceiling drops</summary>
-    {#each r.supports as p,i}<p>{i+1} · X {p.x.toFixed(3)} m · Z {p.z.toFixed(3)} m · drop {p.dropM.toFixed(3)} m</p>{/each}
+  </section>
+  <section>
+   <b>Ceiling supports · {r.supportsClear?'Candidate':'Unresolved'}</b>
+   <p>{r.supports.length} drops · {r.steelN.toFixed(1)} N straight steel weight. Each drop takes an equal length of its section. Check fittings, hanger sizes and ceiling capacity separately.</p>
+   <button disabled={!r.supportsClear} onclick={()=>exportSchedule(r)}>Export support schedule</button>
+   <details open={!r.supportsClear}><summary>Support schedule · nominal ceiling drops</summary>
+    {#each r.supports as p}<p>{p.id} · X {p.x.toFixed(3)} m · Z {p.z.toFixed(3)} m · drop {p.dropM.toFixed(3)} m · {p.tributaryM.toFixed(3)} m of steel · {p.steelN.toFixed(1)} N
+     {#if p.blockers.length}<strong>Blocked by {p.blockers.join(', ')}</strong>{/if}</p>{/each}
    </details>
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
   </section>

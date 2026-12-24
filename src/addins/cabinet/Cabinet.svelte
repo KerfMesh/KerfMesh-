@@ -1,6 +1,7 @@
 <script lang="ts">
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
+ import Stock from './Stock.svelte'
  import CutSequence from './CutSequence.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {spec,build,library} from './model'
@@ -15,18 +16,35 @@
  }
 </script>
 <Study {studio} {data} {spec}>
- {#snippet children(doc)}
+ {#snippet children(doc,set)}
   {const r=$derived(build(doc))}
   {const p=$derived(r.panels)}
   {const v=$derived(r.v)}
   {const color=$derived(({Walnut:'#855e49',Oak:'#cba67a',Sage:'#90a592',Stone:'#a7a6a2'} as Record<string,string>)[v.finish])}
   <section>
    <div class="views" role="group" aria-label="View controls"><b>{v.finish} · {v.width} × {v.height} × {v.depth} mm</b>
-    {#each ['Inside','Front','Swing','Sheets'] as option}
+    {#each ['Inside','Front','Swing','Sheets','Compare stock','Shelf loads'] as option}
      <button aria-pressed={mode===option} onclick={()=>mode=option}>{option}</button>
     {/each}
    </div>
-   {#if mode==='Sheets'}
+   {#if mode==='Compare stock'}
+    <Stock {r} {set}/>
+   {:else if mode==='Shelf loads'}
+    {#if r.cases}
+     {const c=$derived(r.cases)}
+     <h3>One shelf · {v.load} kg payload</h3>
+     <p>{c.basis} Set the payload under Shelf.</p>
+     <p>Largest sag · {c.sag.name} at {c.sag.atMm.toFixed(1)} mm from left. Highest left reaction · {c.left.name}. Highest right reaction · {c.right.name}.</p>
+     <div style="overflow:auto">
+      <table><thead><tr><th>Position</th><th>Left N</th><th>Right N</th><th>Sag mm</th><th>Moment N·m</th></tr></thead>
+       <tbody>{#each c.rows as row}
+        <tr><th>{row.name}</th><td>{row.leftN.toFixed(1)}</td><td>{row.rightN.toFixed(1)}</td><td>{row.sagMm.toFixed(2)}</td><td>{row.momentNm.toFixed(2)}</td></tr>
+       {/each}</tbody>
+      </table>
+     </div>
+     <p>Export report includes all five cases and balance residuals. No load rating.</p>
+    {:else}<p>Add a shelf in Case to compare load positions.</p>{/if}
+   {:else if mode==='Sheets'}
     {#key r}<CutSequence result={r}/>{/key}
     <div class="layouts">
      {#each Array(r.nesting.sheets) as _,i}
@@ -110,5 +128,6 @@
  {/snippet}
 </Study>
 <style>
+ table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}th,td{white-space:nowrap;padding:10px;border-bottom:1px solid #eee}th:first-child{text-align:left}
  section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.45}svg{width:100%}.case{height:clamp(240px,40vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}summary{font-weight:600}details+details{border-top:1px solid #ededed}.layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
 </style>
