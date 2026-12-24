@@ -6,6 +6,10 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v87 · Field validation
+
+**17 open of 215.** The [fourteen field checks](VALIDATION_V87.md) now have a per-entry evidence record. Use [Device checks](https://kerfmesh.ideallily8192.chatgpt.site/checks/index.html) for local measurements. Physical device and independent reviewer criteria remain open. P5, automatic hosting and the distribution kernel build remain separate. The current preview still uses manual deployment.
+
 ### v86 · Seven existing entries closed
 
 Open entries fell from **24 to 17**. Run `node scripts/roadmap-audit.mjs 3cfb01a 7 HEAD` at this release. All 215 descriptions and their order are unchanged.

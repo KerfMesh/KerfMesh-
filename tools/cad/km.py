@@ -37,7 +37,11 @@ def process(args,out):
         units,entries=read(source)
     if sum(len(r[0]['faces']) for r in entries)>25000:raise ValueError('Document face limit')
     parsed=time.monotonic()
-    data=report(entries,load(args.queries))
+    requests=load(args.queries)
+    data=report(entries,requests)
+    if 'sections' in requests:
+        from sections import sections
+        data['sections']=sections(entries,requests['sections'],out)
     (out/'display.glb').write_bytes(glb(entries))
     data.update(extra,sourceUnits=units,worker=dict(loadSeconds=parsed-start,
         throughDisplaySeconds=time.monotonic()-start,peakRSSKiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss))
@@ -61,10 +65,11 @@ def main():
                        timeout=120,check=True,env=env)
         target.mkdir()
         try:
-            for path in Path(temp).iterdir():path.rename(target/path.name)
+            moved=[]
+            for path in Path(temp).iterdir():
+                moved.append(path.rename(target/path.name))
         except Exception:
-            for name in ('history.json','report.json','display.glb','model.step'):
-                (target/name).unlink(missing_ok=True)
+            for copied in moved:copied.unlink(missing_ok=True)
             target.rmdir()
             raise
     print(target/'report.json')

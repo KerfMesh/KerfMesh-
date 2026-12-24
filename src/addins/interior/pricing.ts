@@ -8,6 +8,13 @@ export function rateFile(d:Design){
 }
 export function compareRates(d:Design,text:string){
  const {rows,date,...pricing}=readSheet(text,catalog)
+ const old=d.pricing.quote,nextQuote=pricing.quote
+ if(sameDocument(d.pricing,pricing)&&old&&nextQuote){
+  if(nextQuote.revision<old.revision)throw Error('This supplier quotation is older than the current revision.')
+  const same=rows.every(row=>Math.round(d.prices[row.sku as SKU]*100)===row.paise)
+  if(nextQuote.revision===old.revision&&!d.pricing.adjusted&&(!same||date!==d.date||old.until!==nextQuote.until))
+   throw Error('Conflicting prices or dates under the same quotation revision.')
+ }
  const edits=Object.fromEntries(rows.map(r=>['prices.'+r.sku,r.paise/100]))
  const next=structuredClone(d)
  change(next,edits)
@@ -25,4 +32,8 @@ export function shortlist(d:Design,cards:string[]){
   const row=compareRates(d,text)
   return {...row,difference:base===null||row.total===null?null:row.total-base}
  }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity))
+}
+
+function sameDocument(a:Design['pricing'],b:Design['pricing']){
+ return a.supplier===b.supplier&&a.quote?.number===b.quote?.number
 }

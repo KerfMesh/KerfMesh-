@@ -55,3 +55,9 @@ node scripts/cad-bench/build.mjs "$refs/link60.glb" "$refs/bench"
 ```
 
 Serve the generated bench directory locally and open bench.html in the foreground. Only the supplied GLB is loaded. [Measured results](VALIDATION.md) include timing definitions. Generated geometry and QA pages are excluded from the shipped site.
+
+## Section curves
+
+Add up to four entries to the sections array in [queries.json](queries.json). Each specifies a world originM triplet in metres and a nonzero normal. The native worker retains the intersection edges in one millimetre-based BREP per intersected occurrence and writes world edge summaries in metres. It reports misses, sheet curves and failed parts separately. Check complete and the individual states before using a result. A set of edges does not imply a closed or manufacturable profile. Limits are 2,000 edges per occurrence and 5,000 per plane. Browser fills remain mesh approximations.
+
+After generating the reference directory above, run `python tools/cad/test_sections.py "$refs"`. It reads the curve exports back and compares a 0.5 mm tube wall, two transformed centres and an IGES sheet with their references. See [v87 results](../../VALIDATION_V87.md).

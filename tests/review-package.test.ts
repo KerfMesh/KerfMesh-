@@ -92,3 +92,20 @@ test('chunked geometry fingerprints include the final partial block and respect 
   await assert.rejects(openReview(parts,'B.2',blob(saved),signal,measure),/Stale/)
   await assert.rejects(packReview(parts,draft,original,AbortSignal.abort()),/aborted/)
 })
+
+import {receipt,compareReceipts} from '../src/sdk/review-receipt'
+test('inspection comparison requires the same package and surfaces time and gap discrepancies',async()=>{
+ const {parts,draft,saved,measure,signal}=await rollers()
+ const local=await receipt(saved,await measure(draft),21)
+ const opened=await openReview(parts,'B.2',blob(saved),signal,measure)
+ const remote=await receipt(opened.packet,opened.result,23)
+ const check=(v:unknown)=>compareReceipts(local,JSON.stringify(v))
+ assert.equal(check(remote).timeDeltaS,2)
+ assert.equal(check(remote).agree,true)
+ assert.equal(check({...remote,gapMM:9}).agree,false)
+ assert.throws(()=>check({...remote,elapsedSeconds:-1}))
+ assert.throws(()=>check({...remote,revision:'C'}))
+ const other=await receipt({...saved,camera:{...saved.camera,zoom:2}},opened.result,23)
+ assert.throws(()=>check(other),/Different/)
+ assert.doesNotMatch(JSON.stringify(local),/camera|comment|positions|Check the gap/)
+})

@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.25.0
+# INT-01 · Interior Designer 0.26.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -270,3 +270,11 @@ Select a component and open **Physics**. Record the mass and floor friction sour
 Under **Push limits by direction**, export support diagnostics. In addition to the closed envelope, the JSON records the current extension, component definition, mass, friction, gravity, finish and source. Inspect weight alone and four directed pushes. The two perpendicular pairs are edge resultants, not four independent feet. The report withholds reactions at loss of support or friction. No impact, anchor, structural capacity or safety conclusion follows.
 
 The [worked statics example](https://batch.libretexts.org/print/Letter/Finished/eng-91439/Full.pdf#page=125) gives a 588 N weight. With a 1.5 m lever arm and a 3 m push height, the balance point is 294 N. Sliding would require 364.56 N at the stated friction. The [tests](../../../tests/engineering84.test.ts) bracket the tipping threshold and independently sum world-coordinate moments about four edges in 1,056 cases with offsets, rotation and directional loads.
+
+## v0.26 field checks
+
+In Library, review changes before applying a .kmlib backup. A newer patch of the same preset kind can update the definition. Existing occurrences retain their pinned settings. Stale previews, older revisions and conflicting duplicates are rejected.
+
+A complete INR rate file may include a quote object with number, positive integer revision and until (inclusive ISO calendar day). The budget shows expiry based on the UTC date. A quote cannot expire before its effective date. A lower revision for the same supplier and number is refused. Conflicting prices or dates at the same revision are refused when the current prices have no local edits. Verify supplier identity and original rates separately.
+
+For a tape or laser dimension without a camera observation, compare the reading before applying it. The signed error is the candidate minus the reference in mm. AR uses the unrounded segment. A zero reference margin means unknown. Export excludes endpoints, IDs and actual lengths. Keep the original manual value for subsequent tests.

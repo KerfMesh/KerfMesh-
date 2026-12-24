@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {storageRoom} from '../sdk/storage-room'
  import type {Suite} from './suite.svelte'
  import {Inputs} from '../sdk/studio'
  import type {Snapshot} from '../sdk/recovery'
@@ -46,6 +47,10 @@
  <button aria-expanded={opened} onclick={()=>{opened=!opened;if(opened)reload()}}>Device recovery{enabled?' · On':''}</button>
  {#if opened}
   <p>Keep the latest committed design, including measurements and prices, on this browser. The copy remains until deleted or browser data is cleared.</p>
+  {#await storageRoom(navigator.storage)}
+   <p>Checking available space…</p>
+  {:then description}<p role="status">{description}</p>
+  {:catch}<p>Site quota unavailable. Keep a separate download.</p>{/await}
   {#if current?.ready}
    <p>{entries.length} of 8 copies · {Math.ceil(entries.reduce((n,r)=>n+r.bytes,0)/1000)} kB of project data. Browser storage limits vary.</p>
    <button onclick={()=>run(()=>download(current!.exportCurrent()))}>Download current project</button>

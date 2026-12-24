@@ -188,7 +188,7 @@ export interface Provider {
   discover?(signal:AbortSignal):Promise<readonly Definition[]>
   preview(item:Definition):void
   resolve?(id:string,signal:AbortSignal):Promise<Definition|undefined>
-  transfer?():Promise<{backup():string;review(text:string):{count:number;apply():void}}>
+  transfer?():Promise<{backup():string;review(text:string):{count:number;updates?:string[];apply():void}}>
   configure?(item:Definition):Promise<Binding>
   remove?(item:Definition):void
   thumbnail?(item:Definition):string|undefined

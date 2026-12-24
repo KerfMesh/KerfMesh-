@@ -368,3 +368,9 @@ Verify the roller's local Z points along world Y. Apply a saved density
 to both solids, check principal moments and export both CSV rows. Removing
 a preset leaves both assignments intact. Allow 24 KiB over 1,349,805
 bytes for this batch and 4 KiB additional STEP worker source.
+
+## v87 project and inspection evidence
+
+The optional project view selects .km version 5. Preserve the camera, section and fill, display mode, grid, source colours, visible selection, units and precision on normal save and opt-in autosave. Validate before replacing the document. Existing versions 1–4 retain their original payloads. Transient gestures and unfinished inspections stay outside the archive.
+
+After saving or reopening a review package, compare receipts from the same package. A receipt includes geometry and package hashes, revision, part IDs, limits, measured extent, gap, status and elapsed session time. Times start at panel open and end at measurement. The receipt omits camera coordinates, the source geometry and comment. It is unsigned. A mismatch over 0.000001 mm is flagged for investigation. The comparison threshold describes numeric repeatability only. Refer to [field validation](../../VALIDATION_V87.md) for the pilot.

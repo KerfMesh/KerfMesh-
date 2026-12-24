@@ -6,6 +6,7 @@
  import {readSpace,type SpaceFile} from '../../sdk/room-exchange'
  import {adapter,append,saveHome,finishCost,roomAt,type Home,type Command} from './model'
  import {fields,values,read} from './parameters'
+ import {doorReview} from './align'
  import Plan from './Plan.svelte'
  let {studio,data}:{studio:Studio;data:Home}=$props()
  const host=untrack(()=>studio),service=new DocumentService().register(adapter)
@@ -117,6 +118,14 @@
    <b>{source?'Update '+source.name:'Add to level '+node.level}</b>
    <p>{r.plan.width} × {r.plan.depth} × {r.plan.height} m · {r.obstacles.length} bounds · {r.openings?.length??'Unknown'} openings</p>
    <p>Source {r.id} · {source?'current '+source.space.revision+' → ':''}revision {r.revision}. Geometry stays linked to this offline snapshot.</p>
+   {#if !source}
+    {const joined=$derived(doorReview(doc,selected,r))}
+    {#if joined.room}
+     {const candidate=$derived(joined.room)}
+     <p>Across the door from {node.name} · X {fmt(candidate.x)} m · Z {fmt(candidate.z)} m · turn {candidate.turn}°. Confirm these are opposite sides of the same opening.</p>
+     <button onclick={()=>commit({add:candidate},r.id,review!.revision)}>Join at doorway</button>
+    {:else}<p>Door alignment unavailable. {joined.problem}</p>{/if}
+   {/if}
    <button onclick={accept}>{source?'Replace snapshot':'Include room'}</button>
    <button onclick={()=>review=undefined}>Cancel import</button>
   </div>

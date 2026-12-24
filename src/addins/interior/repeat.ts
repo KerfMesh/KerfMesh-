@@ -26,3 +26,25 @@ export function repeat(a:Mark,b:Mark){
  const mixed=a.reading.source!==b.reading.source
  return {deltaMm,mixed,firstMm:Math.round(first*1000),secondMm:Math.round(second*1000)}
 }
+
+/** Only a separately declared manual dimension can be the reference.
+ * Never export endpoint coordinates, target IDs, timestamps or actual lengths. */
+function sourceDimension(doc:import('./design').Design,mark:Mark){
+ const [id,key,extra]=mark.target.split('.')
+ if(extra!==undefined||!(key==='width'||key==='height'||key==='depth'))return
+ const obj=id==='room'?doc.room:doc.parts.find(p=>p.id===id)
+ if(!obj||obj.observations?.[key]||!['Laser','Tape'].includes(obj.source))return
+ return {obj,key} as const
+}
+export function referenceCheck(doc:import('./design').Design,mark:Mark){
+ const source=sourceDimension(doc,mark)
+ if(!source)return
+ const {obj,key}=source
+ const delta=(check(mark)-obj[key])*1000
+ const margin=obj.uncertainty>0?obj.uncertainty:null
+ return {format:'km.ruler-check',version:1,method:mark.reading.source,axis:key,reference:obj.source,
+  signedErrorMm:Math.round(delta*100)/100,referenceMarginMm:margin,
+  errorPlusMarginMm:margin===null?null:Math.ceil((Math.abs(delta)+margin)*100-1e-7)/100,
+  startSpreadMm:mark.detail?.startMm??null,endSpreadMm:mark.detail?.endMm??null,
+  basis:'One user-declared reference. Sample spread does not establish calibration. Verify before manufacture.'}
+}

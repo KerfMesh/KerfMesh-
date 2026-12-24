@@ -5,7 +5,7 @@ export type Sheet=RateHeader & {date:string;rows:PriceRow[]}
 export function exportSheet(sheet:Sheet){
  validateHeader(sheet,sheet.date)
  const {source,supplier,adjusted,date,rows}=sheet
- return JSON.stringify({format:'KerfMesh rates',version:1,currency:'INR',source,supplier,adjusted,date,rows},null,2)
+ return JSON.stringify({format:'KerfMesh rates',version:1,currency:'INR',source,supplier,adjusted,date,rows,...quoteOf(sheet)},null,2)
 }
 // A sheet is a complete price snapshot. Procurement and charges belong to the design.
 export function readSheet(text:string,catalog:ReadonlyMap<string,Unit>):Sheet{
@@ -25,5 +25,11 @@ export function readSheet(text:string,catalog:ReadonlyMap<string,Unit>):Sheet{
  }
  if(remaining.size)throw Error('Missing prices for '+[...remaining.keys()].join(', '))
  const {source,supplier,date,adjusted}=s
- return {source,supplier,date,adjusted,rows}
+ return {source,supplier,date,adjusted,rows,...quoteOf(s)}
+}
+
+function quoteOf({quote}:RateHeader){
+ if(!quote)return {}
+ const {number,revision,until}=quote
+ return {quote:{number,revision,until}}
 }

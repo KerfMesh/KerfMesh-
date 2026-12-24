@@ -6,7 +6,8 @@ export {money,precision,download} from './format'
 export function csv(d:Design){
  const q=quote(d)
  const rupees=(n:number)=>Math.round(n*100)/100
- const data=[['KerfMesh Interior',d.pricing.source,d.date,'INR'],['Supplier',d.pricing.supplier,d.pricing.adjusted?'Locally edited':'As supplied'],['SKU','Unit','Net','Billable','Rate INR','Amount INR'],
+ const data=[['KerfMesh Interior',d.pricing.source,d.date,'INR'],['Supplier',d.pricing.supplier,d.pricing.adjusted?'Locally edited':'As supplied'],
+  ...(d.pricing.quote?[['Quotation',d.pricing.quote.number,'Revision',d.pricing.quote.revision,'Valid through',d.pricing.quote.until]]:[]),['SKU','Unit','Net','Billable','Rate INR','Amount INR'],
   ...q.rows.map(r=>[r.sku,r.unit,precision(r.net),r.bill,r.price===null?'Missing':r.price/100,r.cost===null?'Missing':r.cost/100]),
   ['Materials',q.subtotal/100],['Labor',rupees(d.labor)],['Delivery',rupees(d.delivery)],['Installation',rupees(d.installation)],['Gross',q.gross/100],
   ['Discount %',d.discount],['Discount',q.reduction/100],['Contingency %',d.contingency],['Contingency',q.reserve/100],

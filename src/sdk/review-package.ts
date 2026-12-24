@@ -127,5 +127,5 @@ export async function openReview(parts:readonly Part[],revision:string,file:Blob
   if (Math.abs(result.dimension.extentMM-raw.extentMM)>1e-6 ||
     Math.abs(result.clearance.gapMM-raw.gapMM)>1e-6 || result.clearance.status!==raw.status)
     throw Error('Stale review. The anchored measurements have changed.')
-  return {draft,result}
+  return {draft,result,packet:{...draft,geometry:raw.geometry,extentMM:raw.extentMM,gapMM:raw.gapMM,status:raw.status}}
 }

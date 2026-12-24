@@ -50,22 +50,34 @@ export class Shelf {
   const fresh=new Shelf({getItem:()=>JSON.stringify(data.items),setItem(){}})
   this.refresh()
   const before=this.encode(this.items)
-  const additions=fresh.items.filter(row=>{
-   const prev=this.items.find(i=>i.id===row.id)
-   if(!prev)return true
-   if(this.encode([prev])!==this.encode([row]))throw Error('Conflicting preset. Your library is unchanged.')
-   return false
-  })
+  const {additions,updates}=this.compare(fresh.items)
   if(this.items.length+additions.length>64)throw Error('Library would exceed 64 presets.')
-  return {count:additions.length,apply:()=>{
+  return {count:additions.length+updates.size,updates:[...updates.values()].map(item=>{
+   const old=this.items.find(x=>x.id===item.id)!
+   return old.name+' · '+old.version+' → '+item.version+' · '+item.description
+  }),apply:()=>{
    this.refresh()
    if(this.encode(this.items)!==before)throw Error('Library changed. Review the file again.')
-   this.write([...additions,...this.items])
+   this.write([...additions,...this.items.map(item=>updates.get(item.id)??item)])
   }}
+ }
+ private compare(incoming:Saved[]){
+  const additions:Saved[]=[],updates=new Map<string,Saved>()
+  for(const item of incoming){
+   const prev=this.items.find(i=>i.id===item.id)
+   if(!prev){additions.push(item);continue}
+   if(this.encode([prev])===this.encode([item]))continue
+   if(prev.recipe.kind!==item.recipe.kind||Number(item.version.slice(4))<=Number(prev.version.slice(4)))
+    throw Error('Conflicting preset. Your library is unchanged.')
+   updates.set(item.id,item)
+  }
+  return {additions,updates}
  }
  private write(next:Saved[]){
   if(next.length>64)throw Error('Remove a saved component before adding another.')
-  this.storage.setItem(key,this.encode(next))
+  const text=this.encode(next)
+  if(text.length>50000)throw Error('Saved component library is too large.')
+  this.storage.setItem(key,text)
   this.items.splice(0,this.items.length,...next)
  }
  refresh(){

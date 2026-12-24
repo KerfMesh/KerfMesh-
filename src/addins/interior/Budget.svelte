@@ -42,6 +42,11 @@
  }
  const comparison=$derived(part&&part.kind!=='Object'?finishOptions(doc,part):undefined)
 </script>
+{#snippet provenance(q:Design['pricing']['quote'])}
+ {#if q}
+  <p>Quotation {q.number} · revision {q.revision} · valid through {q.until} · {q.until<new Date().toISOString().slice(0,10)?'Expired':'Verify with supplier'}</p>
+ {:else}<p>No quotation reference supplied.</p>{/if}
+{/snippet}
      {#await import("./ProjectCost.svelte") then cost}
        <cost.default {doc} {signal} disabled={draft}/>
      {:catch}<p role="alert">Project comparison unavailable.</p>{/await}
@@ -74,6 +79,7 @@
       </section>
      {/if}
      <p class="origin">{doc.pricing.supplier} · {doc.pricing.source} · {doc.date}{doc.pricing.adjusted?' · locally edited':''}</p>
+     {@render provenance(doc.pricing.quote)}
      <div class="rateActions">
       <input hidden type="file" multiple accept=".kmr,.json" bind:this={picker} onchange={load}/>
       <button disabled={draft} onclick={()=>picker?.click()}>Import rates</button>
@@ -91,6 +97,7 @@
      {#if review}
       <section aria-label="Compare rate card">
        <b>{review.pricing.supplier} · {review.date}</b>
+       {@render provenance(review.pricing.quote)}
        <p>{review.pricing.source}{review.pricing.adjusted?' · locally edited':''}</p>
        <p>{review.changed.length} price changes · New total {money(review.total)}</p>
        {#each review.changed as row}

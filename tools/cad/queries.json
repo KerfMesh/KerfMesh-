@@ -1,5 +1,6 @@
 {
   "material":{"name":"Test metal","source":"Illustrative fixture","revision":"1","densityKgM3":8000,"densityErrorKgM3":100},
+  "sections":[{"originM":[0,0,0.025],"normal":[0,0,1]}],
   "queries":[
     {"kind":"distance","a":{"id":"1.1","kind":"face","index":0},"b":{"id":"1.2","kind":"face","index":0},"inputErrorM":0.00001},
     {"kind":"angle","a":[1,0,2],"b":[0,1,3],"axis":[0,0,-1]}

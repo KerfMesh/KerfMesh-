@@ -1,6 +1,7 @@
 <script lang="ts">
  import Repeat from './Repeat.svelte'
- import type {Mark} from './repeat'
+ import {referenceCheck,type Mark} from './repeat'
+ import {download} from './format'
  import Tracked from './Tracked.svelte'
  import type {Tracker,segment} from '../../sdk/tracking'
  import type {Design} from './design'
@@ -135,6 +136,16 @@
    </div>
   {:else}
    <Tracked {tracker} {doc} distance={(value,stats)=>{tracked=value;detail=stats;failure=''}}/>
+  {/if}
+ {/if}
+ {#if candidate}
+  {const check=$derived(referenceCheck(doc,candidate))}
+  {#if check}
+   <section aria-label="Independent dimension check">
+    <strong>{check.reference} comparison · {check.signedErrorMm} mm difference</strong>
+    <p>Confirm you measured the same endpoints. Absolute difference plus declared margin · {check.errorPlusMarginMm===null?'unknown':check.errorPlusMarginMm+' mm'}. {check.basis}</p>
+    <button onclick={()=>download('Ruler-check.json',JSON.stringify(check,null,2))}>Export errors only</button>
+   </section>
   {/if}
  {/if}
  <div hidden={!!tracked}>

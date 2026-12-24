@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KerfMesh · Device checks</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><a href="../">KerfMesh</a><span>DEVICE CHECKS &nbsp; / &nbsp; 01</span></header>
+<main>
+ <div class="top">
+  <div><h1>Device checks</h1>
+   <p>Test the viewer with generated parts on this device. Keep the tab visible. Runs use memory and battery. No camera access or uploads.</p></div>
+  <button id="save" disabled>Save report</button>
+ </div>
+ <section>
+  <div class="controls">
+   <h2>Assembly test</h2>
+   <p>500 annular spacers. The 10M test checks safe rejection. The 1M test may use substantial memory.</p>
+   <div class="stack">
+    <button class="primary" data-run="100000">Run 100k triangles</button>
+    <button data-run="1000000">Run 1M triangles</button>
+    <button data-run="10000000">Test 10M limit</button>
+    <button id="cancel" disabled>Cancel</button>
+   </div>
+   <p id="status" role="status">Ready</p>
+  </div>
+  <div class="preview"><div class="bench" id="preview"><span>Run a test to display the fixture</span></div>
+   <p id="mode">WebGL 2 when available · Canvas fallback</p>
+  </div>
+ </section>
+ <div id="history"></div>
+ <h2>Check on this browser</h2>
+ <section>
+  <div><h3>Camera and storage</h3><p id="capacity"></p><button id="probe">Check AR availability</button>
+  <p id="ar" role="status">Checks browser support without opening a camera session.</p></div>
+  <div><h3>Touch and keyboard</h3><p>Move the block with one finger or use the arrow keys. A second touch cancels a drag.</p>
+   <div id="pad"><button id="block" aria-label="Move test block with arrow keys">+</button></div><p id="position" role="status">Centred</p></div>
+ </section>
+ <h2>Continue in KerfMesh</h2>
+ <nav>
+  <a href="../?demo=review">Timed inspection and review handoff</a>
+  <a href="../?app=kerfmesh.interior">Room scan and camera ruler</a>
+  <a href="../?app=kerfmesh.home">Align room snapshots</a>
+ </nav>
+ <p class="note">The report contains fixture results, browser version, screen scale, approximate storage and hardware capabilities. It excludes personal models and images. Verify the actual device, hardware acceleration and reviewer identities separately.</p>
+</main>
+<script type="module" src="./page.js"></script>
+</body></html>

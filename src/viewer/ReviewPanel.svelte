@@ -2,6 +2,8 @@
   import { onDestroy, tick, untrack } from 'svelte'
   import { openReview, packReview, type ReviewView, type Section, checkStaticGap, reviewInputs, reviewResult, type DocumentSnapshot, type Renderer,
     type ReviewResult, type ReviewLimits, type XYZ } from '../sdk'
+  import ReceiptPanel from './Receipt.svelte'
+  import {receipt,type Receipt} from '../sdk/review-receipt'
   import { saveReport } from './reports'
 
   let {doc,viewer,selected,example,section,warning,visibility,restore,toggleSection,mark,close}:{
@@ -13,6 +15,7 @@
   }=$props()
 
   const start=performance.now()
+  let proof=$state.raw<Receipt>()
   const visible=$derived(doc.parts.filter(p=>!doc.hidden.has(p.id)))
   const defaults=untrack(()=>{
     const a=example ? visible.find(p=>p.name==='Roller 5') : visible.find(p=>p.id===selected)
@@ -46,7 +49,7 @@
   function invalidate() {
     job?.abort()
     job=undefined
-    record=undefined
+    record=proof=undefined
     message=notice=''
     mark()
   }
@@ -99,11 +102,13 @@
     job=controller
     try {
       if (file) {
-        const {draft,result}=await openReview(snapshot.parts,revision,file,signal,async ({pair,limits},signal)=>{
+        const {draft,result,packet}=await openReview(snapshot.parts,revision,file,signal,async ({pair,limits},signal)=>{
           const size=viewer.size(pair[0])['xyz'.indexOf(limits.axis)]
           const gap=await checkStaticGap(snapshot.parts,pair,signal)
           return reviewResult(limits,pair,size,gap)
         })
+        const checkedAt=new Date().toISOString(),elapsedSeconds=Math.round((performance.now()-start)/100)/10
+        const check=await receipt(packet,result,elapsedSeconds)
         if (signal.aborted || snapshot!==doc) return
         restored=restore(draft)
         previous=restored===snapshot ? undefined : new Set(snapshot.hidden)
@@ -114,14 +119,17 @@
         tolerance=draft.limits.toleranceMM
         minimum=draft.limits.minimumMM
         comment=draft.comment
-        record={...result,elapsedSeconds:Math.round((performance.now()-start)/100)/10,checkedAt:new Date().toISOString()}
+        record={...result,elapsedSeconds,checkedAt}
+        proof=check
         mark(result.clearance.witnessesM)
         notice='View restored and measurements rechecked.'
       } else {
         if (!record || !valid || !viewer.reviewCamera) throw Error('Check the two parts before saving.')
         const data=await packReview(snapshot.parts,{pair:[a,b],limits:record.limits,revision,comment,
           camera:viewer.reviewCamera(),hidden:[...snapshot.hidden],cut:section??null},record,signal)
+        const check=await receipt(data,record,record.elapsedSeconds)
         if (signal.aborted || snapshot!==doc) return
+        proof=check
         saveReport('KerfMesh.kmreview.json',data)
         notice='Review prepared. Share the model separately.'
       }
@@ -203,6 +211,7 @@
         <p>{record.clearance.comparison} · Margin {signed(record.clearance.marginMM)}</p>
         <span>Review time {record.elapsedSeconds.toFixed(1)} s</span>
       </div>
+      {#if proof}{#key proof}<ReceiptPanel local={proof}/>{/key}{/if}
       <button class="export" onclick={download}>Save inspection JSON</button>
     {/if}
     {#if viewer.reviewCamera && viewer.restoreCamera}
@@ -212,7 +221,7 @@
         <p>Use the same model and source revision to reopen a package. The model stays separate.</p>
         <label>Comment for this pair
           <textarea rows="3" maxlength="2000" placeholder="What should the reviewer check?"
-            bind:value={comment} disabled={!!job} oninput={()=>{notice=message=''}}></textarea>
+            bind:value={comment} disabled={!!job} oninput={()=>{notice=message='';proof=undefined}}></textarea>
         </label>
         <button class="export" disabled={!!job || !record || !revision.trim() || !comment.trim()}
           onclick={()=>transfer()}>Save review package</button>

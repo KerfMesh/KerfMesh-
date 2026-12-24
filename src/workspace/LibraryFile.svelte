@@ -3,7 +3,7 @@
  import type {Provider,Catalog} from '../sdk/studio'
  let {catalog,provider,changed}:{catalog:Catalog;provider:Provider;changed:()=>void}=$props()
  let input:HTMLInputElement
- let pending=$state(false),message=$state(''),review=$state.raw<{count:number;apply():void}>()
+ let pending=$state(false),message=$state(''),review=$state.raw<{count:number;updates?:string[];apply():void}>()
  let alive=true
  onDestroy(()=>alive=false)
  const active=()=>alive&&catalog.transferable().includes(provider)
@@ -30,21 +30,22 @@
  }
  function merge(){
   if(!review||!active())return
-  try{review.apply();message='Added '+review.count+' presets.'}
+  try{review.apply();message='Applied '+review.count+' preset changes.'}
   catch(e){message=(e as Error).message}
   finally{review=undefined;changed()}
  }
 </script>
 <details>
  <summary>Manage presets · {provider.id}</summary>
- <p>Transfer saved presets only. Backups exclude placements, measurements and prices. Matching IDs cannot overwrite local changes.</p>
+ <p>Transfer saved presets only. Backups exclude placements, measurements and prices. Newer versions replace library definitions after review. Existing projects keep their pinned versions. Back up your local library first.</p>
  <input type="file" hidden accept=".kmlib,.json" bind:this={input} onchange={()=>{
   const file=input.files?.[0];input.value='';if(file)void run(file)
  }}/>
  <button disabled={pending} onclick={()=>void run()}>Back up presets</button>
  <button disabled={pending} onclick={()=>input.click()}>Review backup</button>
  {#if review?.count}
-  <button onclick={merge}>Add {review.count} presets</button><button onclick={()=>review=undefined}>Cancel</button>
+  {#each review.updates??[] as change}<p>{change}</p>{/each}
+  <button onclick={merge}>{review.updates?.length?'Apply':'Add'} {review.count} presets</button><button onclick={()=>review=undefined}>Cancel</button>
  {/if}
  {#if pending||message}<p role="status">{pending?'Reading library…':message}</p>{/if}
 </details>

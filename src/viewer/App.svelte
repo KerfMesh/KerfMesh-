@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CapDetails from "./CapReport.svelte"
   import { propertiesBinding } from './registered'
   import { onMount, untrack } from 'svelte'
   import { viseFile, viseFiles } from './vise'
@@ -356,10 +357,23 @@
     lift = 0
     error = ''
   }
+  function resume(v:NonNullable<import('../sdk').ProjectState['view']>){
+    id=v.selected
+    grid=v.grid;sourceColors=v.sourceColors;unit=v.unit;digits=v.digits
+    cutting=!!v.cut
+    if(v.cut){
+      axis=v.cut.axis;percent=v.cut.fraction*100;flipped=v.cut.flipped;fill=v.cut.fill
+      if(snap==='cad'){snap='surface';viewer.measure(snap)}
+    }
+    sync();updateCut();viewer.restoreCamera?.(v.camera)
+    if(v.display!=='shaded')void setDisplay(v.display)
+  }
   function snapshotProject(){
     if(!source||busy)return
     const inputs=model?.physics.snapshot()
     return {source,parts:doc.parts,rows:book?.snapshot()??[],companions,state:{
+      view:viewer.reviewCamera?{camera:viewer.reviewCamera(),display,grid,unit,digits,sourceColors,selected:id,
+        cut:cutting?{axis,fraction:percent/100,flipped,fill}:null}:undefined,
       motion:study,sourceName:source.name,scale:sourceScale,occurrenceIds:doc.parts.map(p=>p.id),
       hidden:[...doc.hidden],assignments:[...(inputs?.assignments??[])],gravityMps2:inputs?.gravityMps2??standardGravity}}
   }
@@ -386,6 +400,7 @@
     let candidate: BRepSession | undefined
     let nextRows:SavedDimension[]=[]
     let nextStudy: MotionStudy | undefined
+    let savedView:import('../sdk').ProjectState['view']
     let candidateFile = file
     openingStep = step
     progress=undefined
@@ -399,6 +414,7 @@
         const project = archive && await openProject(archive, signal)
         if (project) {
           nextStudy = project.state.motion
+          savedView = project.state.view
           candidateFile = project.source
           files = project.companions.length ? project.companions : undefined
           scale = project.state.scale
@@ -450,6 +466,7 @@
         cad = !!candidate
         candidate = undefined
       })
+      if(loaded&&savedView)resume(savedView)
       if (loaded && kind === 'gears') {
         viewer.fit([0.12, 0.65, 1])
         startMotion()
@@ -676,28 +693,7 @@
               <button aria-pressed={flipped} class={{ active: flipped }}
                 onclick={() => { flipped = !flipped; updateCut() }}>Flip</button>
             </div>
-            <div class="toolrow caprow">
-              <label>Fill
-                <select aria-label="Section fill" value={fill} onchange={e=>{
-                  fill=e.currentTarget.value as SectionFill
-                  updateCut()
-                }}>
-                  <option value="open">Open</option>
-                  <option value="solid">Solid</option>
-                  <option value="hatch">Hatch</option>
-                  <option value="cross">Cross-hatch</option>
-                </select>
-              </label>
-              <small role="status" title={caps?.issues?.length?caps.issues.map(p=>p.id+' · '+p.reason).join('\n'):'Only closed, opaque parts receive caps. Picks pass through the fill.'}>
-                {#if fill==='open'}No fill
-                {:else if display==='wireframe'}Wireframe hides fill
-                {:else if caps?.failed}Fill incomplete
-                {:else if !caps || caps.busy}Preparing fill…
-                {:else}
-                  {caps.filled} capped{caps.open ? ' · '+caps.open+' open' : ''}{caps.skipped ? ' · '+caps.skipped+' skipped' : ''}
-                {/if}
-              </small>
-            </div>
+            <CapDetails bind:fill {caps} {display} parts={doc.parts} {updateCut}/>
           {/if}
         </div>
       {:else if hasColors && !preview}

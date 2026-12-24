@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v87 · Fourteen field entries advanced, 17 still open
+
+- Interior 0.26.0 reviews incoming library revisions and supplier quotation metadata. Compare camera or tracked readings against a declared tape or laser dimension before applying. Home 0.3.0 aligns opposing measured doors without rescaling either snapshot.
+- Viewer .km v5 retains view state, including the section and visible selection. The local inspection package can produce a receipt for a second reviewer. The native CAD tool exports world-plane sections with per-part status. The browser lists cap issues by part.
+- The [isolated device workload](tools/device/index.html) uses a glTF worker, the SDK renderer and real placement handler. The [validation record](VALIDATION_V87.md) distinguishes requested trials from observed results. The software browser completed 100k and 1M assemblies with six matching mask probes each. No physical GPU, phone, AR sensor, external designer, supplier or shop-floor evidence was available. Release remains on hold.
+- Focused checks passed for 125 JS/TS tests, the separate epic register, native import and section fixtures, twelve motion comparisons, boundaries, Svelte checks, production builds and SDK, study and survey smoke checks. Interior entry gzip is 30,454 bytes of 30,720. No new dependency or budget changes. Full regression stays on its morning schedule.
+- Audit with `node scripts/roadmap-audit.mjs 251bd45 0 HEAD` on GitHub history. The previous release closed seven entries, leaving seventeen. All original scopes and statuses are preserved in v87. No project license was selected.
+
 ### v86 · Seven roadmap closures, 24 → 17 open
 
 The requested ten closures were limited to seven validated entries. No entry was renamed, added or split. P5 stays open by owner decision. [Reproduction guide](tools/cad/README.md) and [reference results](tools/cad/VALIDATION.md) cover the optional local tools and benchmarks.
