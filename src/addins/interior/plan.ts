@@ -1,3 +1,4 @@
+import {floorPlan,wallRuns} from '../../sdk/floor'
 import {door,windowOpening,hasDoor,hasWindow,quantities,recess,validate,type Design} from './design'
 import {precision} from './format'
 
@@ -6,7 +7,8 @@ export function planSVG(d:Design){
  validate(d)
  const r=d.room,w=r.width,h=r.depth,cut=recess(d),a=quantities(d)
  const s=Math.min(695/w,590/h),x=80+(695-w*s)/2,y=152+(590-h*s)/2
- const outline=cut?'H'+w+'V'+(h-r.cutDepth)+'H'+(w-r.cutWidth)+'V'+h:'H'+w+'V'+h
+ const outline=floorPlan(r).slabs.map(([x,z,w,d])=>'M'+x+' '+z+'h'+w+'v'+d+'h-'+w+'Z').join('')
+ const lines=wallRuns(r).map(([x,z,u,v])=>'M'+x+' '+z+'L'+u+' '+v).join('')
  const gate=door(d),win=windowOpening(d),sign=r.hinge==='Right'?-1:1
  const start=gate.x-sign*gate.width/2
  const list=d.parts.map((p,i)=>{
@@ -24,7 +26,7 @@ export function planSVG(d:Design){
  <text x="867" y="132" font-weight="bold">Furniture</text><text x="1148" y="132" text-anchor="end">Width × depth (m)</text>
  ${list}
  <g transform="translate(${x} ${y}) scale(${s})">
-  <path d="M0 0${outline}H0Z" fill="#f5f5f2" stroke="#202629" stroke-width="${4/s}"/>
+  <path d="${outline}" fill="#f5f5f2"/><path d="${lines}" fill="none" stroke="#202629" stroke-width="${4/s}"/>
   ${hasDoor(d)?`<path d="M${start} 0h${sign*gate.width}" stroke="white" stroke-width="${6/s}"/><path d="M${start} 0v${gate.width}a${gate.width} ${gate.width} 0 0 ${sign===1?0:1} ${sign*gate.width} -${gate.width}" fill="none" stroke="#3b555d" stroke-width="${1.5/s}"/>`:''}
   ${hasWindow(d)?`<path d="M0 ${win.z-win.width/2}v${win.width}" stroke="#78abb8" stroke-width="${6/s}"/>`:''}
   ${d.parts.map((p,i)=>`<g transform="translate(${p.x} ${p.z})"><rect x="${-p.width/2}" y="${-p.depth/2}" width="${p.width}" height="${p.depth}" transform="rotate(${p.rotation})" fill="${p.existing?'#d3d9da':'#ecdfcf'}" stroke="#475254" stroke-width="${1.2/s}"/><text text-anchor="middle" y="${5/s}" font-size="${14/s}">${i+1}</text></g>`).join('')}

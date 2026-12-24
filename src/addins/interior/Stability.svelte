@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Support from './Support.svelte'
  import {directions,type Direction} from './directions'
  import type {Item} from './design'
  import {download} from './format'
@@ -42,6 +43,7 @@
  <p>Combined centre Z offset {mm(r.comZ)}. Mass includes a 4 kg drawer. Payload adds to it.</p>
 {/if}
 <p>Illustrative static model. Offsets affect this estimate only. No anchors, impacts, open-door weight shift or strength checks. This is a separate static estimate. Actual stability is unverified.</p>
+<Support {part}/>
 <details class="alignBox"><summary>Compare all directions</summary>
  <p>Edge margin · Friction margin</p>
  {#each compareLoads(part,travel) as row}

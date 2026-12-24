@@ -64,7 +64,7 @@
  }
 </script>
 <svelte:window onkeydown={keys}/>
-<main>
+<div class="workshop" role="main">
  <header><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
  <strong>Sketch Workshop</strong>
  <button onclick={()=>host.open('Inputs')}>Inputs</button>
@@ -138,17 +138,19 @@
    {#if p.closed}<p>{doc.mode} · {doc.mode==='Extrude'?p.features[0].depthM*1000+' mm':'360°'}</p>{/if}
   </aside>
  </div>
-</main>
+</div>
 <style>
- main{height:100dvh;overflow:auto;background:#f2f3f4;color:#222;font:14px system-ui;color-scheme:light}
+ .workshop{height:100dvh;overflow:auto;background:#f2f3f4;color:#222;font:14px system-ui;color-scheme:light}
  header,.bar,h2,label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
  header,.primary,button[aria-pressed=true]{background:#18191c;color:white}
  header,.bar{padding:12px 16px}strong{margin-right:auto}button,input,select{background:transparent;color:inherit;font:inherit;border:1px solid #8887;border-radius:7px;padding:9px}
- button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover{border-color:currentColor}
+ button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover:enabled{border-color:currentColor;background-color:#8882}button[aria-pressed=true]:hover:enabled,.primary:hover:enabled{background-color:#252932;color:white}
  .work{display:grid;grid-template-columns:1fr 1fr 264px;gap:12px;padding:0 16px 16px}
- section,aside{min-width:0;border-radius:12px;border:1px solid #dedede;background:white;padding:14px}
+ header{height:auto}
+ section,aside{display:block;color:#222;width:auto;height:auto;overflow:visible;color-scheme:light;min-width:0;border-radius:12px;border:1px solid #dedede;background:white;padding:14px}
  h2,label{justify-content:space-between;font-size:14px;margin:0 0 12px}
- small,p,span{font-size:13px;color:#525960}svg,canvas{width:100%}svg{touch-action:none;cursor:crosshair}
+ small,p,span{font:13px system-ui;letter-spacing:0;color:#525960}svg,canvas{width:100%}svg{touch-action:none;cursor:crosshair}
+ canvas{position:static;height:auto;cursor:default;touch-action:auto}select{appearance:auto}input{cursor:text}
  .preview{background:#e9ecee}section .bar{padding:5px 0}label input,label select{width:105px;box-sizing:border-box}
  .warning{padding:12px;color:#792f1a;background:#ffefd7}
  @media(max-width:1000px){.work{grid-template-columns:1fr 1fr}aside{grid-column:span 2}}

@@ -1,3 +1,4 @@
+import {floorPlan} from '../../sdk/floor'
 import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
 import { door,cabinetPanel,windowOpening,recess,hasDoor,hasWindow } from './design'
@@ -17,14 +18,17 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  const win=windowOpening(design),windowZ=win.z,lo=windowZ-win.width/2,hi=windowZ+win.width/2
  const top=win.sill+win.height,mid=win.sill+win.height/2
  const cut=recess(design)
+ function makeFloor(){
  if(cut){
-  const [w,,d]=cut.size
-  put(W/2,-.062,(D-d)/2,W,.124,D-d,'Floor')
-  put((W-w)/2,-.062,D-d/2,W-w,.124,d,'Floor')
-  // The two near walls stay cut away, like the front and right boundaries.
-  put(W-w/2,.05,D-d+.04,w,.1,.08,'Plaster')
-  put(W-w+.04,.05,D-d/2,.08,.1,d,'Plaster')
+  const {slabs,walls}=floorPlan(design.room)
+  for(const [x,z,w,d] of slabs)put(x+w/2,-.062,z+d/2,w,.124,d,'Floor')
+  if(design.room.shape==='Central column'){
+   const h=plan?.16:H
+   put(W/2,h/2,D/2,cut.size[0],h,cut.size[2],'Plaster')
+  }else for(const [x,z,u,v] of walls)put((x+u)/2,.05,(z+v)/2,u-x||.06,.1,v-z||.06,'Plaster')
  }else put(W/2,-.062,D/2,W+.02,.124,D,'Floor')
+ }
+ makeFloor()
  if(design.room.decor&&!cut){
   put(W*.46,.009,D*.59,3.3,.018,2.5,'Rug','soft')
   for(const side of [-1,1])for(let i=0;i<3;i++)put(W*.46+side*(1.51+i*.018),.019,D*.59,.008,.002,2.42,'Sand')

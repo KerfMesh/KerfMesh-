@@ -194,3 +194,9 @@ In Plan, drag a room, opening or recess handle or use arrow keys for 50 mm steps
 Budget shows a sheet allowance for proposed cabinets on 2440 × 1220 mm stock with 3 mm kerf. CSV contains all placements and flags oversize pieces. This leaves the quoted cost unchanged. In Physics the selected cabinet offers an illustrative shelf study using an assumed uniform 18 mm board and the drawer payload as a hypothetical centre load. The reported bare-board frequency excludes this load. Treat results as examples only.
 
 [Plan and review checks](../../../tests/workshop.test.ts) and [packing and worker checks](../../../tests/engineering71.test.ts) cover bounds, cancellation, reference values and incomplete layouts. Hardware validation remains open.
+
+## 0.18.0 · Five supported plan types
+
+Choose Living room, edit Floor plan, then apply. A front or right notch adds two returns. A central column adds four interior faces and removes its footprint from the floor. Recess sides stay at least 0.5 m from adjacent walls. For centred cuts the opposite edge follows symmetrically. The same bounds drive planning, static clearance, movement and collision studies. The wall schedule shows metres, square metres and skirting with the doorway deducted. The room snapshot transfers a bounded set of conservative boxes to Duct Planner.
+
+Physics shows the selected item's first static tipping or sliding threshold for each plan direction, a separate limiting-axis calculation and five hypothetical drawer positions. The export includes force and moment residuals. The model assumes an unanchored rectangular base. Use independent verification for any real application. See [reference checks](../../../tests/room72.test.ts).

@@ -1,3 +1,4 @@
+import {cutout,floorPlan,shapes} from '../../sdk/floor'
 import {netQuantity} from '../../sdk/project-cost'
 import {linkedEdits} from '../../sdk/linked'
 import type {Observation} from '../../sdk/capture'
@@ -61,13 +62,13 @@ export const windowOpening=({room:r}:Design)=>({width:r.windowWidth,height:r.win
 export const hasDoor=({room:r}:Design)=>r.openings&&r.openingType!=='Window only'
 export const hasWindow=({room:r}:Design)=>r.openings&&r.openingType!=='Door only'
 export function recess({room:r}:Design):Box|undefined{
- if(r.shape!=='L-shaped')return
- return {center:[r.width-r.cutWidth/2,r.height/2,r.depth-r.cutDepth/2],size:[r.cutWidth,r.height,r.cutDepth]}
+ return cutout(r)
 }
 export function quantities(d:Design){
  const a=roomAreas(d.room,[...(hasDoor(d)?[door(d)]:[]),...(hasWindow(d)?[windowOpening(d)]:[])])
- // Cutting a rectangular corner removes and adds equal lengths of wall.
- if(recess(d))a.floor-=d.room.cutWidth*d.room.cutDepth
+ const plan=floorPlan(d.room)
+ a.floor=plan.floor
+ a.wall+=(plan.perimeter-2*(d.room.width+d.room.depth))*d.room.height
  return a
 }
 export function distances(d:Design,p:Item){
@@ -111,7 +112,7 @@ export function fields(d:Design):Field[]{
  fs.push({id:'room.decor',target:'room',type:'boolean',unit:'',label:'Rug and staging',path:['Interior','Room']})
  const choice=(id:string,label:string,choices:string[]):Field=>({id:'room.'+id,target:'room',type:'choice',unit:'',label,choices,path:['Interior','Room']})
  fs.push(choice('openingType','Opening type',['Both','Door only','Window only']),choice('hinge','Door hinge',['Left','Right']),
-  choice('shape','Floor plan',['Rectangle','L-shaped']),num('room.cutWidth','Recess width','m',.25,9.5,['Room','Recess']),
+  choice('shape','Floor plan',[...shapes]),num('room.cutWidth','Recess width','m',.25,9.5,['Room','Recess']),
   num('room.cutDepth','Recess depth','m',.25,8.5,['Room','Recess']))
  for(const [id,label] of [['buyFloor','Buy flooring'],['buyPaint','Paint walls'],['buyOpenings','Buy door / window']]){
   fs.push({id:'room.'+id,label,target:'room',type:'boolean',unit:'',path:['Interior','Budget']})
@@ -235,8 +236,7 @@ export function validate(d:Design){
  const r=d.room
  if(!Number.isInteger(r.referenceMm))throw Error('Use whole millimetres for the reference length.')
  for(const color of [r.wallTone,r.floorTone])if(typeof color!=='string'||(color!==''&&!/^#[0-9a-f]{6}$/.test(color)))throw Error('Invalid surface colour')
- if(r.shape==='L-shaped'&&(r.width-r.cutWidth<.5||r.depth-r.cutDepth<.5))
-  throw Error('Leave at least 0.5 m of floor on both sides of the recess.')
+ floorPlan(r)
  for(const p of d.parts)if(Math.abs(p.offsetX)>p.width*500||Math.abs(p.offsetZ)>p.depth*500)
   throw Error('Static mass offset must be inside the component.')
  if(hasDoor(d)&&(r.doorWidth+r.doorRight>r.width-.1+1e-8||r.doorHeight>r.height-.08+1e-8))

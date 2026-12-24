@@ -5,7 +5,7 @@
       "complexity": 12
     },
     "addins/interior/Interior.svelte": {
-      "lines": 728,
+      "lines": 726,
       "complexity": 45
     },
     "addins/interior/Tracked.svelte": {
@@ -14,7 +14,7 @@
     },
     "addins/interior/design.ts": {
       "lines": 319,
-      "complexity": 85
+      "complexity": 82
     },
     "addins/interior/joints.ts": {
       "lines": 300,
@@ -38,7 +38,7 @@
     },
     "addins/interior/scene.ts": {
       "lines": 300,
-      "complexity": 29
+      "complexity": 28
     },
     "addins/interior/viewport.ts": {
       "lines": 300,
@@ -743,17 +743,62 @@
     ],
     "sdk/beam-worker": [
       "studyBeam"
+    ],
+    "sdk/floor": [
+      "Footplan",
+      "allowance",
+      "cutout",
+      "floorPlan",
+      "shapes",
+      "wallRuns"
+    ],
+    "sdk/support": [
+      "Support",
+      "envelope",
+      "equilibrium",
+      "onset"
+    ],
+    "sdk/room-exchange": [
+      "SpaceFile",
+      "readSpace"
+    ],
+    "sdk/lanes": [
+      "Passage",
+      "planPassage"
+    ],
+    "sdk/airflow": [
+      "AirCase",
+      "airLoss",
+      "fanPoint"
+    ],
+    "sdk/studies": [
+      "Edit",
+      "Metric",
+      "Report",
+      "Section",
+      "StudyDoc",
+      "StudySpec",
+      "openStudy",
+      "registry",
+      "saveStudy",
+      "section",
+      "studyAdapter",
+      "tableCSV"
     ]
   },
   "imports": [
     "sdk/addin-project",
+    "sdk/airflow",
     "sdk/beam-report",
     "sdk/beam-worker",
     "sdk/capture",
+    "sdk/contracts",
     "sdk/depth",
     "sdk/documents",
     "sdk/dynamics",
     "sdk/estimate",
+    "sdk/floor",
+    "sdk/lanes",
     "sdk/linked",
     "sdk/panels",
     "sdk/performance-window",
@@ -762,14 +807,19 @@
     "sdk/project-cost",
     "sdk/rate-header",
     "sdk/rate-sheet",
+    "sdk/room-exchange",
+    "sdk/routing",
     "sdk/sheet",
     "sdk/space",
     "sdk/stability",
+    "sdk/studies",
     "sdk/studio",
+    "sdk/support",
     "sdk/survey",
     "sdk/tracking",
     "sdk/turn",
     "sdk/ui/ComponentTray.svelte",
+    "sdk/ui/Study.svelte",
     "sdk/ui/records"
   ]
 }

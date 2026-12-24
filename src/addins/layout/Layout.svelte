@@ -104,6 +104,7 @@
  header,.place,button[aria-pressed=true]{background:#191b1d;color:white}
  button{border:1px solid #8886;border-radius:7px;padding:10px;color:inherit;font:inherit;background:transparent;cursor:pointer}
  button:hover{box-shadow:inset 0 0 0 1px currentColor}
+ header{height:auto}nav{position:static;transform:none;box-shadow:none;max-width:none;border:0;white-space:normal;border-radius:0;background:white}
  b{margin-right:auto}span{padding:6px}nav span{margin-left:auto}
  .views{display:flex;flex:1;min-height:0;gap:10px;padding:0 16px}
  @media(max-width:760px){.views{flex-direction:column}button{padding:8px}header,footer,nav{padding:7px}}

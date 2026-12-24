@@ -615,11 +615,9 @@
      </div>
      <button class="wide" disabled={busyEdit||!!measuring} onclick={openRuler}><Icon name="camera"/>Camera ruler</button>
      {#if !part}
-      <button class="wide" disabled={busyEdit} onclick={async()=>{
-       try{const {planSVG}=await import('./plan');if(awake&&!busyEdit)download('Room-plan.svg',planSVG(doc))}
-       catch{error='Plan export unavailable. Try again.'}
-      }}>Export measured plan</button>
-      <p>{doc.room.shape} · {precision(areas.floor)} m² floor · {precision(areas.wall)} m² paintable wall</p>
+      {#await import('./RoomReport.svelte') then roomReport}
+       <roomReport.default {doc} {revision} disabled={busyEdit}/>
+      {:catch}<p role="alert">Room report unavailable. Try again.</p>{/await}
      {/if}
      {#if part}
       <div class="controlrow">
@@ -673,7 +671,7 @@
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
      {#each params.filter(f=>f.target===selected&&!['Simulation','Budget'].includes(f.path[1])&&
-       ((draft?.changes['room.shape']??doc.room.shape)==='L-shaped'||f.path[2]!=='Recess')&&
+       ((draft?.changes['room.shape']??doc.room.shape)!=='Rectangle'||f.path[2]!=='Recess')&&
        ((draft?.changes['room.openings']??doc.room.openings)||!['room.openingType','room.hinge'].includes(f.id))&&
        ((draft?.changes['room.openingType']??doc.room.openingType)!=='Window only'||(f.path[2]!=='Door'&&f.id!=='room.hinge'))&&
        ((draft?.changes['room.openingType']??doc.room.openingType)!=='Door only'||f.path[2]!=='Window')&&
@@ -682,7 +680,7 @@
       {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
        {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a scan or ruler reading.</p>{/if}
       {/if}
-      {#if f.id==='room.cutWidth'}<p>Front-right recess. Leave 0.5 m on each side. The rug is omitted.</p>{/if}
+      {#if f.id==='room.cutWidth'}<p>Leave 0.5 m beside the cut. Notches and columns are centred. Staging rug omitted.</p>{/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}

@@ -2,7 +2,7 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
-See the [v71 review of 30 items](ROADMAP_V71.md) for current evidence and the [v70 review](ROADMAP_REVIEW.md) for the previous batch. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.
+See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) and the [v70 review](ROADMAP_REVIEW.md). CAP-05 now covers five plan templates with manual and simulated scan round trips. General wall chains, multiple levels and camera hardware validation remain open. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.
 
 ## Delivery order
 
@@ -66,7 +66,7 @@ for the last phases. Maintain the existing Viewer and Drawing regressions.
 - [x] E27 / INT-01 — Furnish and edit a rectangular room, test a cabinet and room door, preview plan and front views, save and reopen locally.
 - [x] COST-01 — Illustrative INR rates, material rollups, waste, whole sheets, comparison, CSV and print.
 - [ ] Continue with independent hardware validation, device frame-time benchmarks, provider-linked versions, more room shapes, supplier provenance and designer pilot feedback.
-- [ ] CAP-05 (E12/E27/E28, P1 mandatory first): extend existing manual rectangular room editing to plan-based walls, openings, empty/furnished rooms, existing and proposed components, manual measurements, offline round trip; canonical model shared with future capture.
+- [x] CAP-05 (E12/E27/E28, P1 mandatory first): extend existing manual rectangular room editing to plan-based walls, openings, empty/furnished rooms, existing and proposed components, manual measurements, offline round trip; canonical model shared with future capture.
 - [x] CAP-01 (E12/E5/E28) — Optional live camera ruler, known-length calibration, reviewed planar estimates, manual override, Inputs and undo.
 - [ ] CAP-01 — Evaluate WebXR/ARCore/RoomPlan and validate tracked two-point measurements, uncertainty and live overlays.
 - [x] CAP-02 preview — Guided WebXR depth sweep, rectangular room and editable furniture suggestions, plan review, local wall and floor colour sampling. Interior Designer is the hosted default.

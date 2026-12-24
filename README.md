@@ -5,6 +5,14 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
+### New in v72
+
+Use **Apps → Cabinet Studio** (`?app=kerfmesh.cabinet`) for editable cabinet elevations, doors, sheet layouts, deflection estimates, costs and an Interior preset. See [Cabinet Studio](src/addins/cabinet/SPEC.md).
+
+Use **Apps → Duct Planner** (`?app=kerfmesh.duct`) for a single horizontal run with editable obstructions, support schedule, airflow and estimates. In Interior Designer choose **Living room → Send to Duct Planner → Export room snapshot**, then **Import room** in Duct Planner. See [Duct Planner](src/addins/duct/SPEC.md).
+
+Interior Designer 0.18.0 adds two notched floor plans, a central column, wall schedules and directional push limits in Physics. [All 50 changes and limits](ROADMAP_V72.md).
+
 ### New in v71
 
 Open **Apps → Sketch Workshop** or use `?app=kerfmesh.sketch`. Edit the sample rectangle, change an edge to an arc, then try Revolve. Save a .kmsketch file for future edits. SVG and STL export sampled geometry. See [editor limits](src/addins/sketch/SPEC.md).

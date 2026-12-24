@@ -32,7 +32,7 @@
   const keys=h.vertical?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']
   if(!keys.includes(e.key))return
   e.stopPropagation();e.preventDefault()
-  const next=snapped(doc,h,e.key===keys[0]?-1:1,20)
+  const next=+(Math.min(h.max,Math.max(h.min,doc.room[h.key]+(e.key===keys[0]?-.05:.05)*h.sign))).toFixed(6)
   if(next!==doc.room[h.key])stage('room.'+h.key,next)
  }
 </script>

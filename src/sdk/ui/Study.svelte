@@ -1,0 +1,134 @@
+<script lang="ts">
+ import {onMount,untrack,tick,type Snippet} from 'svelte'
+ import type {Studio,Changes} from '../studio'
+ import {DocumentService} from '../documents'
+ import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
+ import {readSpace} from '../room-exchange'
+ let {studio,spec,data,children}:{studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void]>}=$props()
+ const host=untrack(()=>studio),config=untrack(()=>spec)
+ const model=studyAdapter(config),service=new DocumentService().register(model)
+ const owner=service.create(untrack(()=>data)),view=owner.attach(true)
+ let snap=$state.raw(view.snapshot()),message=$state(''),tab=$state(config.sections[0].name)
+ const doc=$derived(snap.value),report=$derived(config.calculate(doc)),file=$derived(saveStudy(config,doc))
+ let saved=saveStudy(config,view.snapshot().value),active=true,loading=0
+ let picker=$state<HTMLInputElement>()!
+ const name=config.manifest.name
+ function perform(action:()=>void){
+  try{message='';action()}catch(e){message=(e as Error).message}
+ }
+ function set(changes:Changes){perform(()=>host.inputs!.apply(host.inputs!.propose(changes)))}
+ function step(dir:-1|1){perform(()=>view.step(snap.revision,dir))}
+ function download(ext:string,text:string){
+  const a=document.createElement('a')
+  a.download=name+'.'+ext
+  a.href=URL.createObjectURL(new Blob([text],{type:ext==='csv'?'text/csv':'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ async function load(){
+  const f=picker.files?.[0]
+  if(!f)return
+  picker.value=''
+  const rev=snap.revision,token=++loading
+  if(f.size>20000){message='Room file exceeds 20 KB.';return}
+  try{
+   const room=readSpace(await f.text())
+   if(token!==loading||!active)return
+   perform(()=>view.commit(rev,[{room}]))
+  }catch{if(active&&token===loading)message='Choose a valid .kmspace room snapshot.'}
+ }
+ function locate(id:string){
+  const section=config.sections.find(s=>s.fields.some(f=>f.id===id))
+  if(section)tab=section.name
+  void tick().then(()=>document.getElementById(host.instance+'-'+id)?.focus())
+ }
+ onMount(()=>{
+  host.dirty(()=>saved!==file)
+  host.visible(v=>{active=v;loading++})
+  host.recovery?.bind(doc.id,()=>file)
+  host.bind({document:doc.id,fields:()=>registry(config,doc.id),read:id=>doc.values[id],
+   revision:()=>snap.revision,locate,undo:()=>step(-1),redo:()=>step(1),
+   validate:changes=>{const copy=structuredClone(doc);model.apply(copy,{changes});model.validate(copy)},
+   commit:changes=>view.commit(snap.revision,[{changes}])})
+  view.subscribe(()=>{snap=view.snapshot();host.recovery?.changed();host.changed()})
+  return ()=>{active=false;loading++;view.release();owner.close();service.unregister()}
+ })
+ function edit(id:string,node:HTMLInputElement){
+  set({[id]:node.valueAsNumber})
+  node.value=String(doc.values[id])
+ }
+</script>
+<div class="study">
+ <header>
+  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
+  <strong>{name}</strong>
+  <button onclick={()=>host.open('Inputs')}>Inputs</button>
+  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
+  <button onclick={()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()}}>Save</button>
+ </header>
+ <div class="rail">
+  {#each Object.entries(config.presets) as [title,c]}<button onclick={()=>set(c)}>{title}</button>{/each}
+  {#if config.importRoom}
+   <input hidden type="file" accept=".kmspace" bind:this={picker} onchange={load}/>
+   <button onclick={()=>picker.click()}>Import room</button>
+   {#if doc.room}<span>Room {doc.room.id.slice(0,8)} · revision {doc.room.revision}</span>
+    <button onclick={()=>perform(()=>view.commit(snap.revision,[{room:null}]))}>Detach room</button>{/if}
+  {/if}
+  <span class="spacer"></span>
+  <button onclick={()=>download('csv',tableCSV(report.rows))}>Export CSV</button>
+  <button onclick={()=>download('json',JSON.stringify({version:config.manifest.version,revision:snap.revision,model:doc,report},null,2))}>Export report</button>
+ </div>
+ {#if message}<div class="notice" role="alert">{message}</div>{/if}
+ <div class="desk">
+  <div class="results">
+   <div class="numbers" aria-live="polite">{#each report.summary as [label,value]}<div><small>{label}</small><b>{value}</b></div>{/each}</div>
+   {#each report.warnings as warning}<p class="notice">{warning}</p>{/each}
+   {@render children(doc,set)}
+   <div class="sheet">
+    <table><thead><tr>{#each report.rows[0] as title}<th>{title}</th>{/each}</tr></thead>
+     <tbody>{#each report.rows.slice(1) as row}<tr>{#each row as n}<td>{typeof n==='number'?+n.toFixed(3):n}</td>{/each}</tr>{/each}</tbody>
+    </table>
+   </div>
+  </div>
+  <div class="controls" role="region" aria-label="Parameters">
+   <div class="tabs" role="group" aria-label="Parameter groups">{#each config.sections as s}<button aria-pressed={tab===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
+   {#each config.sections.find(s=>s.name===tab)!.fields as f (f.id)}
+    <label for={host.instance+'-'+f.id}>{f.label}
+     {#if f.choices}
+      <select id={host.instance+'-'+f.id} value={doc.values[f.id]} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}>
+       {#each f.choices as option}<option>{option}</option>{/each}
+      </select>
+     {:else}
+      <span><input id={host.instance+'-'+f.id} type="number" min={f.min} max={f.max} step={f.step??'any'} value={Number(doc.values[f.id])} onchange={e=>edit(f.id,e.currentTarget)}/><small>{f.unit}</small></span>
+     {/if}
+    </label>
+   {/each}
+   <p>Changes apply on Enter or when you leave a field. Use Inputs to review several edits together.</p>
+  </div>
+ </div>
+</div>
+<style>
+ .study{height:100dvh;overflow:auto;background:#f0f1f2;color:#1c2024;color-scheme:light;font:14px system-ui}
+ header,.rail,.tabs,.numbers,label,label span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ header{height:auto;min-height:58px}strong{font:600 17px system-ui;letter-spacing:-.4px}small{font:12px system-ui;letter-spacing:0}
+ select{appearance:auto;width:auto}input{cursor:text}
+ header,.rail{padding:10px 18px;background:white;border-bottom:1px solid #dedfe2}
+ header,button[aria-pressed=true]{background:#191b1e;color:white}
+ strong,.spacer{margin-right:auto}
+ button,input,select{padding:8px 10px;border-radius:7px;border:1px solid #858a9066;color:inherit;background:transparent;font:inherit}
+ button{cursor:pointer;min-height:36px}button:hover:enabled{border-color:currentColor;background-color:#8882}button[aria-pressed=true]:hover:enabled{background:#31353b}
+ .desk{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:14px;max-width:1500px;margin:auto;padding:16px}
+ .results{min-width:0;display:grid;grid-template-columns:100%;gap:12px}
+ .numbers,.controls,.sheet{background:white;border:1px solid #dfe1e4;border-radius:12px;padding:14px}
+ .controls{align-self:start}
+ label{font-size:13px;justify-content:space-between;flex-wrap:nowrap;margin:16px 0}
+ .tabs{padding-bottom:14px;border-bottom:1px solid #ddd}
+ .numbers{justify-content:space-around;gap:12px}
+ b{display:block;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+ input{max-width:100px;box-sizing:border-box}small,p{color:#555d66}
+ p{line-height:1.5;margin:5px 0}
+ .notice{background:#fff0d7;color:#723e0b;padding:10px;margin:0}
+ .sheet{overflow:auto;max-height:340px}
+ table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}
+ td,th{border-bottom:1px solid #eee;padding:8px}
+ @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}label span{flex-wrap:nowrap}}
+</style>

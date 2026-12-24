@@ -1,0 +1,74 @@
+import type {Changes,Field,Manifest} from './studio'
+import type {DocumentAdapter} from './documents'
+import {readSpace,type SpaceFile} from './room-exchange'
+export type StudyDoc={id:string;values:Changes;room?:SpaceFile}
+export type Section={name:string;fields:Field[]}
+export type Metric=[string,string]
+export type Report={summary:Metric[];warnings:string[];rows:(number|string)[][];details:unknown}
+export type StudySpec={
+ manifest:Manifest;sections:Section[];defaults:Changes;calculate:(doc:StudyDoc)=>Report
+ presets:Record<string,Changes>
+ importRoom?:(room:SpaceFile)=>Changes
+}
+export function section(name:string,...items:([string,string,string,number,number,number?]|[string,string,string[]])[]):Section{
+ const fields=items.map((row):Field=>{
+  const [id,label]=row
+  const common={id,label,path:[name],target:'study'}
+  if(row.length===3)return {...common,type:'choice',unit:'',choices:row[2]}
+  return {...common,type:'number',unit:row[2],min:row[3],max:row[4],step:row[5]}
+ })
+ return {name,fields}
+}
+export function registry(spec:StudySpec,id:string){
+ return spec.sections.flatMap(s=>s.fields.map(f=>({...f,target:id,path:[spec.manifest.name,...f.path]})))
+}
+function check(f:Field,v:unknown){
+ if(f.type==='choice'){
+  if(typeof v==='string'&&f.choices!.includes(v))return
+ }else if(typeof v==='number'&&Number.isFinite(v)&&v>=f.min!&&v<=f.max!){
+  if(f.step!==1||Number.isInteger(v))return
+ }
+ throw Error('Check '+f.label+' '+f.unit)
+}
+export type Edit={changes:Changes}|{room:SpaceFile|null}
+export function studyAdapter(spec:StudySpec):DocumentAdapter<StudyDoc,Edit>{
+ return {format:spec.manifest.id,version:1,
+  validate(doc){
+   if(typeof doc.id!=='string'||!/^[-a-z0-9]{3,60}$/.test(doc.id))throw Error('Invalid study identity.')
+   const fields=registry(spec,doc.id)
+   if(!doc.values||Object.keys(doc.values).length!==fields.length)throw Error('Incomplete parameters.')
+   for(const f of fields)check(f,doc.values[f.id])
+   if(doc.room){
+    if(!spec.importRoom)throw Error('Unexpected room link.')
+    readSpace(JSON.stringify(doc.room))
+   }
+   spec.calculate(doc)
+  },
+  apply(doc,c){
+   if('changes' in c)doc.values={...doc.values,...c.changes}
+   else if(c.room&&spec.importRoom){
+    doc.room=readSpace(JSON.stringify(c.room))
+    doc.values={...doc.values,...spec.importRoom(doc.room)}
+   }else if(c.room===null)delete doc.room
+   else throw Error('Unsupported room snapshot.')
+  }
+ }
+}
+export function openStudy(spec:StudySpec,text?:string):StudyDoc{
+ const adapter=studyAdapter(spec)
+ if(text&&text.length>spec.manifest.project!.maxBytes)throw Error('File too large.')
+ const raw=text===undefined?{id:crypto.randomUUID(),version:1,application:adapter.format,values:{...spec.defaults}}:JSON.parse(text)
+ if(raw.application!==adapter.format||raw.version!==adapter.version)throw Error('Unsupported study version.')
+ const {id,values}=raw
+ const doc:StudyDoc={id,values}
+ if(raw.room!==undefined)doc.room=readSpace(JSON.stringify(raw.room))
+ adapter.validate(doc)
+ return doc
+}
+export function saveStudy(spec:StudySpec,doc:StudyDoc){
+ return JSON.stringify({application:spec.manifest.id,version:1,...doc})
+}
+export function tableCSV(rows:Report['rows']){
+ return rows.map(row=>row.map(n=>typeof n==='number'?String(+n.toFixed(6)):
+  '"'+(/^[=+@\-\s]/.test(n)?"'":'')+n.replaceAll('"','""')+'"').join(',')).join('\r\n')
+}

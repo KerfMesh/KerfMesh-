@@ -1,0 +1,56 @@
+<script lang="ts">
+ import type {Studio} from '../../sdk/studio'
+ import type {StudyDoc} from '../../sdk/studies'
+ import Study from '../../sdk/ui/Study.svelte'
+ import {spec,run} from './model'
+ let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
+ let end=$state('Inspect')
+</script>
+<Study {studio} {data} {spec}>
+ {#snippet children(doc,set)}
+  {const r=$derived(run(doc))}
+  {const v=$derived(r.v)}
+  {const route=$derived(r.route)}
+  {const points=$derived(route.points.map(([x,,z])=>x+','+z).join(' '))}
+  <section>
+   <div class="views" role="group" aria-label="View controls"><b>Plan · {v.width} × {v.depth} m</b>
+   {#each ['Inspect','Set inlet','Set outlet'] as option}
+    <button aria-pressed={end===option} onclick={()=>end=option}>{option}</button>
+   {/each}</div>
+   <svg viewBox={'-.12 -.12 '+(v.width+.24)+' '+(v.depth+.24)} role="img" aria-label="Duct plan and supports" onpointerdown={e=>{
+    if(end==='Inspect'||!e.isPrimary||e.button!==0)return
+    const xy=e.currentTarget.getScreenCTM()
+    if(!xy)return
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(xy.inverse())
+    const x=Math.round(p.x*20)/20,z=Math.round(p.y*20)/20
+    set(end==='Set inlet'?{fromX:x,fromZ:z}:{toX:x,toZ:z})
+   }}>
+    <rect width={v.width} height={v.depth} fill="#f5f5f3" stroke="#323639" stroke-width=".025"/>
+    {#each r.obstacles as o}
+     <rect x={o.min[0]} y={o.min[2]} width={o.max[0]-o.min[0]} height={o.max[2]-o.min[2]} fill={route.blockers.includes(o.id)?'#da8a68':'#bac0c6'} stroke="#777" stroke-width=".012"><title>{o.id} · {o.min[1]}–{o.max[1]} m</title></rect>
+    {/each}
+    <polyline {points} fill="none" stroke="#6e8c9833" stroke-width={(v.diameter+2*v.gap)/1000}/>
+    <polyline {points} fill="none" stroke={route.resolved?'#325a63':'#a53f20'} stroke-width={v.diameter/1000}/>
+    {#each r.supports as p}<circle cx={p.x} cy={p.z} r=".043" fill="white" stroke="#242a2a" stroke-width=".014"/>{/each}
+    {#each route.points as p,i}<circle cx={p[0]} cy={p[2]} r=".085" fill="#181b21"/>
+     {#if i===0||i===route.points.length-1}<text x={p[0]} y={p[2]-.19} text-anchor="middle" font-size=".15" fill="#121519">{i?'OUT':'IN'}</text>{/if}
+    {/each}
+   </svg>
+   <p>{route.resolved?'Clear candidate':'Unresolved'} · {v.level} m centre height · white dots mark {r.supports.length} support positions · shaded clearance band. Tap to place on a 50 mm grid or use Route coordinates.</p>
+  </section>
+  <section>
+   <b>Airflow at demand</b>
+   <p>Straight {r.loss.straightPa.toFixed(2)} Pa · fittings and terminal {r.loss.fittingsPa.toFixed(2)} Pa</p>
+   {#if r.fan}<p>Example fan curve intersects at {(r.fan.flowM3s*3600).toFixed(1)} m³/h and {r.fan.pressurePa.toFixed(1)} Pa.</p>{/if}
+   {#if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
+   {:else}<p>No candidate diameter meets this speed target.</p>{/if}
+   <details><summary>Support schedule · nominal ceiling drops</summary>
+    {#each r.supports as p,i}<p>{i+1} · X {p.x.toFixed(3)} m · Z {p.z.toFixed(3)} m · drop {p.dropM.toFixed(3)} m</p>{/each}
+   </details>
+   <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
+  </section>
+ {/snippet}
+</Study>
+<style>
+ section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.5}svg{width:100%;height:clamp(240px,43vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}details{margin-top:10px}
+</style>

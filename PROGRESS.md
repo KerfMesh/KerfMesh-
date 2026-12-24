@@ -2,6 +2,16 @@
 
 ## Main branch
 
+### v72 · Room geometry, Cabinet Studio and Duct Planner
+
+The [50 changes](ROADMAP_V72.md) are smaller tasks within the earlier 35 open roadmap entries. The bounded manual room workflow now meets its checklist scope, giving 141 checked and 34 open. E13, E14 and E29 move to Partial. There are 27 Partial, 5 Planned, 2 Deferred, 1 Example and 0 Accepted epics.
+
+A 6 × 5 m plan with a 2 × 1.5 m cut has 27 m² of floor. Expected and observed perimeters for L, front notch, right notch and column were 22, 25, 26 and 29 m. Reference rooms created manually and through simulated depth matched after a width correction, replacement, undo, redo and offline reopen. Physical camera testing remains open. The selected part support model records the first loss of static equilibrium and drawer effects separately from rigid-body playback.
+
+The cabinet reference yields nine panels and 11.22 m of edge tape. The duct reference routes 7.402 m around a beam and the quadratic reference gives 4 Pa loss at demand. Browser transfer of a notched room blocked the initial outlet. A straight alternative cleared and Undo restored the warning. Initial browser checks also exposed inherited Viewer styles obscuring study controls. Scoped the add-in layouts, including the Sketch canvas and Layout controls.
+
+Keep independent validation, approved routing rules, supplier data, field measurements, broader room modelling, automatic deployment and licensing review open. The full regression stays scheduled at 08:00 IST.
+
 ### v71 · Sketch Workshop, shared inputs and room tools
 
 The [30-item review](ROADMAP_V71.md) records three completed roadmap increments, 22 partial results and five outstanding validation or deployment items. There are 35 unchecked items overall. Epic acceptance stays unchanged.
