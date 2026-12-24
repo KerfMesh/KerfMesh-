@@ -95,3 +95,15 @@ export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,up
  })
  try{await completed}finally{ended=true;await session.end().catch(()=>{})}
 }
+
+// Endpoint spread describes only the observed hit clusters. Pose drift, scale
+// bias and surface identification remain unknown, even with identical samples.
+export function segment(a:Hit,b:Hit){
+ const length=span(a.point,b.point)
+ if(length<.05||length>15)throw Error('Aim at an endpoint 5 cm to 15 m away.')
+ const horizontal=Math.hypot(b.point[0]-a.point[0],b.point[2]-a.point[2])
+ const rise=b.point[1]-a.point[1]
+ const spread=(v?:number)=>v!==undefined&&Number.isFinite(v)&&v>=0?Math.ceil(v*1000):null
+ const startMm=spread(a.spreadM),endMm=spread(b.spreadM)
+ return {length,horizontal,rise,startMm,endMm}
+}

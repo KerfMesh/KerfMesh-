@@ -1,18 +1,20 @@
 import {validate,make,presets,type Design,type Kind} from './design'
 import {matchScan,turnScan} from './scan-file'
-import {span,type Project,type Hit} from '../../sdk/tracking'
+import {segment,type Project,type Hit} from '../../sdk/tracking'
 import type {Point} from '../../sdk/survey'
 import type {DraftRoom} from './reconstruct'
 
-export function distanceLine(a:Point|undefined,b:Hit,project:Project){
+export function distanceLine(a:Point|undefined,b:Hit,project:Project,firstSpread?:number){
  const jitter=b.spreadM===undefined?'':' · Sample spread '+Math.ceil(b.spreadM*1000)+' mm'
  if(!a)return {label:'Ready to mark'+jitter,path:''}
- const length=span(a,b.point)
- if(length<.05||length>15)throw Error('Aim at an endpoint 5 cm to 15 m away.')
+ const {length,horizontal,rise,startMm,endMm}=segment({point:a,up:0,spreadM:firstSpread},b)
  const u=project(a),v=project(b.point)
  const xy=(q:number[])=>q.map(n=>Math.round(n*1000)).join(' ')
- const path=u&&v?'M'+xy(u)+'L'+xy(v):''
- return {label:'≈ '+length.toFixed(3)+' m'+jitter+' · Accuracy unknown',path}
+ const visible=(p?:number[])=>p?.every(n=>n>=0&&n<=1)
+ const path=u&&v&&visible(u)&&visible(v)?'M'+xy(u)+'L'+xy(v):''
+ const stats=startMm===null?jitter:' · Spread '+startMm+' / '+(endMm??'—')+' mm'
+ const label='≈ '+length.toFixed(3)+' m · Horizontal '+horizontal.toFixed(3)+' m · Rise '+rise.toFixed(3)+' m'
+ return {label:label+stats+' · Accuracy unknown'+(path?'':' · Endpoint out of view'),path}
 }
 export function correctKind(doc:Design,draft:DraftRoom,id:string,kind:string){
  const d=structuredClone(draft),i=d.parts.findIndex(p=>p.id===id)

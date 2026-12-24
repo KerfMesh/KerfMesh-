@@ -145,3 +145,35 @@ test('old recovery selections cannot open or erase a replacement within the same
  assert.throws(()=>disk.remove({...current,at:next.at}),/changed/)
  assert.equal(disk.list().length,1)
 })
+
+test('retry resumes the same slot at the eight-copy limit and preserves the last good copy',async()=>{
+ const storage=new Memory(),disk=new RecoveryStore(storage),d=sample()
+ const checkpoint=new Checkpoint(disk,meta,()=>true)
+ checkpoint.bind(d.id,()=>serialize(d))
+ checkpoint.start()
+ const first=disk.list()[0]
+ for(let i=0;i<7;i++)disk.write(meta,d.id,serialize(d))
+ storage.fail=true;d.budget=50;checkpoint.changed()
+ assert.equal(checkpoint.paused,true)
+ assert.equal(checkpoint.owns(first.key),true)
+ storage.fail=false;d.budget=70;checkpoint.changed()
+ assert.equal(decode(await disk.file(first,meta).text()).budget,150000)
+ checkpoint.start()
+ assert.ok(checkpoint.active)
+ assert.equal(disk.list().length,8)
+ const newest=disk.list().find(x=>x.key===first.key)!
+ assert.equal(decode(await disk.file(newest,meta).text()).budget,70)
+})
+test('a concurrent write blocks automatic recovery and retry without clobbering another tab',async()=>{
+ const disk=new RecoveryStore(new Memory()),d=sample()
+ const checkpoint=new Checkpoint(disk,meta,()=>true)
+ checkpoint.bind(d.id,()=>serialize(d));checkpoint.start()
+ const {key}=disk.list()[0]
+ disk.write(meta,d.id,serialize({...d,budget:123}),key)
+ checkpoint.changed()
+ assert.ok(checkpoint.paused)
+ assert.throws(()=>checkpoint.start(),/changed/)
+ assert.equal(decode(await disk.file(disk.list()[0],meta).text()).budget,123)
+ checkpoint.stop();checkpoint.start()
+ assert.equal(disk.list().length,2)
+})

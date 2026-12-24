@@ -24,6 +24,10 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
   if(!available()){cancel();return}
   provider.drag?.(item,'move',p.clientX,p.clientY)
  }
+ // A second finger changes the gesture. Never place the first item on lift.
+ window.addEventListener('pointerdown',p=>{
+  if(e.pointerType==='touch'&&p.pointerType==='touch'&&p.pointerId!==e.pointerId)cancel()
+ },options)
  window.addEventListener('pointermove',move,options)
  window.addEventListener('pointerup',p=>{
   if(p.pointerId!==e.pointerId)return

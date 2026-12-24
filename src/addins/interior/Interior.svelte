@@ -441,7 +441,7 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{awake=v;scene?.visible(v);if(!v){opening++;scanning=measuring=undefined;resetStudy()}else void loadShelf()})
+   host.visible(v=>{awake=v;scene?.visible(v);if(!v){metrics=false;opening++;scanning=measuring=undefined;resetStudy()}else void loadShelf()})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,
@@ -553,15 +553,15 @@
      {preview?valid?preview.kind+' · '+preview.x.toFixed(2)+' × '+preview.z.toFixed(2)+' m':'Blocked · Find clear floor':'Drag onto the floor'}
     </div>
    {:else if preview}
-    <div class="placingBar">
-     <span>{valid?preview.kind+(preview.link?' · linked':''):'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
+    <div class="placingBar" role="group" aria-label="Placement preview">
+     <span role="status" aria-atomic="true">{valid?preview.kind+(preview.link?' · linked':''):'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
      {#if host.tracker&&navigator.xr}<button onclick={()=>openScan(true)}>AR</button>{/if}
      <button aria-label="Turn preview"  onclick={()=>rotate(90)}><Icon name="rotate"/></button>
      {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
-     <button aria-label="Left" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
-     <button aria-label="Back" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
-     <button aria-label="Near" onclick={()=>move(preview!.x,preview!.z+.05)}>↓</button>
-     <button aria-label="Right" onclick={()=>move(preview!.x+.05,preview!.z)}>→</button>
+     <button aria-label="Move left 5 cm" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
+     <button aria-label="Move toward back 5 cm" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
+     <button aria-label="Move toward front 5 cm" onclick={()=>move(preview!.x,preview!.z+.05)}>↓</button>
+     <button aria-label="Move right 5 cm" onclick={()=>move(preview!.x+.05,preview!.z)}>→</button>
      <button onclick={cancel}>Cancel</button><button class="primaryKM" disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
     </div>
    {/if}

@@ -38,6 +38,9 @@ export class RecoveryStore{
   return rows.sort((a,b)=>b.at-a.at)
  }
  write(m:Manifest,document:string,text:string,slot?:string){
+  return this.save(m,document,text,slot).key
+ }
+ save(m:Manifest,document:string,text:string,slot?:string,expected?:string){
   if(!eligible(m)||!document||document.length>160||new TextEncoder().encode(text).length>Math.min(2_000_000,m.project!.maxBytes))
    throw Error('Recovery size or permission limit reached.')
   const project=JSON.parse(text)
@@ -45,14 +48,17 @@ export class RecoveryStore{
    throw Error('Invalid project snapshot.')
   const key=slot??prefix+crypto.randomUUID()
   if(!slot&&this.list().length>=8)throw Error('Remove an older recovery copy first. Limit 8.')
-  if(slot){
-   const old=this.read(slot)
-   if(old.app!==m.id||old.document!==document)throw Error('Recovery target changed.')
-  }
-  const raw=JSON.stringify({generation:crypto.randomUUID(),app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
+  if(slot)this.target(m,document,slot,expected)
+  const generation=crypto.randomUUID()
+  const raw=JSON.stringify({generation,app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
   if(raw.length>2_500_000)throw Error('Recovery copy too large.')
   this.storage.setItem(key,raw)
-  return key
+  return {key,generation}
+ }
+ private target(m:Manifest,document:string,slot:string,expected?:string){
+   const old=this.read(slot)
+   if(expected!==undefined&&old.generation!==expected)throw Error('Recovery copy changed. Open the latest copy or save a file.')
+   if(old.app!==m.id||old.document!==document)throw Error('Recovery target changed.')
  }
  private checked(snapshot:Snapshot){
   const row=this.read(snapshot.key)
@@ -67,13 +73,14 @@ export class RecoveryStore{
  remove(snapshot:Snapshot){this.checked(snapshot);this.storage.removeItem(snapshot.key)}
 }
 export class Checkpoint{
- private slot?:string
+ private slot?:{key:string;generation:string}
  private document=''
  private encode?:()=>string
  error=''
- get active(){return !!this.slot}
+ get active(){return !!this.slot&&!this.error}
+ get paused(){return !!this.slot&&!!this.error}
  get ready(){return !!this.encode}
- owns(key:string){return key===this.slot}
+ owns(key:string){return key===this.slot?.key}
  constructor(private disk:RecoveryStore,private app:Manifest,private live:()=>boolean){}
  bind(document:string,encode:()=>string){
   this.stop()
@@ -81,14 +88,13 @@ export class Checkpoint{
  }
  start(){
   if(!this.live()||!this.encode)throw Error('Open an eligible project first.')
-  this.slot=this.disk.write(this.app,this.document,this.encode(),this.slot)
+  this.slot=this.disk.save(this.app,this.document,this.encode(),this.slot?.key,this.slot?.generation)
   this.error=''
  }
  changed(){
-  if(!this.slot)return
+  if(!this.active)return
   try{this.start()}catch{
-   this.slot=undefined
-   this.error='Recovery paused. Save a file and check available device storage.'
+   this.error='Recovery paused. Save a file and check storage or changes in another tab.'
   }
  }
  stop(){this.slot=undefined;this.error=''}

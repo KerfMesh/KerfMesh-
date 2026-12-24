@@ -6,6 +6,18 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v80 · First five open entries
+
+The [Interior guide](src/addins/interior/SPEC.md) describes the five implemented changes and limitations. The existing acceptance checks below stay open.
+
+| Entry | Implemented | Remaining evidence or scope |
+| --- | --- | --- |
+| Touch, accessibility and storage | [Second-touch cancellation](tests/placement-touch.test.ts), announced placement, [retry at the eight-slot limit](tests/studio-recovery.test.ts) | Touch hardware, assistive technology, cross-browser quota behaviour and independent supplier checks |
+| Performance and provider rollout | [Fixed-scene benchmark](tests/benchmark80.test.ts) with cancellation and local results | Named device baselines, linked provider updates, room shapes, supplier provenance and pilot feedback |
+| CAP-01 | [Two-point AR overlay and review](tests/tracking80.test.ts) with separate endpoint spreads | Real AR measurements, native providers and calibrated uncertainty |
+| CAP-02 | [Partial scan alignment](tests/partial80.test.ts) with explicit preview, conflict checks and undo | Unbounded sweeps, irregular geometry, wider recognition and multi-room alignment |
+| CAP-04 | [Scan timings, timeout and error-only export](tests/scan-health80.test.ts) | Physical references, battery, memory, accuracy and privacy validation on supported devices |
+
 ### v69 · Platform and Interior Designer
 
 - [x] Check asynchronously for provider revisions and reject cancelled or revoked lookups.

@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onDestroy} from 'svelte'
- import {compareScans,type CaptureTrial} from '../../sdk/scan-accuracy'
+ import {compareScans,errorSummary,type CaptureTrial} from '../../sdk/scan-accuracy'
  import {referenceRoom,trialFromScan} from './check-scan'
  import {download} from './format'
  import type {Design} from './design'
@@ -52,6 +52,8 @@
    </table>
    <p>SD is the sample standard deviation. Δ is the last reading minus the first by scan time. Both need two readings. Reference uncertainty is listed separately.</p>
    <p>Verify dimensions physically. The report includes measured sizes and times. Closing the scanner clears this comparison.</p>
+   <button onclick={()=>download('Scan-errors.json',JSON.stringify(errorSummary(ref!,rows),null,2))}>Export errors only</button>
+   <small>Omits room sizes, timestamps and individual readings.</small>
    <button onclick={()=>download('Scan-comparison.json',JSON.stringify(report,null,2))}>Export comparison</button>
    <button onclick={()=>replace([])}>Clear comparison</button>
   {/if}

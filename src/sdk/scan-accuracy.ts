@@ -47,3 +47,15 @@ export function compareScans(reference:Reference,entries:CaptureTrial[]){
  return {format:'km.scan-comparison',version:1,reference:r,samples,axes:axes.map(key=>compare(samples,key,r)),
   limitations:'User-declared reference, no device verification. Change is last minus first. Repeatability is sample standard deviation. No manufacturing approval.'}
 }
+
+// Share error magnitudes without exporting room dimensions, per-reading
+// percentages, timestamps, photos, object identities or reference metadata.
+export function errorSummary(reference:Reference,entries:CaptureTrial[]){
+ const report=compareScans(reference,entries)
+ const mm=(value:number|null)=>value===null?null:Math.round(value*10)/10
+ return {format:'km.scan-errors',version:1,method:report.samples[0].source,count:report.samples.length,
+  reference:report.reference.source,referenceUncertaintyMm:report.reference.uncertaintyMm,
+  axes:report.axes.map(a=>({axis:a.key,maximumMm:mm(a.maxAbsoluteMm),biasMm:mm(a.biasMm),
+   meanAbsoluteMm:mm(a.meanAbsoluteMm),deviationMm:mm(a.sdMm),changeMm:mm(a.changeMm)})),
+  limitations:'Same-room checks only. Reference and capture method are user supplied. Verify dimensions manually.'}
+}

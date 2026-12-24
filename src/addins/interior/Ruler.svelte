@@ -1,6 +1,6 @@
 <script lang="ts">
  import Tracked from './Tracked.svelte'
- import type {Tracker} from '../../sdk/tracking'
+ import type {Tracker,segment} from '../../sdk/tracking'
  import type {Design} from './design'
  import {onMount} from 'svelte'
  import {ruler,type Observation,type Pixel,type CameraProvider} from '../../sdk/capture'
@@ -9,6 +9,7 @@
    tracker?:Tracker;doc:Design;camera?:CameraProvider;title:string;targets:Field[];reference:Field
    current:(id:string)=>number;accept:(id:string,reading:Observation)=>void;close:()=>void
  }=$props()
+ let detail=$state.raw<ReturnType<typeof segment>>()
  let tracked=$state.raw<Observation>()
  let connecting=$state(false)
  let dialog:HTMLDialogElement,video:HTMLVideoElement,frame:HTMLCanvasElement
@@ -115,12 +116,16 @@
  {#if tracker&&navigator.xr&&!image&&!live&&!pending}
   {#if tracked}
    <p>Approximate {field.label.toLowerCase()} · {tracked.metres} m. Verify the tracked measurement with a tape.</p>
+   {#if detail}
+    <p>Horizontal {detail.horizontal.toFixed(3)} m · Rise {detail.rise.toFixed(3)} m<br/>
+     Start / end spread {detail.startMm??'—'} / {detail.endMm??'—'} mm. Each uses five samples. Actual accuracy is unknown.</p>
+   {/if}
    <div class="actions">
     <button onclick={()=>{tracked=undefined;failure=''}}>Measure again</button>
     <button class="solid" onclick={()=>{try{accept(field.id,tracked!)}catch(e){failure=(e as Error).message}}}>Apply to {field.label}</button>
    </div>
   {:else}
-   <Tracked {tracker} {doc} distance={value=>{tracked=value;failure=''}}/>
+   <Tracked {tracker} {doc} distance={(value,stats)=>{tracked=value;detail=stats;failure=''}}/>
   {/if}
  {/if}
  <div hidden={!!tracked}>

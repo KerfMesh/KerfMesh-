@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v80 · Placement, recovery, benchmarks and room scans
+
+Interior Designer 0.22.0 advances the [first five open entries](ROADMAP.md). Placement cancels on a second touch and announces changes. A failed workspace save can retry its original slot, including at capacity. The timings panel runs a repeatable sample scene. The AR ruler shows horizontal distance, signed rise and endpoint spread. Review a smaller rectangular scan against matching items before applying it. Live scan diagnostics track worker delays and provide an error-only export.
+
+186 focused tests passed. Both builds, inventory checks, Svelte diagnostics and the emitted depth worker smoke check passed. After a mobile CSS correction the hosted build was repeated. The compressed Interior entry measured 29,380 bytes with gzip -nc against 30 KiB. Vite still flags large chunks.
+
+In a browser preview at 320 CSS pixels all eight placement buttons measured at least 44 × 44 pixels. The benchmark and error-only downloads worked. In a synthetic project two anchors aligned a smaller scan, adding one existing item while retaining 24.64 m² and ₹84,366.37. Undo restored the original three items. Device touch and accessibility, physical AR accuracy, battery and memory, broader scan geometry, supplier verification and the scheduled regression matrix remain unverified. All five parent entries stay open.
+
 ### v79 · Faster depth reports and missing-surface checks
 
 The shared depth worker now reuses compact plane votes, shares a median buffer across six plane searches, rasterizes all four walls together and caches reports until the confirmed point set changes. A previously unobserved ceiling produced a false 2.35 m room height in a synthetic room with missing doorway returns. Floor and ceiling candidates now need a contiguous 3 × 3 patch of occupied 250 mm cells. This can require more coverage in sparse sweeps. It cannot rule out every false surface.

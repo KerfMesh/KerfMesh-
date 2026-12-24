@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount} from 'svelte'
- import {axes,follow,type Tracker,type Hit,type Project} from '../../sdk/tracking'
+ import {axes,follow,segment,type Tracker,type Hit,type Project} from '../../sdk/tracking'
  import type {Point} from '../../sdk/survey'
  import type {Item,Design} from './design'
  import {distanceLine} from './align'
@@ -8,25 +8,28 @@
  import type {DraftRoom} from './reconstruct'
  let {tracker,doc,item,room,place,distance}:{
   tracker:Tracker;doc:Design;item?:Item;room?:(layout:DraftRoom)=>void
-  place?:(next:Item)=>void;distance?:(value:ReturnType<typeof measured>)=>void
+  place?:(next:Item)=>void;distance?:(value:ReturnType<typeof measured>,details:ReturnType<typeof segment>)=>void
  }=$props()
  let root:HTMLDivElement
  let ctl:AbortController|undefined
  let live=$state(false),hits=$state.raw<Point[]>([]),hit=$state.raw<Hit>(),last=0
+ let first:Hit|undefined,stale:ReturnType<typeof setTimeout>|undefined
  let problem=$state(''),guide=$state(''),lines=$state(''),valid=$state(false),rotation=$state(0)
  const steps=$derived(distance?['Start point','End point']:item?['Back-left floor corner','Back-right floor corner','Furniture centre on floor']:
   ['Back-left floor corner','Back-right floor corner','Front-left floor corner','Ceiling'])
  const label=$derived(distance?'Measure in AR':item?'Position '+item.kind+' in AR':'Trace room in AR')
- function reset(){hits=[];lines=problem=guide='';valid=false;hit=undefined}
+ function reset(){clearTimeout(stale);first=undefined;hits=[];lines=problem=guide='';valid=false;hit=undefined}
  function stop(){
   ctl?.abort();ctl=undefined;live=false;reset()
  }
  function receive(h:Hit|undefined,project:Project){
+  clearTimeout(stale)
+  stale=setTimeout(()=>{valid=false;hit=undefined;lines='';guide='Tracking paused. Hold still to resume.'},350)
   hit=h;last=performance.now();lines='';valid=false
   if(!h){guide='Sweep slowly and hold still over a surface.';return}
   try{
    if(distance){
-    const result=distanceLine(hits[0],h,project)
+    const result=distanceLine(hits[0],h,project,first?.spreadM)
     lines=result.path;guide=result.label
    }
    else if(hits.length<3){
@@ -58,8 +61,8 @@
   const next=[...hits,hit.point]
   problem=''
   try{
-   if(next.length<steps.length){hits=next;valid=false;return}
-   if(distance)distance(measured(next[0],next[1]))
+   if(next.length<steps.length){if(!hits.length)first=hit;hits=next;valid=false;return}
+   if(distance)distance(measured(next[0],next[1]),segment(first!,hit))
    else if(item&&place){
     const p=locate(doc,item,hits[0],hits[1],hit,rotation)
     if(!p.clear)throw Error('Blocked position.')
@@ -95,7 +98,7 @@
    {#if problem}<p role="alert">{problem}</p>{/if}
    <div class="arBar">
     <button onclick={stop}>Cancel</button>
-    <button disabled={!hits.length} onclick={()=>{hits=hits.slice(0,-1);valid=false;problem=lines=''}}>Back</button>
+    <button disabled={!hits.length} onclick={()=>{hits=hits.slice(0,-1);if(!hits.length)first=undefined;valid=false;problem=lines=guide=''}}>Back</button>
     {#if item&&hits.length===2}<button onclick={()=>{rotation=(rotation+90)%360;valid=false}}>Turn 90°</button>{/if}
     <button class="mark" disabled={!valid} onclick={mark}>{hits.length===steps.length-1?'Review':'Mark'}</button>
    </div>

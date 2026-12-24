@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.21.0
+# INT-01 · Interior Designer 0.22.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -236,3 +236,11 @@ The preview shows a copy in the viewport and the proposed total. Apply commits
 the registered finish fields as one undoable edit. Cancel restores the room.
 The comparison CSV contains numbered components, finishes and whole-room
 totals in INR. A missing price is incomplete and disables the affected choice.
+
+## v80 · Device checks, AR distance and partial room updates
+
+1. **Placement and recovery.** Tap a component to preview it. Direction buttons move it by 5 cm. Check its announced position and any obstruction before choosing Place. A second finger cancels a tray drag. In Apps → Device recovery, a paused copy can retry its original slot even at the eight-copy limit. A changed generation blocks the retry. Save a file first if storage is limited. Project byte counts exclude browser overhead and other stored data.
+2. **Device benchmark.** Open the zoom percentage → Run benchmark. A separate renderer uses the standard four-piece daylight room. The first result includes worker startup. After two warmups it measures 24 moving frames at 512 × 320 and four settled frames at 960 × 600. Compare median and p95 across repeated runs on the same device. Settled p95 is the maximum of four observations. Export benchmark excludes the current room. These are worker round trips, separate from the existing dispatch-to-canvas readings. The test stops on cancellation, hiding the page or leaving the workspace.
+3. **Two-point AR.** Camera ruler → Measure in AR shows straight-line distance, horizontal length and signed rise. The start and end spreads give the largest deviation from each five-sample mean in mm. They cannot establish calibration or absolute accuracy. A mark expires after 350 ms without a fresh hit. Review applies the rounded straight-line length only. Verify on site before use.
+4. **Partial scan.** For the same rectangular room, import a smaller measured rectangle in Scan room → Merge items. Preview partial alignment appears only for a unique quarter turn and translation. Check the rotation, X/Z offsets and maximum centre mismatch against fixed furniture. At least two distinct existing, independent matches must be 750 mm apart or more. Each matches by category and dimensions within 80 mm. Generic objects cannot be anchors. Height agreement must be within 120 mm, with centre residuals and edge overshoot at most 60 mm. These are matching heuristics. There is no scaling or shear. Selecting an update is optional. Changing the scan cancels alignment. Apply merge checks collisions and keeps the room shell and unrelated items. Undo reverses the transaction. This workflow needs a bounded .kms scan or equivalent review draft. It cannot infer missing walls from an incomplete live sweep.
+5. **Scan checks.** Live depth review offers Scan performance. It records the first review frame, tracking pauses, minimum wall coverage, worker times for up to 120 recent reports and the number exceeding the 125 ms sample interval. An unresponsive worker stops after 5 seconds. Exported timings omit geometry and images. In the tape/laser comparison, Export errors only omits room sizes, individual readings and timestamps. The full comparison still includes them. Neither report verifies hardware or grants fabrication approval.

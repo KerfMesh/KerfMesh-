@@ -1,29 +1,38 @@
 /// <reference types="webxr" />
 import {cloud,type Survey} from './survey'
+import {DepthMonitor,type DepthReport} from './scan-health'
+export type {DepthReport} from './scan-health'
 import {ScanReadiness} from './scan-readiness'
 export type DepthProvider=(root:HTMLElement,signal:AbortSignal)=>Promise<XRSession>
 export async function supported(){
  try{return !!await navigator.xr?.isSessionSupported('immersive-ar')}catch{return false}
 }
 export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:AbortSignal,
- update:(s:Survey|undefined)=>void,status:(s:string)=>void){
+ update:(s:Survey|undefined)=>void,status:(s:string)=>void,diagnose?:(report:DepthReport)=>void){
+ signal.throwIfAborted()
  const session=await open(root,signal)
  if(signal.aborted){await session.end();return}
  let worker:Worker|undefined,closed=false,pending=false,last=-Infinity,frames=0
- const readiness=new ScanReadiness()
+ const readiness=new ScanReadiness(),monitor=new DepthMonitor()
+ let sentAt=0,watchdog:ReturnType<typeof setTimeout>|undefined
  let expiry:ReturnType<typeof setTimeout>|undefined
  function pause(text:string){
   clearTimeout(expiry)
-  readiness.reset();update(undefined);status(text)
+  monitor.pause();readiness.reset();update(undefined);status(text)
  }
  function receive(data:Survey|null){
-  pending=false
-  if(!data||closed)return
+  if(closed||!pending)return
+  clearTimeout(watchdog);pending=false
+  if(!data)return
+  const elapsed=performance.now()-sentAt
+  if(data.frames!==frames||elapsed>3500){pause('Depth delayed · Hold still for new readings');return}
   clearTimeout(expiry)
-  update(readiness.accept(data))
+  const value=readiness.accept(data)
+  diagnose?.(monitor.record(value,elapsed))
+  update(value)
   if(frames<1200)expiry=setTimeout(()=>pause('Depth paused · Resume scanning or start over'),3500)
  }
- const done=()=>{closed=true;clearTimeout(expiry);worker?.terminate();signal.removeEventListener('abort',end)}
+ const done=()=>{if(closed)return;closed=true;clearTimeout(watchdog);clearTimeout(expiry);worker?.terminate();signal.removeEventListener('abort',end)}
  const end=()=>{if(!closed){done();void session.end().catch(()=>{})}}
  signal.addEventListener('abort',end,{once:true})
  const finished=new Promise<void>((resolve,reject)=>{
@@ -57,7 +66,8 @@ export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:Abor
      if(packet.length<90){pause('Too little depth · Move closer');return}
      frames++
      status('Move slowly · Sweep the floor, walls, furniture and ceiling')
-     pending=true
+     pending=true;sentAt=performance.now()
+     watchdog=setTimeout(fail,5000)
      worker.postMessage(packet,[packet.buffer])
     }catch{fail()}
    }

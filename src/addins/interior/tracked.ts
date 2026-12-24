@@ -10,8 +10,8 @@ export function floorPoint(hit:Hit,base?:Point){
  return hit.point
 }
 export function measured(a:Point,b:Point){
- const metres=round(span(a,b))
- if(metres<.05||metres>15)throw Error('Mark distinct points within 15 metres.')
+ const length=span(a,b),metres=round(length)
+ if(length<.05||length>15)throw Error('Mark distinct points within 15 metres.')
  return {source:'Tracked AR' as const,at:Date.now(),referenceM:0,metres,quality:'approximate' as const,uncertaintyM:null}
 }
 export function traced(doc:Design,[a,b,c,top]:Point[]):DraftRoom{

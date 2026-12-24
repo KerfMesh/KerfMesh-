@@ -5,6 +5,7 @@
  let {suite}:{suite:Suite}=$props()
  let entries=$state.raw<Snapshot[]>([]),error=$state(''),opened=$state(false)
  const current=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio.recovery})
+ const paused=$derived.by(()=>{void suite.version;return current?.paused})
  const enabled=$derived.by(()=>{void suite.version;return current?.active})
  function reload(){
   try{entries=suite.disk?.list()??[]}catch{error='Cannot read device storage.'}
@@ -39,8 +40,10 @@
  {#if opened}
   <p>Keep the latest committed design, including measurements and prices, on this browser. The copy remains until deleted or browser data is cleared.</p>
   {#if current?.ready}
-   <button aria-pressed={enabled} onclick={()=>run(toggle)}>{enabled?'Stop automatic updates':'Enable for this workspace'}</button>
+   <p>{entries.length} of 8 copies · {Math.ceil(entries.reduce((n,r)=>n+r.bytes,0)/1000)} kB of project data. Browser storage limits vary.</p>
+   <button aria-pressed={enabled} onclick={()=>run(toggle)}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
   {/if}
+  {#if paused}<button onclick={()=>run(()=>current?.stop())}>Keep old copy and stop</button>{/if}
   {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
   {#if error||current?.error}<p role="alert">{error||current?.error}</p>{/if}
   {#each entries as row}

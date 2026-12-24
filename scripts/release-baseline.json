@@ -825,7 +825,8 @@
       "Dimensions",
       "Measurement",
       "Reference",
-      "compareScans"
+      "compareScans",
+      "errorSummary"
     ],
     "sdk/panel-planner": [
       "CutPlan",
