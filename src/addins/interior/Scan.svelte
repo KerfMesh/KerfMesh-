@@ -6,6 +6,8 @@
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
  import {download} from './format'
  import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
+ import {placementReview} from './placement-review'
+ import {money,precision} from './format'
  import Tracked from './Tracked.svelte'
  import type {Design,Item} from './design'
  import Icon from './Icon.svelte'
@@ -157,7 +159,11 @@
    <div class="scanTop"><strong><Icon name="camera"/> {item?'AR placement':mode==='review'?'Review scan':'Scan room'}</strong><button onclick={close}>Close</button></div>
    {#if item}
     {#if candidate}
+     {const review=$derived(placementReview(doc,candidate))}
      <h3>{item.kind} · {candidate.rotation}°</h3>
+     <p>{candidate.existing?'Existing · excluded from purchases':'Proposed purchase'} · {candidate.width} × {candidate.depth} × {candidate.height} m</p>
+     <p>Nearest clearance {precision(review.gap*1000)} mm to {review.label}. Room estimate {money(review.total)}. Only modelled obstacles are checked.</p>
+     <p>Check the real space before moving anything. Confirm placement, then open Physics for the selected component.</p>
      <p>Centre {candidate.x} m from the left and {candidate.z} m from the back. Check the preview before placing.</p>
      <div class="row"><button onclick={()=>candidate=undefined}>Retry</button>
       <button class="solid" onclick={()=>{try{arrange(candidate!)}catch(e){failure=(e as Error).message}}}>Preview position</button></div>

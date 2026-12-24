@@ -2,6 +2,30 @@
 
 ## Main branch
 
+### v70 · Shared document views, room budgets and joint studies
+
+The [40-entry review](ROADMAP_REVIEW.md) maps the first 40 unchecked v69
+requirements to evidence and missing checks. Eleven closed, 17 advanced
+partially and 12 remain open without new implementation. Nine later entries
+were outside the batch. The roadmap has 137 of 175 increments checked.
+
+Layout Lab exercises linked plan and spatial views, scoped contributions,
+three component providers, keyboard placement, offline quantities and SVG
+export. Interior adds plan resizing, placement review and multi-room costs.
+Headless studies cover local joint frames, load cases, mesh containment and
+convex profiles. These are limited examples. Tracked placement tests use
+synthetic hits. Independent exports, physical device and engineering checks,
+owner licensing decisions and larger application work remain outstanding.
+
+194 focused tests passed. Standalone and hosted builds passed with zero Svelte
+diagnostics. Prebuild checked 216 sources, 12 SDK entries and three notices.
+Browser checks covered plan width and live cost, multiple Layout Lab sessions,
+disable and reload, library placement, component sizing and SVG download.
+A separate host build without optional add-ins opened Viewer and Drawing.
+The earlier scheduled run failed on a fixed Section search position. Verified
+the revised keyboard sequence in preview. The next 08:00 IST scheduled run
+still needs to confirm the full suite.
+
 ### v69 · Shared workspace, room plans, estimates and physics
 
 The [roadmap](ROADMAP.md) records 20 delivered features across active epics.

@@ -12,7 +12,7 @@ export function estimate(usage:Usage[],card:Card,charges:Charges){
       !money(installation)||!money(charges.target)||!Number.isFinite(charges.tax)||charges.tax<0||charges.tax>100)throw Error('Invalid rate card')
   const groups=new Map<string,Usage[]>()
   for(const u of usage){
-    if(!u.part||!u.sku||!Number.isFinite(u.quantity)||u.quantity<=0||u.quantity>1e5)throw Error('Invalid quantity')
+    if(!['each','m','m²'].includes(u.unit)||!u.part||!u.sku||!Number.isFinite(u.quantity)||u.quantity<=0||u.quantity>1e5)throw Error('Invalid quantity')
     const list=groups.get(u.sku)??[]
     if(list.length&&list[0].unit!==u.unit)throw Error('Mixed units')
     list.push(u);groups.set(u.sku,list)

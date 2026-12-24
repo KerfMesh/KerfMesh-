@@ -91,6 +91,12 @@ test('superseded cuts cannot attach stale geometry, style changes reuse caps and
   layer.sync('',false,1,false)
   assert.equal(stopped,2)
   assert.equal(reports.at(-1)?.filled,1)
+  source.position.x=1
+  layer.sync('',false,1,false)
+  assert.deepEqual(reports.at(-1)?.issues,[{id:'body',reason:'Transformed occurrence'}])
+  source.position.x=0
+  layer.sync('',false,1,false)
+  assert.equal(reports.at(-1)?.issues,undefined)
   const cap=scene.children[0] as Mesh<BufferGeometry,MeshBasicMaterial>
   assert.ok(cap)
   const shader={...ShaderLib.basic,uniforms:{}} as Parameters<typeof cap.material.onBeforeCompile>[0]

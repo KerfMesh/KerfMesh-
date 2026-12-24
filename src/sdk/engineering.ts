@@ -22,3 +22,6 @@ export { inspectDimensions, saveFeature, dimensionText, dimensionStatus, saveDim
   maxDimensions, type SavedDimension, type DimensionText } from './annotations'
 export { dimensionWriter } from './annotations'
 export { matchesDimension, limitMargin, revisionSummary, unitOf } from './dimension-inspection'
+export {mechanismPose,type Mechanism,type LocalBody} from './mechanism'
+export {solidClearance} from './geometry/solid'
+export {directedAngle,projectSegment,revolvedDistance,type RevolvedReference} from './analytic'

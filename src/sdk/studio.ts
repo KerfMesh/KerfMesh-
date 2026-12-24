@@ -1,7 +1,7 @@
 import {linkedEdits} from './linked'
 import type { ApplicationManifest, ApplicationMode } from '../platform'
 
-export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'
+export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'|'contributions'
 export interface Manifest extends ApplicationManifest {
   project?:import('./addin-project').ProjectFormat
   version:string; sdk:number; publisher:string; description:string; category:string
@@ -18,6 +18,7 @@ export type Changes=Record<string,Value>
 export interface Field {
   id:string; target:string; path:string[]; label:string; unit:string
   type:'number'|'choice'|'boolean'|'text'; min?:number; max?:number; step?:number
+  group?:{kind:'vector'|'composite'|'reference';id:string;component:string}
   link?:string;scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
   choices?:string[]; sensitive?:boolean; readonly?:boolean; description?:string
 }
@@ -45,17 +46,18 @@ export class Inputs {
     this.key='km.inputs.v1.'+JSON.stringify([namespace,source.document])
     try {
       const data=JSON.parse(store?.getItem(this.key)??'{}')
+      if(data.version!==undefined&&data.version!==1)return
       this.track=data.track!==false
       for (const [id,u] of (data.uses??[]).slice(0,150))
         if (typeof id==='string' && typeof u?.pin==='boolean' && Number.isSafeInteger(u.count) && u.count>=0 && Number.isSafeInteger(u.time)) {
-          this.uses.set(id,u);this.last=Math.max(this.last,u.time)
+          this.uses.set(id,{time:u.time,count:Math.min(u.count,999999),pin:u.pin});this.last=Math.max(this.last,u.time)
         }
     } catch { /* Browser storage can be unavailable. */ }
   }
   private save() {
     const entries=[...this.uses].sort((a,b)=>Number(b[1].pin)-Number(a[1].pin)||b[1].time-a[1].time).slice(0,150)
     this.uses=new Map(entries)
-    try {this.store?.setItem(this.key,JSON.stringify({uses:entries,track:this.track}))} catch { /* session only */ }
+    try {this.store?.setItem(this.key,JSON.stringify({version:1,uses:entries,track:this.track}))} catch { /* session only */ }
   }
   private require() {if (!this.allowed()) throw Error('Inactive input scope')}
   describe(){
@@ -74,6 +76,15 @@ export class Inputs {
       required:['document','revision','changes'],properties:{document:{const:s.document},revision:{const:s.revision},
        changes:{type:'object',minProperties:1,additionalProperties:false,properties}}
     }})
+  }
+  proposeMeasured(entries:readonly {id:string;unit:string;value:Value}[]){
+    this.require()
+    const fields=new Map(this.schema().fields.map(f=>[f.id,f]))
+    if(entries.some(e=>!fields.has(e.id)||fields.get(e.id)!.unit!==e.unit)||
+      new Set(entries.map(e=>e.id)).size!==entries.length)throw Error('Unknown, duplicate or incompatible measurement')
+    const proposal=this.propose(Object.fromEntries(entries.map(e=>[e.id,e.value])))
+    this.preview(proposal)
+    return proposal
   }
   schema() {
     const fields=this.allowed()?this.source.fields().filter(f=>!f.sensitive):[]
@@ -244,10 +255,16 @@ export class Catalog {
     if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
     provider.preview(item)
   }
-  dispose(){this.recent=[];for(const p of this.providers.values())p.cancel();this.providers.clear()}
+  dispose(){
+    this.recent=[]
+    const all=[...this.providers.values()]
+    this.providers.clear()
+    for(const p of all)try{p.cancel()}catch(e){console.error('Provider cleanup failed',e)}
+  }
 }
 export type Panel='Apps'|'Inputs'|'Library'
 export interface Studio {
+  readonly contributions?:import('./extensions').Contributions
   readonly recovery?:import('./recovery').Checkpoint
   readonly instance:string
   readonly signal:AbortSignal

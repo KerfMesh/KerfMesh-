@@ -11,5 +11,5 @@ export function openProject(target:HTMLElement,studio:Studio,project:LocalProjec
 }
 export function activate(target:HTMLElement,studio:Studio,initial?:Design) {
  const instance=mount(Interior,{target,props:{studio,initial}})
- return ()=>{void unmount(instance)}
+ return ()=>unmount(instance)
 }

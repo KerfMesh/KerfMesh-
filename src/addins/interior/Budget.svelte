@@ -40,9 +40,13 @@
  }
  const comparison=$derived(part&&part.kind!=='Object'?finishOptions(doc,part):undefined)
 </script>
+     {#await import("./ProjectCost.svelte") then cost}
+       <cost.default {doc} {signal} disabled={draft}/>
+     {:catch}<p role="alert">Project comparison unavailable.</p>{/await}
      <div class="eyebrow">ROOM ESTIMATE · INR</div>
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
+          {#if total.missing.length}<p role="alert">Missing rates for {total.missing.join(', ')}. Totals are incomplete.</p>{/if}
      {#if comparison&&part}
       <section class="finishes" aria-label="Compare finishes">
        <b>{part.kind} · {comparison.count===1?'Selected piece':comparison.count+' linked pieces'}</b>
@@ -92,8 +96,9 @@
      {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}
      <button class="wide" disabled={!!draft} onclick={()=>window.print()}>Print estimate</button>
      <div class="eyebrow">PURCHASE QUANTITIES</div>
+     <p>Panel grade unspecified · 18 mm ply · {doc.waste}% waste · {doc.sheet?'2.44 × 1.22 m sheets':'Purchased by area'}</p>
      {#each total.rows as row}
-      <div class="costrow"><div>{row.sku}<small>{precision(row.net)} → {precision(row.bill??0)} {row.unit} · {money(row.price)}/{row.unit}</small></div><b>{money(row.cost)}</b></div>
+      <div class="costrow"><div>{row.sku}<small>{precision(row.net)} → {row.bill===null?'Unpriced':precision(row.bill)} {row.unit} · {money(row.price)}/{row.unit}</small></div><b>{money(row.cost)}</b></div>
      {/each}
      <div class="costrow">Materials <b>{money(total.subtotal)}</b></div>
      <div class="costrow">Labor <b>{money(Math.round(doc.labor*100))}</b></div>

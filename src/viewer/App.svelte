@@ -688,7 +688,7 @@
                   <option value="cross">Cross-hatch</option>
                 </select>
               </label>
-              <small role="status" title="Only closed, opaque parts receive caps. Picks pass through the fill.">
+              <small role="status" title={caps?.issues?.length?caps.issues.map(p=>p.id+' · '+p.reason).join('\n'):'Only closed, opaque parts receive caps. Picks pass through the fill.'}>
                 {#if fill==='open'}No fill
                 {:else if display==='wireframe'}Wireframe hides fill
                 {:else if caps?.failed}Fill incomplete

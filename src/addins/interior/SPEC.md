@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.15.0
+# INT-01 · Interior Designer 0.16.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -165,7 +165,7 @@ Exercise revision checks from two workspaces and reject a stale update or
 removal. A preset revision is an explicit library write. Room history only
 tracks adoption. See tests/interior-linked.test.ts and tests/interior-library.test.ts.
 
-## Room and workspace checks for 0.15.0
+## Room and workspace checks for 0.16.0
 
 Apply the default L-shaped recess. Expect 23.44 m² of floor, no furniture
 inside the recess, and a matching plan outline in the exported SVG. Check
@@ -177,3 +177,12 @@ Enable recovery in one workspace. Apply a change, restore into another
 workspace and confirm that both documents remain editable. Delete the
 test copy. Validate the hardware-dependent capture flow on a supported
 device before accepting the capture epic.
+
+## Checks for 0.16.0
+
+Drag the plan width from 5.6 m to 5.8 m. Check the sample area of 25.52 m²,
+cancel without mutation, then repeat and commit. Open Project budget.
+Verify independent pack rounding and charge totals for two distinct room
+IDs. Reject duplicate IDs. A missing price must keep the total incomplete.
+Verify replacement of a scanned proxy retains its existing status and
+confirm the tracked placement review shows only modelled clearance.

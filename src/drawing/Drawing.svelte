@@ -7,7 +7,7 @@
   import AppBar from '../workspace/AppBar.svelte'
   import type { Navigation } from '../workspace/navigation'
   import { format, pick, plate, spacing, type Hole } from './plate'
-  import { home, zoom, type Point } from './view'
+  import { home, zoom, viewport, type Point } from './view'
   import Plate from './Plate.svelte'
 
   let { navigation }: { navigation: Navigation } = $props()
@@ -15,6 +15,7 @@
   let unit = $state<'mm' | 'in'>('mm')
   let dimensions = $state(true)
   let view = $state(home)
+  const camera=$derived(viewport(view))
   let drag: (Point & { id: number }) | undefined
   let reading = $derived(holes.length === 2 ? spacing(holes[0], holes[1]) : undefined)
   const length = (value: number) => format(value, unit)
@@ -103,7 +104,7 @@
     <div class={["sheet", { zoomed: view.scale > 1 }]} role="region" aria-label="Plate drawing"
       onpointerdown={begin} onpointermove={move} onlostpointercapture={() => drag = undefined}
       onwheel={wheel}>
-      <div class="paper" style:transform={'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.scale + ')'}>
+      <div class="paper" style:transform={'translate(' + camera.x + 'px,' + camera.y + 'px) scale(' + camera.scale + ')'}>
         <Plate {holes} {dimensions} {unit} {choose} />
       </div>
     </div>

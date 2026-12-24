@@ -1,3 +1,4 @@
+import {netQuantity} from '../../sdk/project-cost'
 import {linkedEdits} from '../../sdk/linked'
 import type {Observation} from '../../sdk/capture'
 import type { Field,Changes,Definition } from '../../sdk/studio'
@@ -142,7 +143,9 @@ export function fields(d:Design):Field[]{
      p.kind==='Object'?{width:[.3,4],depth:[.3,4],height:[.28,2.4]}:
      p.kind==='Planter'?{width:[.32,.8],depth:[.32,.8],height:[.9,2.4]}:{height:[.3,.8]}
     const range=(limits as Record<string,number[]>)[key]
-    fs.push(num(p.id+'.'+key,title,'m',range?.[0]??min,range?.[1]??max,path))
+    const coordinate=key==='x'||key==='z'
+    fs.push({...num(p.id+'.'+key,title,'m',range?.[0]??min,range?.[1]??max,path),
+      group:{kind:'vector',id:p.id+(coordinate?'.position':'.dimensions'),component:key}})
   }
   fs.push({id:p.id+'.finish',target:p.id,label:'Finish',unit:'',path:['Interior',...path],type:'choice',
     choices:p.kind==='Sofa'?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage']})
@@ -290,8 +293,8 @@ export function takeoff(d:Design){
   const {width:w,height:h,depth:b,id}=p
   const face=p.finish as SKU
   if(p.kind==='Cabinet'){
-    const wall=h-.12,front=w*wall,drawer=w*.53
-    const panels=2*w*b+3*(wall-.036)*b+2*front+(w-.054)*b+drawer*(b-.06)+.24*(drawer+b-.06)
+    const wall=h-.12,front=w*wall,drawer=w*.53,t=netQuantity(18,'mm','m')
+    const panels=2*w*b+3*(wall-2*t)*b+2*front+(w-3*t)*b+drawer*(b-.06)+.24*(drawer+b-.06)
     add(id,'Ply 18 mm',panels);add(id,face,front+2*wall*b+w*b)
     add(id,'Edge tape',4*w+5*wall+2*drawer);add(id,'Hinge',wall>1.4?3:2);add(id,'Pull',2);add(id,'Slides',1)
   }else if(p.kind==='Sofa'){

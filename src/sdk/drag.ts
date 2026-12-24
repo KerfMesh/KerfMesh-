@@ -28,6 +28,7 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
  window.addEventListener('pointerup',p=>{
   if(p.pointerId!==e.pointerId)return
   move(p)
+  if(control.signal.aborted)return
   control.abort()
   if(!started)return
   if(available())provider.drag?.(item,'drop',p.clientX,p.clientY)

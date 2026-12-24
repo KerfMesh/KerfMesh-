@@ -55,3 +55,16 @@ test('reject invalid analytic geometry and nonfinite reference results', () => {
     assert.throws(() => compareSurfaces(bad, cap), /Invalid analytic/)
   assert.throws(() => compareSurfaces(plane([1e308,0,0],x), plane([-1e308,0,0],x)), /spacing/)
 })
+
+test('oriented angles, bounded projection and explicit unknown measurement uncertainty',async()=>{
+ const {directedAngle,projectSegment,revolvedDistance}=await import('../src/sdk/analytic')
+ assert.equal(directedAngle([1,0,2],[0,1,1],[0,0,1]),Math.PI/2)
+ assert.equal(directedAngle([0,1,0],[1,0,0],[0,0,1]),-Math.PI/2)
+ assert.throws(()=>directedAngle([0,0,1],[1,0,0],[0,0,1]))
+ const p=projectSegment([4,4,0],[0,0,0],[1,0,0],.1)
+ assert.deepEqual(p.intervalM,[4.9,5.1])
+ assert.equal(p.clamped,true)
+ assert.equal(projectSegment([0,0,0],[1,0,0],[2,0,0]).intervalM,null)
+ assert.equal(revolvedDistance([1,1,0],{kind:'cone',originM:[0,0,0],direction:[0,1,0],heightM:2,baseRadiusM:2}),0)
+ assert.equal(revolvedDistance([0,0,0],{kind:'torus',originM:[0,0,0],direction:[0,1,0],majorRadiusM:3,minorRadiusM:1}),2)
+})

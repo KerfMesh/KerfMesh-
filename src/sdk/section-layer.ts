@@ -137,6 +137,12 @@ export class SectionLayer {
         (surface && surface.alphaMode!=='OPAQUE')
       if (cap) cap.visible = source.visible && !wire && !unsupported
       if (!source.visible || status==='empty') continue
+      if(status==='open'||unsupported||!cap){
+        const reason=status==='open'?'Open mesh':status==='limit'?'Triangle limit':
+          surface&&surface.alphaMode!=='OPAQUE'?'Non-opaque surface':'Transformed occurrence'
+        const issues=state.issues??=[]
+        if(issues.length<20)issues.push({id:source.name,reason})
+      }
       if (status==='open') state.open++
       else if (unsupported || !cap) state.skipped++
       else if (!wire) {

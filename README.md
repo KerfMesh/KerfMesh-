@@ -5,7 +5,26 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.15.0 preview
+### Interior Designer · 0.16.0 preview
+
+In Plan view, drag the width or depth label in 50 mm steps. The proposed
+value and cost appear in the inspector. Choose **Apply changes** or cancel.
+A tap still opens the numeric field. Replacing a measured object keeps
+its existing status. Change that property to include it in purchases.
+
+In **Budget → Project budget**, choose up to twelve additional saved
+rooms. Distinct room IDs are required. Each room keeps its own rates,
+pack rounding, tax and target. Export the combined CSV before editing
+or leaving Budget. Comparisons are temporary and do not modify the files.
+
+**Apps → Layout Lab** opens the shared document example. Choose a door,
+hex fastener or datum symbol from Library. Set a position in either view,
+then place it. Use **Inputs** to edit a size. **Apps → Workspace tools**
+offers a quantity table, cards and a tree. Save as .kmlayout or export SVG.
+On wide windows choose **Dock** to keep the workspace panel beside the app.
+
+See [release checks](RELEASE_POLICY.md) and [the v70 review](ROADMAP_REVIEW.md).
+
 
 Choose the room in **Design**. Change **Floor plan** to **L-shaped** to
 cut a recess from the front-right corner. Choose the opening type and

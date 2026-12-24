@@ -22,3 +22,16 @@ A hand-authored kinematic sweep cannot model contact response. A native
 service would lose local execution. Review upstream maintenance, compiled
 Rust dependency notices, security and distribution before commercial use.
 Keep Three.js and Svelte MIT notices beside the physics notice.
+
+## Preview inventory check · 24 December 2026
+
+The release build checks source, integrity metadata and version for 106
+locked npm package entries. All currently have a license field. The
+installed Three.js 0.180.0 and Svelte 5.63.0 MIT notices and Rapier
+0.12.0 Apache-2.0 license match the shipped copies byte for byte.
+See scripts/check-notices.mjs and package-lock.json. The check covers
+these three notice texts only. It cannot determine completeness of
+transitive attribution, embedded Rust sources or OCCT obligations.
+The STEP loader still uses the pinned external replicad artifact.
+Reproducible rebuilding, source distribution, brand clearance and the
+project owner's choice of outbound terms remain unresolved.

@@ -124,7 +124,16 @@ def check_commands(page, width):
     query.fill("not-an-action")
     expect(palette).to_contain_text("No matching commands")
     query.fill("inspect")
-    page.keyboard.press("ArrowDown")
+    # Review commands can precede Measure. Exercise real keyboard navigation
+    # and check its destination before executing the selected command.
+    options = palette.locator('[role="option"]:enabled')
+    section = options.filter(has_text="Section")
+    expect(section).to_have_count(1)
+    for _ in range(options.count()):
+        page.keyboard.press("ArrowDown")
+        if section.get_attribute("aria-selected") == "true":
+            break
+    expect(section).to_have_attribute("aria-selected", "true")
     page.keyboard.press("Enter")
     expect(button("Section")).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("Control+k")

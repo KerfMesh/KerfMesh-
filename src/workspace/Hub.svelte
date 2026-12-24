@@ -4,6 +4,30 @@
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value,type Provider,type Definition } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement
+  let dock=$state(false),wide=$state(false)
+  const docked=$derived(dock&&wide&&!!suite.page)
+  const extension=$derived.by(()=>{void suite.version;return ctx?.contributions?.list()})
+  let pane=$state('')
+  function mountPanel(node:HTMLElement){
+    return ctx!.contributions!.mount(pane,node)
+  }
+  $effect(()=>{
+    const media=matchMedia('(min-width: 1100px)')
+    const sync=()=>wide=media.matches
+    sync();media.addEventListener('change',sync)
+    return ()=>media.removeEventListener('change',sync)
+  })
+  $effect(()=>{
+    const el=modal.parentElement!
+    el.classList.toggle('withDock',docked)
+    if(modal.open)modal.close()
+    if(suite.page){
+      if(docked)modal.show()
+      else modal.showModal()
+      finder.focus()
+    }
+    return ()=>el.classList.remove('withDock')
+  })
   let finder:HTMLInputElement
   let projectFile=$state<HTMLInputElement>()
   let category=$state(''),grid=$state(false),limit=$state(12)
@@ -15,6 +39,7 @@
     setTimeout(()=>URL.revokeObjectURL(url),5000)
   }
   function shortcut(e:KeyboardEvent){
+    if(docked&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return}
     if(e.defaultPrevented||e.isComposing||e.repeat||!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.altKey||
       document.querySelector('dialog[open]')||e.target instanceof HTMLInputElement)return
     const page=({k:'Apps',i:'Inputs',l:'Library'} as Record<string,Panel>)[e.key.toLowerCase()]
@@ -29,6 +54,7 @@
     read:()=>query,commit:v=>{query=String(v.query);limit=12;searchRev++},undo(){},redo(){},locate(){}},()=>true)
   search.history(false)
   const pages:Panel[]=['Apps','Inputs','Library']
+  const sessions=$derived.by(()=>{void suite.version;return [...suite.sessions]})
   const ctx=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio})
   const inputs=$derived.by(()=>{void suite.version;return ctx?.inputs})
   const rows=$derived.by(()=>{void suite.version;return suite.page==='Inputs'?inputs?.view(filter,query)??[]:[]})
@@ -95,17 +121,16 @@
     return filter==='Recent'?rows.sort((a,b)=>index(a)-index(b)):rows
   })
   const apps=$derived.by(()=>{void suite.version;return suite.packages.map(p=>p.meta).filter(m=>
-    (!category||m.category===category)&&(!filter||(filter==='Available'?m.planned:filter==='Running'?[...suite.sessions.values()].some(s=>s.meta===m):!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
+    (!category||m.category===category)&&(!filter||(filter==='Available'?!m.builtin:filter==='Running'?[...suite.sessions.values()].some(s=>s.meta===m):!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
   const favoriteKey=$derived('km.favorites.'+suite.active)
   $effect(()=>{
     const tab=suite.page
     configuring=undefined
     material=supplier=source=''
-    if(!tab){modal.close();return}
+    if(!tab)return
     query=error=category='';limit=12;draft=undefined;filter=tab==='Inputs'?'Recent':''
     try{const list=JSON.parse(localStorage.getItem(favoriteKey)??'[]');favorites=Array.isArray(list)?list.slice(0,100):[]}catch{favorites=[]}
-    if(!modal.open)modal.showModal()
-    finder.focus()
+    pane=''
   })
   function pin(id:string){
     favorites=favorites.includes(id)?favorites.filter(i=>i!==id):[id,...favorites].slice(0,100)
@@ -126,11 +151,12 @@
 
 <svelte:window onkeydowncapture={e=>{shortcut(e);navigate(e)}}/>
 {#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
-<dialog bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
+<dialog class={{docked}} bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
   <div class="tabs">
     {#each pages as page}
       <button aria-pressed={suite.page===page} onclick={()=>suite.open(page)}>{page}</button>
     {/each}
+    {#if wide}<button aria-pressed={dock} onclick={()=>dock=!dock}>{dock?'Float':'Dock'}</button>{/if}
     <button class="end" aria-label="Close workspace panel" onclick={close}>×</button>
   </div>
   <div class="scroll">
@@ -147,6 +173,22 @@
         <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
         <small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
       </div>
+      {#if extension}
+       <section>
+        <h3>Workspace tools</h3>
+        <div class="tabs">
+        {#each extension.tools as tool}
+         <button onclick={()=>action(()=>ctx?.contributions?.run(tool.id))}>{tool.label}</button>
+        {/each}
+        {#each extension.panels as panel}
+         <button aria-pressed={pane===panel.id} onclick={()=>pane=pane===panel.id?'':panel.id}>{panel.label}</button>
+        {/each}
+        </div>
+        {#if pane&&extension.panels.some(p=>p.id===pane)}
+          {#key pane}<div {@attach mountPanel}></div>{/key}
+        {/if}
+       </section>
+      {/if}
       {#await import('./Recovery.svelte') then recovery}
        <recovery.default {suite}/>
       {:catch}<p role="alert">Recovery controls unavailable.</p>{/await}
@@ -175,7 +217,7 @@
             {:else if state==='Disabled'}<button onclick={()=>suite.release(m)}>Enable</button>{/if}
           </div>
           {#if !m.builtin}
-            {#each [...suite.sessions].filter(([,s])=>s.meta===m) as [id,s]}
+            {#each sessions.filter(([,s])=>s.meta===m) as [id,s]}
               <div class="tabs"><button aria-pressed={suite.active===id} onclick={()=>suite.show(id)}>{id} {s.dirty()?'· Edited':''}</button><button onclick={()=>suite.release(m,id)}>Close</button></div>
             {/each}
           {/if}
@@ -311,6 +353,9 @@
   dialog,.loading {font:14px system-ui;background:#fafafa;color:#191b1e;color-scheme:light;border:1px solid #ddd;border-radius:14px;padding:0;box-shadow:0 16px 80px #0003}
   dialog {width:min(458px,96vw);max-width:96vw;height:min(780px,94dvh);max-height:94dvh;margin:auto 2vw auto auto;resize:horizontal;min-width:min(360px,96vw)}
   dialog[open]{display:flex;flex-direction:column}
+  :global(#app.withDock){padding-right:378px;box-sizing:border-box}
+  dialog.docked{position:fixed;inset:0 0 0 auto;margin:0;width:378px;max-height:100dvh;height:100dvh;border-radius:0;resize:none;z-index:150;box-shadow:-3px 0 24px #0001}
+  dialog.docked .tabs{gap:4px;flex-wrap:wrap}
   dialog::backdrop{background:#10121844}
   .scroll{overflow:auto;padding:0 16px 20px;flex:1}
   .tabs,.field{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}

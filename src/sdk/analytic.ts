@@ -68,3 +68,39 @@ export function compareSurfaces(a: AnalyticSurface | null, b: AnalyticSurface | 
   if (result.spacingM !== undefined && !Number.isFinite(result.spacingM)) throw Error('Invalid reference spacing')
   return result
 }
+
+/** Directed angle of the two projections into the plane normal to axis. */
+export function directedAngle(a:XYZ,b:XYZ,axis:XYZ){
+ if(!point(a)||!point(b)||!point(axis)||Math.abs(length(axis)-1)>1e-12)throw Error('Invalid angle frame')
+ const u=cross(axis,a),v=cross(axis,b)
+ if(Math.min(length(u),length(v))<=1e-12)throw Error('Degenerate projection')
+ const angle=Math.atan2(dot(axis,cross(u,v)),dot(u,v))
+ if(!Number.isFinite(angle))throw Error('Invalid angle')
+ return angle
+}
+export function projectSegment(p:XYZ,a:XYZ,b:XYZ,uncertaintyM:number|null=null){
+ if(!point(p)||!point(a)||!point(b)||uncertaintyM!==null&&(!Number.isFinite(uncertaintyM)||uncertaintyM<0))
+  throw Error('Invalid measurement')
+ const ab=delta(a,b),den=dot(ab,ab)
+ if(den<=1e-24)throw Error('Degenerate segment')
+ const parameter=dot(delta(a,p),ab)/den,t=Math.max(0,Math.min(1,parameter))
+ const witnessM=a.map((v,i)=>v+t*ab[i]) as XYZ,distanceM=length(delta(p,witnessM))
+ if(![distanceM,parameter].every(Number.isFinite))throw Error('Invalid projection')
+ return {witnessM,distanceM,parameter,clamped:t!==parameter,
+  intervalM:uncertaintyM===null?null:[Math.max(0,distanceM-uncertaintyM),distanceM+uncertaintyM]}
+}
+export type RevolvedReference={originM:XYZ;direction:XYZ}&(
+ {kind:'cone';heightM:number;baseRadiusM:number}|{kind:'torus';majorRadiusM:number;minorRadiusM:number})
+/** Unsigned distance to the lateral surface of a finite cone (origin at tip)
+ * or a complete ring torus. No end cap, trims or inference from STEP meshes. */
+export function revolvedDistance(p:XYZ,s:RevolvedReference){
+ validateSurface({kind:'plane',originM:s.originM,direction:s.direction})
+ if(!point(p))throw Error('Invalid point')
+ const d=delta(s.originM,p),z=dot(d,s.direction),r=length(cross(d,s.direction))
+ if(!Number.isFinite(r+Math.abs(z)))throw Error('Invalid reference')
+ if(s.kind==='cone'&&s.heightM>0&&s.baseRadiusM>0)
+  return projectSegment([r,z,0],[0,0,0],[s.baseRadiusM,s.heightM,0]).distanceM
+ if(s.kind==='torus'&&s.majorRadiusM>s.minorRadiusM&&s.minorRadiusM>0&&Number.isFinite(s.majorRadiusM))
+  return Math.abs(Math.hypot(r-s.majorRadiusM,z)-s.minorRadiusM)
+ throw Error('Unsupported revolved reference')
+}

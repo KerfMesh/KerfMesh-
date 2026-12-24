@@ -1,0 +1,744 @@
+{
+  "limits": {
+    "addins/interior/Budget.svelte": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "addins/interior/Interior.svelte": {
+      "lines": 728,
+      "complexity": 45
+    },
+    "addins/interior/Tracked.svelte": {
+      "lines": 300,
+      "complexity": 18
+    },
+    "addins/interior/design.ts": {
+      "lines": 319,
+      "complexity": 85
+    },
+    "addins/interior/joints.ts": {
+      "lines": 300,
+      "complexity": 20
+    },
+    "addins/interior/push.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "addins/interior/reconstruct.ts": {
+      "lines": 300,
+      "complexity": 23
+    },
+    "addins/interior/render.worker.ts": {
+      "lines": 300,
+      "complexity": 67
+    },
+    "addins/interior/scan-file.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "addins/interior/scene.ts": {
+      "lines": 300,
+      "complexity": 29
+    },
+    "addins/interior/viewport.ts": {
+      "lines": 300,
+      "complexity": 20
+    },
+    "addins/layout/Layout.svelte": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "lib/interchange/companions.ts": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "lib/interchange/compatibility.ts": {
+      "lines": 300,
+      "complexity": 27
+    },
+    "lib/motion/index.ts": {
+      "lines": 300,
+      "complexity": 36
+    },
+    "lib/physics/assembly.ts": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "lib/project/index.ts": {
+      "lines": 300,
+      "complexity": 30
+    },
+    "sdk/addin-project.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/analytic.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/annotations.ts": {
+      "lines": 303,
+      "complexity": 48
+    },
+    "sdk/brep-session.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/cad-inspection.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/cad-reading.ts": {
+      "lines": 300,
+      "complexity": 15
+    },
+    "sdk/cad-reference.ts": {
+      "lines": 300,
+      "complexity": 26
+    },
+    "sdk/cad-repair.ts": {
+      "lines": 300,
+      "complexity": 28
+    },
+    "sdk/conveyor.ts": {
+      "lines": 300,
+      "complexity": 17
+    },
+    "sdk/depth.ts": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "sdk/dimension-inspection.ts": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "sdk/dimension-revision.ts": {
+      "lines": 300,
+      "complexity": 24
+    },
+    "sdk/display-material.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/display-mode.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/document.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/dynamics.ts": {
+      "lines": 300,
+      "complexity": 70
+    },
+    "sdk/estimate.ts": {
+      "lines": 300,
+      "complexity": 29
+    },
+    "sdk/feature-edges.ts": {
+      "lines": 300,
+      "complexity": 18
+    },
+    "sdk/geometry/circle.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/geometry/clearance.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/geometry/closest.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/geometry/feature-link.ts": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "sdk/geometry/features.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/geometry/motion-range.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/geometry/obj-face.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/geometry/pair-link.ts": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "sdk/geometry/projection.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/geometry/slide-sweep.ts": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "sdk/gltf.ts": {
+      "lines": 329,
+      "complexity": 30
+    },
+    "sdk/hidden-lines.ts": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "sdk/importers.ts": {
+      "lines": 300,
+      "complexity": 22
+    },
+    "sdk/inspection.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/linked.ts": {
+      "lines": 300,
+      "complexity": 15
+    },
+    "sdk/loads.ts": {
+      "lines": 300,
+      "complexity": 25
+    },
+    "sdk/measurement.ts": {
+      "lines": 300,
+      "complexity": 22
+    },
+    "sdk/mechanism.ts": {
+      "lines": 300,
+      "complexity": 19
+    },
+    "sdk/navigation-detail.ts": {
+      "lines": 300,
+      "complexity": 15
+    },
+    "sdk/obj-material.ts": {
+      "lines": 300,
+      "complexity": 27
+    },
+    "sdk/obj.ts": {
+      "lines": 300,
+      "complexity": 31
+    },
+    "sdk/profile.ts": {
+      "lines": 300,
+      "complexity": 23
+    },
+    "sdk/project-cost.ts": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "sdk/rate-sheet.ts": {
+      "lines": 300,
+      "complexity": 15
+    },
+    "sdk/recovery.ts": {
+      "lines": 300,
+      "complexity": 15
+    },
+    "sdk/review-package.ts": {
+      "lines": 300,
+      "complexity": 24
+    },
+    "sdk/section-cap.ts": {
+      "lines": 300,
+      "complexity": 42
+    },
+    "sdk/section-layer.ts": {
+      "lines": 300,
+      "complexity": 29
+    },
+    "sdk/sheet.ts": {
+      "lines": 300,
+      "complexity": 34
+    },
+    "sdk/software.ts": {
+      "lines": 361,
+      "complexity": 84
+    },
+    "sdk/solve.ts": {
+      "lines": 300,
+      "complexity": 23
+    },
+    "sdk/studio.ts": {
+      "lines": 300,
+      "complexity": 17
+    },
+    "sdk/survey.ts": {
+      "lines": 300,
+      "complexity": 24
+    },
+    "sdk/texture.ts": {
+      "lines": 300,
+      "complexity": 18
+    },
+    "sdk/three-viewer.ts": {
+      "lines": 425,
+      "complexity": 13
+    },
+    "sdk/tracking.ts": {
+      "lines": 300,
+      "complexity": 11
+    },
+    "sdk/worker.ts": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "viewer/App.svelte": {
+      "lines": 821,
+      "complexity": 20
+    },
+    "viewer/CollisionMonitor.svelte": {
+      "lines": 300,
+      "complexity": 13
+    },
+    "viewer/DimensionBook.svelte": {
+      "lines": 475,
+      "complexity": 16
+    },
+    "viewer/MeasurePanel.svelte": {
+      "lines": 300,
+      "complexity": 14
+    },
+    "viewer/MotionPanel.svelte": {
+      "lines": 303,
+      "complexity": 10
+    },
+    "viewer/RangePanel.svelte": {
+      "lines": 300,
+      "complexity": 16
+    },
+    "viewer/ReviewPanel.svelte": {
+      "lines": 300,
+      "complexity": 19
+    },
+    "workspace/Hub.svelte": {
+      "lines": 396,
+      "complexity": 13
+    },
+    "workspace/LibraryFile.svelte": {
+      "lines": 300,
+      "complexity": 12
+    },
+    "workspace/shortcuts.ts": {
+      "lines": 300,
+      "complexity": 18
+    },
+    "workspace/suite.svelte.ts": {
+      "lines": 300,
+      "complexity": 23
+    }
+  },
+  "api": {
+    "sdk/studio": [
+      "Binding",
+      "Catalog",
+      "Changes",
+      "Definition",
+      "Entry",
+      "Field",
+      "Grant",
+      "Inputs",
+      "Manifest",
+      "Panel",
+      "Proposal",
+      "Provider",
+      "Studio",
+      "Value",
+      "compatibility"
+    ],
+    "sdk/engineering": [
+      "AnalyticSurface",
+      "Axis",
+      "BRepDistance",
+      "BRepKernel",
+      "BRepModel",
+      "BRepProvenance",
+      "BRepSession",
+      "CadFormat",
+      "CadProperties",
+      "ClearanceReport",
+      "Companion",
+      "DimensionText",
+      "DriveLink",
+      "FaceRef",
+      "FeatureKind",
+      "FeatureMeasure",
+      "FormatInfo",
+      "JointFrame",
+      "JointPose",
+      "KernelDistance",
+      "KernelProperties",
+      "Link",
+      "LocalBody",
+      "MassScope",
+      "MassStudy",
+      "Material",
+      "MaterialAssignments",
+      "MeasurementProvenance",
+      "Mechanism",
+      "MeshExtension",
+      "MeshFormat",
+      "MissingCompanions",
+      "MotionRange",
+      "MotionStudy",
+      "Occurrence",
+      "PairScan",
+      "PartPair",
+      "PhysicalModel",
+      "RangeReport",
+      "ReferenceComparison",
+      "ReviewAnchor",
+      "ReviewCamera",
+      "ReviewDraft",
+      "ReviewLimits",
+      "ReviewResult",
+      "ReviewView",
+      "RevolvedReference",
+      "RigidBody",
+      "RotationSweep",
+      "SavedDimension",
+      "SinglePick",
+      "SlideSweep",
+      "Tensor",
+      "TessellatedPart",
+      "Vector3SI",
+      "assemblyMass",
+      "bodyProperties",
+      "centeredFrame",
+      "checkedMotion",
+      "clearanceQuery",
+      "compareSurfaces",
+      "createMeshRegistry",
+      "dimensionStatus",
+      "dimensionText",
+      "dimensionWriter",
+      "dimensionsCSV",
+      "directedAngle",
+      "driveLinks",
+      "formatFor",
+      "guideRevision",
+      "importFormats",
+      "inspectDimensions",
+      "isProject",
+      "jointPoses",
+      "limitMargin",
+      "matchesDimension",
+      "materialValue",
+      "maxDimensions",
+      "maxFollowers",
+      "maxSamples",
+      "mechanismPose",
+      "meshClearance",
+      "meshFormats",
+      "meshProvenance",
+      "momentAboutAxis",
+      "openDimensions",
+      "openReview",
+      "packDimensions",
+      "packProject",
+      "packReview",
+      "partsCSV",
+      "planImport",
+      "principalInertia",
+      "projectBase",
+      "projectExtension",
+      "projectLimit",
+      "projectSegment",
+      "readMassStudy",
+      "reviewInputs",
+      "reviewResult",
+      "revisionSummary",
+      "revolvedDistance",
+      "saveDimension",
+      "saveFeature",
+      "scanClearance",
+      "searchFormats",
+      "solidClearance",
+      "standardGravity",
+      "stepSchema",
+      "surfaceQuery",
+      "uniformMass",
+      "unitOf",
+      "unpackProject",
+      "validVector"
+    ],
+    "sdk/index": [
+      "Action",
+      "AnalyticSurface",
+      "AngleReference",
+      "Appearance",
+      "Assembly",
+      "Axis",
+      "BRepDistance",
+      "BRepKernel",
+      "BRepModel",
+      "BRepProvenance",
+      "BRepSession",
+      "BaseMap",
+      "CadFormat",
+      "CadProperties",
+      "CapReport",
+      "ClearanceReport",
+      "Companion",
+      "Contributions",
+      "CubeFace",
+      "DimensionText",
+      "DimensionTriangle",
+      "DisplayMode",
+      "DistanceWitness",
+      "DocumentAdapter",
+      "DocumentEdit",
+      "DocumentEvent",
+      "DocumentService",
+      "DocumentSession",
+      "DocumentSnapshot",
+      "DocumentView",
+      "DrawStats",
+      "DriveLink",
+      "ExtensionTool",
+      "FaceRef",
+      "FeatureInfo",
+      "FeatureKind",
+      "FeatureMeasure",
+      "FormatInfo",
+      "Group",
+      "ImportProgress",
+      "JointFrame",
+      "JointGuide",
+      "JointPose",
+      "KernelDistance",
+      "KernelProperties",
+      "Link",
+      "LocalBody",
+      "MassScope",
+      "MassStudy",
+      "Material",
+      "MaterialAssignments",
+      "MeasurementProvenance",
+      "Mechanism",
+      "MeshDocument",
+      "MeshExtension",
+      "MeshFormat",
+      "MeshReadOptions",
+      "Metric",
+      "MissingCompanions",
+      "MotionRange",
+      "MotionStudy",
+      "Occurrence",
+      "PairScan",
+      "PanelContribution",
+      "Part",
+      "PartPair",
+      "PhysicalModel",
+      "Pixels",
+      "Placement",
+      "PreparedMesh",
+      "ProjectState",
+      "RangeReport",
+      "Reading",
+      "ReferenceComparison",
+      "Renderer",
+      "ReviewAnchor",
+      "ReviewCamera",
+      "ReviewDraft",
+      "ReviewLimits",
+      "ReviewResult",
+      "ReviewView",
+      "RevisionRow",
+      "RevolvedReference",
+      "RigidBody",
+      "RotationSweep",
+      "SavedDimension",
+      "Section",
+      "SectionFill",
+      "Sheet",
+      "SheetViewport",
+      "SinglePick",
+      "SlideSweep",
+      "Snap",
+      "Surface",
+      "Tensor",
+      "TessellatedPart",
+      "TreeRow",
+      "Vector3SI",
+      "View",
+      "ViewerServices",
+      "ViewerSnap",
+      "VisibilityStep",
+      "Wrap",
+      "XYZ",
+      "assemblyFixture",
+      "assemblyMass",
+      "billOfMaterials",
+      "bodyProperties",
+      "cadRepairBlock",
+      "cadRepairIssue",
+      "centeredFrame",
+      "checkClearance",
+      "checkMotionRange",
+      "checkStaticGap",
+      "checkedMotion",
+      "clearanceQuery",
+      "compareSurfaces",
+      "conveyorFiles",
+      "createMeshRegistry",
+      "createViewer",
+      "dimensionStatus",
+      "dimensionText",
+      "dimensionWriter",
+      "dimensionsCSV",
+      "directedAngle",
+      "driveLinks",
+      "formatFor",
+      "gearProject",
+      "guideRevision",
+      "importFormats",
+      "inspectDimensions",
+      "isProject",
+      "jointPoses",
+      "limitMargin",
+      "matchesDimension",
+      "materialValue",
+      "maxDimensions",
+      "maxFollowers",
+      "maxSamples",
+      "mechanismPose",
+      "meshClearance",
+      "meshFormats",
+      "meshProvenance",
+      "momentAboutAxis",
+      "openDimensions",
+      "openProject",
+      "openReview",
+      "openStep",
+      "packDimensions",
+      "packProject",
+      "packReview",
+      "partsCSV",
+      "planImport",
+      "principalInertia",
+      "projectBase",
+      "projectExtension",
+      "projectLimit",
+      "projectPoint",
+      "projectSegment",
+      "proposeCadRepair",
+      "proposeRepair",
+      "read",
+      "readMassStudy",
+      "referenceName",
+      "remeasureDimensions",
+      "repairIssue",
+      "restoreProject",
+      "reviewInputs",
+      "reviewResult",
+      "revisionCSV",
+      "revisionSummary",
+      "revolvedDistance",
+      "sample",
+      "saveDimension",
+      "saveFeature",
+      "scanClearance",
+      "searchFormats",
+      "sheetAdapter",
+      "solidClearance",
+      "standardGravity",
+      "stepSample",
+      "stepSchema",
+      "structure",
+      "surfaceQuery",
+      "uniformMass",
+      "unitOf",
+      "unpackProject",
+      "validPlacement",
+      "validVector",
+      "writeProject"
+    ],
+    "sdk/documents": [
+      "DocumentAdapter",
+      "DocumentService",
+      "DocumentView"
+    ],
+    "sdk/dynamics": [
+      "Box",
+      "Frame",
+      "Result",
+      "Study",
+      "Vec",
+      "localInertia",
+      "lockResult",
+      "reactions",
+      "simulate",
+      "validate"
+    ],
+    "sdk/extensions": [
+      "Contributions",
+      "PanelContribution",
+      "Tool"
+    ],
+    "sdk/sheet": [
+      "Edit",
+      "Occurrence",
+      "Sheet",
+      "SheetPoint",
+      "SheetViewport",
+      "billOfMaterials",
+      "projectPoint",
+      "sheetAdapter"
+    ],
+    "sdk/placement": [
+      "Placement"
+    ],
+    "sdk/project-cost": [
+      "RoomCost",
+      "netQuantity",
+      "projectCost"
+    ],
+    "sdk/mechanism": [
+      "LocalBody",
+      "Mechanism",
+      "mechanismPose"
+    ],
+    "sdk/loads": [
+      "BeamCase",
+      "FrictionPair",
+      "beamCase",
+      "supportEnvelope"
+    ],
+    "sdk/profile": [
+      "Plane",
+      "Profile",
+      "Rule",
+      "extrusions",
+      "profileAdapter",
+      "resolveFace"
+    ]
+  },
+  "imports": [
+    "sdk/addin-project",
+    "sdk/capture",
+    "sdk/depth",
+    "sdk/documents",
+    "sdk/dynamics",
+    "sdk/estimate",
+    "sdk/linked",
+    "sdk/performance-window",
+    "sdk/placement",
+    "sdk/project-cost",
+    "sdk/rate-header",
+    "sdk/rate-sheet",
+    "sdk/sheet",
+    "sdk/space",
+    "sdk/stability",
+    "sdk/studio",
+    "sdk/survey",
+    "sdk/tracking",
+    "sdk/ui/ComponentTray.svelte",
+    "sdk/ui/records"
+  ]
+}

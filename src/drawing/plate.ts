@@ -7,6 +7,7 @@ export interface Hole {
 }
 
 export const plate = {
+  units:'m',id:'plate',items:[] as import('../sdk/sheet').Occurrence[],
   version: 1,
   width: 0.16,
   height: 0.10,
@@ -18,7 +19,7 @@ export const plate = {
     { id: 'D', x: -0.06, y: -0.03, diameter: 0.012 },
     { id: 'E', x: 0, y: 0, diameter: 0.048 },
   ],
-} as const
+} satisfies import('../sdk/sheet').Sheet
 
 /** A repeat deselects the start. A third pick starts a new pair. */
 export function pick(current: readonly Hole[], next: Hole): Hole[] {

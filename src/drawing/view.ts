@@ -1,5 +1,8 @@
 export interface Point { x: number; y: number }
 export interface View extends Point { scale: number }
+export function viewport(view:View):import('../sdk/sheet').SheetViewport{
+  return {...view,version:1,projection:'plan'}
+}
 export const home: View = { x: 0, y: 0, scale: 1 }
 
 /** Zoom around a cursor expressed in pixels relative to the viewport centre. */

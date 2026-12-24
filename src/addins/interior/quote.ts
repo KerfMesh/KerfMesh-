@@ -10,7 +10,7 @@ export function csv(d:Design){
   ['Materials',q.subtotal/100],['Labor',rupees(d.labor)],['Delivery',rupees(d.delivery)],['Installation',rupees(d.installation)],['Gross',q.gross/100],
   ['Discount %',d.discount],['Discount',q.reduction/100],['Contingency %',d.contingency],['Contingency',q.reserve/100],
   ['Before tax',q.base/100],['Tax %',d.tax],['Tax',q.tax/100],['Total',q.total===null?'Incomplete':q.total/100],
-  ['Target',rupees(d.budget)],['Panel waste %',d.waste],['Procurement',d.sheet?'Whole sheets':'By area'],
+  ['Target',rupees(d.budget)],['Budget remaining',q.variance===null?'Incomplete':q.variance/100],['Panel grade','Unspecified'],['Panel thickness mm',18],['Panel waste %',d.waste],['Procurement',d.sheet?'Whole sheets':'By area'],
   ['Component','Allocated materials INR'],...[...q.allocation].map(([id,v])=>[id,v/100]),
   ['Component','SKU','Net','Unit'],...takeoff(d).map(u=>[u.part,u.sku,precision(u.quantity),u.unit])]
  return '\uFEFF'+data.map(row=>row.map(cell=>typeof cell==='string'&&cell.includes(',')?'"'+cell+'"':cell).join(',')).join('\r\n')

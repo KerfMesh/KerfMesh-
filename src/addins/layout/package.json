@@ -1,0 +1,7 @@
+{
+  "name": "@kerfmesh/layout-example",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {".": "./entry.ts", "./manifest": "./manifest.ts"}
+}

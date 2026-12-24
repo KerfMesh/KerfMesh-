@@ -1,3 +1,4 @@
+import {Contributions} from '../sdk/extensions'
 import {Checkpoint,RecoveryStore} from '../sdk/recovery'
 import { ProjectError,readProject,type LocalProject } from '../sdk/addin-project'
 import { EntryUnavailable } from './entry-loader'
@@ -8,7 +9,7 @@ import { Theme } from './theme.svelte'
 import type { BrowserTarget } from './browser'
 
 type Package={meta:Manifest;mount:(target:BrowserTarget,studio:Studio,project?:LocalProject)=>Promise<()=>void|Promise<void>>}
-const policy:Grant[]=['library','inputs','local-files','worker','camera']
+const policy:Grant[]=['library','inputs','local-files','worker','camera','contributions']
 export class Suite {
   packages:Package[]=[]
   registry=new ApplicationRegistry<BrowserTarget>()
@@ -51,6 +52,7 @@ export class Suite {
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
       let inputs:Inputs|undefined
       const studio:Studio={
+        contributions:meta.grants.includes('contributions')?new Contributions(live,()=>{if(live())this.version++}):undefined,
         recovery:this.disk&&meta.project&&meta.grants.includes('local-files')&&meta.grants.includes('inputs')?
          new Checkpoint(this.disk,meta,live):undefined,
         instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id,()=>this.active===id&&meta.grants.includes('inputs'),()=>this.active===id&&meta.grants.includes('local-files')),
@@ -95,7 +97,7 @@ export class Suite {
       }
       session.studio=studio
       target.navigation.studio=studio
-      const dispose=()=>{ctl.abort();studio.catalog.dispose();this.sessions.delete(id);target.target.replaceChildren()}
+      const dispose=()=>{ctl.abort();studio.contributions?.dispose();studio.catalog.dispose();this.sessions.delete(id);target.target.replaceChildren()}
       try {
         const project=this.projects.get(id)
         this.projects.delete(id)
@@ -114,6 +116,7 @@ export class Suite {
       apps:this.packages.filter(p=>p.meta.builtin).map(p=>p.meta),show:key=>void this.show(key)}}
   }
   status(m:Manifest) {
+    void this.version
     return compatibility(m,policy)||(!m.builtin&&this.disabled.includes(m.id)?'Disabled':
       this.failed.has(m.id)?'Failed':[...this.sessions.values()].some(s=>s.meta===m)?'Running':'Enabled')
   }

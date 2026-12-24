@@ -234,7 +234,7 @@
  }
  function swap(kind:Kind){
    if(!part)return
-   arrange({...make(kind,part.x,part.z,part.id),rotation:part.rotation})
+   arrange({...make(kind,part.x,part.z,part.id),rotation:part.rotation,existing:part.existing})
  }
  function insert(kind:Kind,custom?:Item){
    if(draft){error='Apply or cancel your edits before placing a component.';return}
@@ -525,10 +525,10 @@
      {#if hasDoor(doc)}<path class="swingArc" d={planGuide.arc}/>{/if}
      <path class="sizeLine" d={planGuide.lines}/>
     </svg>
-    <button class="planSize" disabled={!!draft} title="Edit room width" aria-label="Edit room width"
-     style:left={planGuide.cx+'px'} style:top={planGuide.bottom+'px'} onclick={()=>inputs.locate('room.width')}>{doc.room.width} m</button>
-    <button class="planSize depth" disabled={!!draft} title="Edit room depth" aria-label="Edit room depth"
-     style:left={planGuide.right+'px'} style:top={planGuide.cy+'px'} onclick={()=>inputs.locate('room.depth')}>{doc.room.depth} m</button>
+    {#await import('./PlanControls.svelte') then controls}
+     <controls.default {doc} guide={planGuide} disabled={busyEdit} locate={id=>inputs.locate(id)}
+       stage={(id,v)=>{select('room');edit(id,v)}}/>
+    {:catch}<p role="alert">Plan controls unavailable. Use room properties.</p>{/await}
    {/if}
    {#if outline&&focus}
     <svg class="guide" aria-hidden="true">
@@ -633,6 +633,7 @@
        <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}>Replace</button>
       </div>
       {#if replacing}
+       {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
        <div class="choices">
         {#each items.filter(i=>i.id!==part?.kind) as item}
          <button disabled={busyEdit} onclick={()=>swap(item.id as Kind)} aria-label={'Replace with '+item.name}>

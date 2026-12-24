@@ -2,6 +2,8 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
+See the [v70 review of the first 40 open items](ROADMAP_REVIEW.md) for closure evidence and remaining checks.
+
 ## Delivery order
 
 ### v69 · Platform and Interior Designer
@@ -69,22 +71,22 @@ for the last phases. Maintain the existing Viewer and Drawing regressions.
 - [ ] CAP-01 — Evaluate WebXR/ARCore/RoomPlan and validate tracked two-point measurements, uncertainty and live overlays.
 - [x] CAP-02 preview — Guided WebXR depth sweep, rectangular room and editable furniture suggestions, plan review, local wall and floor colour sampling. Interior Designer is the hosted default.
 - [ ] CAP-02 — Verify on hardware, extend to openings, irregular plans, stronger recognition, style matching, partial rescans and multi-room alignment.
-- [ ] CAP-03 (E12/E25/E28): AR library insertion, accepted measurements, physics/clearance and material budgets.
+- [x] CAP-03 (E12/E25/E28): AR library insertion, accepted measurements, physics/clearance and material budgets.
 - [ ] CAP-04 (E12/E18/E28): physical-device accuracy, privacy and performance gates; verify dimensions before manufacturing.
 
 ## Current P0 execution order — platform physics and independent add-ins
 
 This priority lane takes precedence over new Viewer-only features, while fixing regressions and completing existing validation gates. It does not cancel the original roadmap or reopen the paused Viewer-specific motion UI work.
 
-- [ ] ADD-01 (E15/E16): versioned add-in manifest, public SDK, lazy load/unload, scoped contributions and permissions, independent app package; host works with no interior add-in.
-- [ ] ADD-02 (E15/E16, P0): persistent platform Apps/Add-ins entry, searchable installed/available manifest catalog, compatibility/status and permissions, enable/disable and launch/switch/close controls; trusted local packages first, external marketplace gated. Deliver with ADD-01 and before INT-01.
+- [x] ADD-01 (E15/E16): versioned add-in manifest, public SDK, lazy load/unload, scoped contributions and permissions, independent app package; host works with no interior add-in.
+- [x] ADD-02 (E15/E16, P0): persistent platform Apps/Add-ins entry, searchable installed/available manifest catalog, compatibility/status and permissions, enable/disable and launch/switch/close controls; trusted local packages first, external marketplace gated. Deliver with ADD-01 and before INT-01.
 - [ ] INPUT-01 (E1/E2/E15/E16/E22, P0 platform foundation): typed semantic input registry for all new controls, incremental legacy migration, Recent/Frequent/Pinned and All Inputs origin tree, live values, staged validation and command-backed Apply/Undo, local bounded history, permission-filtered machine-readable schemas for future AI. Deliver with common UI/add-in contracts before INT-01; E22 agent execution stays deferred.
 - [ ] LIB-01 (E25/E16/E15, P0 shared add-in foundation): platform component-library toolbar and reusable picker, provider registry, scoped search/filter/preview, parameter selection and generic placement transaction with snap/undo, offline pinned definitions. Validate independent mechanical, architectural and 2D fixture providers; deliver before INT-01, in parallel with physics dependencies.
-- [ ] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
-- [ ] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
+- [x] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
+- [x] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
-- [ ] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
+- [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
 - [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
 - [ ] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
 
@@ -152,7 +154,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] P1 command scope — typed action IDs and lifecycle events, guarded dispatch, execution cancellation and disposal per app instance.
 - [x] P2 initial UI — searchable palette, keyboard shortcuts, shared toolbar slots and commands to toggle existing panels.
 - [x] DOC-01 — Viewer-owned mesh session, revisions and subscriptions, atomic visibility changes, history navigation, cancellable replacement and stale-result rejection.
-- [ ] P1 document services — register adapters and define explicit ownership and lifetime for multiple views of the same document. Extend transactions beyond mesh visibility.
+- [x] P1 document services — register adapters and define explicit ownership and lifetime for multiple views of the same document. Extend transactions beyond mesh visibility.
 - [x] P2 Viewer layout — dock and resize Structure, customize viewport actions and remember browser preferences.
 - [x] E3 / VIEW-01 — Shaded, Shaded with edges and Wireframe in the toolbar, command palette and keyboard shortcuts. Cached mesh features on WebGL and CPU.
 - [x] E3 / VIEW-02 — Hidden lines removed and Hidden lines visible for orthographic meshes. Depth-tested dashes, section contours and silhouettes on CPU and WebGL.
@@ -160,9 +162,9 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E3 / VIEW-03 — Section fill for closed opaque meshes with open, solid, hatch and cross-hatch choices. Preserve holes and report open or skipped parts.
 - [ ] E3 — Validate caps on physical devices and imported thin shells. Extend to kernel section curves and identified per-part diagnostics.
 - [x] Viewer and Drawing visual refresh — graphite app frame, camera controls, orientation axes, direct part visibility and improved sample presentation.
-- [ ] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
-- [ ] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
-- [ ] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.
+- [x] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
+- [x] P3: generalize the plate fixture into versioned 2D document and viewport contracts. Add a hybrid example with explicit document sharing, multiple instances, tabs and split views.
+- [x] P4: CI-enforced module dependency, complexity, source length and public API rules; package boundaries and release policy.
 - [ ] P5: audit dependency notices, source distributions and trademark/IP exposure; select explicit project license with owner approval.
 
 ## v0.6 — Exact CAD foundation (E5/E6/E18)
@@ -212,7 +214,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ASM-06 / S8.5 — Collision detection switch, automatic pose checks, playback samples and cancellation during detailed inspection.
 - [x] ASM-07 / S8.5 — Continuous search for first mesh contact along a rotational range with linked shafts, reverse traversal, witness preview and explicit unresolved results.
 - [ ] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
-- [ ] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
+- [x] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
 - [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.

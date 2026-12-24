@@ -30,7 +30,8 @@ export type DimensionTriangle = {
 }
 
 export type SectionFill = 'open' | 'solid' | 'hatch' | 'cross'
-export type CapReport = { busy:boolean; failed:boolean; filled:number; open:number; skipped:number }
+export type CapReport = { busy:boolean; failed:boolean; filled:number; open:number; skipped:number
+  issues?:{id:string;reason:string}[] }
 export type Section = { axis:'x'|'y'|'z'; fraction:number; flipped:boolean; fill?:SectionFill }
 export type Metric = 'minimum' | 'toA' | 'toB' | 'common'
 export type DistanceWitness = {part:string; pointM:XYZ}
