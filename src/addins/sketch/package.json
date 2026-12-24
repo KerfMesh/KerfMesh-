@@ -1,4 +1,4 @@
 {
- "name":"@kerfmesh/sketch","version":"1.0.1","private":true,"type":"module",
+ "name":"@kerfmesh/sketch","version":"1.1.0","private":true,"type":"module",
  "exports":{".":"./entry.ts","./manifest":"./manifest.ts"}
 }

@@ -1,3 +1,4 @@
+export {exchangeCheck,translationGate,type StepObservation} from './exchange-check'
 /** Framework-neutral entry point for a host, solver worker or headless study. */
 export * from './kernel'
 export { MissingCompanions, type Companion } from '../lib/interchange/companions'

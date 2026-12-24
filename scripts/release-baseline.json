@@ -334,6 +334,16 @@
     }
   },
   "api": {
+    "sdk/assembly": [
+      "Block",
+      "Instance",
+      "assemble"
+    ],
+    "sdk/environment": [
+      "daylight",
+      "thermal",
+      "ventilation"
+    ],
     "sdk/public-v1": [
       "ApplicationHost",
       "ApplicationMode",
@@ -427,6 +437,7 @@
       "SavedDimension",
       "SinglePick",
       "SlideSweep",
+      "StepObservation",
       "Tensor",
       "TessellatedPart",
       "Vector3SI",
@@ -444,6 +455,7 @@
       "dimensionsCSV",
       "directedAngle",
       "driveLinks",
+      "exchangeCheck",
       "formatFor",
       "guideRevision",
       "importFormats",
@@ -487,6 +499,7 @@
       "standardGravity",
       "stepSchema",
       "surfaceQuery",
+      "translationGate",
       "uniformMass",
       "unitOf",
       "unpackProject",
@@ -587,6 +600,7 @@
       "SinglePick",
       "SlideSweep",
       "Snap",
+      "StepObservation",
       "Surface",
       "Tensor",
       "TessellatedPart",
@@ -621,6 +635,7 @@
       "dimensionsCSV",
       "directedAngle",
       "driveLinks",
+      "exchangeCheck",
       "formatFor",
       "gearProject",
       "guideRevision",
@@ -680,6 +695,7 @@
       "stepSchema",
       "structure",
       "surfaceQuery",
+      "translationGate",
       "uniformMass",
       "unitOf",
       "unpackProject",
@@ -760,6 +776,7 @@
       "BeamJob",
       "BeamReport",
       "BeamRequest",
+      "TestCase",
       "beamReport",
       "bearingStudy",
       "bendingModes",
@@ -767,6 +784,7 @@
       "convergence",
       "materialRecord",
       "nominalSteel",
+      "responseCases",
       "stressField"
     ],
     "sdk/beam-worker": [
@@ -867,6 +885,7 @@
     "sdk/addin-project",
     "sdk/airflow",
     "sdk/apertures",
+    "sdk/assembly",
     "sdk/beam-report",
     "sdk/beam-worker",
     "sdk/building",
@@ -875,6 +894,7 @@
     "sdk/depth",
     "sdk/documents",
     "sdk/dynamics",
+    "sdk/environment",
     "sdk/estimate",
     "sdk/floor",
     "sdk/lanes",

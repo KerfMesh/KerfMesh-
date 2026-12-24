@@ -47,12 +47,33 @@
    {/each}</tbody>
   </table></div>
   <p>{review.source} · rev {review.issue} · {review.limitations}</p>
+  {#if report.transient}
+   <h3>Step response · pin and roller</h3>
+   <p>The same total vertical force is redistributed as a sine wave along the beam and applied instantly. The undamped model starts at rest. Each end carries the same reaction.</p>
+   {#each report.transient.cases as item}
+    {const last=$derived(item.levels.at(-1)!)}
+    {const slider=$derived(item.slider.at(-1)!)}
+    <details open={item.input.id==='Full load'}>
+     <summary>{item.input.id} · {fmt(item.input.totalN)} N · {fmt(item.modeHz)} Hz</summary>
+     <svg viewBox="0 0 600 120" role="img" aria-label="Midspan displacement over one period. Downward positive, scaled to analytical peak">
+      <path d="M10 10H590 M10 110H590" stroke="#aaa"/>
+      <polyline fill="none" stroke="#146080" stroke-width="2.5" points={item.history.map(s=>[10+580*s.t/item.periodS,10+100*s.q/(item.analyticalPeakM||1)].join(',')).join(' ')}/>
+     </svg>
+     <p>One period {fmt(1000*item.periodS)} ms · Peak {fmt(1000*item.analyticalPeakM)} mm · Peak per bearing {fmt(item.reactionPeakN)} N</p>
+     <p>At {last.steps} steps · Max displacement error {fmt(last.maxErrorM*1e6)} µm · Force imbalance {fmt(last.maxResidualN)} N · Energy drift {fmt(last.maxEnergyDriftJ)} J</p>
+     <p>Separate 10 kg slider · Example friction 0.2 · {item.input.horizontalN} N push · {slider.slips?'Sliding':'Sticking'} · Resistance {fmt(slider.frictionN)} N</p>
+     <p>Peak bending demand {fmt(item.strength.peakPa/1e6)} MPa. {item.strength.reason}</p>
+    </details>
+   {/each}
+   <p>{report.transient.limitations} Download the check for all four step sizes.</p>
+  {/if}
  {/if}
 </section>
 <style>
  section{background:white;border:1px solid #dedfe2;border-radius:12px;padding:16px;overflow-wrap:anywhere}
  div{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
  td,th{white-space:nowrap;padding:8px;border-bottom:1px solid #ddd}
+ summary{padding:12px 0;cursor:pointer;font-weight:600}svg{width:100%}
  h3{margin:0}p{color:#474e55;line-height:1.45}
  button{font:inherit;min-height:44px;background:white;border:1px solid #bbb;color:#191b1e;padding:8px 12px;border-radius:8px;cursor:pointer;margin:4px 4px 4px 0}
 </style>

@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v85 · Five roadmap closures, 29 → 24 open
+
+[Roadmap audit](scripts/roadmap-audit.mjs) against d84600b preserves 215 entries. E33 moves from Planned to Partial. This batch closes five checklist entries while the wider engineering epics retain their separate exit criteria.
+
+- [Beam Lab 0.4.0](src/addins/beam/SPEC.md) adds separate transient load cases to the worker. The steel example gave 58.633 Hz. Four step sizes compare response, residuals, reactions, stress and friction with independent calculations. Limits are optional SDK inputs. No life or safety rating is given. A separate 32-element mass and stiffness solution agreed within 0.000004 Hz.
+- [Climate Lab 1.0.0](src/addins/climate/SPEC.md) exposes three environmental models. The browser showed 400 W and 1,400 lx for the reference case. Hot exterior reversed the heat flow to −300 W. Deep shaft reduced illumination to 269.23 lx.
+- [Sketch Workshop 1.1.0](src/addins/sketch/SPEC.md) retains drawing settings, tolerance notes and annotations. The sheet rendered and the browser downloaded a DXF. Independent parsing found 142 entities for the extrusion and 344 for the turned profile with no audit errors.
+- [Assembly Lab 1.0.0](src/addins/assembly/SPEC.md) gave 200 mm between the jaws. The clash case produced 40 mm interference and a blocked route. Independent mode gave 190 mm. Preview and Cancel retained 190 mm. Applying the compact jaw gave 205 mm, and Undo restored 190 mm.
+- [S26.1](examples/assembly-v1/README.md) compares the native assembly with a newly generated STEP export. Three placements matched after explicit mapping of two affected paths. Missing part, changed transform and unauthorized translation checks passed. Proprietary translation remains disabled.
+
+156 focused tests passed alongside the independent STEP, DXF and numerical checks. Both builds, type checks, notice inventories, packaged SDK and built beam, stock and survey workers passed. Interior measured 30,382 bytes compressed against 30 KiB. The existing Three.js chunk warning remains. Keep v84 for preview rollback. Full regression stays on the 08:00 India schedule. No phone, AR or supplier validation was performed.
+
 ### v84 · Five roadmap closures, 34 → 29 open
 
 Unlike v82 and v83, this release closes five existing [roadmap entries](ROADMAP.md). The [comparison script](scripts/roadmap-audit.mjs) checks all 215 original descriptions, order and prior statuses. From this revision, run `node scripts/roadmap-audit.mjs c2d7b1c 5 HEAD`. Broader epic exit gates are separate.

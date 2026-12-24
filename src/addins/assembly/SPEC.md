@@ -1,0 +1,9 @@
+# Assembly Lab 1.0.0
+
+Open Apps → Assembly Lab. The reference fixture contains one fixed 600 mm guide and two sliding jaws. The right jaw turns through a quarter turn about its own centre. The slide axes still follow the guide. Move the centres or use Inputs for grouped edits. The standard gap is 200 mm. The guide touches each jaw. **Clash example** overlaps the jaws by 40 mm and blocks the 280 mm service crossing. Undo restores the fixture.
+
+Use **Independent jaw** to split the parts list. Preview the compact jaw from the library. The proposed gap becomes 205 mm. Cancel leaves the 190 mm gap unchanged. Apply replaces the linked definition and retains the independently selected family and width. The two built-in providers are illustrative. Their versioned part records live in [parts](parts). Unavailable revisions fail closed. Save or reopen a v1 .kmassembly up to 30 KB. Export CSV for the BOM or JSON for the complete placement, contacts and service report.
+
+The [assembly adapter](../../sdk/assembly.ts) resolves the local frame and mate graph, groups identifiers by provider, revision and copy mode and checks all block pairs. At most 64 orthogonal blocks are supported. Clearance is the distance between separate boxes. Interference is the shortest translation along an axis to separate the pair. A 1 nm numerical band is classified as contact. Oblique poses are rejected. A service uses conservative inflated obstacles and six possible monotone orthogonal paths. A blocked path may have a longer detour. No force or stress follows from an overlap.
+
+[Tests](../../../tests/workshop85.test.ts) cover identity, independent edits, provider cleanup, clash, route and translation. [Project checks](../../../tests/studies72.test.ts) cover persistence, permissions, presets, invalid edits and undo. The [STEP comparison](../../../examples/assembly-v1/README.md) uses the same native project.

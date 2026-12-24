@@ -39,3 +39,7 @@ project owner's choice of outbound terms remain unresolved.
 ## v71 distribution inventory
 
 The postbuild check writes licenses/inventory.json in both distributions. It lists the locked npm inputs including build tools, upstream integrity information and the pinned STEP source reference. It also compares the three bundled notices with their checked-in copies. Embedded code, replacement and source distribution still require review. The project license decision remains with the owner.
+
+### v85 · Optional local validation tools
+
+The development environment already includes CadQuery 2.7.0, cadquery-ocp 7.8.1.1.post1, SciPy 1.17.0, NumPy 2.3.5 and ezdxf 1.4.5. Optional checks use these external installations only on the repository's own generated fixtures. No runtime dependency, binary, translator, library source, customer file or third-party example is added to the browser packages. The purpose is independent file parsing and numerical comparison. Ordinary Node tests run against owned inputs and recorded numeric observations. The browser never invokes Python. Any future redistribution of these tools requires its own review of upstream notices and transitive components.

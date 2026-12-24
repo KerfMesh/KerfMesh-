@@ -4,13 +4,22 @@
  import type {Studio,Value} from '../../sdk/studio'
  import {sketchPath,type Rule} from '../../sdk/profile'
  import {drawing,properties,encode,initial,type Drawing} from './model'
+ import {drawingDXF,drawingSVG} from './sheet'
  import {paint,plan,stl} from './output'
  let {studio,data}:{studio:Studio;data?:Drawing}=$props()
  const host=untrack(()=>studio),adapter=new DocumentService().register(drawing)
  const owner=adapter.create(untrack(()=>data)??initial()),view=owner.attach(true)
  let snap=$state.raw(view.snapshot()),edge=$state(0),rotation=$state(.64),message=$state('')
- let canvas:HTMLCanvasElement,saved=encode(view.snapshot().value),active=true
+ let showSheet=$state(false)
+ function output(type:string){
+  if(type==='dxf')return new Blob([drawingDXF(doc)],{type:'application/dxf'})
+  if(type==='sheet')return new Blob([drawingSVG(doc)],{type:'image/svg+xml'})
+  return type==='stl'?new Blob([stl(doc)],{type:'model/stl'}):
+    type==='svg'?new Blob([plan(doc)],{type:'image/svg+xml'}):new Blob([encode(doc)],{type:'application/json'})
+ }
+ let canvas=$state<HTMLCanvasElement>(),saved=encode(view.snapshot().value),active=true
  const doc=$derived(snap.value),p=$derived(doc.profile),registry=$derived(properties(doc))
+ const image=$derived(showSheet&&p.closed?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawingSVG(doc)):'')
  const outline=$derived(sketchPath(p).points.map(q=>q.x*1000+','+(300-q.y*1000)).join(' '))
  const edges=$derived(p.closed?p.points.length:Math.max(0,p.points.length-1))
  const curved=$derived(p.curves?.find(c=>c.edge===edge))
@@ -38,10 +47,9 @@
  }
  function download(type:string){
   attempt(()=>{
-   const blob=type==='stl'?new Blob([stl(doc)],{type:'model/stl'}):
-    type==='svg'?new Blob([plan(doc)],{type:'image/svg+xml'}):new Blob([encode(doc)],{type:'application/json'})
+   const blob=output(type)
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(blob);link.download='Profile.'+type;link.click()
+   link.href=URL.createObjectURL(blob);link.download=type==='sheet'?'Drawing.svg':'Profile.'+type;link.click()
    if(type==='kmsketch'){saved=encode(doc);host.changed()}
    setTimeout(()=>URL.revokeObjectURL(link.href),5000)
   })
@@ -70,6 +78,7 @@
  <button onclick={()=>host.open('Inputs')}>Inputs</button>
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
  <button onclick={()=>download('kmsketch')}>Save</button>
+ <button disabled={!p.closed} aria-pressed={showSheet} onclick={()=>showSheet=!showSheet}>Drawing sheet</button>
  <button disabled={!p.closed} onclick={()=>download('svg')}>SVG</button>
  <button disabled={!p.closed} onclick={()=>download('stl')}>STL · mm</button></header>
  <div class="bar">
@@ -80,6 +89,15 @@
  </div>
  {#if message}<div class="warning" role="alert">{message}</div>{/if}
  <div class="work">
+  {#if image}
+   <section class="paper">
+    <h2>Drawing sheet <small>500 × 400 mm</small></h2>
+    <div class="bar"><button onclick={()=>download('sheet')}>Sheet SVG</button><button onclick={()=>download('dxf')}>Sheet DXF</button>
+     <button onclick={()=>showSheet=false}>Back to sketch</button></div>
+    <img src={image} alt="Dimensioned local profile, enlarged vertex B and transverse section A–A"/>
+    <p>Detail B follows vertex 1. Line profile is a form tolerance note only. Edit the sheet in Parameters. Overlapping copies remain separate.</p>
+   </section>
+  {:else}
   <section><h2>{p.plane} profile <small>{p.gridM*1000} mm grid</small></h2>
    <svg role="img" aria-label="Sketch grid" viewBox="-18 -10 436 325" onpointerdown={draw}>
     <defs><pattern id={'grid-'+host.instance} width={p.gridM*1000} height={p.gridM*1000} patternUnits="userSpaceOnUse">
@@ -119,6 +137,7 @@
    <p>{doc.mode==='Revolve'?'Turns around the left axis of the grid.':'Copies follow the first sketch axis. Overlapping bodies remain separate.'}</p>
    <p>Sampled mesh · Check dimensions before fabrication.</p>
   </section>
+  {/if}
   <aside><h2>Parameters</h2>
    {#each registry.fields as f (f.id)}
     <label>{f.label} {f.unit}
@@ -151,6 +170,7 @@
  h2,label{justify-content:space-between;font-size:14px;margin:0 0 12px}
  small,p,span{font:13px system-ui;letter-spacing:0;color:#525960}svg,canvas{width:100%}svg{touch-action:none;cursor:crosshair}
  canvas{position:static;height:auto;cursor:default;touch-action:auto}select{appearance:auto}input{cursor:text}
+ .paper{grid-column:span 2}.paper img{width:100%}
  .preview{background:#e9ecee}section .bar{padding:5px 0}label input,label select{width:105px;box-sizing:border-box}
  .warning{padding:12px;color:#792f1a;background:#ffefd7}
  @media(max-width:1000px){.work{grid-template-columns:1fr 1fr}aside{grid-column:span 2}}

@@ -1,3 +1,5 @@
+import {spec as assembly} from '../src/addins/assembly/model'
+import {spec as climate} from '../src/addins/climate/model'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {airLoss,fanPoint} from '../src/sdk/airflow'
@@ -13,16 +15,17 @@ import {readSpace} from '../src/sdk/room-exchange'
 import {Shelf,restore} from '../src/addins/interior/shelf'
 import {routeProject} from '../src/sdk/addin-project'
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b)
-for(const spec of [cabinet,duct]){
+for(const spec of [cabinet,duct,assembly,climate]){
  test(spec.manifest.name+' typed edits, stale rejection, rollback, undo, reload and disposal',()=>{
-  const a=studyAdapter(spec),saved=openStudy(spec),key=spec===cabinet?'width':'diameter'
+  const a=studyAdapter(spec),saved=openStudy(spec)
+  const [key,next]=spec===cabinet?['width',1100]:spec===assembly?['leftX',200]:spec===climate?['thickness',125]:['diameter',290]
   const d=new DocumentService().register(a),owner=d.create(saved),view=owner.attach(true)
   const read=()=>view.snapshot().value
   const inputs=new Inputs(a.format,{document:saved.id,fields:()=>registry(spec,saved.id),
    revision:()=>view.snapshot().revision,read:k=>read().values[k],locate(){},
    commit:changes=>view.commit(view.snapshot().revision,[{changes}]),
    undo:()=>view.step(view.snapshot().revision,-1),redo:()=>view.step(view.snapshot().revision,1)},()=>true)
-  const change=inputs.proposeMeasured([{id:key,unit:'mm',value:spec===cabinet?1100:290}])
+  const change=inputs.proposeMeasured([{id:key,unit:'mm',value:next}])
   inputs.apply(change);assert.throws(()=>inputs.apply(change))
   const value=read()
   assert.throws(()=>inputs.apply(inputs.propose({[key]:-1})))
@@ -31,7 +34,7 @@ for(const spec of [cabinet,duct]){
   inputs.undo();assert.deepEqual(read(),saved)
   inputs.redo();assert.deepEqual(read(),value)
   const file=saveStudy(spec,value)
-  assert.equal(routeProject('Test.'+spec.manifest.project!.extension,file.length,[duct.manifest,cabinet.manifest],()=> 'Enabled'),spec.manifest)
+  assert.equal(routeProject('Test.'+spec.manifest.project!.extension,file.length,[duct.manifest,cabinet.manifest,climate.manifest,assembly.manifest],()=> 'Enabled'),spec.manifest)
   assert.deepEqual(openStudy(spec,file),value)
   assert.deepEqual(spec.calculate(openStudy(spec,file)),spec.calculate(value))
   view.release();owner.close();d.unregister();assert.throws(()=>read())

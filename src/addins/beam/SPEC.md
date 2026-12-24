@@ -1,4 +1,4 @@
-# Beam Lab 0.3.0
+# Beam Lab 0.4.0
 
 Use Apps → Beam Lab, or open a local `.kmbeam` study. An edit to span and load location can be made together through Inputs. All coordinates measure from the left support. Both pressures use the corresponding nominal contact area. Load positions are inactive when their force is zero. Save retains input units, original source text and revision. JSON includes the input document, SI model, response and comparison diagnostics. CSV contains stations including both sides of shear discontinuities.
 
@@ -27,3 +27,13 @@ Select **Steel reference**. The nominal card pairs the [SCI modulus](https://ste
 Longitudinal bending stress is −M y/I. Each station has nine ordinates from the top to bottom surface. The neutral axis is zero. The chart rescales with the maximum absolute stress. Compare **Third points** against the [independent solution](../../../tests/member73.test.ts) and [stress checks](../../../tests/engineering84.test.ts). The 30 kN m plateau gives opposite surface stresses of magnitude 18 MPa and the exact section gives 15.525 mm peak displacement.
 
 Run the convergence check and download its JSON. Check the revision, document, solver, six refinement levels, material provenance and stress grid. The [built worker check](../../../scripts/study-smoke.mjs) tests that payload. [Rigid body tests](../../../tests/dynamics.test.ts) exercise Rapier independently of the elastic calculation.
+
+## Step response, bearing reactions and separate friction study
+
+Select **Steel reference → Run convergence check**. The worker retains the original static solution and separately applies half and full total force as an instantaneous sinusoidal line load on a pinned and roller-supported uniform span. Both cases start from rest. This load shape excites the first mode alone. The chart covers one undamped period. The projected mass is ρAL/2, force Pπ/4 and elastic stiffness EIπ⁴/(2L³). Midspan displacement is the equilibrium modal displacement times (1 − cos ωt). Each vertical reaction is P(1 − cos ωt)/2.
+
+The [response adapter](../../sdk/response.ts) compares the average acceleration method at 32, 64, 128 and 256 steps. The downloadable JSON includes time in seconds, displacement in metres, speed, acceleration, force imbalance, energy drift, stress and errors. A constant horizontal push acts separately on a 10 kg test shoe with illustrative friction coefficient 0.2. A 10 N push sticks and 30 N slides. Compare the integrating slider with constant acceleration and displacement a t²/2. This test does not feed a horizontal reaction back into vertical bending.
+
+The SDK accepts up to 16 named cases with sourced pairs and optional elastic and cyclic stress limits. Demand ratios require positive limits. Cyclic comparison also requires the matching mean stress and cycle count. The hosted examples supply no strength limits. The results predict neither service life nor earthquake safety. Geometric interference remains an independent Assembly Lab calculation.
+
+Run `python scripts/validate85.py` for an independent consistent-mass finite element solution at 4, 8, 16 and 32 elements. For the 2 m steel reference, the first frequency converged from 58.648490 to 58.633269 Hz against 58.633265 Hz analytically. With 1,000 N total force, the largest difference from a separate adaptive time integration was 3.57 × 10⁻⁸ m. See the [reference checks](../../../tests/engineering85.test.ts).

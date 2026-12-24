@@ -36,6 +36,8 @@ const {input}=solve({id:'fixture',values:beam.presets['Third points']})
 const job={revision:55,refine:true,member:input}
 const report=await exercise('beam',job,{...job,revision:-1})
 assert.equal(report.revision,55)
+assert.equal(report.transient.cases.length,2)
+assert.equal(report.transient.cases[1].levels.at(-1).steps,256)
 assert.equal(report.stress.document,"fixture")
 assert.equal(report.stress.fibres.length,9)
 assert.ok(Math.abs(report.stress.maximumPa-18e6)<1e-6)

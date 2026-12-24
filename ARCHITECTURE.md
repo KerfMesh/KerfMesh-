@@ -924,3 +924,9 @@ net share. A missing SKU prevents a complete total. Room finish assumptions
 include all four walls less two openings, even in the cutaway. Cabinet area
 and edge allowances approximate panel fabrication. A sheet option rounds
 area to 2.44 by 1.22 m multiples without checking cutting feasibility.
+
+### v85 · Bounded engineering adapters
+
+Assembly Lab and Climate Lab reuse the Study host for fields, commands, recovery, projects and exports. Their manifests load with the registry. Calculation code loads with the selected add-in. The assembly adapter resolves local frames through the mechanism service, then evaluates orthogonal box pairs and delegates the service path to the routing adapter. Linked part identity includes its provider and revision. The step comparison pairs explicit paths and aliases. The host can provide a licensed conversion adapter with a file-specific approval. No conversion provider is registered.
+
+Beam statics, normal modes and transient bending remain separate from collision and rigid-body simulation. The beam worker owns time integration and revision checks. Environmental models expose explicit boundaries and sensitivity ranges. The [validation scripts](scripts/validate85.py) are optional development tools. They are absent from both shipped distributions.

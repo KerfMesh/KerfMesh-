@@ -2,10 +2,10 @@ import {profileAdapter,sketchPath,extrusions,type Profile,type ProfileCommand,ty
 import {revolution} from '../../sdk/turn'
 import type {DocumentAdapter} from '../../sdk/documents'
 import type {Field,Changes} from '../../sdk/studio'
-export type Drawing={profile:Profile;mode:'Extrude'|'Revolve';note:string;toleranceMm:number}
+export type Drawing={profile:Profile;mode:'Extrude'|'Revolve';note:string;toleranceMm:number;annotation?:string;cutPercent?:number;zoom?:number;formMm?:number}
 type Command=ProfileCommand|{type:'edit';changes:Changes}|{type:'clear'|'sample'}
 export function initial(id:string=crypto.randomUUID()):Drawing{
- return {mode:'Extrude',note:'Mounting plate',toleranceMm:.2,profile:{id,plane:'XY',gridM:.005,
+ return {mode:'Extrude',note:'Mounting plate',toleranceMm:.2,annotation:'',cutPercent:50,zoom:3,formMm:0,profile:{id,plane:'XY',gridM:.005,
   points:[{x:.04,y:.04},{x:.28,y:.04},{x:.28,y:.18},{x:.04,y:.18}],closed:true,
   rules:[{a:0,b:1,kind:'horizontal'},{a:0,b:1,kind:'width',metres:.24},
    {a:1,b:2,kind:'vertical'},{a:1,b:2,kind:'height',metres:.14},{a:2,b:3,kind:'horizontal'},{a:0,b:3,kind:'vertical'}],
@@ -30,6 +30,7 @@ function applyDimension(p:Profile,key:string,v:unknown){
 function edit(d:Drawing,values:Changes){
  const p=d.profile,b=p.features[0]
  for(const [key,v] of Object.entries(values)){
+  if(['annotation','cutPercent','zoom','formMm','note'].includes(key)){Object.assign(d,{[key]:v});continue}
   switch(key){
    case 'plane':p.plane=v as Plane;break
    case 'mode':d.mode=v as Drawing['mode'];break
@@ -37,11 +38,16 @@ function edit(d:Drawing,values:Changes){
    case 'depth':b.depthM=Number(v)/1000;break
    case 'pitch':b.pitchM=Number(v)/1000;break
    case 'count':b.count=Number(v);break
-   case 'note':d.note=String(v);break
    case 'tolerance':d.toleranceMm=Number(v);break
    default:applyDimension(p,key,v)
   }
  }
+}
+function validateSheet(d:Drawing){
+ const ok=(n:unknown,lo:number,hi:number)=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi
+ if(!ok(d.cutPercent,1,99)||!ok(d.zoom,1,20)||!ok(d.formMm,0,10))throw Error('Invalid sheet dimensions.')
+ const note=d.annotation===undefined?'':d.annotation
+ if(typeof note!=='string'||note.length>100||/[\x00-\x1f\x7f]/.test(note+d.note))throw Error('Check annotation.')
 }
 function validHeader(d:Drawing){
  return typeof d.profile.id==='string'&&['Revolve','Extrude'].includes(d.mode)&&typeof d.note==='string'&&d.note.length<=100&&
@@ -57,6 +63,7 @@ export const drawing:DocumentAdapter<Drawing,Command>={
  format:'kerfmesh.sketch',version:1,
  validate(d){
   if(!validHeader(d))throw Error('Check title and tolerance.')
+  validateSheet(d)
   const p=d.profile
   if(p.rules.some(r=>r.metres!==undefined&&!['width','height'].includes(r.kind)))throw Error('Invalid driving constraint')
   profileAdapter.validate(p);checkBody(p)
@@ -93,6 +100,10 @@ export function properties(d:Drawing){
  }
  add('note','Drawing title',d.note,{type:'text',trackable:false,unit:''})
  add('tolerance','Tolerance ±',d.toleranceMm,{min:0,max:10})
+ add('cutPercent','Cut height',d.cutPercent??50,{unit:'%',min:1,max:99})
+ add('zoom','Detail zoom',d.zoom??3,{unit:'×',min:1,max:20})
+ add('formMm','Line profile B (0 off)',d.formMm??0,{min:0,max:10})
+ add('annotation','Sheet annotation',d.annotation??'',{type:'text',trackable:false,unit:''})
  return {fields,values}
 }
 export function encode(d:Drawing){return JSON.stringify({application:'kerfmesh.sketch',version:1,id:d.profile.id,drawing:d})}

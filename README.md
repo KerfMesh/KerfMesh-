@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**Apps → Assembly Lab** checks a sliding fixture, service path and bill of materials. Try the [native fixture and STEP comparison](examples/assembly-v1/README.md). **Climate Lab** estimates heat loss, fan flow and daylight. **Beam Lab → Run convergence check** includes the dynamic response. **Sketch Workshop → Drawing sheet** exports a section and detail as SVG or DXF.
+
 **Apps → SDK examples** opens the [SDK 1.0.0 guide and templates](examples/sdk-v1/README.md). After `npm run build`, use `dist/sdk-v1/index.html` or `hosted/sdk-v1/index.html` to open a standalone 2D, 3D or hybrid panel designer. The build checks both SDK distributions.
 
 **Interior Designer → Budget → Room finish schemes** lets you preview and price coordinated furniture finishes. Compare the options, including a match to enabled scan colours, and apply or cancel them together. [Details](src/addins/interior/SPEC.md).

@@ -12,7 +12,7 @@ export interface FormatInfo {
   readonly guidance:string
 }
 
-const external = 'No native reader. Resolve linked parts in the source application, then export one STEP assembly or use a licensed translator outside KerfMesh. Check units, placement and part count after conversion.'
+const external = 'No native reader. Resolve linked parts in the source application, then export one STEP assembly or use a licensed translator outside KerfMesh. No upload is enabled. Confirm the files and destination before translation. Check units, placement and part count after conversion.'
 const neutral = 'No direct reader. Request a STEP export for CAD inspection or a static GLB for visual review. Mesh exports lose native CAD faces.'
 const drawing = 'No drawing reader in 3D Viewer. Request the original 3D model exported as STEP. A drawing alone cannot restore solid geometry.'
 const formats:FormatInfo[] = [

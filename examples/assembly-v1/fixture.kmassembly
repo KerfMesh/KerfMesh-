@@ -1,0 +1,1 @@
+{"application":"kerfmesh.assembly","version":1,"id":"fixture","values":{"rail":"guide@1","part":"standard@1","width":100,"right":"Linked","copyPart":"standard@1","copyWidth":80,"leftX":160,"rightX":440,"turn":"90°","routeX":300,"bore":20,"clearance":5}}

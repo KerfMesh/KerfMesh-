@@ -6,6 +6,20 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v85 · Five existing entries closed
+
+Open entries fell from **29 to 24**. The 215 descriptions, their order and the earlier closures are unchanged. At this revision run `node scripts/roadmap-audit.mjs d84600b 5 HEAD`.
+
+| Entry | Evidence |
+| --- | --- |
+| E31/E33 solver adapters | [Pinned beam and time history](src/addins/beam/SPEC.md) and [Climate Lab](src/addins/climate/SPEC.md) |
+| Drawing authoring | [Sections, details, tolerances, SVG and DXF](src/addins/sketch/SPEC.md) |
+| Assembly | [Sliding fixture, independent and linked parts, clearance, routing and BOM](src/addins/assembly/SPEC.md) |
+| Load cases and diagnostics | [Bearing reactions, friction tests, stress limits and convergence](tests/engineering85.test.ts) |
+| S26.1 conversion verification | [Native fixture, recorded STEP paths, losses and consent boundary](examples/assembly-v1/README.md) |
+
+These checks cover the documented model classes and one owned assembly. The separate device, supplier, field validation and production gates remain open.
+
 ### v84 · Five existing entries closed
 
 The open count fell from **34 to 29**. All checklist descriptions and their order are unchanged. Reproduce this comparison from the v84 commit with `node scripts/roadmap-audit.mjs c2d7b1c 5 HEAD`.
@@ -200,7 +214,7 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
 - [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
-- [ ] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
+- [x] E31/E33: separate validated structural, modal/dynamic and environmental solver adapters, never use rigid-body engine for stress or earthquake certification.
 
 See [epic register](EPICS.md) for professional acceptance criteria. Browser-first and local-only by default; backend investments remain gated by customer demand (E19).
 
@@ -314,10 +328,10 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)
 - [x] Command-driven sketch geometry and constraints; dimensions, snapping, profiles, planes and parametric feature history with undo/redo.
 - [ ] Primitives, extrude, revolve, booleans, fillets/chamfers, shells, patterns; stable topology references and explicit invalidation.
-- [ ] 2D drawings, section/detail views, saved dimensions and annotations, tolerance/GD&T groundwork and neutral exports.
+- [x] 2D drawings, section/detail views, saved dimensions and annotations, tolerance/GD&T groundwork and neutral exports.
 
 ## v0.8 — Assembly and engineering (E8–E14/E25)
-- [ ] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
+- [x] Assembly instances, mates, BOM, interference/clearance, catalog providers, linked/independent library parts and generic routing.
 - [x] ASM-01 — Preview a single revolute or sliding joint, including a picked STEP cylinder axis, one optional signed parallel drive and portable .km storage.
 - [x] ASM-02 — Ordered tree of parallel drives, branch selection, signed ratios, cycle rejection, portable v3 projects and an interactive three-gear example.
 - [x] ASM-03 / S8.5 — Paused-pose mesh clearance, crossing and contact classification, linked or chosen pairs and projected witnesses.
@@ -327,14 +341,14 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] ASM-07 / S8.5 — Continuous search for first mesh contact along a rotational range with linked shafts, reverse traversal, witness preview and explicit unresolved results.
 - [ ] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
 - [x] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
-- [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
+- [x] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
 - [x] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
 - [x] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
 
 ## Cross-release epic E26 — Engineering Tool Friction
 
 - [x] S26.1 — File guide v1.0, local selection checks and import diagnostics. Show the available readers, STEP preview, companion requirements and external conversion options.
-- [ ] S26.1 — Verify a permitted assembly against its STEP export. Compare units, occurrence paths, transforms, missing references and lost data. Gate native translation on a licensed adapter and consent.
+- [x] S26.1 — Verify a permitted assembly against its STEP export. Compare units, occurrence paths, transforms, missing references and lost data. Gate native translation on a licensed adapter and consent.
 - [x] S26.2 — Add 500-part glTF examples, local draw statistics, a repeatable CPU benchmark, cached bounds and conservative culling. Check 10M rejection.
 - [x] S26.2 — Match translated copies of glTF and GLB primitives, reuse geometry in shaded WebGL batches and retain independent inspection meshes. Report active instance counts and shaded draw calls.
 - [x] S26.2 — Stream decoded glTF and GLB bounds, stage large scenes in cancellable groups and reduce small repeated CPU parts during navigation. Check full-detail picks and settled pixels.

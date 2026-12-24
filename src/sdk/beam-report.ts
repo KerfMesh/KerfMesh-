@@ -1,3 +1,5 @@
+import {referenceCases} from './response'
+export {responseCases,type TestCase} from './response'
 import {stressField} from './beam-field'
 export {stressField,materialRecord,nominalSteel} from './beam-field'
 import {convergence} from './beam-check'
@@ -16,7 +18,7 @@ function resolveJob(job:BeamJob){
 }
 function details(job:BeamJob,analysis?:ReturnType<typeof analyzeMember>){
  if(!analysis||!('refine' in job)||job.refine!==true)return {}
- return {refinement:convergence(analysis),stress:stressField(analysis)}
+ return {transient:referenceCases(analysis),refinement:convergence(analysis),stress:stressField(analysis)}
 }
 export function beamReport(input:BeamJob){
  const {material:m,study:s,revision,analysis}=resolveJob(structuredClone(input))
