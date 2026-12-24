@@ -1,8 +1,8 @@
-# INT-01 · Interior Designer 0.26.0
+# INT-01 · Interior Designer 0.27.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
-The six tray shortcuts include Bench and Chair. Open Library for 30 more pieces.
+The six tray shortcuts include Bench and Chair. Open Library for 510 more pieces.
 Verify 50 mm snap, placement cancellation, a fresh ID per copy and undo.
 Reject an edit that overlaps the sofa with the table. Reject files over
 200 KB, duplicate IDs, unsupported versions and unrecognized finishes.
@@ -247,7 +247,7 @@ totals in INR. A missing price is incomplete and disables the affected choice.
 
 ## v81 · Room collections
 
-Open **Library +30** to browse all 36 built-ins alongside any saved presets. Choose a category or search for an alias such as *almirah*, *study table* or *TV stand*. Grid and list share the same filters. New model descriptions list width × depth × height in mm and an illustrative mass. Choose Configure for dimensions in metres, mass in kg and a compatible finish. Preview, turn, move and place. Replace groups alternatives by room. Correct type → More furniture reclassifies a scanned box while retaining its measured dimensions when they fit. It does not add automatic recognition.
+Open **Library +510** to browse all 516 built-ins alongside any saved presets. Choose a category or search for an alias such as *almirah*, *study table* or *TV stand*. Grid and list share the same filters. New model descriptions list width × depth × height in mm and an illustrative mass. Choose Configure for dimensions in metres, mass in kg and a compatible finish. Preview, turn, move and place. Replace groups alternatives by room. Correct type → More furniture reclassifies a scanned box while retaining its measured dimensions when they fit. It does not add automatic recognition.
 
 The [catalog](collection/catalog.ts) is a separate on-demand module. Six starter shortcuts work without it. The Library, replacement picker, saved components and file readers load bundled definitions before use. Thumbnails use the room renderer with a local queue. No product downloads, external suppliers or camera access are needed for manual design. A room still supports 32 placed objects. New names require this version or later when reopening projects or importing backups.
 
@@ -260,7 +260,7 @@ Material allowances use the largest rectangular face of each panel for 18 mm ply
 - Open a different .kmi project, apply a change and choose Apps → Device recovery → Download current project. Reopen the file and check the new document ID and edit. The download uses the committed project even when autosave has paused. A stored download uses the selected generation. A cancelled drag must ignore a delayed touch click while still permitting keyboard activation.
 - Living room → Floor plan offers eight templates. Offset front notch uses Cut from left, Offset right notch uses Cut from back and Offset column uses both. Measure to the nearer edge of the cut in metres and leave 0.5 m on each enclosed side. In a 5 × 4 m room a 1.2 × 1 m column leaves 18.8 m² of floor. Check the plan, 3D, clearance, estimate and .kmspace transfer. Arbitrary wall chains remain open.
 - In Camera ruler, choose Compare another reading and mark the same endpoints again. The change uses the original AR lengths when available. Camera lengths and the applied latest reading are rounded to 10 mm. Repetition checks consistency only. Switching dimensions clears the comparison.
-- In scan review, Match by size compares nominal width, depth and height across the 36 built-ins, including a quarter turn. Each difference must be within 120 mm and 16% of nominal. Inspect up to three alternatives and confirm type and facing. A turn swaps the local width and depth along with their measurement records. Undo review restores the earlier classification. Sizes alone cannot establish identity.
+- In scan review, Match by size compares nominal width, depth and height across the 516 built-ins, including a quarter turn. Each difference must be within 120 mm and 16% of nominal. Inspect up to three alternatives and confirm type and facing. A turn swaps the local width and depth along with their measurement records. Undo review restores the earlier classification. Sizes alone cannot establish identity.
 - Scan room → Check scans against tape or laser accepts a review limit from 1 to 500 whole mm. Use at least three independently timed scans of the same room, axes and method. Each axis uses the largest observed absolute error plus the declared reference uncertainty. Unknown uncertainty blocks a positive result. The review summary omits room dimensions, dates and individual readings. Always check dimensions on site before fabrication. Device accuracy remains unverified.
 
 ## PHY-03 · Static contact and independent validation
@@ -278,3 +278,20 @@ In Library, review changes before applying a .kmlib backup. A newer patch of the
 A complete INR rate file may include a quote object with number, positive integer revision and until (inclusive ISO calendar day). The budget shows expiry based on the UTC date. A quote cannot expire before its effective date. A lower revision for the same supplier and number is refused. Conflicting prices or dates at the same revision are refused when the current prices have no local edits. Verify supplier identity and original rates separately.
 
 For a tape or laser dimension without a camera observation, compare the reading before applying it. The signed error is the candidate minus the reference in mm. AR uses the unrounded segment. A zero reference margin means unknown. Export excludes endpoints, IDs and actual lengths. Keep the original manual value for subsequent tests.
+
+## v0.27 · Expanded catalog and navigation
+
+The [component index](../../../COMPONENTS.md) lists 36 retained identifiers and 480 new ones. Each of 24 families provides four base designs and five construction options per design. The descriptive name is the key in project files and local presets. Use 0.27 or later to reopen the new designs. The 32-object room limit and 64 saved presets are independent of catalog size.
+
+A single on-demand module provides the 510 additional definitions and geometry recipes. The provider returns snapshots in groups of 192, 192 and 132 including the starters. The workspace displays at most 12 results per page. Search matches all terms across names, tags and metadata. Replacement and scan correction use paged category lists. The thumbnail cache retains the starters, Object and at most 80 additional models.
+
+Mass, hardware and material quantities are estimates for planning. Quotes do not cover appliance internals, electrical fittings, plumbing or accessories. A lamp models the fixture shape only. Additional joinery and fixture details need supplier review. Scan matching suggests similar envelopes for manual review.
+
+Camera-only frames reference the last full room in the render worker. A thumbnail cannot replace that room. Geometry edits, plan changes and motion poses refresh the geometry. Simulation playback and the workspace panel load when requested. The [build check](../../../scripts/interior-budget.mjs) measures generated JavaScript and enforces the existing entry and worker limits plus a 20 KiB compressed catalog limit.
+
+### Library regression checks
+
+1. Open the hosted preview with an empty preset store. Confirm the six tray shortcuts and 516 built-ins across 43 pages. Check the last page, then narrow the results with *globe lamp*. Five matches should remain.
+2. Preview the shelf stand, rotate it, place it and verify the room total changes. Undo and redo must remove and restore the same piece and price.
+3. Save a personal preset, close the panel and reopen Library. Reload with that preset still stored and repeat. The panel must settle without repeated provider refreshes. The source filter for KerfMesh Atelier must still show 516 built-ins, with saved items counted separately.
+4. Check navigation while thumbnails render. Zoom, select, open Physics, then return to Design. A room frame must never display a thumbnail scene. Check that closing and reopening Apps and Inputs also works after the first lazy panel mount.

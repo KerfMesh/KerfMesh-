@@ -1,6 +1,7 @@
 <script lang="ts">
  import {showCut} from './cut-fields'
- import {collection} from './stock'
+ import {additional} from './collection/size'
+ import {collection,catalogPage} from './stock'
  import {onMount,untrack} from 'svelte'
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
@@ -27,26 +28,22 @@
  let shelf=$state.raw<Shelf>()
  let awake=false,manage=$state(false)
  let removeLocal:(()=>void)|undefined
- async function loadShelf(save?:Item,force=false){
+ async function loadShelf(save?:Item,force=false,announce=true){
    try{
     if(!shelf){
      if(!force&&!save&&!localStorage.getItem(libraryKey))return
-     const [{Shelf,restore}]=await Promise.all([import('./shelf'),collection()])
+     const [{Shelf,savedComponents}]=await Promise.all([import('./shelf'),collection()])
      if(!awake||host.signal.aborted)return
      if(!shelf){
       const local=new Shelf(localStorage)
-      removeLocal=host.catalog.register({id:savedProvider,items:local.items,
-       resolve:async(id,signal)=>{signal.throwIfAborted();local.refresh();return local.items.find(i=>i.id===id)},
-       configure:async d=>(await import('./configure')).configure(restore(local.find(d),0,0),p=>insert(p.kind,p)),
-       thumbnail:d=>thumbnail(local.find(d).recipe.kind),
-       preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
-       drag:(d,phase,x,y)=>drag(d,phase,x,y,!incoming&&phase!=='cancel'?restore(local.find(d),0,0):undefined),
-       remove:d=>local.remove(d.id,d.version),cancel})
+      removeLocal=host.catalog.register(savedComponents(local,savedProvider,{
+       thumbnail,insert:p=>insert(p.kind,p),drag,cancel,incoming:()=>!!incoming,room:()=>doc.room
+      }))
       shelf=local
      }
     }else if(!save)shelf.refresh()
     if(save&&save===part&&!busyEdit){shelf.save(save);host.open('Library')}
-    host.changed()
+    if(announce)host.changed()
    }catch{if(save)error='Could not save the component. Check device storage and the 64-item limit.'}
  }
  function recordPlacement(p:Item){
@@ -367,37 +364,18 @@
    const ctl=job=new AbortController(),id=selected,rev=revision
    const stale=()=>ctl.signal.aborted||rev!==revision||selected!==id||tab!=='Physics'
    try{
-    const joint=kind==='entry'||kind==='hinge'||kind==='slide'?kind:undefined
-    const [{simulate},adapter]=await Promise.all([import('../../sdk/dynamics'),joint?import('./joints'):import('./push')])
+    const {playback}=await import('./playback')
     if(stale())return
-    const push='pushStudy' in adapter?adapter.pushStudy(doc,id,kind as Direction,rev):undefined
-    const study='motion' in adapter?adapter.motion(doc,id,joint!,rev):push!.study
-    const solved=await simulate(study,ctl.signal)
+    const {solved,end,step}=await playback(doc,id,kind,rev,ctl.signal)
     if(stale()||solved.revision!==rev)return
     result=solved
-    const hit=solved.frames.find(f=>f.contact)
-    const obstacle=push&&hit?.hit!==undefined?push.labels[hit.hit]:undefined
-    const contact=obstacle?'Contact with '+obstacle:hit?'Contact detected':'No obstruction'
-    const end=push&&'safePosition' in adapter?adapter.safePosition(doc,push,solved.frames):undefined
     const start=performance.now()
     const frame=(time:number)=>{
       if(stale())return
-      const i=Math.min(solved.frames.length-1,Math.floor(Math.max(0,time-start)*solved.hz/1000))
-      const f=solved.frames[i],more=i<solved.frames.length-1
-      let measure:string
-      if(push&&'position' in adapter){
-       displaced=more?adapter.position(push,f):end??push.selected
-       const distance=Math.hypot(displaced.x-push.selected.x,displaced.z-push.selected.z)
-       measure=kind+' · '+(distance*1000).toFixed(0)+' mm'
-       scene?.update(withPiece(doc,displaced),undefined,undefined,more)
-      }else{
-       const value=joint==='slide'?Math.max(0,Math.min(study.joint!.travel,f.center[2]-study.body.center[2])):f.angle
-       pose={id,kind:joint!,value}
-       measure=joint==='slide'?(value*1000).toFixed(1)+' mm':(value*180/Math.PI).toFixed(1)+'°'
-       scene?.update(doc,undefined,pose,more)
-      }
-      status=measure+' · '+(more?'Simulating':contact)
-      if(more)animation=requestAnimationFrame(frame)
+      const sample=step(time-start)
+      pose=sample.pose;displaced=sample.displaced;status=sample.message
+      scene?.update(displaced?withPiece(doc,displaced):doc,undefined,pose,sample.more)
+      if(sample.more)animation=requestAnimationFrame(frame)
       else {running=false;proposal=end}
     }
     animation=requestAnimationFrame(frame)
@@ -438,15 +416,21 @@
  onMount(()=>{
    bind()
    scene=viewport(canvas,{physics:()=>tab==='Physics',cameraChanged:()=>cameraTick++,select:id=>tab==='Physics'?pickTarget(id):select(id),move,begin,drop,tool:()=>tool,magnify:v=>percent=v,
-     thumbnail:(kind,url)=>images[providerId+'/'+kind]=url,
+     thumbnail:(kind,url,expired)=>{
+      if(expired)delete images[providerId+'/'+expired]
+      images[providerId+'/'+kind]=url
+     },
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{awake=v;scene?.visible(v);if(!v){metrics=false;opening++;scanning=measuring=undefined;resetStudy()}else void loadShelf()})
+   host.visible(v=>{awake=v;scene?.visible(v);if(!v){metrics=false;opening++;scanning=measuring=undefined;resetStudy()}})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,
-    discover:async signal=>{const more=await collection();signal.throwIfAborted();return [...items,...more]},
+    async discoverPage(page,signal){
+     if(!page)await loadShelf(undefined,false,false)
+     return catalogPage(page,signal)
+    },
     transfer:async()=>{
      await loadShelf(undefined,true)
      if(!shelf||!awake||host.signal.aborted)throw Error('Device library unavailable.')
@@ -508,7 +492,7 @@
   <button class="paper" disabled={!!draft||!!preview} onclick={save}><Icon name="save"/>Save{doc!==saved?' •':''}</button>
  </div>
  <div class={["atelier",{expanded:drawer}]}>
-  <ComponentTray more={30} catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
+  <ComponentTray more={additional} catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
   <div class="stage">
    <div class="hud">
     <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={()=>openScan()}><Icon name="camera"/><span>Scan room</span></button>
@@ -557,17 +541,16 @@
      {preview?valid?preview.kind+' · '+preview.x.toFixed(2)+' × '+preview.z.toFixed(2)+' m':'Blocked · Find clear floor':'Drag onto the floor'}
     </div>
    {:else if preview}
-    <div class="placingBar" role="group" aria-label="Placement preview">
-     <span role="status" aria-atomic="true">{valid?preview.kind+(preview.link?' · linked':''):'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
-     {#if host.tracker&&navigator.xr}<button onclick={()=>openScan(true)}>AR</button>{/if}
-     <button aria-label="Turn preview"  onclick={()=>rotate(90)}><Icon name="rotate"/></button>
-     {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
-     <button aria-label="Move left 5 cm" onclick={()=>move(preview!.x-.05,preview!.z)}>←</button>
-     <button aria-label="Move toward back 5 cm" onclick={()=>move(preview!.x,preview!.z-.05)}>↑</button>
-     <button aria-label="Move toward front 5 cm" onclick={()=>move(preview!.x,preview!.z+.05)}>↓</button>
-     <button aria-label="Move right 5 cm" onclick={()=>move(preview!.x+.05,preview!.z)}>→</button>
-     <button onclick={cancel}>Cancel</button><button class="primaryKM" disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
-    </div>
+    {#await import('./PlacementBar.svelte')}
+     <div class="placingBar" role="status">Opening placement controls… <button onclick={cancel}>Cancel</button></div>
+    {:then controls}
+     <controls.default {preview} {valid} {previewChange} {impact} {warning} {findSpace} {cancel} {move}
+       ar={host.tracker&&navigator.xr?()=>openScan(true):undefined} turn={()=>rotate(90)} place={()=>place()}/>
+    {:catch}
+     <div class="placingBar" role="alert">Placement tools unavailable.
+      <button onclick={cancel}>Cancel</button><button disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
+     </div>
+    {/await}
    {/if}
    <div class="zoom" role="group" aria-label="Room navigation">
     {#each tools as t}
@@ -651,7 +634,7 @@
         <p>{doc.parts.filter(p=>p.link===part?.link).length} linked · Shared size and finish. Independent placement and physics.</p>
        {:else}<small>Linked copies share size and finish in this room.</small>{/if}
        <button class="wide" disabled={busyEdit} onclick={()=>loadShelf(part)}>Save to my components</button>
-       <button class="wide" aria-expanded={manage} onclick={()=>manage=!manage}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
+       <button class="wide" aria-expanded={manage} onclick={()=>{manage=!manage;if(manage)void loadShelf()}}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
        {#if manage}
         {#key part}
          {#await import('./Groups.svelte')}

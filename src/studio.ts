@@ -4,7 +4,7 @@ import { startup } from './workspace/startup'
 import { mount, unmount } from 'svelte'
 import type { Manifest,Entry } from './sdk/studio'
 import { Suite } from './workspace/suite.svelte'
-import Hub from './workspace/Hub.svelte'
+import PanelHost from './workspace/PanelHost.svelte'
 import './viewer/style.css'
 import './viewer/layout.css'
 import './workspace/studio.css'
@@ -39,6 +39,6 @@ for(const [path,meta] of Object.entries(manifests)) {
     return entry.openProject(target,studio,project)
   }})
 }
-const hub=mount(Hub,{target:root,props:{suite}})
+const hub=mount(PanelHost,{target:root,props:{suite}})
 void suite.show(startup(location.search,suite.packages.filter(p=>suite.status(p.meta)==='Enabled').map(p=>p.meta.id)))
 if(import.meta.hot)import.meta.hot.dispose(()=>{void suite.workspace.close();void unmount(hub)})

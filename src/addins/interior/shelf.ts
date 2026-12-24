@@ -1,5 +1,5 @@
 import {make,sample,validate,validPresetVersion,type Item} from './design'
-import type {Definition} from '../../sdk/studio'
+import type {Definition,Provider} from '../../sdk/studio'
 
 type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'friction'|'duration'|'offsetX'|'offsetZ'|'pushForce'|'forceHeight'|'insetMm'|'load'>
 export type Saved=Definition & {recipe:Recipe}
@@ -111,4 +111,23 @@ export class Shelf {
   if(!saved)throw Error('Refresh the library and select the component again.')
   return saved
  }
+}
+
+type Placement={
+ thumbnail:(id:string)=>string|undefined
+ insert:(p:Item)=>void
+ drag:(d:Definition,phase:'move'|'drop'|'cancel',x:number,y:number,custom?:Item)=>void
+ cancel:()=>void
+ room:()=>{width:number;depth:number}
+ incoming:()=>boolean
+}
+export function savedComponents(local:Shelf,id:string,ui:Placement):Provider{
+ const piece=(d:Definition)=>restore(local.find(d),0,0)
+ return {id,items:local.items,
+  resolve:async(key,signal)=>{signal.throwIfAborted();local.refresh();return local.items.find(i=>i.id===key)},
+  configure:async d=>(await import('./configure')).configure(piece(d),ui.insert),
+  thumbnail:d=>ui.thumbnail(local.find(d).recipe.kind),
+  preview:d=>ui.insert(restore(local.find(d),ui.room().width/2,ui.room().depth/2)),
+  drag:(d,phase,x,y)=>ui.drag(d,phase,x,y,!ui.incoming()&&phase!=='cancel'?piece(d):undefined),
+  remove:d=>local.remove(d.id,d.version),cancel:ui.cancel}
 }

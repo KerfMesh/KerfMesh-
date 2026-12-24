@@ -29,3 +29,4 @@ for(const prefix of prefixes){
  assert.ok(chunk&&statSync(assetsDir+chunk).size>0,'Missing hosted chunk '+prefix)
 }
 console.log('Verified both distributions and generated license inventories with',inventory.length,'npm entries')
+if(existsSync('src/addins/interior'))await import('./interior-budget.mjs')

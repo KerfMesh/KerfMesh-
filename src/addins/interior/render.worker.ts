@@ -1,3 +1,4 @@
+import {frameStore} from './frame-store'
 import { BoxGeometry,SphereGeometry,CylinderGeometry,type BufferGeometry } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { projection,type Render } from './view'
@@ -201,11 +202,12 @@ export function raster(input:Render){
  while(!step.done)step=task.next()
  return step.value
 }
+const restoreFrame=frameStore()
 let interrupt=false
 if(typeof self!=='undefined')self.onmessage=({data})=>{
  if(data.cancel){interrupt=true;return}
  interrupt=false
- const task=render(data)
+ const task=render(restoreFrame(data))
  function resume(){
   if(interrupt){self.postMessage({cancelled:true});return}
   const step=task.next()

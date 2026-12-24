@@ -1,3 +1,4 @@
+import {matches,type Definition,type Provider} from './catalog-search'
 import {permitted,groupEntries} from './input-groups'
 import {Discovery} from './discovery'
 import {linkedEdits} from './linked'
@@ -181,20 +182,7 @@ export class Inputs {
   redo(){this.require();this.source.redo()}
 }
 
-export type Definition={id:string;version:string;name:string;category:string;description:string;mode:ApplicationMode;tags:string[];symbol:string;supplier?:string;materials?:string[];license?:string}
-export interface Provider {
-  id:string
-  items:readonly Definition[]
-  discover?(signal:AbortSignal):Promise<readonly Definition[]>
-  preview(item:Definition):void
-  resolve?(id:string,signal:AbortSignal):Promise<Definition|undefined>
-  transfer?():Promise<{backup():string;review(text:string):{count:number;updates?:string[];apply():void}}>
-  configure?(item:Definition):Promise<Binding>
-  remove?(item:Definition):void
-  thumbnail?(item:Definition):string|undefined
-  drag?(item:Definition,phase:'move'|'drop'|'cancel',clientX:number,clientY:number):void
-  cancel():void
-}
+export type {Definition,Provider}
 export class Catalog {
   private pages=new Discovery()
   refresh(signal:AbortSignal){
@@ -222,13 +210,18 @@ export class Catalog {
     this.providers.set(p.id,p)
     return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);this.pages.forget(p);p.cancel()}}
   }
+  has(provider:Provider,item:Definition){
+    return this.allowed()&&this.providers.get(provider.id)===provider&&
+      (this.mode==='hybrid'||this.mode===item.mode)&&this.pages.items(provider).includes(item)
+  }
   search(q='',category='',facets:{material?:string;supplier?:string;provider?:string}={}) {
     if(!this.allowed())return []
+    const terms=q.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return [...this.providers.values()].flatMap(provider=>this.pages.items(provider)
       .filter(i=>(!facets.material||i.materials?.includes(facets.material))&&
         (!facets.provider||facets.provider===provider.id)&&(!facets.supplier||facets.supplier===i.supplier)&&
         (this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
-        [i.name,i.id,i.version,provider.id,i.supplier??'',i.category,...i.tags,...(i.materials??[])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+        matches(i,provider.id,terms))
       .map(item=>({item,provider})))
   }
   transferable(){
@@ -247,7 +240,7 @@ export class Catalog {
   }
   async configure(provider:Provider,item:Definition){
     const version=item.version
-    const available=()=>this.canConfigure()&&version===item.version&&this.search().some(r=>r.provider===provider&&r.item===item)
+    const available=()=>this.canConfigure()&&version===item.version&&this.has(provider,item)
     if(!provider.configure||!available())throw Error('Unavailable definition')
     const binding=await provider.configure(item)
     if(!available())throw Error('Definition changed. Choose the component again.')
@@ -256,13 +249,13 @@ export class Catalog {
     return inputs
   }
   remove(provider:Provider,item:Definition){
-    if(!provider.remove||!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
+    if(!provider.remove||!this.has(provider,item))throw Error('Unavailable definition')
     provider.remove(item)
     this.recent=this.recent.filter(k=>k!==provider.id+'/'+item.id)
     try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
   }
   preview(provider:Provider,item:Definition) {
-    if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
+    if(!this.has(provider,item))throw Error('Unavailable definition')
     provider.preview(item)
   }
   dispose(){

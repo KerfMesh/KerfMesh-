@@ -2,6 +2,24 @@
 
 ## Main branch
 
+### v88 · P0 and P1 first delivery
+
+The [ten product priorities](PRIORITIES.md) have separate acceptance criteria from the 215-entry checklist. P0 and P1 are active. The original 17 entries stay open. Production approval, physical AR measurements and original-code licensing remain pending.
+
+- **P0** loads workspace panels, placement controls, saved presets and simulation playback on demand. The render worker reuses scene geometry between camera moves. Preview thumbnails cannot overwrite the active room. The name and geometry catalog stays out of the startup imports.
+- **P1** brings Interior 0.27.0 to [516 built-in components](COMPONENTS.md). The six starters and 30 previous models retain their identifiers. The 480 additions use 24 families with four designs each and five geometry options per design. Search supports multiple terms. Discovery publishes three validated pages atomically. The visible library shows 12 results at a time. Saved presets and finish or size edits do not increase the built-in count.
+- **Verification** covered 189 focused tests and two epic register checks, boundaries, Svelte, standalone and hosted builds, SDK examples, notices and worker fixtures. The [catalog tests](tests/collection88.test.ts) check independent geometry and selectable, distinct rendered images for all 510 on-demand models. All 480 additions went through dimensions, pricing, collision, rotation, push setup, project and preset round trips. See [limits](src/addins/interior/SPEC.md) for cost assumptions and the 32-item room cap.
+- **Browser check** found a repeated refresh with a stored preset. After isolating provider reads, reopening the panel showed 516 built-ins on 43 pages and personal presets separately. The last page, five *globe lamp* thumbnails, 90° preview, placement, 125% zoom, saving a preset, reopening, Apps and Inputs worked in Chromium. Undo and redo switched the sample estimate between ₹1,25,361.78 and ₹1,26,678.62.
+
+| Hosted build measure | v87 | v88 |
+| --- | ---: | ---: |
+| Initial JavaScript graph, gzip bytes | 74,534 | 69,487 |
+| Interior entry, gzip bytes | 30,669 | 30,456 |
+| Optional catalog, gzip bytes | 5,383 | 13,975 |
+| Render worker, raw bytes | 86,670 | 86,936 |
+
+The [budget check](scripts/interior-budget.mjs) uses Node gzip on each generated JavaScript file, starting from the hosted shell, Interior entry wrappers and static imports. Initial JavaScript fell by 5,047 bytes (6.8%). The Interior entry has 264 bytes of headroom. This comparison excludes workers, styles and dynamic imports. Actual network time, frame latency and memory still need device measurements.
+
 ### v87 · Fourteen field entries advanced, 17 still open
 
 - Interior 0.26.0 reviews incoming library revisions and supplier quotation metadata. Compare camera or tracked readings against a declared tape or laser dimension before applying. Home 0.3.0 aligns opposing measured doors without rescaling either snapshot.

@@ -3,8 +3,9 @@ import {corners} from '../../sdk/space'
 import {box,door} from './design'
 import {compose,type Pose} from './scene'
 import {make,presets,type Design,type Item,type Kind} from './design'
-import {projection,home,pinch,snap,zoomAt,type Camera,type Render,type Point} from './view'
+import {projection,home,pinch,snap,zoomAt,type Camera,type Point} from './view'
 
+import type {Frame} from './frame-store'
 export type Tool='Move'|'Orbit'|'Pan'
 type Controls={
  select:(id:string)=>void
@@ -15,7 +16,7 @@ type Controls={
  move:(x:number,z:number)=>void
  drop:(inside:boolean)=>void
  magnify:(percent:number)=>void
- thumbnail:(kind:string,url:string)=>void
+ thumbnail:(kind:string,url:string,expired?:string)=>void
  fail:()=>void
 }
 export function viewport(canvas:HTMLCanvasElement,ui:Controls){
@@ -29,16 +30,18 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  let timer=0
  let image:{w:number;h:number;ids:Int16Array;revision:number}|undefined
  let sentIds:string[]=[],visibleIds:string[]=[]
+ let geometryChanged=true
  function send(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!active||!data||!w||!h)return
   if(busy){if(!queued)worker.postMessage({cancel:true});queued=true;return}
   busy=true;sentAt=performance.now();interactive=fast
   const scale=fast?Math.min(1,Math.sqrt(185000/(w*h))):Math.min(2,Math.sqrt(1550000/(w*h)))
-  const msg:Render={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),camera,room:data.room,fast,
-    shapes:compose(data,pose,plan,preview),night,revision}
+  const msg:Frame={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),camera,room:data.room,fast,
+    shapes:geometryChanged?compose(data,pose,plan,preview):undefined,night,revision}
   sentIds=data.parts.map(item=>item.id)
   worker.postMessage(msg)
+  geometryChanged=false
  }
  function draw(quick=false){
   revision++;fast=quick;ui.cameraChanged()
@@ -48,7 +51,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  }
  // Generate a bounded set of catalogue images from the actual add-in meshes at idle.
  const pending=Object.keys(presets) as Kind[]
- const requested=new Set(pending)
+ const requested=new Set(pending),recent:Kind[]=[]
  function requestTile(kind:Kind):undefined{
   if(requested.has(kind)||!active||signal.aborted)return
   requested.add(kind)
@@ -72,7 +75,10 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    const tile=document.createElement('canvas')
    tile.width=r.w;tile.height=r.h
    tile.getContext('2d')!.putImageData(new ImageData(r.pixels,r.w,r.h),0,0)
-   ui.thumbnail(r.kind,tile.toDataURL())
+   if(!Object.hasOwn(presets,r.kind))recent.push(r.kind)
+   const expired=recent.length>80?recent.shift():undefined
+   if(expired)requested.delete(expired)
+   ui.thumbnail(r.kind,tile.toDataURL(),expired)
   }else if(!r.cancelled&&active&&r.revision>=last&&(!queued||r.fast)){
    image=r;last=r.revision;visibleIds=sentIds
    canvas.width=r.w;canvas.height=r.h
@@ -216,10 +222,10 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    return point&&snap(point)
   },
   view(mode:string){
-   abort();plan=mode==='Plan';camera=home(mode);ui.magnify(100);draw(true)
+   abort();geometryChanged=true;plan=mode==='Plan';camera=home(mode);ui.magnify(100);draw(true)
   },
   lighting(dark:boolean){night=dark;draw(true)},
-  update(next:Design,ghost?:Item,motion?:Pose,quick=false){data=next;preview=ghost;pose=motion;draw(quick||!motion)},
+  update(next:Design,ghost?:Item,motion?:Pose,quick=false){geometryChanged=true;data=next;preview=ghost;pose=motion;draw(quick||!motion)},
   visible(show:boolean){active=show;if(show)draw(true);else {abort();worker.postMessage({cancel:true})}},
   dispose(){controller.abort();observer.disconnect();worker.terminate();clearTimeout(timer)}
  }

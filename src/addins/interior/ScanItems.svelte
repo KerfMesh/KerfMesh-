@@ -1,5 +1,5 @@
 <script lang="ts">
- import {collection} from './stock'
+ import CollectionPicker from './CollectionPicker.svelte'
  import {suggest} from './recognition'
  import {matchScan} from './scan-file'
  import {correctKind} from './align'
@@ -9,6 +9,7 @@
   doc:Design;layout:DraftRoom;shown:DraftRoom;merging:boolean;replacements:string[]
   revise:(v:DraftRoom)=>void;fail:()=>void
  }=$props()
+ let matching=$state<Record<string,boolean>>({}),choosing=$state<Record<string,boolean>>({})
 </script>
 {#each shown.parts as part,i (part.id)}
  <div class="row"><span>{i+1} · Possible {part.kind.toLowerCase()} · {part.width} × {part.depth} m</span>
@@ -18,8 +19,9 @@
     {replacements.includes(part.id)?'Skip update':'Update '+match.kind+' '+(doc.parts.indexOf(match)+1)}
    </button>
   {/if}
-  <details>
+  <details bind:open={matching[part.id]}>
    <summary>Match by size</summary>
+   {#if matching[part.id]}
    {#await suggest(part)}
     <span>Comparing dimensions…</span>
    {:then options}
@@ -30,17 +32,20 @@
      </button>
     {:else}<span>No close alternatives. Use Correct type.</span>{/each}
    {:catch}<span>Suggestions unavailable. Use Correct type.</span>{/await}
+   {/if}
   </details>
   <details><summary>Correct type</summary>
    {#each ['Object','Chair','Sofa','Table','Cabinet','Bench','Planter'] as kind}
     <button disabled={part.kind===kind} onclick={()=>{try{revise(correctKind(doc,layout,part.id,kind))}catch{fail()}}}>{kind}</button>
    {/each}
-   <details><summary>More furniture</summary>
-    {#await collection() then more}
-     {#each more as item}
-      <button disabled={part.kind===item.id} onclick={()=>{try{revise(correctKind(doc,layout,part.id,item.id))}catch{fail()}}}>{item.name}</button>
-     {/each}
-    {:catch}<p>Collection unavailable</p>{/await}
+   <details bind:open={choosing[part.id]}><summary>More furniture</summary>
+    {#if choosing[part.id]}
+     <CollectionPicker>
+      {#snippet tile(id:string)}
+       <button disabled={part.kind===id} onclick={()=>{try{revise(correctKind(doc,layout,part.id,id))}catch{fail()}}}>{id}</button>
+      {/snippet}
+     </CollectionPicker>
+    {/if}
    </details>
   </details>
   <button onclick={()=>revise({...layout,parts:layout.parts.filter(p=>p.id!==part.id)})}>Remove</button></div>

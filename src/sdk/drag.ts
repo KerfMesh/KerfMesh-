@@ -22,7 +22,7 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
  source.setPointerCapture(e.pointerId)
  const control=new AbortController(),options={signal:control.signal,capture:true}
  let started=false
- const available=()=>catalog.search().some(v=>v.provider===provider&&v.item===item)
+ const available=()=>catalog.has(provider,item)
  function cancel(){
   control.abort()
   guardClick(source)

@@ -1,6 +1,29 @@
 import type {Definition,Provider} from './studio'
 
-/** A slow or revoked lookup must not replace a newer catalog. */
+const maxPages=4,limit=256
+async function read(p:Provider,signal:AbortSignal,live:()=>boolean){
+ const result:Definition[]=[],ids=new Set<string>()
+ for(let page=0;page<maxPages;page++){
+  signal.throwIfAborted()
+  requireLive(live)
+  const {items,more}=p.discoverPage?await p.discoverPage(page,signal):{items:await p.discover!(signal),more:false}
+  signal.throwIfAborted()
+  if(!Array.isArray(items)||items.length>limit||typeof more!=='boolean'||more&&!items.length)
+   throw Error('Invalid provider page')
+  for(const d of items){
+   check(d,ids)
+   result.push(d)
+  }
+  if(!more)return result
+ }
+ throw Error('Too many provider pages')
+}
+function check(d:Definition,ids:Set<string>){
+ if(!d?.id||ids.has(d.id)||!d.version||!Array.isArray(d.tags))throw Error('Invalid provider response')
+ ids.add(d.id)
+}
+
+/** Publish a complete snapshot only after all pages and providers succeed. */
 export class Discovery {
  private latest?:AbortController
  private cache=new Map<Provider,readonly Definition[]>()
@@ -15,15 +38,11 @@ export class Discovery {
   this.latest?.abort()
   const request=this.latest=new AbortController()
   const stop=AbortSignal.any([request.signal,signal])
-  const pages=await Promise.all(sources.filter(p=>p.discover).map(async p=>{
-   const rows=await p.discover!(stop)
-   stop.throwIfAborted()
-   if(rows.length>256||new Set(rows.map(d=>d.id)).size!==rows.length||rows.some(d=>!d.id||!d.version||!Array.isArray(d.tags)))
-    throw Error('Invalid provider response')
-   return [p,rows] as const
-  }))
+  const pages=await Promise.all(sources.filter(p=>p.discoverPage||p.discover).map(async p=>
+   [p,await read(p,stop,live)] as const))
   stop.throwIfAborted()
-  if(!live())throw Error('Catalog scope changed')
+  requireLive(live)
   this.cache=new Map(pages)
  }
 }
+function requireLive(live:()=>boolean){if(!live())throw Error('Catalog scope changed')}

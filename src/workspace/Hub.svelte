@@ -1,15 +1,17 @@
 <script lang="ts">
   import './hub-theme.css'
+  import {untrack} from 'svelte'
+  import {catalogWindow,pageSize} from './catalog-page'
+  import CatalogPager from './CatalogPager.svelte'
   import {hierarchy as branches} from '../sdk/input-groups'
   import {trackPlacement} from '../sdk/drag'
   import type { Suite } from './suite.svelte'
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value,type Provider,type Definition } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
-  let modal:HTMLDialogElement
-  let dock=$state(false),wide=$state(false)
+  let modal:HTMLDialogElement,finder:HTMLInputElement
+  let dock=$state(false),wide=$state(false),pane=$state('')
   const docked=$derived(dock&&wide&&!!suite.page)
   const extension=$derived.by(()=>{void suite.version;return ctx?.contributions?.list()})
-  let pane=$state('')
   function mountPanel(node:HTMLElement){return ctx!.contributions!.mount(pane,node)}
   $effect(()=>{
     const media=matchMedia('(min-width: 1100px)')
@@ -28,9 +30,8 @@
     }
     return ()=>el.classList.remove('withDock')
   })
-  let finder:HTMLInputElement
   let projectFile=$state<HTMLInputElement>()
-  let category=$state(''),grid=$state(false),limit=$state(12)
+  let category=$state(''),grid=$state(false),limit=$state(pageSize)
   function downloadSchema(){
     if(!inputs)return
     const url=URL.createObjectURL(new Blob([JSON.stringify(inputs.describe(),null,2)],{type:'application/json'}))
@@ -45,13 +46,13 @@
     const page=({k:'Apps',i:'Inputs',l:'Library'} as Record<string,Panel>)[e.key.toLowerCase()]
     if(page){e.preventDefault();suite.open(page)}
   }
-  let query=$state(''),filter=$state(''),error=$state('')
+  let query=$state(''),filter=$state(''),error=$state(''),loading=$state(''),retry=$state(0)
   let draft=$state<Proposal>()
   let favorites=$state<string[]>([])
   let searchRev=0
   const search=new InputRegistry('workspace.filters',{document:'launcher',revision:()=>searchRev,
     fields:()=>[{id:'query',type:'text',unit:'',label:'Search workspace',target:'panel',path:['Workspace','Search']}],
-    read:()=>query,commit:v=>{query=String(v.query);limit=12;searchRev++},undo(){},redo(){},locate(){}},()=>true)
+    read:()=>query,commit:v=>{query=String(v.query);limit=pageSize;configuring=undefined;searchRev++},undo(){},redo(){},locate(){}},()=>true)
   search.history(false)
   const pages:Panel[]=['Apps','Inputs','Library']
   const sessions=$derived.by(()=>{void suite.version;return [...suite.sessions]})
@@ -65,13 +66,13 @@
   })
   const groups=$derived(branches(rows))
   type Branch=typeof groups
-  let loading=$state(''),retry=$state(0)
   $effect(()=>{
     void retry
     if(suite.page!=='Library'||!ctx)return
     const ctl=new AbortController()
     loading='Checking providers…'
-    ctx.catalog.refresh(ctl.signal).then(()=>{if(!ctl.signal.aborted){loading='';suite.version++}},
+    // Isolate saved preset registration from reactive refresh dependencies.
+    untrack(()=>ctx!.catalog.refresh(ctl.signal)).then(()=>{if(!ctl.signal.aborted){loading='';suite.version++}},
       ()=>{if(!ctl.signal.aborted)loading='Refresh failed. Showing local results.'})
     return ()=>ctl.abort()
   })
@@ -108,7 +109,7 @@
     if(title==='Material')material=value
     if(title==='Supplier')supplier=value
     if(title==='Source')source=value
-    limit=12;configuring=undefined
+    limit=pageSize;configuring=undefined
   }
   const entries=$derived.by(()=>{
     void suite.version
@@ -127,7 +128,7 @@
     configuring=undefined
     material=supplier=source=''
     if(!tab)return
-    query=error=category='';limit=12;draft=undefined;filter=tab==='Inputs'?'Recent':''
+    query=error=category='';limit=pageSize;draft=undefined;filter=tab==='Inputs'?'Recent':''
     try{const list=JSON.parse(localStorage.getItem(favoriteKey)??'[]');favorites=Array.isArray(list)?list.slice(0,100):[]}catch{favorites=[]}
     pane=''
   })
@@ -147,7 +148,6 @@
   }
   function close(){suite.open()}
 </script>
-
 <svelte:window onkeydowncapture={e=>{shortcut(e);navigate(e)}}/>
 {#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
 <dialog class={{kmHub:true,docked,dark:suite.theme.dark}} bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
@@ -232,7 +232,7 @@
       {/each}
       <div class="tabs">
         {#each ['','Recent','Favorites',...new Set(available.map(i=>i.item.category))] as opt}
-          <button aria-pressed={filter===opt} onclick={()=>{filter=opt;limit=12;configuring=undefined}}>{opt||'All'}</button>
+          <button aria-pressed={filter===opt} onclick={()=>{filter=opt;limit=pageSize;configuring=undefined}}>{opt||'All'}</button>
         {/each}
       </div>
       {#each facets as facet}
@@ -247,11 +247,12 @@
       {/each}
       <div class="tabs">
        <small role="status">{entries.length} {entries.length===1?'component':'components'}</small>
-       {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=12;configuring=undefined}}>Clear filters</button>{/if}
+       {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=pageSize;configuring=undefined}}>Clear filters</button>{/if}
        <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}>{grid?'List view':'Grid view'}</button>
       </div>
+      <CatalogPager bind:end={limit} count={entries.length} turn={()=>configuring=undefined}/>
       <div class={['catalogList',{grid}]}>
-      {#each entries.slice(0,limit) as {item,provider}}
+      {#each catalogWindow(entries,limit) as {item,provider}}
         {const key=$derived(provider.id+'/'+item.id)}
         {const thumb=$derived(provider.thumbnail?.(item))}
         <section class="catalogRow">
@@ -290,7 +291,6 @@
         </section>
       {:else}<p>No matching components in this workspace.</p>{/each}
       </div>
-      {#if entries.length>limit}<button onclick={()=>limit+=12}>Show {Math.min(12,entries.length-limit)} more</button>{/if}
     {:else if inputs}
       <div class="tabs">
         {#each ['Recent','Frequent','Pinned','Linked','All inputs'] as opt}
@@ -372,7 +372,7 @@
   small{font-size:12px;color:#61646c;display:block}
   dialog section,dialog details{display:block;position:static;height:auto;width:auto;min-width:0;box-shadow:none;margin-top:12px;background:white;padding:14px;border-radius:10px;border:1px solid #ddd}
   dialog small{font:12px system-ui}
-  dialog section.catalogRow{display:grid;grid-template-columns:23% 1fr;gap:13px;align-items:start}
+  dialog section.catalogRow{display:grid;grid-template-columns:23% minmax(0,1fr);overflow-wrap:anywhere;gap:13px;align-items:start}
   .catalogTile{padding:4px;background:#f5f4f1;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none;font-size:24px}
   .catalogTile img{width:100%;pointer-events:none}
   .catalogRow h3{margin:0 0 4px}

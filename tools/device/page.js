@@ -88,7 +88,7 @@ block.onpointerdown=e=>{
   else place((x-box.left)/box.width,(y-box.top)/box.height,phase==='drop')
   if(phase!=='move')event(e.pointerType+' '+phase)
  }}
- trackPlacement(e,{search:()=>[{item,provider}]},provider,item)
+ trackPlacement(e,{has:(p,i)=>p===provider&&i===item},provider,item)
 }
 block.onkeydown=e=>{
  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]

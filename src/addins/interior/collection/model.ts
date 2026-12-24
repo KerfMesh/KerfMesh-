@@ -2,7 +2,7 @@ import type {Item,SKU} from '../design'
 import type {Finish} from '../finish-colors'
 
 type Form='box'|'tube'|'soft'|'ball'
-type Paint=Finish|'Brass'|'Espresso'|'Cream'|'Dark'|'Rust'|'Ivory'|'Sky'|'Sand'|'Trim'
+type Paint=Finish|'Brass'|'Espresso'|'Cream'|'Dark'|'Rust'|'Ivory'|'Sky'|'Sand'|'Trim'|'Leaf'|'Olive'
 type Element=(x:number,y:number,z:number,width:number,height:number,depth:number,paint:Paint,form:Form)=>void
 export type Render=(builder:ReturnType<typeof model>)=>void
 export const sides=[-1,1]

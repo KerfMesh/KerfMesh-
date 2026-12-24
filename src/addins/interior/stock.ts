@@ -1,3 +1,4 @@
+import {items} from './starters'
 import type {Product} from './collection/catalog'
 
 // Only the bundled module can supply models. Project data never supplies a URL
@@ -8,3 +9,11 @@ export async function collection(){
  return loaded.definitions
 }
 export function product(id:string){return loaded?.products.get(id as Product)}
+
+export async function catalogPage(page:number,signal:AbortSignal){
+ signal.throwIfAborted()
+ const definitions=await collection()
+ signal.throwIfAborted()
+ const all=[...items,...definitions],start=page*192
+ return {items:all.slice(start,start+192),more:start+192<all.length}
+}

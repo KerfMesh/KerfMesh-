@@ -16,7 +16,7 @@ import {addCopy,duplicate} from '../src/addins/interior/layout'
 import {correctKind} from '../src/addins/interior/align'
 import {readScan,encodeScan} from '../src/addins/interior/scan-file'
 
-const extra=await collection()
+const extra=(await collection()).slice(0,30)
 function room(kind:Kind){
  const d=sample()
  emptyRoom(d)
@@ -24,9 +24,9 @@ function room(kind:Kind){
  return d
 }
 
-test('discovery extends six shortcuts to 36 unique components and supports room and alias filtering',async()=>{
+test('legacy 36 retain identity, categories, aliases and material filtering',async()=>{
  const c=new Catalog('hybrid',()=>true)
- const provider:Provider={id:'Atelier',items,discover:async()=>[...items,...await collection()],preview(){},cancel(){}}
+ const provider:Provider={id:'Atelier',items,discover:async()=>[...items,...extra],preview(){},cancel(){}}
  c.register(provider)
  assert.equal(c.search().length,6)
  await c.refresh(new AbortController().signal)
