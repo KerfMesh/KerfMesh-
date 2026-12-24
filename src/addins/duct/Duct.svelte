@@ -9,7 +9,7 @@
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
- let end=$state('Inspect')
+ let end=$state('Inspect'),view=$state('2D')
  function exportSchedule(r:ReturnType<typeof run>){
   if(!r.supportsClear)return
   const a=document.createElement('a')
@@ -18,7 +18,28 @@
  }
 </script>
 <Study {studio} {data} {spec}>
- {#snippet children(doc,set)}
+ {#snippet children(doc,set,revision,shown)}
+  <section class="preview">
+   <div class="views" role="group" aria-label="Visualization">
+    <b>{doc.values.task==='Hood sheets'?'Canopy':'Duct'} views</b>
+    {#each ['2D','3D preview'] as option}
+     <button aria-pressed={view===option||(option==='2D'&&view==='Camera'&&doc.values.task==='Hood sheets')} onclick={()=>view=option}>{option}</button>
+    {/each}
+    {#if doc.values.task!=='Hood sheets'}
+     <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>Place in camera</button>
+    {/if}
+   </div>
+   {#if shown&&view==='3D preview'}
+    {#await import('./Orbit.svelte')}<p>Loading preview…</p>
+    {:then module}<module.default {doc}/>
+    {:catch}<p role="alert">Preview unavailable. Reopen to retry.</p>{/await}
+   {:else if shown&&view==='Camera'&&doc.values.task!=='Hood sheets'}
+    {#await import('./Live.svelte')}<p>Loading camera tools…</p>
+    {:then module}
+     {#key revision}<module.default v={doc.values as V} tracker={studio.tracker} {set}/>{/key}
+    {:catch}<p role="alert">Camera tools unavailable. Use manual measurements.</p>{/await}
+   {/if}
+  </section>
   {#if doc.values.task==='Hood sheets'}
    <HoodSketch v={doc.values as V}/>
   {:else if doc.values.task==='By length'}
@@ -79,5 +100,5 @@
  {/snippet}
 </Study>
 <style>
- section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.5}svg{width:100%;height:clamp(240px,43vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}details{margin-top:10px}
+ .preview{padding:10px 16px}section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.5}svg{width:100%;height:clamp(240px,43vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}details{margin-top:10px}
 </style>

@@ -10,6 +10,12 @@ Renderer.measureMethod switches a completed pair between minimum, toA, toB and c
 
 The supported entry point remains src/sdk/index.ts. The type-only contracts.ts surface has no renderer, worker or framework dependencies. ViewerServices<Target, Source> supplies the renderer factory, file reader and fresh sample factory to the browser app. Readings retain existing SI feature data and explicit millimetre fields. three-viewer.ts and mesh-reader.ts are browser implementation details. Switching applications retains the renderer and does not reparse the file. Closing its host must dispose the renderer and abort outstanding reads.
 
+## Shared tracked surfaces
+
+The [tracker](tracking.ts) accepts an optional layer factory. Without a layer, Interior retains its point measurement workflow. With one, every valid tracked pose supplies all current views to the renderer, independent of the stable-hit interval. Tracking loss clears the transparent framebuffer, stops drawing and invalidates pending hits. A missing surface hit alone allows fixed geometry to remain visible. The reference space is session-local. Reset or interruption ends the workflow. The consumer owns transient geometry and releases it when the workspace hides.
+
+The [spatial renderer](spatial.ts) draws metre-based triangles with per-vertex normals, a depth buffer and per-view viewport and view/projection matrices. The non-AR orbit preview can use the Viewer's software rasterizer. Both modules load on demand. See [WebXR hit results](https://www.w3.org/TR/webxr-hit-test-1/#xr-hit-test-result-interface), [viewport handling](https://developer.mozilla.org/en-US/docs/Web/API/XRWebGLLayer/getViewport) and [viewer pose](https://developer.mozilla.org/en-US/docs/Web/API/XRFrame/getViewerPose). The [synthetic session test](../../tests/duct95.test.ts) does not measure physical drift or occlusion.
+
 ## DOC-01 · Mesh document session
 
 A session owns a single document and one bounded visibility timeline. The viewer and the Visibility dialog share a versioned snapshot. Batch changes validate all part IDs, commit once and support one-step undo. Restore uses a retained step ID and preserves redo until the next edit. Unknown IDs, stale snapshots, empty moves and no-op edits leave history untouched. Keep the current state and at most 50 transitions. No geometry copies in visibility history.

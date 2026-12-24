@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### v95 · Duct Planner 0.6.0
+
+[Shared tracking and spatial rendering](src/sdk/SPEC.md#shared-tracked-surfaces) power Duct Planner's [interactive 3D and camera previews](src/addins/duct/SPEC.md#3d-preview-and-live-placement). The 114 focused tests include [geometry and simulated XR lifecycle checks](tests/duct95.test.ts). Browser review verified software rendering, the aperture and underside, zoom, bend and support markers, and the manual fallback. WebGL2 and immersive AR were unavailable on the test browser. Verify a real phone, drift and recovery separately. Session-local marks are discarded on exit. No real-world occlusion or saved anchors.
+
 ### v94 · Duct Planner 0.5.0
 
 The [host launch policy](src/workspace/startup.ts) opens Duct Planner by default. Viewer bookmarks, explicit app links and the standalone Viewer retain their behaviour. [Hood sheets and By length](src/addins/duct/SPEC.md#measure-and-sketch) share Inputs, history, reports, cost allocation and study files. V1 and v2 studies migrate to v3. The [86 focused checks](tests/duct94.test.ts) include the H1 geometry and price, invalid edits and [launch fallbacks](tests/room-scan.test.ts). Browser review opened the root, switched modes and tested a 400 to 500 mm height edit and Undo. Both builds passed. The lifecycle exercise now includes hood and straight studies. Shop-specific allowances, connected equipment and live camera placement are pending.

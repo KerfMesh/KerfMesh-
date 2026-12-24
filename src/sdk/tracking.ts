@@ -1,6 +1,6 @@
 /// <reference types="webxr" />
 import type {Point} from './survey'
-export type Hit={point:Point;up:number;spreadM?:number}
+export type Hit={point:Point;up:number;normal?:Point;spreadM?:number}
 export type Project=(world:Point)=>[number,number]|undefined
 export type Tracker=(root:HTMLElement,signal:AbortSignal)=>Promise<XRSession>
 export function span(a:Point,b:Point){
@@ -43,11 +43,36 @@ function withSpread(samples:Hit[],hit:Hit){
  if(mark)Object.assign(mark,{spreadM:Math.max(...samples.map(s=>span(s.point,mark.point)))})
  return mark
 }
-export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,update:(hit:Hit|undefined,project:Project)=>void){
+export type TrackedLayer={
+ render:(layer:XRWebGLLayer,views:readonly XRView[])=>void
+ dispose:()=>void
+}
+export type LayerFactory=(gl:WebGL2RenderingContext)=>TrackedLayer
+// XR hit +Y is the surface normal. Orient it toward the current viewer, independently of device convention.
+export function surfaceHit(hit:XRPose,eye:DOMPointReadOnly):Hit{
+ const {position:p,matrix:m}=hit.transform
+ const side=(eye.x-p.x)*m[4]+(eye.y-p.y)*m[5]+(eye.z-p.z)*m[6]<0?-1:1
+ return {point:[p.x,p.y,p.z],up:m[5],normal:[side*m[4],side*m[5],side*m[6]]}
+}
+function clearFrame(gl:WebGL2RenderingContext,layer:XRWebGLLayer){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
+ gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+}
+type Receive=(hit:Hit|undefined,project:Project,tracked:boolean)=>void
+function sample(frame:XRFrame,space:XRReferenceSpace,source:XRHitTestSource,view:XRView,samples:Hit[],update:Receive){
+ const hit=frame.getHitTestResults(source)[0]?.getPose(space)
+ const project=projection(view.transform.inverse.matrix,view.projectionMatrix)
+ if(!hit||hit.emulatedPosition){samples.length=0;update(undefined,project,true);return}
+ const h=surfaceHit(hit,view.transform.position)
+ const mark=withSpread(samples,h)
+ if(mark)Object.assign(mark,{normal:h.normal})
+ update(mark,project,true)
+}
+export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,update:Receive,create?:LayerFactory){
  signal.throwIfAborted()
  const session=await open(root,signal)
  if(signal.aborted){await session.end();return}
- let hits:XRHitTestSource|undefined,ended=false
+ let hits:XRHitTestSource|undefined,ended=false,model:TrackedLayer|undefined
  const samples:Hit[]=[]
  const completed=new Promise<void>((resolve,reject)=>{
   const stop=(problem:boolean)=>{
@@ -62,7 +87,8 @@ export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,up
   signal.addEventListener('abort',()=>stop(false),{once:true})
   const gl=document.createElement('canvas').getContext('webgl2',{alpha:true,xrCompatible:true})
   if(!gl||!session.domOverlayState||!session.requestHitTestSource){stop(true);return}
-  const layer=new XRWebGLLayer(session,gl,{alpha:true})
+  const layer=new XRWebGLLayer(session,gl,{alpha:true,depth:true})
+  model=create?.(gl)
   session.updateRenderState({baseLayer:layer})
   Promise.all([session.requestReferenceSpace('local'),session.requestReferenceSpace('viewer')]).then(async([space,viewer])=>{
    if(ended)return
@@ -75,25 +101,24 @@ export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,up
     if(ended||!gl||!hits)return
     try{
      session.requestAnimationFrame(frame)
-     gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
-     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
-     if(time-previous<66)return
-     if(time-previous>400)samples.length=0
-     previous=time
+     clearFrame(gl,layer)
      const pose=f.getViewerPose(space),view=pose?.views[0]
-     const hit=f.getHitTestResults(hits)[0]?.getPose(space)
-     if(!view||pose?.emulatedPosition||!hit||hit.emulatedPosition){
-      samples.length=0;update(undefined,()=>undefined);return
+     if(!view||pose?.emulatedPosition){
+      samples.length=0;previous=-Infinity;update(undefined,()=>undefined,false);return
      }
-     const {x,y,z}=hit.transform.position
-     update(withSpread(samples,{point:[x,y,z],up:hit.transform.matrix[5]}),
-      projection(view.transform.inverse.matrix,view.projectionMatrix))
+     // Stable marks need a fresh hit. Already placed meshes need only a valid viewer pose.
+     if(time-previous>=66){
+      if(time-previous>400)samples.length=0
+      previous=time
+      sample(f,space,hits,view,samples,update)
+     }
+     model?.render(layer,pose.views)
     }catch{stop(true)}
    }
    session.requestAnimationFrame(frame)
   }).catch(()=>stop(true))
  })
- try{await completed}finally{ended=true;await session.end().catch(()=>{})}
+ try{await completed}finally{ended=true;try{model?.dispose()}finally{await session.end().catch(()=>{})}}
 }
 
 // Endpoint spread describes only the observed hit clusters. Pose drift, scale

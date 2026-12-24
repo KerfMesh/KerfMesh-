@@ -1,6 +1,20 @@
-# Duct Planner 0.5.0
+# Duct Planner 0.6.0
 
 KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section and **Hood sheets** for canopy panels. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. A hood and a route are separate estimates.
+
+## 3D preview and live placement
+
+Select **3D preview** to rotate and zoom a sheet run, a route or the open canopy. Top and Below expose the cutout. The 3D skin uses the dimensions behind the drawings. Round openings use 64 display edges. Estimates use exact circles. Routing shows nominal quarter bends where space permits, plus candidate suspension positions for clear routes. The display radius is at most 1.25 times section width, capped at 40% of each adjacent leg. Tight corners omit the sweep. All radii and support symbols are illustrative. The route solver and quotation retain the original centreline.
+
+**Place in camera** is an experimental straight-run tool in **Duct run** and **By length**. It does not position the complete routed design. Choose the profile in Section. Set surface clearance in Duct run → Route. On a supported device open Place in camera, read the dimensions, then tap Start live camera. The session needs immersive WebXR, hit testing, a DOM overlay and WebGL2. Other devices retain manual entry and a rotatable preview with a software fallback.
+
+1. Hold the centre mark steady on a wall or the underside of a ceiling. Confirm the detected surface and tap **Mark start**.
+2. Aim at the other end on the same flat surface. Review the green preview, then tap **Place section**. Walk around it, look away and return. Undo removes the pending start first or the last placed section. Add up to 24 sections with the same profile and clearance.
+3. **Finish** offers the sum of straight lengths. Verify it independently, then accept it in By length or discard it. Only that accepted length and the mode enter the study, in a single undoable edit. Cancel, interruption or switching workspaces discards the transient geometry. No photos, room map or tracking poses are written into the study.
+
+The tool projects the second mark onto the first surface and offsets the centreline by the gap plus half the normal size. A wall uses width normal to the wall, a ceiling uses height normal to the ceiling. A difference of over 60 mm from the plane, incompatible normals, floor hits and projected spans outside 0.1–15 m are rejected. These are input filters, not accuracy guarantees. Keep your path clear and check dimensions on site.
+
+[Automated checks](../../../tests/duct95.test.ts) exercise pose-only rendering, missing poses, two views, session cleanup, dimensions, mesh area and undo. Real hardware validation is pending. Physical objects do not occlude the preview. No persistence across camera sessions, automatic reconnection, camera-placed fittings or support checks are included. The [AR1 protocol](HOOD_CANOPY.md#live-3d-camera-placement) remains open.
 
 ## Measure and sketch
 

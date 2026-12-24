@@ -26,7 +26,7 @@ Use the existing Inputs tree, for example **Duct Planner → H1 → Collar C1 �
 
 **Available today at [v92](https://github.com/KerfMesh/KerfMesh-/commit/f7df202e0403c1f1e459f1a20d24d0eaa6a42adf).** In Interior Designer, review the room, then use **Living room → Send to Duct Planner → Export room snapshot**. In **Apps → Duct Planner**, choose **Import room**. The [snapshot](../../sdk/room-exchange.ts) carries a metre-based plan, room ID, revision, conservative obstacle boxes and optional openings. Duct uses the plan cut and boxes for the route. It disables the sample beam. An opening is not authorization for a penetration. Later Interior edits require a fresh snapshot.
 
-The [Duct manifest](manifest.ts) currently declares 2D, Inputs and local files. Its [model](model.ts) previews one level run in round pipe or round, square or rectangular sheet, up to two bends, ceiling supports, losses and a sample fan curve. [By length and Hood sheets](SPEC.md#measure-and-sketch) now cover a measured run and a five-piece nominal canopy with editable template assumptions. Direct AR, roof risers, connected hood routing, equipment sizing and fabrication allowances remain open. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
+The [Duct manifest](manifest.ts) declares hybrid mode, Inputs, camera and local files. Its [model](model.ts) previews one level run in round pipe or round, square or rectangular sheet, up to two bends, ceiling supports, losses and a sample fan curve. [By length and Hood sheets](SPEC.md#measure-and-sketch) now cover a measured run and a five-piece nominal canopy with editable template assumptions. [Live straight placement](SPEC.md#3d-preview-and-live-placement) uses the shared tracker. Hardware validation, roof risers, connected hood routing, equipment sizing and fabrication allowances remain open. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
 
 ### Ownership and migration
 
@@ -48,6 +48,8 @@ Do not import Interior internals from Duct or require Interior to be active. Kee
 5. **Apply once.** Preview changes on rescan, including deleted obstacles and conflicts with manual dimensions. Keep unrelated edits and locked values. Apply selected changes as one undoable transaction. Cancel leaves the project intact. End sessions on hide, app switch, cancellation or disposal. Retain no raw imagery or depth frames in the project.
 
 ### Live 3D camera placement
+
+**v95 status** · Manual 3D and in-session wall and ceiling placement of independent straight sections have been implemented. The following describes the full acceptance target, including hardware work, depth occlusion and room re-alignment that remain unverified or pending.
 
 **AR1 · Place a pipe and walk around it.** Open the live camera, choose a pipe or duct and tap a confirmed wall or ceiling. Pick the first point, trace the run, then set diameter or section, bends, finish and mounting gap. Preview brackets or hangers. Confirm once. Leave selection mode and keep the camera open. The pipe should look installed in the real room, even when the user aims at something else.
 
