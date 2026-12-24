@@ -6,6 +6,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+**Duct Planner design draft · E12–E14 and E32** · [Hood and canopy design](src/addins/duct/HOOD_CANOPY.md) extends the existing app. Share KerfMesh capture and room review with Interior Designer, then validate one wall canopy, its route, airflow and sheet development. Delivery priorities and checklist status are unchanged.
+
 ### v92 · Signed-in saves and guest activity
 
 [Hosted saves](site/README.md) require a verified provider session. This supersedes the guest download option described in earlier entries. Owner reporting includes daily guest estimates, blocked save attempts and registration times by provider. The separate registration step remains optional.

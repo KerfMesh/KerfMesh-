@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### Design draft · Duct Planner hood and canopy
+
+[The design study](src/addins/duct/HOOD_CANOPY.md) documents how the existing Duct Planner can reuse KerfMesh measurements and AR with Interior Designer. It includes a dimensioned wall canopy, a pressure-loss example and acceptance checks for E12–E14 and E32. The current transfer uses a reviewed `.kmspace` snapshot. Direct capture in Duct Planner, fabrication and field validation remain open. Documentation only, with no runtime or checklist changes.
+
 ### v92 · Signed-in saves, guest activity and recent registrations
 
 - The [hosted save check](site/worker.mjs) requires a verified Google or ChatGPT session. Guests can edit. The [save prompt](src/workspace/save-invite.ts) no longer offers a guest download. Project saving, recovery downloads and preset saving use the gate. Hosted save checks fail closed when the service is unreachable. Standalone and local SDK hosts retain local saving.

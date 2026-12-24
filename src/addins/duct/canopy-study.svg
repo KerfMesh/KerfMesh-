@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 710" width="1200" height="710" role="img" aria-labelledby="title desc">
+  <title id="title">Wall canopy H1 • geometry test in millimetres</title>
+  <desc id="desc">Left, plan of a 2700 by 1200 hood around a 2400 by 900 appliance line with 150 side margins and a 300 front margin. Right, central section, showing the rim at 2100 and top at 2500 above the floor. The collar is centred 450 from the wall.</desc>
+  <style>
+    text{font-family:'DejaVu Sans',sans-serif;fill:#18262e;font-size:18px}
+    .tag{font-size:15px;font-weight:700;letter-spacing:1.6px;fill:#116762}
+    .heading{font-size:30px;font-weight:bold}
+    .label{font-size:16px}
+    .dim{fill:none;stroke:#496068;stroke-width:1.4}
+    .line{fill:none;stroke:#18262e;stroke-width:2}
+    .hood{fill:#d7efea;stroke:#10665e;stroke-width:3}
+    .unit{fill:#fff;stroke:#334b55;stroke-width:2}
+    .minor{fill:#475e68;font-size:16px}
+  </style>
+  <rect width="1200" height="710" fill="#fafbf9"/>
+  <text x="42" y="43" class="tag">KERFMESH   /   DUCT PLANNER   /   H1   •   DESIGN STUDY</text>
+  <text x="42" y="89" class="heading">Wall canopy and exhaust collar</text>
+  <text x="1156" y="87" text-anchor="end" class="minor">All dimensions in mm</text>
+  <path stroke="#b6c7c7" d="M42 115H1158M683 142V632M42 656H1158"/>
+  <text x="42" y="156" class="tag">01   /   PLAN AND COLLAR PROJECTION</text>
+  <text x="718" y="156" class="tag">02   /   CENTRE SECTION</text>
+  <g text-anchor="middle">
+    <path class="dim" d="M74 240V194M614 240V194M74 206H614M68 212l12-12M608 212l12-12"/>
+    <text x="344" y="199">2 700</text>
+    <path stroke="#26363b" stroke-width="7" d="M54 246H634"/>
+    <rect class="hood" x="74" y="250" width="540" height="240"/>
+    <rect class="unit" x="104" y="250" width="480" height="180"/>
+    <path class="dim" d="M264 250V430M424 250V430"/>
+    <rect x="304" y="310" width="80" height="60" fill="#146c64"/>
+    <path class="dim" d="M344 231V506" stroke-dasharray="9 5"/>
+    <path fill="none" stroke="white" d="M330 340h28M344 326v28"/>
+    <text x="184" y="345">A1</text><text x="504" y="345">A3</text><text x="366" y="404">A2</text>
+    <path class="dim" d="M74 250H44M74 490H44M52 250V490M46 256l12-12M46 496l12-12M584 430H646M614 490H646M638 430V490M632 436l12-12M632 496l12-12"/>
+    <text transform="translate(40 370) rotate(-90)">1 200</text>
+    <text transform="translate(630 460) rotate(-90)" class="label">300</text>
+    <path class="dim" d="M104 430V530M584 430V530M104 520H584M98 526l12-12M578 526l12-12"/>
+    <text x="344" y="546">2 400 appliance line</text>
+    <g transform="translate(800 600) scale(.15 -.15)">
+      <path stroke="#26363b" stroke-width="40" fill="none" d="M-20 2700V0H1600"/>
+      <rect x="0" y="0" width="900" height="900" fill="#fff" stroke="#334b55" stroke-width="14"/>
+      <path fill="#d7efea" stroke="#10665e" stroke-width="18" d="M0 2100H1200L800 2500H0Z"/>
+      <path fill="#146c64" d="M300 2500H600V2670H300Z"/>
+    </g>
+    <path class="dim" d="M792 225H739M792 285H739M792 600H739M749 225V600M743 231l12-12M743 291l12-12M743 606l12-12"/>
+    <text transform="translate(738 255) rotate(-90)" class="label">400</text>
+    <text transform="translate(738 442) rotate(-90)">2 100</text>
+    <path class="dim" d="M935 465H1042M980 285H1042M1030 285V465M1024 291l12-12M1024 471l12-12"/>
+    <text transform="translate(1020 375) rotate(-90)">1 200</text>
+    <path class="dim" d="M935 465H1115M1040 600H1115M1106 465V600M1100 471l12-12M1100 606l12-12"/>
+    <text transform="translate(1095 532) rotate(-90)">900</text>
+    <text x="867" y="541">A2</text>
+    <path class="dim" d="M890 211H945"/>
+    <text x="956" y="216" text-anchor="start" class="label">C1 · top outlet</text>
+    <text x="867" y="264">H1</text>
+    <text x="920" y="628" class="minor">Finished floor</text>
+  </g>
+  <rect x="74" y="574" width="18" height="18" class="hood"/>
+  <text x="108" y="589" class="label">Rim extends 150 on each side and 300 in front</text>
+  <rect x="74" y="608" width="18" height="18" fill="#146c64"/>
+  <text x="108" y="623" class="label">C1 · 400 × 300 opening, centre 450 from rear wall</text>
+  <text x="42" y="689" class="minor">Synthetic dimensions for software tests only. Verify site conditions, listing and applicable rules independently.</text>
+</svg>
