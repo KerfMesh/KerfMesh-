@@ -19,6 +19,7 @@ const stock=section('Sheet',['hoodGauge','Thickness','mm',.3,5],['hoodDensity','
  ['hoodBasis','Sheet rate',['Per m²','Per kg']],['hoodRate','Rate','₹/m²',0,100000],['hoodKg','Rate','₹/kg',0,5000],
  ['hoodWaste','Extra stock','%',0,100])
 stock.fields.unshift({id:'hoodMaterial',label:'Material',type:'text',path:['Sheet'],target:'study',unit:''})
+export const stockIds=new Set(stock.fields.map(f=>f.id))
 export const hoodSections=[sizes,geometry,aperture,stock]
 export const hoodKeys=new Set(Object.keys(hoodDefaults))
 function shapeVisible(id:string,v:Changes){
@@ -73,17 +74,20 @@ export function canopy(v:Hood){
  roof.net-=roof.opening
  const panels=[
   panel('Front',l,top,h,front,side),panel('Back',l,top,h,back,side),
-  panel('Left',d,depth,h,side,front),panel('Right',d,depth,h,side,back),roof
+  panel('Left',d,depth,h,side,back),panel('Right',d,depth,h,side,front),roof
  ]
- const gross=panels.reduce((a,b)=>a+b.gross,0),net=gross-roof.opening
+ return {l,d,h,top,depth,side,front,back,cut,...priceSkin(v,panels)}
+}
+export function priceSkin(v:Hood,panels:ReturnType<typeof panel>[]){
+ const gross=panels.reduce((a,b)=>a+b.gross,0),net=panels.reduce((a,b)=>a+b.net,0)
  const kgM2=v.hoodDensity*v.hoodGauge/1000
  const rate=v.hoodBasis==='Per kg'?kgM2*v.hoodKg:v.hoodRate
  const cost=estimate(panels.map(p=>({part:p.name,sku:'Skin',unit:'m²',quantity:p.gross})),
-  {version:1,currency:'INR',date:'2026-12-25',source:'Local hood sheet rates',
+  {version:1,currency:'INR',date:'2026-12-25',source:'Local sheet rates',
    rates:{Skin:{unit:'m²',paise:Math.round(100*rate),waste:v.hoodWaste}}},
   {labor:0,delivery:0,target:0,tax:0})
  const row=cost.rows[0]
- return {l,d,h,top,depth,side,front,back,cut,gross,net,mass:net*kgM2,
+ return {gross,net,mass:net*kgM2,
   bill:row.bill!,purchaseKg:row.bill!*kgM2,total:cost.total!,price:row.price!,
   panels:panels.map(p=>({...p,mass:p.net*kgM2,paise:cost.allocation.get(p.name)!}))}
 }
@@ -102,8 +106,10 @@ export function selectSize(id:string,choice:string,values:Changes):Changes{
  return {...change,holeWidth:cut.w,holeDepth:cut.d,holeOffset:0,holeFront:cut.y+(cut.d-depth)/2}
 }
 export function hoodReport(v:Hood):Report{
- const r=canopy(v)
- return {details:r,warnings:[],summary:[['Panels','5'],['Net skin',r.net.toFixed(3)+' m²'],
+ return skinReport(v,canopy(v))
+}
+export function skinReport(v:Hood,r:ReturnType<typeof priceSkin>):Report{
+ return {details:r,warnings:[],summary:[['Panels',String(r.panels.length)],['Net skin',r.net.toFixed(3)+' m²'],
   ['Billable',r.bill.toFixed(3)+' m²'],['Net mass',r.mass.toFixed(2)+' kg'],['Sheet cost','₹'+(r.total/100).toFixed(2)]],
   rows:[['Face','Base mm','Top mm','Flat height mm','Left edge mm','Right edge mm','Top left inset mm','Top right inset mm','Gross m²','Opening m²','Net m²','Net kg','INR','Material'],
    ...r.panels.map(p=>[p.name,p.base,p.top,p.height,p.edgeA,p.edgeB,p.left,p.right,p.gross,p.opening,p.net,p.mass,p.paise/100,v.hoodMaterial])]}

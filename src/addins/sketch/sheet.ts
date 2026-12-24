@@ -1,3 +1,4 @@
+import {sheetDXF,sheetSVG} from '../../sdk/drawing-output'
 import {sketchPath} from '../../sdk/profile'
 import {drawing,type Drawing} from './model'
 type Point={x:number;y:number}
@@ -88,19 +89,5 @@ export function sheet(d:Drawing){
  else s.labels.push([24,300,'No section material'])
  return {scene:s,cut,spans,width:w,height:h}
 }
-function xml(v:string){return v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-export function drawingSVG(d:Drawing){
- const {scene:s}=sheet(d)
- return ['<svg xmlns="http://www.w3.org/2000/svg" width="500mm" height="400mm" viewBox="0 0 500 400" font-family="sans-serif" font-size="6">',
- '<rect width="500" height="400" fill="white"/>',
- ...s.lines.map(([layer,x,y,a,b])=>'<path stroke="'+(layer==='CUT'?'#0a7191':'#172329')+'" stroke-width="'+(layer==='HATCH'?'.22':'.48')+'" d="M'+f(x)+' '+f(y)+'L'+f(a)+' '+f(b)+'"/>'),
- ...s.labels.map(([x,y,t])=>'<text x="'+f(x)+'" y="'+f(y)+'">'+xml(t)+'</text>'),'</svg>'].join('')
-}
-export function drawingDXF(d:Drawing){
- const {scene:s}=sheet(d)
- const rows:(string|number)[]=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
- for(const [layer,x,y,u,v] of s.lines)rows.push(0,'LINE',8,layer,10,f(x),20,f(400-y),11,f(u),21,f(400-v))
- for(const [x,y,t] of s.labels)if(t)rows.push(0,'TEXT',8,'NOTES',10,f(x),20,f(400-y),40,5,1,
-   t.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).padStart(4,'0')))
- return [...rows,0,'ENDSEC',0,'EOF',''].join('\r\n')
-}
+export function drawingSVG(d:Drawing){return sheetSVG(sheet(d).scene)}
+export function drawingDXF(d:Drawing){return sheetDXF(sheet(d).scene)}

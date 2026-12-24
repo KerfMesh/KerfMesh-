@@ -893,6 +893,7 @@
     "sdk/contracts",
     "sdk/depth",
     "sdk/documents",
+    "sdk/drawing-output",
     "sdk/dynamics",
     "sdk/environment",
     "sdk/estimate",

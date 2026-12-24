@@ -1,15 +1,25 @@
 <script lang="ts">
- import type {Studio} from '../../sdk/studio'
+ import {patternFile} from './patterns'
+ import {requestSave,type Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
  import Takeoff from './Takeoff.svelte'
  import References from './References.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {scheduleCSV} from './hangers'
  import HoodSketch from './HoodSketch.svelte'
+ import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
  let end=$state('Inspect'),view=$state('2D')
+ function patterns(v:V,ext:'svg'|'dxf'){
+  requestSave(studio,()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([patternFile(v,ext)],{type:ext==='svg'?'image/svg+xml':'application/dxf'}))
+   a.download=(v.task==='Transition'?'Transition':'Canopy')+'-nominal.'+ext
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  })
+ }
  function exportSchedule(r:ReturnType<typeof run>){
   if(!r.supportsClear)return
   const a=document.createElement('a')
@@ -19,28 +29,34 @@
 </script>
 <Study {studio} {data} {spec}>
  {#snippet children(doc,set,revision,shown)}
+  {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
   <section class="preview">
    <div class="views" role="group" aria-label="Visualization">
-    <b>{doc.values.task==='Hood sheets'?'Canopy':'Duct'} views</b>
+    <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
     {#each ['2D','3D preview'] as option}
-     <button aria-pressed={view===option||(option==='2D'&&view==='Camera'&&doc.values.task==='Hood sheets')} onclick={()=>view=option}>{option}</button>
+     <button aria-pressed={view===option||(option==='2D'&&view==='Camera'&&!isRun)} onclick={()=>view=option}>{option}</button>
     {/each}
-    {#if doc.values.task!=='Hood sheets'}
+    {#if isRun}
      <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>Place in camera</button>
+    {:else}
+     <button onclick={()=>patterns(doc.values as V,'svg')}>Panel SVG</button>
+     <button onclick={()=>patterns(doc.values as V,'dxf')}>Panel DXF</button>
     {/if}
    </div>
    {#if shown&&view==='3D preview'}
     {#await import('./Orbit.svelte')}<p>Loading preview…</p>
     {:then module}<module.default {doc}/>
     {:catch}<p role="alert">Preview unavailable. Reopen to retry.</p>{/await}
-   {:else if shown&&view==='Camera'&&doc.values.task!=='Hood sheets'}
+   {:else if shown&&view==='Camera'&&isRun}
     {#await import('./Live.svelte')}<p>Loading camera tools…</p>
     {:then module}
      {#key revision}<module.default v={doc.values as V} tracker={studio.tracker} {set}/>{/key}
     {:catch}<p role="alert">Camera tools unavailable. Use manual measurements.</p>{/await}
    {/if}
   </section>
-  {#if doc.values.task==='Hood sheets'}
+  {#if doc.values.task==='Transition'}
+   <Transition v={doc.values as V} {set}/>
+  {:else if doc.values.task==='Hood sheets'}
    <HoodSketch v={doc.values as V}/>
   {:else if doc.values.task==='By length'}
    <Straight v={doc.values as V}/>

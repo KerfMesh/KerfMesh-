@@ -4,7 +4,8 @@
   title:string;base:number;top?:number;height:number;left?:number;cut?:Cutout;lines?:number[];
   plan?:{side:number;back:number;top:number;depth:number};detail?:string
  }=$props()
- const k=$derived(Math.min(316/base,150/height)),x=$derived(194-base*k/2),y=$derived(131-height*k/2)
+ const min=$derived(Math.min(0,left)),max=$derived(Math.max(base,left+top))
+ const k=$derived(Math.min(316/(max-min),150/height)),x=$derived(194-(min+max)*k/2),y=$derived(131-height*k/2)
  const b=$derived(x+base*k),a=$derived(x+left*k),c=$derived(a+top*k),z=$derived(y+height*k)
  const ox=$derived(x+(plan?.side??0)*k),oy=$derived(y+(plan?.back??0)*k)
  const mm=(n:number)=>+n.toFixed(2)
@@ -32,16 +33,16 @@
   <g fill="none" stroke="#839795" stroke-width="1">
    <path d={'M'+x+' '+(z+4)+'V224 M'+b+' '+(z+4)+'V224 M'+x+' 219H'+b}/>
    <path d={'M'+(c+4)+' '+y+'H399 M'+(b+4)+' '+z+'H399 M394 '+y+'V'+z}/>
-   {#if top!==base}<path d={'M'+a+' '+(y-4)+'V34 M'+c+' '+(y-4)+'V34 M'+a+' 39H'+c}/>{/if}
+   {#if top!==base||left!==0}<path d={'M'+a+' '+(y-4)+'V34 M'+c+' '+(y-4)+'V34 M'+a+' 39H'+c}/>{/if}
   </g>
   <g stroke="#253d41" stroke-width="1.5">
    <path d={'M'+(x-4)+' 223l8 -8 M'+(b-4)+' 223l8 -8 M390 '+(y+4)+'l8 -8 M390 '+(z+4)+'l8 -8'}/>
-   {#if top!==base}<path d={'M'+(a-4)+' 43l8 -8 M'+(c-4)+' 43l8 -8'}/>{/if}
+   {#if top!==base||left!==0}<path d={'M'+(a-4)+' 43l8 -8 M'+(c-4)+' 43l8 -8'}/>{/if}
   </g>
   <g font-family="system-ui,sans-serif" font-size="17" font-weight="500" fill="#19373b" text-anchor="middle">
-   <text x="194" y="243">{mm(base)} mm</text>
+   <text x={(x+b)/2} y="243">{mm(base)} mm</text>
    <text transform="translate(420 131) rotate(-90)">{mm(height)} mm</text>
-   {#if top!==base}<text x={(a+c)/2} y="27">{mm(top)} mm</text>{/if}
+   {#if top!==base||left!==0}<text x={(a+c)/2} y="27">{mm(top)} mm</text>{/if}
   </g>
  </svg>
  <figcaption>{detail}</figcaption>

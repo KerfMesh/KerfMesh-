@@ -20,6 +20,8 @@
 
 Open **Apps → Beam Lab** to compare a rectangular beam under distributed or concentrated loads. [Model, sources and limits](src/addins/beam/SPEC.md).
 
+**v96** · [Transition and panel drawings](src/addins/duct/SPEC.md#transition-and-panel-drawings) support seven dimensions, face alignment, developed sheet area, pricing and nominal SVG and DXF output.
+
 **v95** · [Rotate a hood or duct](src/addins/duct/SPEC.md#3d-preview-and-live-placement). Try **Place in camera** on a supported device to preview straight sections during a live session. Physical validation is pending.
 
 **v94** · Enter a single straight length or sketch the five sheets of a canopy from rim length, vertical height and editable defaults. See [2D drawings and pricing](src/addins/duct/SPEC.md#measure-and-sketch).

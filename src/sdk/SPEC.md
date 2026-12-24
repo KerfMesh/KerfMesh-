@@ -10,6 +10,10 @@ Renderer.measureMethod switches a completed pair between minimum, toA, toB and c
 
 The supported entry point remains src/sdk/index.ts. The type-only contracts.ts surface has no renderer, worker or framework dependencies. ViewerServices<Target, Source> supplies the renderer factory, file reader and fresh sample factory to the browser app. Readings retain existing SI feature data and explicit millimetre fields. three-viewer.ts and mesh-reader.ts are browser implementation details. Switching applications retains the renderer and does not reparse the file. Closing its host must dispose the renderer and abort outstanding reads.
 
+## Drawing export
+
+The [shared drawing writer](drawing-output.ts) serializes millimetre linework, annotations and exact circles for Sketch and Duct Planner. Coordinates in the drawing scene are screen-oriented with Y down. DXF writes Y up relative to sheet height and declares millimetres. The [Sketch checks](../../tests/workshop85.test.ts) and [Duct checks](../../tests/duct96.test.ts) cover the shared formats. The writer does not validate manufacturing readiness.
+
 ## Shared tracked surfaces
 
 The [tracker](tracking.ts) accepts an optional layer factory. Without a layer, Interior retains its point measurement workflow. With one, every valid tracked pose supplies all current views to the renderer, independent of the stable-hit interval. Tracking loss clears the transparent framebuffer, stops drawing and invalidates pending hits. A missing surface hit alone allows fixed geometry to remain visible. The reference space is session-local. Reset or interruption ends the workflow. The consumer owns transient geometry and releases it when the workspace hides.

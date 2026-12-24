@@ -1,6 +1,6 @@
-# Duct Planner 0.6.0
+# Duct Planner 0.7.0
 
-KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section and **Hood sheets** for canopy panels. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. A hood and a route are separate estimates.
+KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. A hood and a route are separate estimates.
 
 ## 3D preview and live placement
 
@@ -28,13 +28,25 @@ For **Hood sheets**, enter rim length and vertical height in mm. Read the dimens
 
 In [H1](HOOD_CANOPY.md) the 2700 mm rim and 400 mm rise give a front sheet height of 565.69 mm. Each end develops to 500 mm. The five panels total 4.997645 m² gross and 4.877645 m² net after the 0.12 m² opening. At the sample ₹800/m² that gives ₹3,998.12 with zero extra. See [numerical and history checks](../../../tests/duct94.test.ts). These are estimating dimensions. Validate a shop pattern separately.
 
+## Transition and panel drawings
+
+In **Transition**, enter inlet width and depth, outlet width and depth, and axial length in mm. Choose **Free** in both Alignment controls for two signed centre offsets, positive right and towards the back. Each pair of openings must be rectangular, parallel and untwisted. Use **Copy end sizes** to take one snapshot of a rectangular hood outlet and a square or rectangular duct. This copies sizes only. Length and alignment remain editable. Later changes to either source require another explicit copy.
+
+For a straight edge choose **Left**, **Right**, **Front** or **Back** below the elevations. Lock one face on each axis. Selecting an opposing face replaces the active constraint on that axis. Centre puts the centres on the same axis. Free retains the current position. Undo restores the previous pair. Width and depth offsets recalculate on resize.
+
+The T1 example narrows from 600 × 300 to 400 × 300 in 500 mm. Centred sides develop to 509.90 mm. Left alignment moves the outlet 100 mm left. The left sheet develops to 500 mm and the right to 538.52 mm. Right alignment mirrors them. Either costs ₹649.24 at the sample rate. The four faces share the Hood sheets rate card. The 3D preview stays open at both ends.
+
+Use **Panel SVG** or **Panel DXF** to save the nominal developments with the existing account controls. The common drawing exporter writes millimetres and uses separate profile, cutout and notes layers in DXF. Views look at each outside face. The hood top has its back edge above the front. Negative insets extend beyond an edge. The diagram spaces panels apart for review and does not nest them. No tabs, bends, kerf, seams or fabrication approval. Check scale and units in the receiving tool before use.
+
+[Focused checks](../../../tests/duct96.test.ts) cover T1, independent face area from the 3D mesh, negative offsets, a released lock, copy eligibility, reopening, circular cut entities and units. External CAD import and shop reconciliation are pending.
+
 ## Room layout
 
 **Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
 
 Open **Apps → Duct Planner**. The sample places a 250 mm duct at 2.45 m in a 6 × 4 × 3 m room. The 400 × 2000 mm beam drops 650 mm. The direct run intersects it. Two 90° bends give a 7.402 m centreline with a 75 mm clearance band and a further millimetre of separation. Lower the run or move an endpoint to compare alternatives.
 
-Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v3 project limit remains 64 KB. V2 files retain the profile and price inputs. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
+Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v4 project limit remains 64 KB. V3 opens with the same hood, length, task and room. V2 files retain the profile and price inputs. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
 
 The solver considers level paths with up to two elbows. It checks bounding volumes along the centreline. A blocked result only establishes that no candidate cleared. Flexible ducts, branches, penetrations, detailed fitting geometry, supports carrying actual loads and jurisdiction-specific approvals remain open. Sheet mass uses an example density of 7850 kg/m³ and a longitudinal seam. Blank lengths are centreline allowances. Check actual bend takeouts and connections separately.
 

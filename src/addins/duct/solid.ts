@@ -1,5 +1,6 @@
 import {Skin,add,cross,dot,unit,type Vec} from '../../sdk/spatial'
 import {span,type Hit} from '../../sdk/tracking'
+import {alignment} from './transition'
 import {canopy,type Canopy} from './hood'
 import {crossSection} from './section'
 import {run,type V} from './model'
@@ -117,8 +118,22 @@ export function canopyMesh(r:Canopy){
  return {data:mesh.finish(),center:[r.l/2000,r.h/2000,r.d/2000] as Vec,
   radius:Math.hypot(r.l,r.d,r.h)/2000,label:'Open underside · '+r.l+' × '+r.d+' × '+r.h+' mm'}
 }
+export function fittingMesh(v:V){
+ const f=alignment(v),m=new Skin()
+ const w=v.inWidth/1000,d=v.inDepth/1000,h=v.axial/1000
+ const x=f.left/1000,z=f.back/1000,u=v.outWidth/1000,t=v.outDepth/1000
+ const a=corners(0,0,0,w,d),b=corners(x,h,z,u,t)
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4
+  m.quad(a[i],b[i],b[j],a[j],i%2?.93:1)
+ }
+ const low:Vec=[Math.min(0,x),0,Math.min(0,z)],high:Vec=[Math.max(w,x+u),h,Math.max(d,z+t)]
+ return {data:m.finish(),radius:span(low,high)/2,center:add([0,0,0],add(low,high),.5),
+  label:'Transition · inlet below · '+v.axial+' mm axial length'}
+}
 export function scene(doc:StudyDoc){
  const v=doc.values as V
+ if(v.task==='Transition')return fittingMesh(v)
  if(v.task==='Hood sheets')return canopyMesh(canopy(v))
  const mesh=new Skin(),p=crossSection(v)
  const straight:Vec[]=[[0,0,0],[v.straightLength,0,0]]

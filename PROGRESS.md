@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### v96 · Duct Planner 0.7.0
+
+[Transition and panel drawings](src/addins/duct/SPEC.md#transition-and-panel-drawings) share hood pricing, Inputs, 3D and the [Sketch drawing writer](src/sdk/drawing-output.ts). The 126 focused tests include [T1 and v3 migration](tests/duct96.test.ts). Browser checks verified the two aligned offsets, the mirrored 500 / 538.52 mm developments, identical ₹649.24 totals and undo. Corrected the outside-face identification of left and right hood panels. Size copy is a snapshot. Verify receiving CAD, tabs and allowances before fabrication.
+
 ### v95 · Duct Planner 0.6.0
 
 [Shared tracking and spatial rendering](src/sdk/SPEC.md#shared-tracked-surfaces) power Duct Planner's [interactive 3D and camera previews](src/addins/duct/SPEC.md#3d-preview-and-live-placement). The 114 focused tests include [geometry and simulated XR lifecycle checks](tests/duct95.test.ts). Browser review verified software rendering, the aperture and underside, zoom, bend and support markers, and the manual fallback. WebGL2 and immersive AR were unavailable on the test browser. Verify a real phone, drift and recovery separately. Session-local marks are discarded on exit. No real-world occlusion or saved anchors.

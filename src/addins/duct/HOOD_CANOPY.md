@@ -82,6 +82,8 @@ When an appliance moves, show the resulting coverage first. Refit an unlocked ho
 
 ### Field transitions · D03
 
+**v96 status** · [Transition](SPEC.md#transition-and-panel-drawings) implements the seven mm measurements, adjacent face alignment, an explicit one-time size copy, four developments, 3D view, pricing and nominal SVG and DXF output. The panel exporter also covers H1. Inch display, persistent connector links, constraints on surveyed ports, clash review, tabs and verified shop patterns remain open. The face buttons and keyboard controls use KerfMesh commands.
+
 An installer replacing a fitting can start with two openings and a measured separation, without creating a room or a hood. A designer can instead select the canopy collar and the first downstream connector. Both paths create the same editable fitting. Display the source of each dimension and warn before detaching a connector.
 
 The [FieldFab tutorial](https://www.fieldfab.net/how-to/) and its [13-second clip](https://www.fieldfab.net/wp-content/uploads/2020/12/RPReplay_Final1609164992-1.mp4) are the interaction reference. Around 0:03 the clip asks about the left face, around 0:08 it asks about the right, and by 0:11 the opposite side is straight. The guide describes long press, seven measurements, tabs and outside-face cutting layouts. Room scanning and installation checks are KerfMesh proposals. The clip demonstrates face alignment.
@@ -131,7 +133,7 @@ Compare the system curve with a documented fan curve at compatible density and p
 
 ### Pipe and sheet alternatives
 
-[Duct Planner 0.5.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
+[Duct Planner 0.7.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
 
 **Mixed runs remain planned.** Give each segment a supply method, size, material, rate source and net cut length. Require a compatible transition where the shape changes. Count the transition once and remove its takeouts from adjoining straights. Do not charge a purchased pipe for sheet as well. Sample check with no waste or extras — 2 m of pipe at ₹900/m, 3 m of 300 mm square sheet duct at ₹800/m² with zero seam, and one ₹450 transition total ₹5,130.
 
