@@ -826,6 +826,11 @@
       "Measurement",
       "Reference",
       "compareScans"
+    ],
+    "sdk/panel-planner": [
+      "CutPlan",
+      "SheetStock",
+      "planPanels"
     ]
   },
   "imports": [
@@ -845,6 +850,7 @@
     "sdk/lanes",
     "sdk/linked",
     "sdk/member",
+    "sdk/panel-planner",
     "sdk/panels",
     "sdk/performance-window",
     "sdk/placement",

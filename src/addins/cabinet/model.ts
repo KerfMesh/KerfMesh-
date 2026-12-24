@@ -1,6 +1,7 @@
 import {section,type StudyDoc,type Report,type StudySpec} from '../../sdk/studies'
 import {estimate,type Usage,type Rate} from '../../sdk/estimate'
-import {nestPanels,type Panel} from '../../sdk/panels'
+import {planPanels} from '../../sdk/panel-planner'
+import {type Panel} from '../../sdk/panels'
 import {beamReport} from '../../sdk/beam-report'
 import manifest from './manifest'
 const defaults={width:1000,height:900,depth:500,t:18,shelves:2,divisions:1,gap:2,doors:'Pair',finish:'Oak',
@@ -60,14 +61,16 @@ function deflection(v:V,bay:number,depth:number){
 export function build(d:StudyDoc){
  const v=d.values as V
  const panels=panelList(v)
- const nesting=nestPanels(panels.parts,{widthMm:v.stockW-v.margin*2,heightMm:v.stockH-v.margin*2,kerfMm:v.kerf},v.grain==='Locked')
+ const nesting=planPanels(panels.parts,{widthMm:v.stockW-v.margin*2,heightMm:v.stockH-v.margin*2,kerfMm:v.kerf},v.grain==='Locked')
  const area=panels.parts.reduce((a,p)=>a+p.widthMm*p.heightMm,0)/1e6
  const edgeM=panels.parts.reduce((a,p)=>a+p.edgeMm,0)/1000
  const massKg=area*v.density*v.t/1000
  const cost=nesting.oversize.length?undefined:purchases(v,nesting.sheets,edgeM,panels.hinges.length*2,panels.pins.length*v.divisions*4)
  const shelf=v.shelves?deflection(v,panels.bay,panels.insideD):undefined
  const waste=nesting.sheets*v.stockW*v.stockH/1e6-nesting.areaMm2/1e6
- return {v,panels,nesting,area,edgeM,massKg,cost,shelf,waste,source:'Illustrative board and rates. No hardware mass, fixings, service clearances or load rating.'}
+ const trim=waste-nesting.wasteMm2/1e6
+ const savingPaise=cost?(nesting.baselineSheets-nesting.sheets)*Math.round(v.sheetPrice*100):null
+ return {v,panels,nesting,area,edgeM,massKg,cost,shelf,waste,trim,savingPaise,source:'Illustrative board and rates. No hardware mass, fixings, service clearances or load rating.'}
 }
 function calculate(d:StudyDoc):Report{
  const r=build(d),warnings:string[]=[]

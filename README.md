@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**Cabinet Studio → Sheets** compares sheet layouts and costs. Step through the cuts and export passes and offcuts separately. See the [planning limits](src/addins/cabinet/SPEC.md).
+
 **Scan room → Check scans against tape or laser** compares saved .kms dimensions with a manual reference. [Measurement guidance](src/addins/interior/SPEC.md).
 
 **Apps → Home Designer** combines rooms on up to four levels. [Room exchange and limits](src/addins/home/SPEC.md).

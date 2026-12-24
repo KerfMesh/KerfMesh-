@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v77 · Cabinet sheet comparisons and cut sequence
+
+Cabinet Studio compares 30 deterministic guillotine plans including the earlier layout. Sheets displays the selected layout, yield, stock cost change, cut order, blanks, trim, kerf and residual pieces. Separate CSV exports cover passes and offcuts. The default example uses two sheets instead of three, saving ₹2,450 at the sample rate. Planning estimates only. Verify grain, trim, tools and machine constraints before fabrication.
+
+99 focused tests passed. The independent [cut replay](scripts/panel-audit.mjs) reconstructed 772,739 passes and checked 388,973 panels across 12,000 generated jobs. Of 10,800 jobs with every panel placeable, 6,520 needed fewer sheets. The replay exposed a floating-point sliver with fractional kerf, now covered by [regression cases](tests/panel77.test.ts). Both builds and release inventories passed with zero Svelte diagnostics. In the browser preview the sample showed 15 passes and seven offcuts, the diagram advanced and both CSV downloads worked.
+
 ### v76 · Stale tracking, wall coverage and repeatability
 
 Eight synthetic 384-packet sweeps found an early 2 m width error under incomplete coverage. The SDK now waits for samples on each wall and three steady estimates. Pauses expire previous readings. [Replay](scripts/capture-replay.mjs) showed a maximum review-time dimension error of 40 mm and a final maximum of 20 mm across these generated rooms. Width of the 0.9 m door still varied by 0.1 m. This is an algorithm check only.

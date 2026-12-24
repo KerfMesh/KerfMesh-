@@ -53,7 +53,7 @@ function inspect(path,raw){
 }
 for(const path of sourcePaths)inspect(path.replaceAll('\\','/'),read(join('src',path)))
 const api={}
-const entry=['sdk/studio','sdk/engineering','sdk/index','sdk/documents','sdk/dynamics','sdk/extensions','sdk/sheet','sdk/placement','sdk/project-cost','sdk/mechanism','sdk/loads','sdk/profile','sdk/turn','sdk/panels','sdk/beam-report','sdk/beam-worker','sdk/floor','sdk/support','sdk/room-exchange','sdk/lanes','sdk/airflow','sdk/studies','sdk/member','sdk/apertures','sdk/survey','sdk/building','sdk/scan-accuracy']
+const entry=['sdk/studio','sdk/engineering','sdk/index','sdk/documents','sdk/dynamics','sdk/extensions','sdk/sheet','sdk/placement','sdk/project-cost','sdk/mechanism','sdk/loads','sdk/profile','sdk/turn','sdk/panels','sdk/beam-report','sdk/beam-worker','sdk/floor','sdk/support','sdk/room-exchange','sdk/lanes','sdk/airflow','sdk/studies','sdk/member','sdk/apertures','sdk/survey','sdk/building','sdk/scan-accuracy','sdk/panel-planner']
 const program=ts.createProgram(entry.map(p=>'src/'+p+'.ts'),{target:ts.ScriptTarget.ES2022,moduleResolution:ts.ModuleResolutionKind.Bundler,noLib:true,types:[]})
 const checker=program.getTypeChecker()
 for(const path of entry){

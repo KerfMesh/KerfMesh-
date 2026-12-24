@@ -1,6 +1,7 @@
 <script lang="ts">
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
+ import CutSequence from './CutSequence.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {spec,build,library} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
@@ -26,6 +27,7 @@
     {/each}
    </div>
    {#if mode==='Sheets'}
+    {#key r}<CutSequence result={r}/>{/key}
     <div class="layouts">
      {#each Array(r.nesting.sheets) as _,i}
       <div>
@@ -108,5 +110,5 @@
  {/snippet}
 </Study>
 <style>
- section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.45}svg{width:100%}.case{height:clamp(240px,40vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}summary{font-weight:600}details+details{border-top:1px solid #ededed}.layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+ section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.45}svg{width:100%}.case{height:clamp(240px,40vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}summary{font-weight:600}details+details{border-top:1px solid #ededed}.layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
 </style>
