@@ -1,4 +1,6 @@
 <script lang="ts">
+ import Repeat from './Repeat.svelte'
+ import type {Mark} from './repeat'
  import Tracked from './Tracked.svelte'
  import type {Tracker,segment} from '../../sdk/tracking'
  import type {Design} from './design'
@@ -10,7 +12,7 @@
    current:(id:string)=>number;accept:(id:string,reading:Observation)=>void;close:()=>void
  }=$props()
  let detail=$state.raw<ReturnType<typeof segment>>()
- let tracked=$state.raw<Observation>()
+ let tracked=$state.raw<Observation>(),first=$state.raw<Mark>()
  let connecting=$state(false)
  let dialog:HTMLDialogElement,video:HTMLVideoElement,frame:HTMLCanvasElement
  let session:AbortController|undefined
@@ -29,6 +31,16 @@
      return {metres,error}
    }catch(e){return {error:(e as Error).message}}
  })
+ const candidate=$derived.by(():Mark|undefined=>{
+   if(tracked)return {target:field.id,reading:tracked,detail}
+   if(!image||!lengthMm||!result?.metres||result.error)return
+   return {target:field.id,reading:{source:image.source,at:image.at,referenceM:lengthMm/1000,
+    metres:result.metres,quality:'approximate',uncertaintyM:null}}
+ })
+ function again(){
+  tracked=detail=undefined
+  reset()
+ }
  function release(){
    session?.abort();session=undefined
    video.srcObject=null;connecting=pending=live=false
@@ -86,11 +98,8 @@
    cursor[axis]=Math.max(0,Math.min(1,cursor[axis]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-step:step)))
  }
  function apply(){
-   if(!image||!lengthMm||!result?.metres||result.error)return
-   try{
-     accept(field.id,{source:image.source,at:image.at,referenceM:lengthMm/1000,
-       metres:result.metres,quality:'approximate',uncertaintyM:null})
-   }catch(e){failure=(e as Error).message}
+   if(!candidate)return
+   try{accept(field.id,candidate.reading)}catch(e){failure=(e as Error).message}
  }
  onMount(()=>{
    dialog.showModal()
@@ -110,7 +119,7 @@
  <p>{title} · {field.label} currently {current(field.id)} m</p>
  <div class="targets">
   {#each targets as f}
-   <button aria-pressed={field.id===f.id} onclick={()=>{chosen=f.id;failure='';tracked=undefined}}>{f.label}</button>
+   <button aria-pressed={field.id===f.id} onclick={()=>{chosen=f.id;failure='';tracked=detail=first=undefined}}>{f.label}</button>
   {/each}
  </div>
  {#if tracker&&navigator.xr&&!image&&!live&&!pending}
@@ -122,7 +131,7 @@
    {/if}
    <div class="actions">
     <button onclick={()=>{tracked=undefined;failure=''}}>Measure again</button>
-    <button class="solid" onclick={()=>{try{accept(field.id,tracked!)}catch(e){failure=(e as Error).message}}}>Apply to {field.label}</button>
+    <button class="solid" onclick={apply}>Apply to {field.label}</button>
    </div>
   {:else}
    <Tracked {tracker} {doc} distance={(value,stats)=>{tracked=value;detail=stats;failure=''}}/>
@@ -187,6 +196,7 @@
   {/if}
  {/if}
  </div>
+ <Repeat bind:first current={candidate} {again}/>
  {#if failure}<p role="alert">{failure}</p>{/if}
 </dialog>
 <style>

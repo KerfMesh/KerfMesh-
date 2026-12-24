@@ -1,4 +1,5 @@
 <script lang="ts">
+ import ScanLimit from './ScanLimit.svelte'
  import {collection} from './stock'
  import {onDestroy} from 'svelte'
  import {compareScans,errorSummary,type CaptureTrial} from '../../sdk/scan-accuracy'
@@ -53,6 +54,7 @@
     </tbody>
    </table>
    <p>SD is the sample standard deviation. Δ is the last reading minus the first by scan time. Both need two readings. Reference uncertainty is listed separately.</p>
+   <ScanLimit docId={doc.id} reference={ref} {rows}/>
    <p>Verify dimensions physically. The report includes measured sizes and times. Closing the scanner clears this comparison.</p>
    <button onclick={()=>download('Scan-errors.json',JSON.stringify(errorSummary(ref!,rows),null,2))}>Export errors only</button>
    <small>Omits room sizes, timestamps and individual readings.</small>

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {showCut} from './cut-fields'
  import {collection} from './stock'
  import {onMount,untrack} from 'svelte'
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
@@ -355,7 +356,7 @@
     if(host.signal.aborted||request!==opening)return
     if(at!==revision||busyEdit){error='Design changed. Choose the file again.';return}
     if(doc!==saved&&!confirm('Discard edits and open this design?'))return
-    history=new Journal(next,validate);saved=next;selected=next.parts[0]?.id??'room'
+    history=new Journal(next,validate);doc=history.value;saved=doc;selected=next.parts[0]?.id??'room'
     bind();refresh();changeView('Room');setTab('Design')
    }catch{if(request===opening)error='Cannot open this design. Check the file version, dimensions and clearances.'}
 
@@ -669,7 +670,7 @@
       {@render field(params.find(f=>f.id==='snapAngle')!)}
      {/if}
      {#each params.filter(f=>f.target===selected&&!['Simulation','Budget'].includes(f.path[1])&&
-       ((draft?.changes['room.shape']??doc.room.shape)!=='Rectangle'||f.path[2]!=='Recess')&&
+       (f.path[2]!=='Recess'||showCut(f.id,String(draft?.changes['room.shape']??doc.room.shape)))&&
        ((draft?.changes['room.openings']??doc.room.openings)||!['room.openingType','room.hinge'].includes(f.id))&&
        ((draft?.changes['room.openingType']??doc.room.openingType)!=='Window only'||(f.path[2]!=='Door'&&f.id!=='room.hinge'))&&
        ((draft?.changes['room.openingType']??doc.room.openingType)!=='Door only'||f.path[2]!=='Window')&&
@@ -678,7 +679,7 @@
       {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
        {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a scan or ruler reading.</p>{/if}
       {/if}
-      {#if f.id==='room.cutWidth'}<p>Leave 0.5 m beside the cut. Notches and columns are centred. Staging rug omitted.</p>{/if}
+      {#if f.id==='room.cutWidth'}<p>Leave 0.5 m beside the cut. Offsets start at the left or back wall. Staging rug omitted.</p>{/if}
       {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
       {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
       {@render field(f)}

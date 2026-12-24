@@ -62,7 +62,7 @@ function product(id:Product){
  const definition:Definition={id,name:id,version:'1.0.0',mode:'3d',category:category(id),
   tags:[tags,'furniture'],materials:[finish],symbol:fabric?'◒':'▥',
   description:[w,d,h].join(' × ')+' mm · '+finish+' · ~'+mass+' kg'}
- return {definition,mass,width:w/1000,depth:d/1000,height:h/1000,finish,
+ return {definition,mass,preset:[w/1000,h/1000,d/1000,finish] as const,
   limits:{width:range(w),depth:range(d),height:[range(h)[0],Math.min(2.4,range(h)[1])]},
   finishes:fabric?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage'],
   build(p:Item,draw?:Parameters<typeof model>[1]){

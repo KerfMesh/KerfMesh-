@@ -1,4 +1,4 @@
-# Home Designer 0.1
+# Home Designer 0.2
 
 Open Apps → Home Designer. The example contains three rooms sharing eight metres of wall. Drag in the plan to move a room in 50 mm steps, or edit From left and From back in metres. Use Inputs to move several rooms together or resolve an opening constraint during resizing. A rejected edit leaves the current layout intact. All plan controls refer to the room's unrotated local geometry. Rotation is clockwise about the bounding box, with X right and Z toward the front.
 
@@ -12,6 +12,6 @@ Save home writes a .kmhome project. The CSV lists local room positions, revision
 
 ## Geometric limits
 
-Up to 24 rooms, four consecutively occupied levels and the five Interior floor templates. Rooms can meet at a boundary or fill a recess. Positive floor overlap on the same level is blocked. Aligned door width, height and interval are compared on shared segments. The check cannot assess swing, passage, exit compliance or access. Shared wall segments are counted once for length, twice for internal finishes after opening deductions. A section at fixed global Z uses half-open floor slabs and the maximum clear height of each lower level. It omits slabs, staircases, roof, support checks and wall thickness. Structural and regulatory review remain independent.
+Up to 24 rooms, four consecutively occupied levels and eight Interior floor templates. For an offset front notch, right notch or column, use Inputs to position the cut in metres from the local left or back wall before rotation. Keep 0.5 m of floor on each enclosed side. Rooms can meet at a boundary or fill a recess. Positive floor overlap on the same level is blocked. Aligned door width, height and interval are compared on shared segments. The check cannot assess swing, passage, exit compliance or access. Shared wall segments are counted once for length, twice for internal finishes after opening deductions. A section at fixed global Z uses half-open floor slabs and the maximum clear height of each lower level. It omits slabs, staircases, roof, support checks and wall thickness. Structural and regulatory review remain independent.
 
 [Tests](../../../tests/home75.test.ts) exercise geometry, files, rollback, atomic updates and transfers to Interior and Duct Planner.

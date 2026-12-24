@@ -1,5 +1,19 @@
 import type { Catalog,Provider,Definition } from './studio'
 
+// A cancelled touch can still synthesize a click after pointerup. Ignore
+// that click on the original tile without swallowing a later tap or Enter.
+function guardClick(source:HTMLElement){
+ const ctrl=new AbortController(),options={capture:true,signal:ctrl.signal}
+ window.addEventListener('click',click=>{
+  if(click.detail&&source.contains(click.target as Node)){
+   click.stopImmediatePropagation()
+   ctrl.abort()
+  }
+ },options)
+ window.addEventListener('pointerdown',()=>ctrl.abort(),options)
+ window.setTimeout(()=>ctrl.abort(),900)
+}
+
 // Keep tracking through the transition from a modal browser to the active canvas.
 // Only a real drag consumes the click. Taps and keyboard activation still preview.
 export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,item:Definition,ready?:()=>void){
@@ -11,6 +25,7 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
  const available=()=>catalog.search().some(v=>v.provider===provider&&v.item===item)
  function cancel(){
   control.abort()
+  guardClick(source)
   if(started)provider.drag?.(item,'cancel',0,0)
  }
  function move(p:PointerEvent){
@@ -36,10 +51,8 @@ export function trackPlacement(e:PointerEvent,catalog:Catalog,provider:Provider,
   control.abort()
   if(!started)return
   if(available())provider.drag?.(item,'drop',p.clientX,p.clientY)
-  else cancel()
-  const suppress=(click:MouseEvent)=>{if(click.detail&&source.contains(click.target as Node))click.stopImmediatePropagation()}
-  window.addEventListener('click',suppress,true)
-  window.setTimeout(()=>window.removeEventListener('click',suppress,true),0)
+  else {cancel();return}
+  guardClick(source)
  },options)
  window.addEventListener('pointercancel',p=>{if(p.pointerId===e.pointerId)cancel()},options)
  window.addEventListener('keydown',k=>{if(k.key==='Escape')cancel()},options)

@@ -17,11 +17,19 @@ export function distanceLine(a:Point|undefined,b:Hit,project:Project,firstSpread
  const label='≈ '+length.toFixed(3)+' m · Horizontal '+horizontal.toFixed(3)+' m · Rise '+rise.toFixed(3)+' m'
  return {label:label+stats+' · Accuracy unknown'+(path?'':' · Endpoint out of view'),path}
 }
-export function correctKind(doc:Design,draft:DraftRoom,id:string,kind:string){
+export function correctKind(doc:Design,draft:DraftRoom,id:string,kind:string,turn=false){
  const d=structuredClone(draft),i=d.parts.findIndex(p=>p.id===id)
  if(i<0||!(Object.hasOwn(presets,kind)||product(kind)))throw Error('Unavailable object')
  const {width,height,depth,x,z,rotation,observations}=d.parts[i]
- d.parts[i]={...make(kind as Kind,x,z,id),width,height,depth,rotation,existing:true,observations}
+ const next={...make(kind as Kind,x,z,id),width,height,depth,rotation,existing:true,observations}
+ if(turn){
+  next.width=depth;next.depth=width;next.rotation=(rotation+90)%360
+  if(observations){
+   const {width:w,depth:b,...other}=observations
+   next.observations={...other,...(w?{depth:w}:{}),...(b?{width:b}:{})}
+  }
+ }
+ d.parts[i]=next
  validate({...doc,room:d.room,parts:d.parts})
  return d
 }

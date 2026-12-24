@@ -5,6 +5,13 @@ export type Snapshot={key:string;at:number;app:string;document:string;extension:
 function eligible(m:Manifest){
  return !!m.project&&m.grants.includes('local-files')&&m.grants.includes('inputs')&&!m.builtin
 }
+function checkPayload(m:Manifest,document:string,text:string){
+  if(!eligible(m)||!document||document.length>160||new TextEncoder().encode(text).length>Math.min(2_000_000,m.project!.maxBytes))
+   throw Error('Recovery size or permission limit reached.')
+  const project=JSON.parse(text)
+  if(project?.application!==m.id||project.id!==document||!m.project!.versions.includes(project.version))
+   throw Error('Invalid project snapshot.')
+}
 function validateRow(row:Partial<Snapshot>&{text?:string}){
   if(!row||typeof row.text!=='string'||typeof row.document!=='string'||typeof row.app!=='string'||
     typeof row.at!=='number'||!Number.isSafeInteger(row.at)||row.at<=0||row.at>8640000000000000||
@@ -41,11 +48,7 @@ export class RecoveryStore{
   return this.save(m,document,text,slot).key
  }
  save(m:Manifest,document:string,text:string,slot?:string,expected?:string){
-  if(!eligible(m)||!document||document.length>160||new TextEncoder().encode(text).length>Math.min(2_000_000,m.project!.maxBytes))
-   throw Error('Recovery size or permission limit reached.')
-  const project=JSON.parse(text)
-  if(project?.application!==m.id||project.id!==document||!m.project!.versions.includes(project.version))
-   throw Error('Invalid project snapshot.')
+  checkPayload(m,document,text)
   const key=slot??prefix+crypto.randomUUID()
   if(!slot&&this.list().length>=8)throw Error('Remove an older recovery copy first. Limit 8.')
   if(slot)this.target(m,document,slot,expected)
@@ -68,6 +71,7 @@ export class RecoveryStore{
  file(snapshot:Snapshot,m:Manifest){
   const row=this.checked(snapshot)
   if(!eligible(m)||m.id!==row.app||m.project?.extension!==row.extension)throw Error('Workspace unavailable.')
+  checkPayload(m,row.document,row.text)
   return new File([row.text],'Recovered.'+row.extension,{type:'application/json'})
  }
  remove(snapshot:Snapshot){this.checked(snapshot);this.storage.removeItem(snapshot.key)}
@@ -90,6 +94,12 @@ export class Checkpoint{
   if(!this.live()||!this.encode)throw Error('Open an eligible project first.')
   this.slot=this.disk.save(this.app,this.document,this.encode(),this.slot?.key,this.slot?.generation)
   this.error=''
+ }
+ exportCurrent(){
+  if(!this.live()||!this.encode)throw Error('Open an eligible project first.')
+  const text=this.encode()
+  checkPayload(this.app,this.document,text)
+  return new File([text],'Current.'+this.app.project!.extension,{type:'application/json'})
  }
  changed(){
   if(!this.active)return

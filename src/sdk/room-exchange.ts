@@ -20,7 +20,8 @@ export function readSpace(text:string):SpaceFile{
 }
 function geometry(r:Footplan,items:Obstruction[]){
  const {width,depth,height,shape,cutWidth,cutDepth}=r
- const plan={width,depth,height,shape,cutWidth,cutDepth}
+ const plan={width,depth,height,shape,cutWidth,cutDepth,
+  ...(r.cutX!==undefined?{cutX:r.cutX}:{}),...(r.cutZ!==undefined?{cutZ:r.cutZ}:{})}
  floorPlan(plan)
  if(!Array.isArray(items)||items.length>40||new Set(items.map(o=>o.id)).size!==items.length)
   throw Error('Invalid obstacles.')

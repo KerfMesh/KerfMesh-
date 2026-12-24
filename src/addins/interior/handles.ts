@@ -1,4 +1,4 @@
-import {allowance,cutout} from '../../sdk/floor'
+import {allowance,cutout,offsets} from '../../sdk/floor'
 import {hasDoor,hasWindow,door,windowOpening,type Design} from './design'
 export type Axis='width'|'depth'|'windowBack'|'doorRight'|'cutWidth'|'cutDepth'
 export type Handle={key:Axis;label:string;x:number;y:number;vertical:boolean;sign:number;min:number;max:number}
@@ -15,15 +15,16 @@ export function handles(d:Design){
  const c=cutout(r)
  if(c){
   const {maxW,maxD}=allowance(r)
-  add('cutWidth','Cut W',c.center[0]-r.cutWidth/2,c.center[2],false,-1,.25,maxW)
-  add('cutDepth','Cut D',c.center[0],c.center[2]-r.cutDepth/2,true,-1,.25,maxD)
+  const {left,back}=offsets(r.shape),sx=left?1:-1,sz=back?1:-1
+  add('cutWidth','Cut W',c.center[0]+sx*r.cutWidth/2,c.center[2],false,sx,.25,maxW)
+  add('cutDepth','Cut D',c.center[0],c.center[2]+sz*r.cutDepth/2,true,sz,.25,maxD)
  }
  return rows
 }
 export function snapped(d:Design,h:Handle,pixels:number,scale:number){
  if(!Number.isFinite(pixels)||!Number.isFinite(scale)||scale<=0)throw Error('Invalid plan scale')
  const {x,z}=allowance(d.room)
- const factor=(h.key==='cutWidth'&&x)||(h.key==='cutDepth'&&z)?2:1
+ const factor=h.sign===1?1:(h.key==='cutWidth'&&x)||(h.key==='cutDepth'&&z)?2:1
  const n=d.room[h.key]+Math.round(pixels*factor*h.sign/scale*20)/20
  return +Math.max(h.min,Math.min(h.max,n)).toFixed(6)
 }

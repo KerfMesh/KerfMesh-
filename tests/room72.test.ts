@@ -16,7 +16,7 @@ for(const [i,shape] of shapes.entries())test(shape+' reconciles plan, walls, geo
  change(d,{'room.width':6,'room.depth':5,'room.height':3,'room.shape':shape,'room.cutWidth':2,'room.cutDepth':1.5})
  validate(d)
  const copy=decode(serialize(d)),r=copy.room
- const expected=[22,22,25,26,29][i],area=i===0?30:27
+ const expected=[22,22,25,26,29,25,26,29][i],area=i===0?30:27
  const s=schedule(copy)
  near(s.perimeter,expected);near(s.skirting,expected-.92)
  near(wallRuns(r).reduce((t,[x,z,u,v])=>t+Math.hypot(u-x,v-z),0),expected)
@@ -31,7 +31,7 @@ for(const [i,shape] of shapes.entries())test(shape+' reconciles plan, walls, geo
  const c=cutout(r)!
  assert.equal(fits(copy,make('Chair',c.center[0],c.center[2])),false)
  const w=handles(copy).find(a=>a.key==='cutWidth')!
- near(snapped(copy,w,10,100),[2,1.9,1.8,1.9,1.8][i])
+ near(snapped(copy,w,10,100),[2,1.9,1.8,1.9,1.8,2.1,1.9,2.1][i])
 })
 test('cut limits, no openings and room snapshot contain only sanitized SI dimensions and conservative bounds',()=>{
  const d=sample()

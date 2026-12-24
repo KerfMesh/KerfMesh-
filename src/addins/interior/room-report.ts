@@ -6,7 +6,7 @@ import {box,hasDoor,door,windowOpening,hasWindow,clearance,validate,type Design}
 
 export function snapshot(d:Design,revision:number){
  validate(d)
- const {width,height,depth,shape,cutWidth,cutDepth}=d.room
+ const {width,height,depth,shape,cutWidth,cutDepth,cutX,cutZ}=d.room
  function bounds(id:string,b:Box){
   const {x,z}=footprint(b),[cx,,cz]=b.center
   return {id,min:[cx-x,0,cz-z],max:[cx+x,b.size[1],cz+z]}
@@ -16,7 +16,7 @@ export function snapshot(d:Design,revision:number){
   width:d.room.doorWidth,height:d.room.doorHeight,bottom:0,hinge:d.room.hinge as 'Left'|'Right'})
  if(hasWindow(d))openings.push({kind:'Window',face:'Left',start:d.room.windowBack,width:d.room.windowWidth,
   height:d.room.windowHeight,bottom:d.room.sill})
- const data={openings,format:'km.space',version:1,id:d.id,revision,units:'m',plan:{width,height,depth,shape,cutWidth,cutDepth},
+ const data={openings,format:'km.space',version:1,id:d.id,revision,units:'m',plan:{width,height,depth,shape,cutWidth,cutDepth,...(shape.startsWith('Offset')?{cutX,cutZ}:{})},
   obstacles:d.parts.map(p=>bounds(p.id,box(p)))}
  return JSON.stringify(readSpace(JSON.stringify(data)))
 }

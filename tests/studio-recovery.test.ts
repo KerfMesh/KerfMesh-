@@ -177,3 +177,44 @@ test('a concurrent write blocks automatic recovery and retry without clobbering 
  checkpoint.stop();checkpoint.start()
  assert.equal(disk.list().length,2)
 })
+
+test('download a current project during a quota failure without touching the last good copy',async()=>{
+ const storage=new Memory(),disk=new RecoveryStore(storage),d=sample()
+ let live=true
+ const point=new Checkpoint(disk,meta,()=>live)
+ point.bind(d.id,()=>serialize(d));point.start()
+ const last=disk.list()[0]
+ storage.fail=true;d.budget=8000;point.changed()
+ assert.ok(point.paused)
+ const file=point.exportCurrent()
+ assert.equal(file.name,'Current.kmi')
+ assert.equal(decode(await file.text()).budget,8000)
+ assert.equal(decode(await disk.file(last,meta).text()).budget,150000)
+ assert.deepEqual(disk.list(),[last])
+ live=false
+ assert.throws(()=>point.exportCurrent())
+ const raw=JSON.parse(storage.data.get(last.key)!)
+ storage.data.set(last.key,JSON.stringify({...raw,text:JSON.stringify({application:meta.id,id:'other',version:3})}))
+ assert.throws(()=>disk.file(last,meta),/snapshot/)
+})
+
+test('opening a different Interior project rebinds recovery before the next edit',async()=>{
+ const disk=new RecoveryStore(new Memory()),point=new Checkpoint(disk,meta,()=>true)
+ let doc=sample()
+ const original=doc.id
+ const bind=()=>point.bind(doc.id,()=>serialize(doc))
+ bind();point.start()
+ const previous=disk.list()[0]
+ doc=decode(serialize(sample()))
+ assert.throws(()=>point.exportCurrent(),/snapshot/)
+ bind()
+ doc.parts=[]
+ Object.assign(doc.room,{shape:'Offset column',cutX:1.15,cutZ:.9})
+ point.changed()
+ assert.ok(!point.active)
+ const reopened=decode(await point.exportCurrent().text())
+ assert.notEqual(reopened.id,original)
+ assert.deepEqual(reopened,doc)
+ assert.deepEqual(disk.list(),[previous])
+ assert.equal(decode(await disk.file(previous,meta).text()).id,original)
+})

@@ -59,3 +59,20 @@ export function errorSummary(reference:Reference,entries:CaptureTrial[]){
    meanAbsoluteMm:mm(a.meanAbsoluteMm),deviationMm:mm(a.sdMm),changeMm:mm(a.changeMm)})),
   limitations:'Same-room checks only. Reference and capture method are user supplied. Verify dimensions manually.'}
 }
+
+// Local screening only. The reference allowance is a declared margin,
+// not a probability distribution or an instrument calibration.
+export function screenScans(reference:Reference,entries:CaptureTrial[],limitMm:number){
+ if(!Number.isSafeInteger(limitMm)||limitMm<1||limitMm>500)throw Error('Enter a whole limit from 1 to 500 mm.')
+ const {axes,reference:r,samples}=compareScans(reference,entries)
+ const rows=axes.map(({key,maxAbsoluteMm})=>{
+  const margin=r.uncertaintyMm
+  const upper=margin===null?null:maxAbsoluteMm+margin
+  const state=upper===null?'Unknown margin':upper>limitMm+1e-8?'Check again':
+   samples.length<3?'More scans needed':'Within limit'
+  return {axis:key,state,upperMm:upper===null?null:Math.ceil(upper*100-1e-7)/100}
+ })
+ return {format:'km.scan-screen',version:1,count:samples.length,method:samples[0].source,limitMm,rows,
+  within:rows.every(row=>row.state==='Within limit'),
+  limitations:'Worst observed error plus declared reference margin. Verify on site. No calibration or manufacturing approval.'}
+}

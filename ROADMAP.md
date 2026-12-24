@@ -2,9 +2,19 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
-See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) and the [v70 review](ROADMAP_REVIEW.md). CAP-05 now covers five plan templates with manual and simulated scan round trips. General wall chains, multiple levels and camera hardware validation remain open. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.
+See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) and the [v70 review](ROADMAP_REVIEW.md). CAP-05 supports eight manual plan templates. General wall chains and camera hardware validation remain open. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.
 
 ## Delivery order
+
+### v82 · Five improvements to the first five open entries
+
+- [x] Placement and storage · Suppress delayed clicks after a cancelled touch drag and [download the latest committed edit](tests/studio-recovery.test.ts) when automatic recovery pauses.
+- [x] Room shapes · Position a front notch, right notch or column off centre in Interior and Home Designer.
+- [x] CAP-01 · Compare two camera or tracked ruler readings for the same dimension in millimetres.
+- [x] CAP-02 · Suggest up to three [furniture matches](src/addins/interior/recognition.ts) by size and let the designer apply or undo a quarter turn.
+- [x] CAP-04 · Check each scan axis against a chosen limit including reference uncertainty and export a summary without room dimensions.
+
+See the [acceptance examples](src/addins/interior/SPEC.md) and [focused tests](tests/roadmap82.test.ts). The broader entries below remain open for hardware, supplier and pilot evidence.
 
 ### v81 · 30 additions to the component library
 

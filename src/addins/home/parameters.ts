@@ -1,4 +1,4 @@
-import {shapes} from '../../sdk/floor'
+import {shapes,offsets} from '../../sdk/floor'
 import type {Changes,Field,Value} from '../../sdk/studio'
 import type {Home,RoomNode} from './model'
 
@@ -41,6 +41,9 @@ function roomParams(p:RoomNode){
   params.push(g.number(r,'width','Width',2,10),g.number(r,'depth','Depth',2,9),g.number(r,'height','Height',2.1,5),
    g.entry(r,'shape','Plan',{type:'choice',choices:[...shapes]}),
    g.number(r,'cutWidth','Cut width',.25,9.5),g.number(r,'cutDepth','Cut depth',.25,8.5),...openingParams(p))
+  const {left,back}=offsets(r.shape)
+  if(left)params.push({...g.number(r,'cutX','Cut from left',.5,9.5),value:r.cutX??.5})
+  if(back)params.push({...g.number(r,'cutZ','Cut from back',.5,8.5),value:r.cutZ??.5})
  }
  return params
 }

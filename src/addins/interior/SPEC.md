@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.23.0
+# INT-01 · Interior Designer 0.24.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -254,3 +254,11 @@ The [catalog](collection/catalog.ts) is a separate on-demand module. Six starter
 The [model helpers](collection/model.ts) scale each design inside its footprint. The push and clearance tools treat each piece as one oriented box. Legs, voids, individual drawers and appliance operation are outside that model. Only the original Cabinet has articulated drawer and hinge tests. Verify actual mass, support and measurements separately.
 
 Material allowances use the largest rectangular face of each panel for 18 mm plywood and two faces for finish, including round or profiled parts. Cushions use bounding volume divided by 100 mm for foam and box surface area for upholstery. Drawer boxes include bottom and side allowances. Pulls, slides and hinges are counted where specified. Accessories, mirrors, appliances and plumbing are excluded. These illustrative estimates are unsuitable as manufacturing cut lists or supplier quotes. The cabinet nesting report remains specific to Cabinet. See the [collection checks](../../../tests/collection81.test.ts).
+
+## 0.24.0 · Room editing and capture review
+
+- Open a different .kmi project, apply a change and choose Apps → Device recovery → Download current project. Reopen the file and check the new document ID and edit. The download uses the committed project even when autosave has paused. A stored download uses the selected generation. A cancelled drag must ignore a delayed touch click while still permitting keyboard activation.
+- Living room → Floor plan offers eight templates. Offset front notch uses Cut from left, Offset right notch uses Cut from back and Offset column uses both. Measure to the nearer edge of the cut in metres and leave 0.5 m on each enclosed side. In a 5 × 4 m room a 1.2 × 1 m column leaves 18.8 m² of floor. Check the plan, 3D, clearance, estimate and .kmspace transfer. Arbitrary wall chains remain open.
+- In Camera ruler, choose Compare another reading and mark the same endpoints again. The change uses the original AR lengths when available. Camera lengths and the applied latest reading are rounded to 10 mm. Repetition checks consistency only. Switching dimensions clears the comparison.
+- In scan review, Match by size compares nominal width, depth and height across the 36 built-ins, including a quarter turn. Each difference must be within 120 mm and 16% of nominal. Inspect up to three alternatives and confirm type and facing. A turn swaps the local width and depth along with their measurement records. Undo review restores the earlier classification. Sizes alone cannot establish identity.
+- Scan room → Check scans against tape or laser accepts a review limit from 1 to 500 whole mm. Use at least three independently timed scans of the same room, axes and method. Each axis uses the largest observed absolute error plus the declared reference uncertainty. Unknown uncertainty blocks a positive result. The review summary omits room dimensions, dates and individual readings. Always check dimensions on site before fabrication. Device accuracy remains unverified.

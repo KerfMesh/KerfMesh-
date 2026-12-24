@@ -23,9 +23,9 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  if(cut){
   const {slabs,walls}=floorPlan(design.room)
   for(const [x,z,w,d] of slabs)put(x+w/2,-.062,z+d/2,w,.124,d,'Floor')
-  if(design.room.shape==='Central column'){
+  if(design.room.shape==='Central column'||design.room.shape==='Offset column'){
    const h=plan?.16:H
-   put(W/2,h/2,D/2,cut.size[0],h,cut.size[2],'Plaster')
+   put(cut.center[0],h/2,cut.center[2],cut.size[0],h,cut.size[2],'Plaster')
   }else for(const [x,z,u,v] of walls)put((x+u)/2,.05,(z+v)/2,u-x||.06,.1,v-z||.06,'Plaster')
  }else put(W/2,-.062,D/2,W+.02,.124,D,'Floor')
  }

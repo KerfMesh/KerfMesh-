@@ -33,3 +33,26 @@ test('touch drag threshold, secondary pointer, cancellation, permission loss and
  down();send('pointermove',20);send('pointerup',29)
  assert.deepEqual(events,['start','move','move','drop'])
 })
+
+test('cancelled taps suppress synthetic clicks while preserving keyboard and subsequent taps',t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'window')
+ const target=Object.assign(new EventTarget(),{setTimeout:()=>1})
+ Object.defineProperty(globalThis,'window',{configurable:true,value:target})
+ t.after(()=>{if(old)Object.defineProperty(globalThis,'window',old);else Reflect.deleteProperty(globalThis,'window')})
+ const catalog=new Catalog('hybrid',()=>true)
+ const p=providers(new Placement(()=>true,()=>{}),()=>{})[1]
+ p.drag=()=>{}
+ catalog.register(p)
+ const source={setPointerCapture(){},contains(){return true}}
+ function tap(){
+  trackPlacement({pointerType:'touch',pointerId:1,isPrimary:true,button:0,currentTarget:source,clientX:10,clientY:10} as unknown as PointerEvent,catalog,p,p.items[0])
+  target.dispatchEvent(Object.assign(new Event('pointerdown'),{pointerType:'touch',pointerId:2}))
+ }
+ function click(detail:number){
+  let suppressed=false
+  target.dispatchEvent(Object.assign(new Event('click'),{detail,stopImmediatePropagation(){suppressed=true}}))
+  return suppressed
+ }
+ tap();assert.equal(click(0),false);assert.equal(click(1),true)
+ tap();target.dispatchEvent(new Event('pointerdown'));assert.equal(click(1),false)
+})

@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v82 · Recovery, room plans and capture review
+
+The [first five open entries](ROADMAP.md) each gained a tested change. Interior 0.24.0 and Home Designer 0.2.0 share eight plan templates. Recovery now exports committed edits after a quota failure. The component tray ignores delayed clicks after cancelled placement. Opening a different .kmi now binds recovery and Inputs to the incoming project ID before refresh. See the [new checks](tests/roadmap82.test.ts) and [recovery tests](tests/studio-recovery.test.ts).
+
+In the hosted preview, an exported and reopened 5 × 4 m project retained an offset column and 18.8 m² floor. A sideways 0.62 × 1.5 m scan matched a wardrobe, then Undo review restored the object. Three synthetic scans with 7 mm maximum width error and 3 mm reference uncertainty met a 10 mm review limit. Setting 9 mm flagged width for review.
+
+256 focused tests passed along with Svelte diagnostics, both production builds, license inventories and the emitted survey worker check. Interior measured 29,918 bytes with gzip -nc under 30 KiB. Vite still flags Three.js chunk size. The scheduled regression suite, physical device testing, supplier verification and designer feedback remain separate. Ruler differences and scan summaries cannot certify fabrication accuracy.
+
 ### v81 · Thirty more Interior components
 
 Interior Designer 0.23.0 keeps six tray shortcuts and adds 30 original models via Library discovery. See the [room collections](ROADMAP.md) and [design limits](src/addins/interior/SPEC.md). Components support manual placement, configuration, replacement, linked copies, preset backups, scan correction and project reopening. Their [parameterized geometry](src/addins/interior/collection/model.ts) supplies material allowances. Costs omit appliances, plumbing, mirrors and accessories. Physics uses one box per piece. The original Cabinet retains its articulated studies.

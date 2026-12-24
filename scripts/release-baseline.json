@@ -238,7 +238,7 @@
     },
     "sdk/recovery.ts": {
       "lines": 300,
-      "complexity": 15
+      "complexity": 11
     },
     "sdk/review-package.ts": {
       "lines": 300,
@@ -750,6 +750,7 @@
       "allowance",
       "cutout",
       "floorPlan",
+      "offsets",
       "shapes",
       "wallRuns"
     ],
@@ -826,7 +827,8 @@
       "Measurement",
       "Reference",
       "compareScans",
-      "errorSummary"
+      "errorSummary",
+      "screenScans"
     ],
     "sdk/panel-planner": [
       "CutPlan",

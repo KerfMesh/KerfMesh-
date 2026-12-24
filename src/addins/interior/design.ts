@@ -9,8 +9,8 @@ import {validateHeader,type RateHeader} from '../../sdk/rate-header'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
 import { roomAreas,separation,overlaps,footprint,type Room } from '../../sdk/space'
 import type { Box } from '../../sdk/dynamics'
-import {presets,type Starter} from './starters'
-export {presets,items} from './starters'
+import {presets,items,type Starter} from './starters'
+export {presets,items}
 export type Kind=Product|Starter
 const sources=['Design','Tape','Laser']
 type Measurement={source:string;uncertainty:number;observations?:Record<string,Observation>}
@@ -22,8 +22,7 @@ function physical(kind:Kind,load=3){
 }
 export type Item=Measurement & {link?:string;definition?:{id:string;version:string};mass:number;friction:number;duration:number;offsetX:number;offsetZ:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
-  const extra=product(kind)
-  const [width,height,depth,finish]=extra?[extra.width,extra.height,extra.depth,extra.finish] as const:presets[kind as Starter]
+  const [width,height,depth,finish]=product(kind)?.preset??presets[kind as Starter]
   return {...manual(),...physical(kind),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
 }
 export const rates={
@@ -32,7 +31,7 @@ export const rates={
  'Door set':12500,'Window set':18000,'Plant':1700,'Rug':620,'Foam 100 mm':1250
 }
 export type SKU=keyof typeof rates
-const roomDefaults=()=>({...manual(),referenceMm:1000,openings:true,openingType:'Both',hinge:'Left',shape:'Rectangle',cutWidth:1.2,cutDepth:1,buyFloor:true,buyPaint:true,buyOpenings:true,decor:true,wallTone:'',floorTone:'',useColours:false,doorWidth:.92,doorHeight:2.18,doorRight:.36,
+const roomDefaults=()=>({...manual(),referenceMm:1000,openings:true,openingType:'Both',hinge:'Left',shape:'Rectangle',cutWidth:1.2,cutDepth:1,cutX:.5,cutZ:.5,buyFloor:true,buyPaint:true,buyOpenings:true,decor:true,wallTone:'',floorTone:'',useColours:false,doorWidth:.92,doorHeight:2.18,doorRight:.36,
   windowBack:1.196,windowWidth:2.36,windowHeight:2,sill:.47})
 const budgetDefaults=()=>({installation:0,discount:0,contingency:0,pricing:{supplier:'Unspecified',source:'Local illustrative rates',adjusted:false} as RateHeader})
 export type Design=ReturnType<typeof budgetDefaults> & {version:2;snapAngle:string;id:string;room:Room & ReturnType<typeof roomDefaults>;parts:Item[];prices:Record<SKU,number>;budget:number;waste:number;labor:number;tax:number;delivery:number;sheet:boolean;date:string}
@@ -109,7 +108,8 @@ export function fields(d:Design):Field[]{
  const choice=(id:string,label:string,choices:string[]):Field=>({id:'room.'+id,target:'room',type:'choice',unit:'',label,choices,path:['Interior','Room']})
  fs.push(choice('openingType','Opening type',['Both','Door only','Window only']),choice('hinge','Door hinge',['Left','Right']),
   choice('shape','Floor plan',[...shapes]),num('room.cutWidth','Recess width','m',.25,9.5,['Room','Recess']),
-  num('room.cutDepth','Recess depth','m',.25,8.5,['Room','Recess']))
+  num('room.cutDepth','Recess depth','m',.25,8.5,['Room','Recess']),
+  num('room.cutX','Cut from left','m',.5,9.5,['Room','Recess']),num('room.cutZ','Cut from back','m',.5,8.5,['Room','Recess']))
  for(const [id,label] of [['buyFloor','Buy flooring'],['buyPaint','Paint walls'],['buyOpenings','Buy door / window']]){
   fs.push({id:'room.'+id,label,target:'room',type:'boolean',unit:'',path:['Interior','Budget']})
  }
