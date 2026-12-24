@@ -13,6 +13,7 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         node: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[22,24]' || '[24]') }}
     steps:
@@ -27,13 +28,22 @@ jobs:
       - run: npm test
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - run: npm run build
-      - name: Check standalone desktop and phone viewer
+      - name: Prepare Chromium headless shell
         if: matrix.node == 24 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           node --import tsx examples/export.ts
           python -m pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python tests/browser_smoke.py
+          python -m playwright install --only-shell chromium
+          # Hosted Ubuntu normally has the runtime libraries. Only install
+          # system packages if the pinned browser cannot start.
+          if ! python -c 'from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              pw.chromium.launch().close()'; then
+            python -m playwright install-deps chromium
+          fi
+      - name: Check standalone desktop and phone viewer
+        if: matrix.node == 24 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: python tests/browser_smoke.py
       - uses: actions/upload-artifact@v4
         with:
           name: kerfmesh-node-${{ matrix.node }}
