@@ -1,3 +1,4 @@
+import {PlaneVotes} from './scan-planes'
 import {reviewWalls,type WallReview} from './apertures'
 // Depth in metres along the optical axis. Transform each view sample into
 // a gravity-aligned reference space. No RGB buffers enter the depth worker.
@@ -24,46 +25,25 @@ function rotate(points:Point[],angle:number):Point[]{
 // Find a common orthogonal wall frame by voting for concentrated vertical
 // planes. Use a bounded subsample so long sweeps do not increase search work.
 function align(points:Point[]){
- const slice=points.filter((_,i)=>i%Math.ceil(points.length/3000)===0)
+ const stride=Math.max(1,Math.ceil(points.length/3000))
+ const sample=new Float64Array(2*Math.ceil(points.length/stride))
+ const bins=new Uint16Array(640)
+ for(let j=0,k=0;j<points.length;j+=stride){
+  sample[k++]=points[j][0];sample[k++]=points[j][2]
+ }
  let best=-1,yaw=0
  for(let a=-45;a<45;a+=1){
   const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
-  const bins=new Uint16Array(640)
+  bins.fill(0)
   let score=0
-  for(const [x,,z] of slice){
+  for(let j=0;j<sample.length;j+=2){
+   const x=sample[j],z=sample[j+1]
    score+=bins[160+Math.round((x*c-z*s)*8)]++
    score+=bins[480+Math.round((z*c+x*s)*8)]++
   }
   if(score>best){yaw=r;best=score}
  }
  return rotate(points,yaw)
-}
-function plane(points:Point[],axis:number,sign:number){
- // Require spread along both other axes to reject poles and furniture edges.
- const bins=new Map<number,Set<number>>()
- const primary=new Map<number,number>()
- for(const p of points){
-  if(p[axis]*sign<(axis===1?.35:.45))continue
-  const k=Math.round(p[axis]*10),cell=Math.floor(p[(axis+1)%3]*4)*256+Math.floor(p[(axis+2)%3]*4)
-  primary.set(k,(primary.get(k)??0)+1)
-  for(const index of [k,k+(p[axis]*10>k?1:-1)]){
-   if(!bins.has(index))bins.set(index,new Set())
-   bins.get(index)!.add(cell)
-  }
- }
- let peak=0,n=0
- // Adjacent voting bins often tie on a clean, exactly aligned wall. Prefer
- // the directly sampled bin so perpendicular wall edges cannot displace it.
- const direct=(k:number)=>primary.get(k)??0
- for(const [k,cells] of bins)if(cells.size>n||(cells.size===n&&direct(k)>direct(peak))){peak=k;n=cells.size}
- if(n<28)return
- const region=points.filter(p=>Math.abs(p[axis]-peak/10)<=.100001)
- for(const i of [(axis+1)%3,(axis+2)%3]){
-  const coords=region.map(p=>p[i])
-  if(Math.max(...coords)-Math.min(...coords)<1.1)return
- }
- const values=region.map(p=>p[axis]).sort((a,b)=>a-b)
- return values[Math.floor(values.length/2)]
 }
 function clusters(points:Point[],left:number,back:number,bottom:number,w:number,d:number,h:number){
  const cells=new Map<number,Point[]>(),objects:Bounds[]=[]
@@ -96,6 +76,8 @@ function clusters(points:Point[],left:number,back:number,bottom:number,w:number,
  return objects.slice(0,32)
 }
 export class DepthMap {
+ private planes=new PlaneVotes()
+ private cached?:Survey
  private voxels=new Map<number,{p:Point;last:number;seen:number}>()
  frames=0
  add(data:Float32Array){
@@ -108,16 +90,29 @@ export class DepthMap {
    const k=(Math.round(x*16)*512+Math.round(y*16))*512+Math.round(z*16)
    const voxel=this.voxels.get(k)
    if(voxel){
-    if(voxel.last!==this.frames){voxel.seen++;voxel.last=this.frames}
+    if(voxel.last!==this.frames){
+      // Only the first confirmation changes the point set used in reports.
+      if(voxel.seen===1)this.cached=undefined
+      voxel.seen++;voxel.last=this.frames
+    }
    }else if(this.voxels.size<60000)this.voxels.set(k,{p:[x,y,z],last:this.frames,seen:1})
   }
  }
  report():Survey{
+  // Before frame twelve even a complete room must remain unavailable.
+  if(this.frames<12)return this.compute()
+  this.cached??=this.compute()
+  return {...structuredClone(this.cached),frames:this.frames}
+ }
+ private compute():Survey{
   const raw:Point[]=[]
   for(const v of this.voxels.values())if(v.seen>1)raw.push(v.p)
-  const low=plane(raw,1,-1),high=plane(raw,1,1)
+  // One median buffer serves all six planes and dies with this report.
+  const scratch=new Float64Array(raw.length)
+  const find=(ps:Point[],axis:0|1|2,side:1|-1)=>this.planes.find(ps,axis,side,scratch)
+  const low=find(raw,1,-1),high=find(raw,1,1)
   const points=align(raw.filter(([,y])=>y>(low??-6)+.14&&y<(high??6)-.14))
-  const l=plane(points,0,-1),r=plane(points,0,1),b=plane(points,2,-1),f=plane(points,2,1)
+  const l=find(points,0,-1),r=find(points,0,1),b=find(points,2,-1),f=find(points,2,1)
   const summary={frames:this.frames,walls:[l,r,b,f].filter(v=>v!==undefined).length,floor:low!==undefined,ceiling:high!==undefined}
   if(l===undefined||r===undefined||b===undefined||f===undefined||low===undefined||high===undefined||this.frames<12)return summary
   const width=cm(r-l),depth=cm(f-b),height=cm(high-low)

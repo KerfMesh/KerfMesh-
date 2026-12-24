@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v79 · Faster depth reports and missing-surface checks
+
+The shared depth worker now reuses compact plane votes, shares a median buffer across six plane searches, rasterizes all four walls together and caches reports until the confirmed point set changes. A previously unobserved ceiling produced a false 2.35 m room height in a synthetic room with missing doorway returns. Floor and ceiling candidates now need a contiguous 3 × 3 patch of occupied 250 mm cells. This can require more coverage in sparse sweeps. It cannot rule out every false surface.
+
+139 focused tests passed. The [regressions](tests/survey79.test.ts) cover missing surfaces at three angles, bit boundaries, frame limits, cache invalidation and isolation. Both builds and inventories passed with zero Svelte diagnostics. After building, run `node --import tsx scripts/survey-smoke.mjs` to exercise the emitted worker in Node. The browser preview showed the no-depth fallback and tape/laser comparison controls.
+
+On Node 24.24.0, eight synthetic 384-packet sweeps yielded 512 matching raw and readiness-filtered report pairs against f209d44. Median of the eight scenario median report times fell from 30.85 to 12.7 ms in one local comparison. Timing varies with machine load. Maximum final dimension error was 20 mm on these generated examples. To compare reports, run `KERFMESH_TRACE_REPORTS=1 node --expose-gc --import tsx scripts/capture-replay.mjs 8 384` with the same script on both revisions and compare stderr. Actual devices, physical accuracy, energy and the scheduled regression matrix remain unverified.
+
 ### v78 · Preview and price room finish schemes
 
 Interior Designer 0.21.0 loads comparison tools on demand. Preview four curated schemes, the lowest listed rate for each eligible piece or a match to enabled scan colours. The visible swatches and the renderer use the same base colours. Registered finish changes go through one proposal, with an item-by-item review and a comparison CSV. Existing pieces and sets linked to them stay unchanged. RGB proximity does not identify physical materials or verify supplier prices.

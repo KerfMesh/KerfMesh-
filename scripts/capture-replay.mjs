@@ -71,8 +71,11 @@ async function replay(config,count,interval,run){
   map.add(frame(i,config,random))
   if(map.frames%6===0){
    const t=performance.now()
-   const report=gate.accept(map.report())
+   const raw=map.report()
+   const report=gate.accept(raw)
    times.push(performance.now()-t);reports++
+   // Compare every generated report across implementations, independent of timing.
+   if(process.env.KERFMESH_TRACE_REPORTS==='1')console.error(JSON.stringify([run,raw,report]))
    assert.equal(report.frames,i+1)
    if(report.room){
     room=report.room

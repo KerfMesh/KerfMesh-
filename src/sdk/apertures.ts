@@ -8,30 +8,28 @@ export type WallReview={face:Face;coverage:number;hints:Aperture[]}
 export type Envelope={left:number;back:number;bottom:number;width:number;depth:number;height:number}
 type Grid={face:Face;cols:number;rows:number;wall:Set<number>;behind:Set<number>}
 const cell=(x:number,y:number)=>x*64+y
-function projection(face:Face,x:number,z:number,w:number,d:number){
- switch(face){
-  case 'Back':return [x,-z]
-  case 'Right':return [z,x-w]
-  case 'Front':return [w-x,z-d]
-  case 'Left':return [d-z,-x]
- }
-}
 function add(g:Grid,u:number,y:number,offset:number){
  if(u<0||u>=g.cols||y<0||y>=g.rows)return
  const k=cell(u,y)
  if(Math.abs(offset)<=.075)g.wall.add(k)
  else if(offset>=.22&&offset<=2.5)g.behind.add(k)
 }
-function raster(points:readonly Point[],env:Envelope,face:Face){
+function raster(points:readonly Point[],env:Envelope){
  const {width:w,depth:d,height:h,left,back,bottom}=env
- const length=face==='Back'||face==='Front'?w:d
- const g:Grid={face,cols:Math.round(length*10),rows:Math.round(h*10),wall:new Set(),behind:new Set()}
- for(const [x,y,z] of points){
-  const [u,offset]=projection(face,x-left,z-back,w,d)
-  add(g,Math.floor(u*10),Math.floor((y-bottom)*10),offset)
+ const grid=(face:Face,length:number):Grid=>({
+  face,cols:Math.round(length*10),rows:Math.round(h*10),wall:new Set(),behind:new Set()
+ })
+ const grids=[grid('Back',w),grid('Right',d),grid('Front',w),grid('Left',d)]
+ const [north,east,south,west]=grids
+ for(const p of points){
+  const x=p[0]-left,y=Math.floor((p[1]-bottom)*10),z=p[2]-back
+  add(north,Math.floor(x*10),y,-z)
+  add(east,Math.floor(z*10),y,x-w)
+  add(south,Math.floor((w-x)*10),y,z-d)
+  add(west,Math.floor((d-z)*10),y,-x)
  }
- for(const id of g.wall)g.behind.delete(id)
- return g
+ for(const g of grids)for(const id of g.wall)g.behind.delete(id)
+ return grids
 }
 function region(set:Set<number>,seed:number){
  const queue=[seed]
@@ -82,5 +80,5 @@ export function reviewWalls(points:readonly Point[],env:Envelope){
  const {left,back,bottom,width,depth,height}=env
  if(![left,back,bottom,width,depth,height].every(Number.isFinite)||Math.min(width,depth,height)<1||
    Math.max(width,depth)>10||height>5||points.length>60000)throw Error('Unsupported wall survey.')
- return faces.map(face=>review(raster(points,env,face)))
+ return raster(points,env).map(review)
 }
