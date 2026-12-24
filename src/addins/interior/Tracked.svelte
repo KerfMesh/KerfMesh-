@@ -1,8 +1,9 @@
 <script lang="ts">
  import {onMount} from 'svelte'
- import {axes,follow,span,type Tracker,type Hit,type Project} from '../../sdk/tracking'
+ import {axes,follow,type Tracker,type Hit,type Project} from '../../sdk/tracking'
  import type {Point} from '../../sdk/survey'
  import type {Item,Design} from './design'
+ import {distanceLine} from './align'
  import {floorPoint,measured,traced,locate,silhouette} from './tracked'
  import type {DraftRoom} from './reconstruct'
  let {tracker,doc,item,room,place,distance}:{
@@ -24,7 +25,10 @@
   hit=h;last=performance.now();lines='';valid=false
   if(!h){guide='Sweep slowly and hold still over a surface.';return}
   try{
-   if(distance)guide=hits.length?'≈ '+span(hits[0],h.point).toFixed(2)+' m':'Ready to mark'
+   if(distance){
+    const result=distanceLine(hits[0],h,project)
+    lines=result.path;guide=result.label
+   }
    else if(hits.length<3){
     floorPoint(h,hits[0])
     if(hits.length===1){

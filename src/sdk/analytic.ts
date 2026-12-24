@@ -104,3 +104,22 @@ export function revolvedDistance(p:XYZ,s:RevolvedReference){
   return Math.abs(Math.hypot(r-s.majorRadiusM,z)-s.minorRadiusM)
  throw Error('Unsupported revolved reference')
 }
+
+/** Point to a finite circular arc in its supplied orthonormal frame. */
+export function arcWitness(p:XYZ,centre:XYZ,x:XYZ,y:XYZ,radiusM:number,sweepRad:number){
+ if(![p,centre,x,y].every(point)||Math.abs(length(x)-1)>1e-10||Math.abs(length(y)-1)>1e-10||
+    Math.abs(dot(x,y))>1e-10)throw Error('Invalid arc frame')
+ if(!Number.isFinite(radiusM)||radiusM<=0||!Number.isFinite(sweepRad)||sweepRad<=0||sweepRad>2*Math.PI)
+  throw Error('Invalid arc extent')
+ const v=delta(centre,p)
+ const theta=(Math.atan2(dot(v,y),dot(v,x))+2*Math.PI)%(2*Math.PI)
+ const at=(a:number)=>centre.map((c,i)=>c+radiusM*(x[i]*Math.cos(a)+y[i]*Math.sin(a))) as XYZ
+ const candidates=theta<=sweepRad?[theta]:[0,sweepRad]
+ const results=candidates.map(angleRad=>{
+  const witnessM=at(angleRad)
+  return {witnessM,angleRad,distanceM:length(delta(witnessM,p))}
+ })
+ const best=results.sort((a,b)=>a.distanceM-b.distanceM)[0]
+ if(!Number.isFinite(best.distanceM))throw Error('Arc range exceeded')
+ return best
+}

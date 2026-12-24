@@ -6,11 +6,20 @@ const examples:Definition[]=[
  {id:'door',version:'1.0.0',mode:'3d',name:'Door',category:'Architecture',tags:['opening'],materials:['Timber'],symbol:'◴',description:'900 mm leaf · schematic'},
  {id:'datum',version:'1.0.0',mode:'2d',name:'Datum symbol',category:'Drafting',tags:['reference'],symbol:'⊕',description:'120 mm symbol'}
 ]
-export function providers(tool:Placement,refresh:()=>void):Provider[]{
+type Locate=(x:number,y:number)=>{x:number;y:number}|undefined
+export function providers(tool:Placement,refresh:()=>void,locate?:Locate):Provider[]{
  return examples.map((item,i)=>{
   const id='example.'+item.id,size=[.012,.9,.12][i]
   function begin(value:number){tool.begin(id,item,value);refresh()}
-  return {id,items:[item],preview:()=>begin(size),cancel:()=>tool.cancel(),
+  function drag(_:Definition,phase:'move'|'drop'|'cancel',x:number,y:number){
+   if(phase==='cancel'){tool.cancel();refresh();return}
+   const point=locate?.(x,y)
+   if(!point){tool.cancel();refresh();return}
+   if(tool.preview?.provider!==id)begin(size)
+   tool.move(point,.01,tool.preview?.angle)
+   refresh()
+  }
+  return {id,items:[item],drag:locate?drag:undefined,discover:async signal=>{signal.throwIfAborted();return [item]},preview:()=>begin(size),cancel:()=>tool.cancel(),
    configure:async():Promise<Binding>=>{
     let revision=0
     return {document:crypto.randomUUID(),revision:()=>revision,

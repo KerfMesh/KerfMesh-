@@ -1,8 +1,13 @@
 <script lang="ts">
+  import {declarations,duplicates} from '../sdk/exchange-audit'
+  import type {Source} from './checkpoint'
+  import {download} from './destination'
   import { tick } from 'svelte'
   import { formatFor, guideRevision, searchFormats, stepSchema, type DrawStats, type DocumentSnapshot } from '../sdk'
 
-  let {backend,stats,fast,setFast,doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+  let {reading,snapshot,restore,display,backend,stats,fast,setFast,doc,source,scale,companions,warning,issue,step,omitted,choose}:{
+    reading:import('../sdk').Reading
+    snapshot:()=>Source|undefined;restore:(f:File)=>void;display:string
     fast:boolean;setFast:(enabled:boolean)=>void
     backend:string;stats:()=>DrawStats|undefined
     doc:DocumentSnapshot;source?:File;scale:number;companions:File[];warning?:string
@@ -26,8 +31,16 @@
       if (p.appearance) appearances++
       for (const group of p.groups ?? []) groups.add(group.id)
     }
-    return {groups:groups.size,triangles,appearances}
+    return {groups:groups.size,triangles,appearances,...duplicates(doc.parts)}
   })
+  let recovery=$state(false)
+  function exportStats(){
+    const result={version:1,backend,display,pixelRatio:devicePixelRatio,viewport:[innerWidth,innerHeight],timing,
+     heapBytes:(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize??null,
+     ...info,parts:doc.parts.length,hidden:doc.hidden.size,omitted,
+     limits:'Draw submission only. Heap when available is browser-reported, not GPU memory or peak use.'}
+    download(new File([JSON.stringify(result,null,2)],'Viewer-performance.json',{type:'application/json'}))
+  }
   function size(bytes:number) {
     return bytes<1024 ? bytes+' B' : bytes<1048576 ? (bytes/1024).toFixed(1)+' KiB' : (bytes/1048576).toFixed(2)+' MiB'
   }
@@ -51,6 +64,15 @@
     <button aria-pressed={!report} onclick={()=>show()}>File formats</button>
     <button aria-pressed={report} onclick={()=>show(true)}>Import report</button>
   </div>
+  {#if report||recovery}
+   <div class="local" hidden={!report}>
+    {#if recovery}
+     {#await import('./LocalCopies.svelte') then page}
+      <page.default {source} {snapshot} restore={f=>{dialog.close();restore(f)}}/>
+     {:catch}<p>Local recovery unavailable.</p>{/await}
+    {:else}<button onclick={()=>recovery=true}>Viewer recovery</button>{/if}
+   </div>
+  {/if}
   {#if !report}
     <input bind:this={search} type="search" aria-label="Find a file format" placeholder="Search SOLIDWORKS, .step, or a filename" bind:value={query}
       oninput={()=>content.scrollTop=0} />
@@ -80,13 +102,26 @@
               {#if schema}<dt>Declared schema</dt><dd>{schema}</dd>{/if}
             {:catch}<dt>Declared schema</dt><dd>Unavailable</dd>{/await}
           {/if}
+          {#if current?.route==='preview'}
+           {#await declarations(source) then hints}
+            <dt>STEP declarations{hints.truncated?' · first 512 KiB':''}</dt>
+            <dd>Metric units {hints.units.join(', ')||'unknown'} · {hints.conversions} conversions · {hints.colors} RGB records · {hints.occurrences} usages</dd>
+            <dt>Interpretation</dt><dd>Counts only. Unit assignments and colours need verification.</dd>
+           {:catch}<dt>STEP declarations</dt><dd>Unavailable</dd>{/await}
+          {/if}
           <dt>Input units</dt><dd>{current?.route==='preview'?'Read by STEP engine':unit}</dd>
         {/if}
+        {#if info.repeated}<dt>Repeated labels</dt><dd>{info.repeated} · {info.ambiguous} duplicate paths</dd>{/if}
         <dt>Parts loaded</dt><dd>{doc.parts.length} · {doc.hidden.size} hidden</dd>
         <dt>Structure groups</dt><dd>{info.groups}</dd>
         <dt>Display triangles</dt><dd>{info.triangles.toLocaleString('en-US')}</dd>
         <dt>Parts with appearance</dt><dd>{info.appearances}</dd>
       </dl>
+      {#if reading.witnesses}
+       {#await import('./PickComparison.svelte') then compare}
+        <compare.default {backend} {display} pair={reading.witnesses}/>
+       {:catch}<p>Pick comparison unavailable.</p>{/await}
+      {/if}
       {#if companions.length}
         <details><summary>Companion files ({companions.length})</summary>
           {#each companions as file}<p>{file.name} · {size(file.size)}</p>{/each}
@@ -94,6 +129,7 @@
       {/if}
       {#if timing}
         <div class="performance">
+          <button onclick={exportStats}>Export performance JSON</button>
           <small>VIEWPORT PERFORMANCE · {backend}</small>
           <dl>
             <dt>Load to first draw</dt><dd>{timing.firstDrawMs===undefined ? 'Pending' : timing.firstDrawMs.toFixed(1)+' ms'}</dd>
@@ -150,6 +186,7 @@
 </dialog>
 
 <style>
+  .local{max-height:28dvh;overflow:auto;margin:0 20px;flex-shrink:0}
   dialog { width:min(566px,96vw); max-height:92dvh; padding:0; border:1px solid var(--line);
     border-radius:16px; color:var(--fg); background:var(--bg); overflow:hidden; }
   dialog[open] { display:flex; flex-direction:column }

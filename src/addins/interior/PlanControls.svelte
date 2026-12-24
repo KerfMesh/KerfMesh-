@@ -1,44 +1,51 @@
 <script lang="ts">
  import type {Design} from './design'
  import type {viewport} from './viewport'
- type Axis='width'|'depth'
+ import {handles,snapped,type Handle} from './handles'
  type Guide=NonNullable<ReturnType<ReturnType<typeof viewport>['dimensions']>>
  let {doc,guide,disabled,locate,stage}:{
   doc:Design;guide:Guide;disabled:boolean;locate:(id:string)=>void;stage:(id:string,value:number)=>void
  }=$props()
- let drag=$state.raw<{key:Axis;pointer:number;from:number;value:number;scale:number;source:Design}>()
+ let drag=$state.raw<{h:Handle;pointer:number;from:number;value:number;scale:number;source:Design}>()
  let suppress=false
- function down(e:PointerEvent,key:Axis){
+ function down(e:PointerEvent,h:Handle){
   if(disabled||!e.isPrimary||e.button!==0)return
   suppress=false
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-  drag={key,pointer:e.pointerId,from:key==='width'?e.clientX:e.clientY,value:doc.room[key],scale:guide.scale,source:doc}
+  drag={h,pointer:e.pointerId,from:h.vertical?e.clientY:e.clientX,value:doc.room[h.key],scale:guide.scale,source:doc}
  }
  function move(e:PointerEvent){
   if(!drag||drag.pointer!==e.pointerId)return
-  const delta=(drag.key==='width'?e.clientX:e.clientY)-drag.from
+  const delta=(drag.h.vertical?e.clientY:e.clientX)-drag.from
   if(Math.abs(delta)<5&&!suppress)return
   suppress=true
-  const m=Math.round((doc.room[drag.key]+delta/drag.scale)*20)/20
-  drag={...drag,value:Math.max(2,Math.min(drag.key==='width'?10:9,m))}
+  drag={...drag,value:snapped(doc,drag.h,delta,drag.scale)}
  }
  function end(e:PointerEvent){
   if(drag?.pointer!==e.pointerId)return
   move(e)
   const p=drag
   drag=undefined
-  if(!disabled&&p.source===doc&&p.value!==doc.room[p.key])stage('room.'+p.key,p.value)
+  if(!disabled&&p.source===doc&&p.value!==doc.room[p.h.key])stage('room.'+p.h.key,p.value)
+ }
+ function nudge(e:KeyboardEvent,h:Handle){
+  const keys=h.vertical?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']
+  if(!keys.includes(e.key))return
+  e.stopPropagation();e.preventDefault()
+  const next=snapped(doc,h,e.key===keys[0]?-1:1,20)
+  if(next!==doc.room[h.key])stage('room.'+h.key,next)
  }
 </script>
-{#each ['width','depth'] as key}
- {const axis=$derived(key as Axis)}
- <button class={['planSize',{depth:key==='depth'}]} {disabled}
-  title={'Drag to resize in 50 mm steps or tap to edit '+key} aria-label={'Edit room '+key}
-  style:left={(key==='width'?guide.cx:guide.right)+'px'} style:top={(key==='width'?guide.bottom:guide.cy)+'px'}
-  onpointerdown={e=>down(e,axis)} onpointermove={move} onpointerup={end}
+{#each handles(doc) as h (h.key)}
+ {const dim=$derived(h.key==='width'||h.key==='depth')}
+ <button class={['planSize',{depth:h.vertical}]} {disabled}
+  title={'Drag or use arrows in 50 mm steps. Tap to edit '+h.label} aria-label={'Edit room '+h.label}
+  style:left={(h.key==='depth'?guide.right:guide.left+h.x*guide.scale+(h.key==='windowBack'?18:0))+'px'}
+  style:top={(h.key==='width'?guide.bottom:guide.top+h.y*guide.scale+(h.key==='doorRight'?18:0))+'px'}
+  onkeydown={e=>nudge(e,h)} onpointerdown={e=>down(e,h)} onpointermove={move} onpointerup={end}
   onpointercancel={()=>drag=undefined} onlostpointercapture={()=>drag=undefined}
-  onclick={e=>{if(!suppress||e.detail===0)locate('room.'+key);suppress=false}}>
-  {drag?.key===key?drag.value:doc.room[axis]} m
+  onclick={e=>{if(!suppress||e.detail===0)locate('room.'+h.key);suppress=false}}>
+  {#if drag?.h.key===h.key}{drag.value} m{:else if dim}{doc.room[h.key]} m{:else}{h.label}{/if}
  </button>
 {/each}
 <style>

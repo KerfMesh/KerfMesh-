@@ -184,7 +184,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    const {cx,cy,scale,X,Z}=projection(data.room,camera,w,h)
    const l=cx-X*scale,r=cx+X*scale,top=canvas.offsetTop+cy-Z*scale,b=top+2*Z*scale
    const opening=door(data),sign=data.room.hinge==='Right'?-1:1,x=l+(opening.x-sign*opening.width/2)*scale,radius=opening.width*scale
-   return {scale,cx,cy:canvas.offsetTop+cy,bottom:b-22,right:r-22,
+   return {scale,left:l,top,cx,cy:canvas.offsetTop+cy,bottom:b-22,right:r-22,
      arc:`M${x} ${top}v${radius}a${radius} ${radius} 0 0 ${sign===1?0:1} ${sign*radius} -${radius}`,
      lines:`M${l} ${b-22}H${r}M${r-22} ${top}V${b}`}
 

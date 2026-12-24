@@ -5,6 +5,7 @@
  import {supported,trackDepth,tone} from '../../sdk/depth'
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
  import {download} from './format'
+ import {bestAlignment,correctKind} from './align'
  import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
  import {placementReview} from './placement-review'
  import {money,precision} from './format'
@@ -185,6 +186,7 @@
      <h3>Start near the centre</h3>
      <p>Face the longest wall. Sweep slowly across the floor, all four walls and the ceiling. Look around furniture from several angles. Keep your path clear.</p>
      <p>Requires tracked depth. Review approximate room dimensions and suggested objects before replacing your layout.</p>
+     <small>Tracking stays on this device. Saving a scan shares room geometry and measurement times. Verify sizes manually.</small>
      <button class="solid" onclick={scan}>Start room scan</button>
     {:else}
      <h3>Depth scanning unavailable</h3>
@@ -223,6 +225,10 @@
       {/each}
      </svg>
      <div class="row">
+      {#if merging}
+       {const turn=$derived(bestAlignment(doc,layout))}
+       {#if turn}<button onclick={()=>revise(turn.layout)}>Align {turn.matches} matching items · {turn.degrees}°</button>{/if}
+      {/if}
       <button onclick={()=>revise(turnScan(layout!))}>Rotate 90°</button>
       <button disabled={!revisions.length} onclick={undoReview}>Undo review</button>
       <button disabled={!merging&&!layout.parts.length} aria-pressed={merging} onclick={()=>merging=!merging}>{merging?'Replace layout':'Merge items'}</button>
@@ -238,6 +244,11 @@
          {replacements.includes(part.id)?'Skip update':'Update '+match.kind+' '+(doc.parts.indexOf(match)+1)}
         </button>
        {/if}
+       <details><summary>Correct type</summary>
+        {#each ['Object','Chair','Sofa','Table','Cabinet','Bench','Planter'] as kind}
+         <button disabled={part.kind===kind} onclick={()=>{try{revise(correctKind(doc,layout!,part.id,kind))}catch{failure='Dimensions do not fit that component type.'}}}>{kind}</button>
+        {/each}
+       </details>
        <button onclick={()=>layout&&revise({...layout,parts:layout.parts.filter(p=>p!==part)})}>Remove</button></div>
      {/each}
      {#if layout.skipped}<p>{layout.skipped} conflicting or unsupported shapes excluded.</p>{/if}

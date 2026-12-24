@@ -1,6 +1,6 @@
 /// <reference types="webxr" />
 import type {Point} from './survey'
-export type Hit={point:Point;up:number}
+export type Hit={point:Point;up:number;spreadM?:number}
 export type Project=(world:Point)=>[number,number]|undefined
 export type Tracker=(root:HTMLElement,signal:AbortSignal)=>Promise<XRSession>
 export function span(a:Point,b:Point){
@@ -37,6 +37,11 @@ export function projection(view:ArrayLike<number>,p:ArrayLike<number>):Project{
   if(!Number.isFinite(u+v))return
   return [u,v]
  }
+}
+function withSpread(samples:Hit[],hit:Hit){
+ const mark=stable(samples,hit)
+ if(mark)Object.assign(mark,{spreadM:Math.max(...samples.map(s=>span(s.point,mark.point)))})
+ return mark
 }
 export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,update:(hit:Hit|undefined,project:Project)=>void){
  signal.throwIfAborted()
@@ -81,7 +86,7 @@ export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,up
       samples.length=0;update(undefined,()=>undefined);return
      }
      const {x,y,z}=hit.transform.position
-     update(stable(samples,{point:[x,y,z],up:hit.transform.matrix[5]}),
+     update(withSpread(samples,{point:[x,y,z],up:hit.transform.matrix[5]}),
       projection(view.transform.inverse.matrix,view.projectionMatrix))
     }catch{stop(true)}
    }

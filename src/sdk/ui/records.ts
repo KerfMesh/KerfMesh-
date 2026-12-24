@@ -7,7 +7,7 @@ export function records(view:Presentation,rows:readonly (readonly string[])[]){
  })
  const el=document.createElement(tag),root=el.shadowRoot!
  const style=document.createElement('style')
- style.textContent=':host{display:block;font:14px system-ui;color:#24272b}table{border-collapse:collapse;width:100%}td,article,details{border:1px solid #ddd;padding:8px;overflow-wrap:anywhere}article,details{margin:8px 0;border-radius:8px}summary{cursor:pointer}'
+ style.textContent=':host{display:block;font:14px system-ui;color:inherit}table{border-collapse:collapse;width:100%}td,article,details{border:1px solid #ddd;padding:8px;overflow-wrap:anywhere}article,details{margin:8px 0;border-radius:8px}summary{cursor:pointer}'
  root.append(style)
  const table=document.createElement('table')
  if(view==='table')root.append(table)

@@ -18,3 +18,7 @@ versions, positions, rotations and quantities. The local file limit is
 200 KB. Export SVG and check the 6 × 4 m plan at 1:25 with the print
 dialog set to actual size. This example is separate from the 3D solver
 and supports the three bundled symbol types only.
+
+## 1.1.0 · Placement
+
+Drag a Library tile into either Plan or Axonometric. Dropping inside creates a pending preview. Confirm placement to commit. Dropping outside, cancelling the pointer or pressing Escape discards the preview. Alternatively select an item and move it with arrow keys in 10 mm steps or 100 mm with Shift. Both views share one writer and one undo history. Check search and focus in light and dark themes. [Provider checks](../../../tests/workshop.test.ts) exercise two independent placements per provider.

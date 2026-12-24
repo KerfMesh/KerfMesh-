@@ -1,4 +1,6 @@
 <script lang="ts">
+  import './hub-theme.css'
+  import {hierarchy as branches} from '../sdk/input-groups'
   import {trackPlacement} from '../sdk/drag'
   import type { Suite } from './suite.svelte'
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value,type Provider,type Definition } from '../sdk/studio'
@@ -8,9 +10,7 @@
   const docked=$derived(dock&&wide&&!!suite.page)
   const extension=$derived.by(()=>{void suite.version;return ctx?.contributions?.list()})
   let pane=$state('')
-  function mountPanel(node:HTMLElement){
-    return ctx!.contributions!.mount(pane,node)
-  }
+  function mountPanel(node:HTMLElement){return ctx!.contributions!.mount(pane,node)}
   $effect(()=>{
     const media=matchMedia('(min-width: 1100px)')
     const sync=()=>wide=media.matches
@@ -63,18 +63,17 @@
     if(!inputs||!draft)return
     try{return {changes:inputs.preview(draft)}}catch(e){return {error:(e as Error).message}}
   })
-  type Branch={label:string;children:Map<string,Branch>;leaves:typeof rows}
-  const groups=$derived.by(()=>{
-    const root:Branch={label:'',children:new Map(),leaves:[]}
-    for(const row of rows){
-      let parent=root
-      for(const label of row.field.path){
-        if(!parent.children.has(label))parent.children.set(label,{label,children:new Map(),leaves:[]})
-        parent=parent.children.get(label)!
-      }
-      parent.leaves.push(row)
-    }
-    return root
+  const groups=$derived(branches(rows))
+  type Branch=typeof groups
+  let loading=$state(''),retry=$state(0)
+  $effect(()=>{
+    void retry
+    if(suite.page!=='Library'||!ctx)return
+    const ctl=new AbortController()
+    loading='Checking providers…'
+    ctx.catalog.refresh(ctl.signal).then(()=>{if(!ctl.signal.aborted){loading='';suite.version++}},
+      ()=>{if(!ctl.signal.aborted)loading='Refresh failed. Showing local results.'})
+    return ()=>ctl.abort()
   })
   function navigate(e:KeyboardEvent){
     if(!(e.target instanceof HTMLElement)||e.target.tagName!=='SUMMARY')return
@@ -151,11 +150,12 @@
 
 <svelte:window onkeydowncapture={e=>{shortcut(e);navigate(e)}}/>
 {#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
-<dialog class={{docked}} bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
+<dialog class={{kmHub:true,docked,dark:suite.theme.dark}} bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
   <div class="tabs">
     {#each pages as page}
       <button aria-pressed={suite.page===page} onclick={()=>suite.open(page)}>{page}</button>
     {/each}
+    <button aria-label="Dark workspace panels" aria-pressed={suite.theme.dark} onclick={()=>suite.theme.toggle()}>{suite.theme.dark?'Light':'Dark'}</button>
     {#if wide}<button aria-pressed={dock} onclick={()=>dock=!dock}>{dock?'Float':'Dock'}</button>{/if}
     <button class="end" aria-label="Close workspace panel" onclick={close}>×</button>
   </div>
@@ -224,6 +224,7 @@
         </section>
       {:else}<p>No packages match. Only trusted bundled apps are supported.</p>{/each}
     {:else if suite.page==='Library'}
+      {#if loading}<p role="status">{loading} {#if loading.startsWith('Refresh')}<button onclick={()=>retry++}>Retry</button>{/if}</p>{/if}
       {#each ctx?.catalog.transferable()??[] as provider (provider)}
        {#await import('./LibraryFile.svelte') then transfer}
         <transfer.default catalog={ctx!.catalog} {provider} changed={()=>suite.version++}/>
@@ -245,7 +246,7 @@
        {/if}
       {/each}
       <div class="tabs">
-       <small>{entries.length} {entries.length===1?'component':'components'}</small>
+       <small role="status">{entries.length} {entries.length===1?'component':'components'}</small>
        {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=12;configuring=undefined}}>Clear filters</button>{/if}
        <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}>{grid?'List view':'Grid view'}</button>
       </div>
@@ -313,8 +314,8 @@
                 <input id={'km-'+f.id} disabled={f.readonly} type={f.type} value={String(value)} step={f.step??'any'} min={f.min} max={f.max}
                   oninput={e=>edit(f.id,f.type==='number'?e.currentTarget.valueAsNumber:e.currentTarget.value)}/>
               {/if}
-              <button aria-pressed={usage.pin} onclick={()=>{inputs!.pin(f.id);suite.version++}}>Pin</button>
-              <button onclick={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}>Locate</button>
+              <button aria-label={'Pin '+f.label+' · '+f.path.join(' / ')} aria-pressed={usage.pin} onclick={()=>{inputs!.pin(f.id);suite.version++}}>Pin</button>
+              <button aria-label={'Locate '+f.label+' · '+f.path.join(' / ')} onclick={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}>Locate</button>
             </div>
           {/each}
        {#each [...branch.children.values()] as child (child.label)}
@@ -390,7 +391,6 @@
   .grid .catalogTile img{max-height:90px;object-fit:contain}
   .hierarchy details details{border:0;border-left:1px solid #ddd;margin:10px 0 0 2px;padding:3px 0 5px 9px;border-radius:0}
   .hierarchy summary{padding:5px 0}
-  .hierarchy summary:focus-visible{outline:2px solid #265d85}
   .review button{padding:4px 8px;font-size:16px}
   .bottom{border-top:1px solid #ddd}
 </style>

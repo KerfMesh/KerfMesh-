@@ -67,7 +67,7 @@ export const profileAdapter:DocumentAdapter<Profile,ProfileCommand>={
   checkFeatures(d)
   const rebuilt=structuredClone(d)
   regenerate(rebuilt)
-  if(rebuilt.points.some((p,i)=>p.x!==d.points[i].x||p.y!==d.points[i].y))throw Error('Unsatisfied constraint')
+  if(rebuilt.points.some((p,i)=>Math.abs(p.x-d.points[i].x)>1e-12||Math.abs(p.y-d.points[i].y)>1e-12))throw Error('Unsatisfied constraint')
   validateSketch(d)
  },
  apply(d,c){

@@ -10,7 +10,7 @@
     },
     "addins/interior/Tracked.svelte": {
       "lines": 300,
-      "complexity": 18
+      "complexity": 17
     },
     "addins/interior/design.ts": {
       "lines": 319,
@@ -386,6 +386,7 @@
       "MissingCompanions",
       "MotionRange",
       "MotionStudy",
+      "Obstruction",
       "Occurrence",
       "PairScan",
       "PartPair",
@@ -407,6 +408,7 @@
       "Tensor",
       "TessellatedPart",
       "Vector3SI",
+      "arcWitness",
       "assemblyMass",
       "bodyProperties",
       "centeredFrame",
@@ -439,6 +441,7 @@
       "momentAboutAxis",
       "openDimensions",
       "openReview",
+      "orthogonalRoute",
       "packDimensions",
       "packProject",
       "packReview",
@@ -529,6 +532,7 @@
       "MissingCompanions",
       "MotionRange",
       "MotionStudy",
+      "Obstruction",
       "Occurrence",
       "PairScan",
       "PanelContribution",
@@ -572,6 +576,7 @@
       "VisibilityStep",
       "Wrap",
       "XYZ",
+      "arcWitness",
       "assemblyFixture",
       "assemblyMass",
       "billOfMaterials",
@@ -616,6 +621,7 @@
       "openProject",
       "openReview",
       "openStep",
+      "orthogonalRoute",
       "packDimensions",
       "packProject",
       "packReview",
@@ -720,18 +726,39 @@
       "profileAdapter",
       "resolveFace",
       "sketchPath"
+    ],
+    "sdk/turn": [
+      "revolution"
+    ],
+    "sdk/panels": [
+      "Panel",
+      "nestPanels"
+    ],
+    "sdk/beam-report": [
+      "BeamReport",
+      "BeamRequest",
+      "beamReport",
+      "bearingStudy",
+      "conduction"
+    ],
+    "sdk/beam-worker": [
+      "studyBeam"
     ]
   },
   "imports": [
     "sdk/addin-project",
+    "sdk/beam-report",
+    "sdk/beam-worker",
     "sdk/capture",
     "sdk/depth",
     "sdk/documents",
     "sdk/dynamics",
     "sdk/estimate",
     "sdk/linked",
+    "sdk/panels",
     "sdk/performance-window",
     "sdk/placement",
+    "sdk/profile",
     "sdk/project-cost",
     "sdk/rate-header",
     "sdk/rate-sheet",
@@ -741,6 +768,7 @@
     "sdk/studio",
     "sdk/survey",
     "sdk/tracking",
+    "sdk/turn",
     "sdk/ui/ComponentTray.svelte",
     "sdk/ui/records"
   ]

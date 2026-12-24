@@ -5,7 +5,15 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.16.0 preview
+### New in v71
+
+Open **Apps → Sketch Workshop** or use `?app=kerfmesh.sketch`. Edit the sample rectangle, change an edge to an arc, then try Revolve. Save a .kmsketch file for future edits. SVG and STL export sampled geometry. See [editor limits](src/addins/sketch/SPEC.md).
+
+In Viewer, open **File formats and import report → Import report → Viewer recovery** to opt into local autosave for the current file. Changes save every 15 seconds. Three slots are available with a 28 MiB limit per copy, subject to browser quota. Anyone using this browser profile may access the files. Keep a separate download.
+
+### Interior Designer · 0.17.0 preview
+
+Drag a door, window or L-shaped recess handle in Plan, or focus it and use arrow keys. **Budget** includes a cabinet sheet layout and CSV. For an example calculation, select a cabinet and open **Physics → Illustrative shelf study**. The example uses assumed board properties and gives no load rating.
 
 In Plan view, drag the width or depth label in 50 mm steps. The proposed
 value and cost appear in the inspector. Choose **Apply changes** or cancel.

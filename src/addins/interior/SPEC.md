@@ -186,3 +186,11 @@ Verify independent pack rounding and charge totals for two distinct room
 IDs. Reject duplicate IDs. A missing price must keep the total incomplete.
 Verify replacement of a scanned proxy retains its existing status and
 confirm the tracked placement review shows only modelled clearance.
+
+## 0.17.0 · Plans, scans and cabinets
+
+In Plan, drag a room, opening or recess handle or use arrow keys for 50 mm steps from the current value, clamped at the limit. Tap to reach numeric editing. Confirm the proposal before the room changes. During scan review correct a type or review a unique rescan orientation. Check two-point readings against a physical measurement. Hit spread describes repeatability only.
+
+Budget shows a sheet allowance for proposed cabinets on 2440 × 1220 mm stock with 3 mm kerf. CSV contains all placements and flags oversize pieces. This leaves the quoted cost unchanged. In Physics the selected cabinet offers an illustrative shelf study using an assumed uniform 18 mm board and the drawer payload as a hypothetical centre load. The reported bare-board frequency excludes this load. Treat results as examples only.
+
+[Plan and review checks](../../../tests/workshop.test.ts) and [packing and worker checks](../../../tests/engineering71.test.ts) cover bounds, cancellation, reference values and incomplete layouts. Hardware validation remains open.

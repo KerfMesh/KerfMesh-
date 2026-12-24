@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v71 · Sketch Workshop, shared inputs and room tools
+
+The [30-item review](ROADMAP_V71.md) records three completed roadmap increments, 22 partial results and five outstanding validation or deployment items. There are 35 unchecked items overall. Epic acceptance stays unchanged.
+
+Interior Designer 0.17.0 adds opening and recess editing, scan corrections, sheet estimates and an illustrative cabinet study. Layout Lab 1.1.0 supports provider drag placement in both projections. Sketch Workshop 1.0.0 opens on demand with reversible commands. Viewer adds opt-in local project copies, import evidence and pick comparisons. The build verifies the optional chunks and generates both license inventories.
+
+Prioritize physical device checks, supplier evidence and further manual room modelling. Automatic deployment, external CAD comparisons and license approval remain open. Keep the full regression on its 08:00 IST schedule.
+
 ### v70 SDK follow-up · Sketch geometry
 
 Profile schema 2 preserves line, signed arc and cubic Bézier definitions.

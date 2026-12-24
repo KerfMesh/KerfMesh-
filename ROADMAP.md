@@ -2,7 +2,7 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
-See the [v70 review of the first 40 open items](ROADMAP_REVIEW.md) for closure evidence and remaining checks. [Profile tests](tests/profile.test.ts) cover the SDK sketch commands. The interactive editor remains open.
+See the [v71 review of 30 items](ROADMAP_V71.md) for current evidence and the [v70 review](ROADMAP_REVIEW.md) for the previous batch. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.
 
 ## Delivery order
 
@@ -80,8 +80,8 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 
 - [x] ADD-01 (E15/E16): versioned add-in manifest, public SDK, lazy load/unload, scoped contributions and permissions, independent app package; host works with no interior add-in.
 - [x] ADD-02 (E15/E16, P0): persistent platform Apps/Add-ins entry, searchable installed/available manifest catalog, compatibility/status and permissions, enable/disable and launch/switch/close controls; trusted local packages first, external marketplace gated. Deliver with ADD-01 and before INT-01.
-- [ ] INPUT-01 (E1/E2/E15/E16/E22, P0 platform foundation): typed semantic input registry for all new controls, incremental legacy migration, Recent/Frequent/Pinned and All Inputs origin tree, live values, staged validation and command-backed Apply/Undo, local bounded history, permission-filtered machine-readable schemas for future AI. Deliver with common UI/add-in contracts before INT-01; E22 agent execution stays deferred.
-- [ ] LIB-01 (E25/E16/E15, P0 shared add-in foundation): platform component-library toolbar and reusable picker, provider registry, scoped search/filter/preview, parameter selection and generic placement transaction with snap/undo, offline pinned definitions. Validate independent mechanical, architectural and 2D fixture providers; deliver before INT-01, in parallel with physics dependencies.
+- [x] INPUT-01 (E1/E2/E15/E16/E22, P0 platform foundation): typed semantic input registry for all new controls, incremental legacy migration, Recent/Frequent/Pinned and All Inputs origin tree, live values, staged validation and command-backed Apply/Undo, local bounded history, permission-filtered machine-readable schemas for future AI. Deliver with common UI/add-in contracts before INT-01; E22 agent execution stays deferred.
+- [x] LIB-01 (E25/E16/E15, P0 shared add-in foundation): platform component-library toolbar and reusable picker, provider registry, scoped search/filter/preview, parameter selection and generic placement transaction with snap/undo, offline pinned definitions. Validate independent mechanical, architectural and 2D fixture providers; deliver before INT-01, in parallel with physics dependencies.
 - [x] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
 - [x] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
@@ -200,7 +200,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Validate against analytic fixtures and independently generated CAD reference files; benchmark worker memory, model load, frame time and mobile limits.
 
 ## v0.7 — Part and drawing authoring (E2/E4/E6/E16/E24)
-- [ ] Command-driven sketch geometry and constraints; dimensions, snapping, profiles, planes and parametric feature history with undo/redo.
+- [x] Command-driven sketch geometry and constraints; dimensions, snapping, profiles, planes and parametric feature history with undo/redo.
 - [ ] Primitives, extrude, revolve, booleans, fillets/chamfers, shells, patterns; stable topology references and explicit invalidation.
 - [ ] 2D drawings, section/detail views, saved dimensions and annotations, tolerance/GD&T groundwork and neutral exports.
 

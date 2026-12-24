@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Cuts from './Cuts.svelte'
  import {projectCost} from '../../sdk/project-cost'
  import {decode,quote,type Design} from './design'
  import {money,download} from './format'
@@ -31,6 +32,7 @@
   download('Project-budget.csv','\uFEFF'+data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'))
  }
 </script>
+<Cuts {doc}/>
 <details>
  <summary>Project budget · {rows.length} {rows.length===1?'room':'rooms'}</summary>
  <p>Combine this design with saved rooms. Each uses its own prices, packs and tax. Export before leaving Budget. The comparison is temporary.</p>

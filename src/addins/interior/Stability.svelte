@@ -50,6 +50,11 @@
  <p>Negative margins indicate an exceeded limit. Verify assumptions separately.</p>
  <button class="wide" onclick={()=>download('Support-cases.csv',loadReport(part,travel))}>Export load cases</button>
 </details>
+{#if part.kind==='Cabinet'}
+ {#key part}
+  {#await import('./Beam.svelte') then b}<b.default {part}/>{:catch}<p>Beam study unavailable.</p>{/await}
+ {/key}
+{/if}
 <style>
  .summaryLoad,.cases{display:flex;gap:5px;align-items:center}
  .cases{flex-wrap:wrap}

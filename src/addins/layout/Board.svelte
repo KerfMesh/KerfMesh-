@@ -5,20 +5,27 @@
  let {view,ghost,move,selected,iso=false}:{selected:string;view:DocumentView<Sheet,Edit>;ghost?:Occurrence;move:(x:number,y:number)=>void;iso?:boolean}=$props()
  let sheet=$state.raw(untrack(()=>view.snapshot().value))
  onMount(()=>view.subscribe(()=>sheet=view.snapshot().value))
+ let surface:SVGSVGElement
+ export function locate(clientX:number,clientY:number){
+  const bounds=surface.getBoundingClientRect()
+  if(clientX<bounds.left||clientX>bounds.right||clientY<bounds.top||clientY>bounds.bottom)return
+  const matrix=surface.getScreenCTM()
+  if(!matrix)return
+  const p=new DOMPoint(clientX,clientY).matrixTransform(matrix.inverse())
+  const x=iso?p.x/Math.sqrt(3)-p.y:p.x,y=iso?-p.x/Math.sqrt(3)-p.y:-p.y
+  return {x,y}
+ }
  function pointer(e:PointerEvent){
   if(!ghost||!e.isPrimary||e.button!==0)return
-  const matrix=(e.currentTarget as SVGSVGElement).getScreenCTM()
-  if(!matrix)return
-  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse())
-  const x=iso?p.x/Math.sqrt(3)-p.y:p.x,y=iso?-p.x/Math.sqrt(3)-p.y:-p.y
-  move(x,y)
+  const position=locate(e.clientX,e.clientY)
+  if(position)move(position.x,position.y)
  }
  const projection=$derived(iso?'axonometric':'plan')
  const items=$derived(ghost?[...sheet.items,ghost]:sheet.items)
 </script>
 <section>
  <b>{iso?'Axonometric':'Plan'}</b>
- <svg role="img" aria-label={projection+' placement surface'} viewBox={iso?'-4.7 -3 9.4 6':'-3.4 -2.4 6.8 4.8'} onpointerdown={pointer}>
+ <svg bind:this={surface} role="img" aria-label={projection+' placement surface'} viewBox={iso?'-4.7 -3 9.4 6':'-3.4 -2.4 6.8 4.8'} onpointerdown={pointer}>
   <g transform={iso?'matrix(.8660254 -.5 .8660254 .5 0 0)':''}>
    <rect x="-3" y="-2" width="6" height="4" fill="#f6f7f6"/>
    {#each Array(11) as _,i}<path d={'M'+(i*.5-2.5)+' -2v4'} class="grid"/>{/each}

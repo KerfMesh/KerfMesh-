@@ -1,0 +1,8 @@
+dialog.kmHub.dark{background:#1b1e22;color:#f4f4f4;color-scheme:dark;border-color:#41454c}
+dialog.kmHub.dark :is(details,section,.review){background:#25292e;color:#f5f5f5;border-color:#51565d}
+dialog.kmHub.dark :is(button,input,select,.catalogTile){background:#2e3339;color:#fafafa;border-color:#686f77}
+dialog.kmHub.dark :is(p,small){color:#d4d8dc}
+dialog.kmHub.dark :is(button[aria-pressed=true],.go){background:#f7f8fa;color:#131619}
+dialog.kmHub.dark [role=alert]{color:#ffb59f}
+dialog.kmHub :focus-visible{outline:3px solid #288ec7;outline-offset:2px}
+@media(pointer:coarse){dialog.kmHub :is(button,select,input,summary){min-height:44px}dialog.kmHub input[type=checkbox]{min-width:32px}}

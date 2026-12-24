@@ -1,3 +1,5 @@
+import {permitted,groupEntries} from './input-groups'
+import {Discovery} from './discovery'
 import {linkedEdits} from './linked'
 import type { ApplicationManifest, ApplicationMode } from '../platform'
 
@@ -20,7 +22,7 @@ export interface Field {
   type:'number'|'choice'|'boolean'|'text'; min?:number; max?:number; step?:number
   group?:{kind:'vector'|'composite'|'reference';id:string;component:string}
   link?:string;scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
-  choices?:string[]; sensitive?:boolean; readonly?:boolean; description?:string
+  choices?:string[]; sensitive?:boolean; permitted?:boolean; readonly?:boolean; description?:string
 }
 export interface Binding {
   document:string
@@ -77,6 +79,9 @@ export class Inputs {
        changes:{type:'object',minProperties:1,additionalProperties:false,properties}}
     }})
   }
+  proposeGroup(target:string,id:string,components:Record<string,{unit:string;value:Value}>){
+    return this.proposeMeasured(groupEntries(this.schema().fields,target,id,components))
+  }
   proposeMeasured(entries:readonly {id:string;unit:string;value:Value}[]){
     this.require()
     const fields=new Map(this.schema().fields.map(f=>[f.id,f]))
@@ -87,8 +92,7 @@ export class Inputs {
     return proposal
   }
   schema() {
-    const fields=this.allowed()?this.source.fields().filter(f=>!f.sensitive):[]
-    if(new Set(fields.map(f=>f.id)).size!==fields.length) throw Error('Duplicate input')
+    const fields=this.allowed()?permitted(this.source.fields()):[]
     return {version:1,namespace:this.namespace,document:this.source.document,revision:this.source.revision(),fields}
   }
   // One descriptor pass per render, even for a large model.
@@ -181,6 +185,7 @@ export type Definition={id:string;version:string;name:string;category:string;des
 export interface Provider {
   id:string
   items:readonly Definition[]
+  discover?(signal:AbortSignal):Promise<readonly Definition[]>
   preview(item:Definition):void
   resolve?(id:string,signal:AbortSignal):Promise<Definition|undefined>
   transfer?():Promise<{backup():string;review(text:string):{count:number;apply():void}}>
@@ -191,10 +196,15 @@ export interface Provider {
   cancel():void
 }
 export class Catalog {
+  private pages=new Discovery()
+  refresh(signal:AbortSignal){
+    if(!this.allowed())throw Error('Catalog unavailable')
+    return this.pages.refresh([...this.providers.values()],this.allowed,signal)
+  }
   recent:string[]=[]
   placed(provider:string,id:string) {
     const p=this.providers.get(provider)
-    if(!this.allowed()||!p?.items.some(i=>i.id===id))return
+    if(!this.allowed()||!p||!this.pages.items(p).some(i=>i.id===id))return
     const key=provider+'/'+id
     this.recent=[key,...this.recent.filter(k=>k!==key)].slice(0,20)
     try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
@@ -207,14 +217,14 @@ export class Catalog {
     }catch{/* optional */}
   }
   register(p:Provider) {
-    if (!this.allowed()||this.providers.has(p.id)||new Set(p.items.map(x=>x.id)).size!==p.items.length ||
+    if (!this.allowed()||!p.id||this.providers.has(p.id)||new Set(p.items.map(x=>x.id)).size!==p.items.length ||
       p.items.some(x=>!x.version||!x.id)) throw Error('Invalid or denied provider')
     this.providers.set(p.id,p)
-    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);p.cancel()}}
+    return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);this.pages.forget(p);p.cancel()}}
   }
   search(q='',category='',facets:{material?:string;supplier?:string;provider?:string}={}) {
     if(!this.allowed())return []
-    return [...this.providers.values()].flatMap(provider=>provider.items
+    return [...this.providers.values()].flatMap(provider=>this.pages.items(provider)
       .filter(i=>(!facets.material||i.materials?.includes(facets.material))&&
         (!facets.provider||facets.provider===provider.id)&&(!facets.supplier||facets.supplier===i.supplier)&&
         (this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
@@ -229,7 +239,7 @@ export class Catalog {
     const source=this.providers.get(provider)
     const active=()=>this.allowed()&&this.providers.get(provider)===source
     if(!source||!active())throw Error('Unavailable provider')
-    const latest=source.resolve?await source.resolve(id,signal):source.items.find(i=>i.id===id)
+    const latest=source.resolve?await source.resolve(id,signal):this.pages.items(source).find(i=>i.id===id)
     signal.throwIfAborted()
     if(!active()||latest&&(latest.id!==id||!latest.version||this.mode!=='hybrid'&&this.mode!==latest.mode))
      throw Error('Component source changed or unavailable.')
@@ -258,7 +268,7 @@ export class Catalog {
   dispose(){
     this.recent=[]
     const all=[...this.providers.values()]
-    this.providers.clear()
+    this.pages.forget();this.providers.clear()
     for(const p of all)try{p.cancel()}catch(e){console.error('Provider cleanup failed',e)}
   }
 }

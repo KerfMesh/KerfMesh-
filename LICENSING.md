@@ -35,3 +35,7 @@ transitive attribution, embedded Rust sources or OCCT obligations.
 The STEP loader still uses the pinned external replicad artifact.
 Reproducible rebuilding, source distribution, brand clearance and the
 project owner's choice of outbound terms remain unresolved.
+
+## v71 distribution inventory
+
+The postbuild check writes licenses/inventory.json in both distributions. It lists the locked npm inputs including build tools, upstream integrity information and the pinned STEP source reference. It also compares the three bundled notices with their checked-in copies. Embedded code, replacement and source distribution still require review. The project license decision remains with the owner.

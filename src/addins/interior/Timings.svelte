@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {download} from './format'
  import {onMount} from 'svelte'
  import type {FrameTimes} from '../../sdk/performance-window'
  let {times}:{times:{moving:FrameTimes;settled:FrameTimes}}=$props()
@@ -15,6 +16,10 @@
   <p><b>{i?'Settled':'Moving'} · {row.count}</b><br/>{row.count?row.median+' ms median · '+row.p95+' ms p95':'No frames yet'}</p>
  {/each}
  <small>Dispatch to canvas · Last 120 frames per mode</small>
+ <button onclick={()=>download('Room-performance.json',JSON.stringify({
+  version:1,metric:'dispatch-to-canvas-ms',viewport:[innerWidth,innerHeight],pixelRatio:devicePixelRatio,
+  moving:rows[0],settled:rows[1],heapBytes:(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize??null
+ },null,2))}>Export frame report</button>
  <button onclick={()=>{times.moving.reset();times.settled.reset();rows=report()}}>Reset measurements</button>
 </div>
 <style>

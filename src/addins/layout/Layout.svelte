@@ -8,6 +8,7 @@
  import {providers} from './catalog'
  import Board from './Board.svelte'
  let {studio,initial}:{studio:Studio;initial?:Sheet}=$props()
+ let planar=$state<ReturnType<typeof Board>>(),spatial=$state<ReturnType<typeof Board>>()
  const host=untrack(()=>studio)
  const adapter=new DocumentService().register(sheetAdapter)
  const owner=adapter.create(untrack(()=>initial)??{id:crypto.randomUUID(),version:1,units:'m',width:6,height:4,radius:0,holes:[],items:[]})
@@ -51,7 +52,7 @@
   host.dirty(()=>last!==snapshot.revision||!!ghost)
   host.recovery?.bind(snapshot.value.id,encode)
   writer.subscribe(()=>{snapshot=writer.snapshot();host.recovery?.changed();host.changed()})
-  for(const p of providers(tool,refresh))host.catalog.register(p)
+  for(const p of providers(tool,refresh,(x,y)=>active?planar?.locate(x,y)??spatial?.locate(x,y):undefined))host.catalog.register(p)
   host.bind({document:snapshot.value.id,revision:()=>snapshot.revision,
    fields:()=>snapshot.value.items.map((p,i)=>({id:p.id,target:p.id,path:['Layout',p.definition.name+' '+(i+1)],label:'Size',unit:'mm',type:'number',min:5,max:1200})),
    read:id=>snapshot.value.items.find(p=>p.id===id)!.size*1000,
@@ -82,8 +83,8 @@
  {/each}
  <span>{snapshot.value.items.length} placed · 6 × 4 m</span></nav>
  <div class="views">
-  {#if mode!=='Axonometric'}<Board view={plan} {ghost} {move} {selected}/>{/if}
-  {#if mode!=='Plan'}<Board view={iso} {ghost} {move} {selected} iso/>{/if}
+  {#if mode!=='Axonometric'}<Board bind:this={planar} view={plan} {ghost} {move} {selected}/>{/if}
+  {#if mode!=='Plan'}<Board bind:this={spatial} view={iso} {ghost} {move} {selected} iso/>{/if}
  </div>
  <footer>
  {#if ghost}
@@ -92,7 +93,7 @@
   <button onclick={()=>guard(()=>tool.cancel())}>Cancel</button>
   <button class="place" onclick={()=>guard(()=>tool.confirm())}>Place</button>
  {:else}
-  <span>{snapshot.value.items.length?'Use Apps → Workspace tools to view quantities.':'Choose a component from Library. Tap the plan or use arrow keys to position it.'}</span>
+  <span>{snapshot.value.items.length?'Use Apps → Workspace tools to view quantities.':'Drag from Library or choose a component and use the arrow keys. Confirm with Place.'}</span>
  {/if}
  {#if error}<span role="alert">{error}</span>{/if}
  </footer>

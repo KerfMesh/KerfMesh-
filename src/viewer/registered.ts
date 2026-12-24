@@ -16,7 +16,7 @@ export function propertiesBinding(model:BRepSession,document:string,locate:()=>v
   }
   return {document,revision:()=>snapshot().revision,locate,
     fields:()=>[
-      ...['X','Y','Z'].map((a,i):Field=>({id:'g'+i,target:'assembly',path:['Viewer','Assembly mass','Gravity'],type:'number',label:'Gravity '+a,unit:'m/s²'})),
+      ...['X','Y','Z'].map((a,i):Field=>({id:'g'+i,target:'assembly',path:['Viewer','Assembly mass','Gravity'],type:'number',label:'Gravity '+a,group:{kind:'vector',id:'gravity',component:a},unit:'m/s²'})),
       ...model.parts.map((p):Field=>({id:'d'+p.id,target:p.id,path:['Viewer','Assembly mass',p.name],label:'Density',type:'number',unit:'kg/m³',min:0.0001}))
     ],
     read:id=>id[0]==='g'?snapshot().gravityMps2[+id[1]]:snapshot().assignments.get(id.slice(1))?.densityKgM3??'',

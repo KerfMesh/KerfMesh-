@@ -119,7 +119,6 @@
   let offset = $state(0)
   let fill = $state<SectionFill>('hatch')
   let caps = $state.raw<CapReport>()
-
   let study = $state.raw<MotionStudy>()
   let preview = $state.raw<MotionStudy>()
   let guides = $state.raw<JointGuide[]>([])
@@ -357,16 +356,17 @@
     lift = 0
     error = ''
   }
-  function saveProject() {
-    if (!source) return
-    const inputs = model?.physics.snapshot()
-    void saveDialog.show(source, {
-      motion: study, sourceName: source.name, scale: sourceScale, occurrenceIds: doc.parts.map(p => p.id),
-      hidden: [...doc.hidden], assignments: [...(inputs?.assignments ?? [])],
-      gravityMps2: inputs?.gravityMps2 ?? standardGravity,
-    }, doc.name, companions,doc.parts,book?.snapshot()??[])
+  function snapshotProject(){
+    if(!source||busy)return
+    const inputs=model?.physics.snapshot()
+    return {source,parts:doc.parts,rows:book?.snapshot()??[],companions,state:{
+      motion:study,sourceName:source.name,scale:sourceScale,occurrenceIds:doc.parts.map(p=>p.id),
+      hidden:[...doc.hidden],assignments:[...(inputs?.assignments??[])],gravityMps2:inputs?.gravityMps2??standardGravity}}
   }
-
+  function saveProject(){
+    const d=snapshotProject()
+    if(d)void saveDialog.show(d.source,d.state,doc.name,d.companions,d.parts,d.rows)
+  }
   let selection = 0
   function tryGears() {
     if (!demo || busy) return
@@ -764,7 +764,7 @@
         {#if ready}<button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>{/if}</div>{/if}
     </article>
   </section>
-  <ImportGuide bind:this={guide} {backend} {fast} setFast={enabled=>{
+  <ImportGuide reading={result} snapshot={snapshotProject} restore={file=>stepDialog.show(file,true)} {display} bind:this={guide} {backend} {fast} setFast={enabled=>{
     fast=enabled
     viewer.setNavigationPreview?.(enabled)
   }} stats={()=>viewer?.drawStats?.()} {doc} {source} scale={sourceScale} {companions} warning={previewWarning}
