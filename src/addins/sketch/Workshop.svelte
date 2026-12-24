@@ -1,7 +1,7 @@
 <script lang="ts">
  import {untrack,onMount} from 'svelte'
  import {DocumentService} from '../../sdk/documents'
- import type {Studio,Value} from '../../sdk/studio'
+ import {requestSave,type Studio,type Value} from '../../sdk/studio'
  import {sketchPath,type Rule} from '../../sdk/profile'
  import {drawing,properties,encode,initial,type Drawing} from './model'
  import {drawingDXF,drawingSVG} from './sheet'
@@ -79,7 +79,7 @@
  <strong>Sketch Workshop</strong>
  <button onclick={()=>host.open('Inputs')}>Inputs</button>
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
- <button onclick={()=>download('kmsketch')}>Save</button>
+ <button onclick={()=>requestSave(host,()=>download('kmsketch'))}>Save</button>
  <button disabled={!p.closed} aria-pressed={showSheet} onclick={()=>showSheet=!showSheet}>Drawing sheet</button>
  <button disabled={!p.closed} onclick={()=>download('svg')}>SVG</button>
  <button disabled={!p.closed} onclick={()=>download('json')}>CAD recipe</button>

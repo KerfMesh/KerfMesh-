@@ -1,3 +1,4 @@
+import {visit} from './workspace/access'
 import { entryLoader } from './workspace/entry-loader'
 import { ProjectError } from './sdk/addin-project'
 import { startup } from './workspace/startup'
@@ -9,6 +10,7 @@ import './viewer/style.css'
 import './viewer/layout.css'
 import './workspace/studio.css'
 
+visit()
 const root=document.getElementById('app')!
 const suite=new Suite(root)
 const common={version:'0.4.2',publisher:'KerfMesh',sdk:1,category:'Core',builtin:true,grants:['inputs'] as const}

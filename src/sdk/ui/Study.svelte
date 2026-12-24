@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,untrack,tick,type Snippet} from 'svelte'
- import type {Studio,Changes} from '../studio'
+ import {requestSave,type Studio,type Changes} from '../studio'
  import {DocumentService} from '../documents'
  import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
  import {readSpace} from '../room-exchange'
@@ -63,7 +63,7 @@
   <strong>{name}</strong>
   <button onclick={()=>host.open('Inputs')}>Inputs</button>
   <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
-  <button onclick={()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()}}>Save</button>
+  <button onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}>Save</button>
  </header>
  <div class="rail">
   {#each Object.entries(config.presets) as [title,c]}<button onclick={()=>set(c)}>{title}</button>{/each}

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kerfmesh.ideallily8192.chatgpt.site/sitemap.xml

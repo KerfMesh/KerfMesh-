@@ -377,7 +377,8 @@
       motion:study,sourceName:source.name,scale:sourceScale,occurrenceIds:doc.parts.map(p=>p.id),
       hidden:[...doc.hidden],assignments:[...(inputs?.assignments??[])],gravityMps2:inputs?.gravityMps2??standardGravity}}
   }
-  function saveProject(){
+  function saveProject(){if(navigation.studio?.requestSave)navigation.studio.requestSave(openSaveDialog);else openSaveDialog()}
+  function openSaveDialog(){
     const d=snapshotProject()
     if(d)void saveDialog.show(d.source,d.state,doc.name,d.companions,d.parts,d.rows)
   }

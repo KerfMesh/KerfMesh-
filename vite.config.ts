@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { viteSingleFile } from 'vite-plugin-singlefile'
@@ -5,7 +6,8 @@ import { gearExample } from './examples/gear-train'
 
 export default defineConfig(async ({mode,command}) => ({
   plugins: [svelte(),mode==='hosted'||command==='serve'?{name:'studio-entry',transformIndexHtml:{
-    order:'pre' as const,handler:(html:string)=>html.replace('/src/main.ts','/src/studio.ts').replace('KerfMesh • Viewer','KerfMesh')
+    order:'pre' as const,handler:(html:string)=>html.replace('/src/main.ts','/src/studio.ts').replace(/<title>[\s\S]*?<\/title>/,readFileSync('site/metadata.html','utf8'))
+      .replace('<div id="app">','<noscript><h1>KerfMesh 3D room planner</h1><p>Enable JavaScript to plan interiors, arrange furniture and estimate room costs.</p></noscript><div id="app">')
   }}:viteSingleFile()],
   build:mode==='hosted'?{outDir:'hosted',target:'es2022'}:{},
   worker: { format: 'iife' as const },

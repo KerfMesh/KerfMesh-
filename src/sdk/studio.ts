@@ -266,7 +266,13 @@ export class Catalog {
   }
 }
 export type Panel='Apps'|'Inputs'|'Library'
+/** Local hosts and older SDK consumers save directly. */
+export function requestSave(host:Studio|undefined,save:()=>void){
+ if(host?.requestSave)host.requestSave(save)
+ else save()
+}
 export interface Studio {
+  requestSave?(save:()=>void):void
   readonly contributions?:import('./extensions').Contributions
   readonly recovery?:import('./recovery').Checkpoint
   readonly instance:string

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v89 · Hosted signup, visit counts and search metadata
+
+- The hosted workspace offers [optional signup](site/README.md) on project saves, with direct local downloads for guests. The provider is ChatGPT. Google is an option on eligible provider login screens. Direct Google OAuth and an end-to-end real-account trial remain unverified.
+- The [Worker](site/worker.mjs) records one daily aggregate in Indian time and stores memberships separately. No model data, search terms or visitor IDs are stored by the page counter. Titles, descriptions, structured data, social tags, sitemap and robots are configured for the public origin. Search positions are unknown.
+- 138 focused checks passed including the epic register and [SQLite cases](tests/access89.test.mjs). Both builds passed with the Interior entry at 30,472 compressed bytes, 248 below its limit. Browser checks covered Save, cancel, Ctrl+S and the guest download without a working account backend. The 17 existing checklist items remain open.
+
 ### v88 · P0 and P1 first delivery
 
 The [ten product priorities](PRIORITIES.md) have separate acceptance criteria from the 215-entry checklist. P0 and P1 are active. The original 17 entries stay open. Production approval, physical AR measurements and original-code licensing remain pending.

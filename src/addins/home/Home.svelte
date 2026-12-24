@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,tick,untrack} from 'svelte'
- import type {Studio,Changes} from '../../sdk/studio'
+ import {requestSave,type Studio,type Changes} from '../../sdk/studio'
  import {DocumentService} from '../../sdk/documents'
  import {tableCSV} from '../../sdk/studies'
  import {readSpace,type SpaceFile} from '../../sdk/room-exchange'
@@ -101,7 +101,7 @@
   <strong>Home Designer</strong><span class="grow"></span>
   <button onclick={()=>host.open('Inputs')}>Inputs</button>
   <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
-  <button onclick={()=>{download('Home.kmhome',file);saved=file;host.changed()}}>Save home</button>
+  <button onclick={()=>requestSave(host,()=>{download('Home.kmhome',file);saved=file;host.changed()})}>Save home</button>
  </header>
  <div class="strip">
   <input hidden type="file" accept=".kmspace" bind:this={picker} onchange={importRoom}/>

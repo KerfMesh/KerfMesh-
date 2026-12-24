@@ -1,0 +1,4 @@
+CREATE TABLE members (
+  site_user_id TEXT PRIMARY KEY NOT NULL,
+  joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

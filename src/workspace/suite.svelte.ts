@@ -1,3 +1,4 @@
+import {offerAccount} from './access'
 import {Contributions} from '../sdk/extensions'
 import {Checkpoint,RecoveryStore} from '../sdk/recovery'
 import { ProjectError,readProject,type LocalProject } from '../sdk/addin-project'
@@ -52,6 +53,7 @@ export class Suite {
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
       let inputs:Inputs|undefined
       const studio:Studio={
+        requestSave:save=>offerAccount(()=>{if(live()&&this.active===id)save()},ctl.signal),
         contributions:meta.grants.includes('contributions')?new Contributions(live,()=>{if(live())this.version++}):undefined,
         recovery:this.disk&&meta.project&&meta.grants.includes('local-files')&&meta.grants.includes('inputs')?
          new Checkpoint(this.disk,meta,live):undefined,
@@ -152,7 +154,7 @@ export class Suite {
       this.failed.delete(m.id)
       this.active=id
       for(const [key,p] of this.panels){p.hidden=key!==id;this.sessions.get(key)?.visible(key===id)}
-      document.title='KerfMesh · '+m.name
+      document.title=workspaceTitle(m)
       this.open()
     } catch(e){
       if(!this.sessions.has(id)){
@@ -189,4 +191,8 @@ export class Suite {
       this.open('Apps')
     }catch{this.error='Could not close workspace.'}finally{this.busy=false}
   }
+}
+
+function workspaceTitle(m:Manifest){
+ return m.id==='kerfmesh.interior'?'KerfMesh | 3D Room Planner & Interior Design':'KerfMesh · '+m.name
 }

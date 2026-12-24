@@ -4,7 +4,7 @@
  import {sheetAdapter,billOfMaterials,type Sheet,type Occurrence} from '../../sdk/sheet'
  import {records} from '../../sdk/ui/records'
  import {Placement} from '../../sdk/placement'
- import type {Studio} from '../../sdk/studio'
+ import {requestSave,type Studio} from '../../sdk/studio'
  import {providers} from './catalog'
  import Board from './Board.svelte'
  let {studio,initial}:{studio:Studio;initial?:Sheet}=$props()
@@ -77,7 +77,7 @@
  <header><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>KerfMesh　▦</button><b>Layout Lab</b>
  <button onclick={()=>host.open('Library')}>Library</button><button onclick={()=>host.open('Inputs')}>Inputs</button>
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
- <button onclick={save} disabled={!!ghost}>Save</button><button onclick={exportPlan} disabled={!!ghost}>Export SVG</button></header>
+ <button onclick={()=>requestSave(host,save)} disabled={!!ghost}>Save</button><button onclick={exportPlan} disabled={!!ghost}>Export SVG</button></header>
  <nav>{#each ['Plan','Axonometric','Split'] as tab}
   <button aria-pressed={mode===tab} onclick={()=>mode=tab}>{tab}</button>
  {/each}

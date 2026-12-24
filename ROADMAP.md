@@ -6,6 +6,10 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v89 · Hosted accounts and discovery
+
+[Optional membership and page counting](site/README.md) support the hosted preview. Keep the editor accessible to guests. Verify real provider signup, review production privacy and measure actual search performance separately. This release retains all existing checklist gates.
+
 ### v88 · Faster startup and 516 components
 
 The [new P0–P9 product roadmap](PRIORITIES.md) tracks ten priorities separately from this checklist. P0 and P1 are active. The first increment defers workspace panels, reuses room geometry during camera moves and adds 480 configurable components to the original 36. See the [component index](COMPONENTS.md) and [measurements](PROGRESS.md). Next, measure repeated navigation on reference devices and review component dimensions and construction details. The original 17 open entries retain their acceptance criteria.

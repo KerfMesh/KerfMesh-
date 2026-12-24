@@ -3,7 +3,7 @@
  import {additional} from './collection/size'
  import {collection,catalogPage} from './stock'
  import {onMount,untrack} from 'svelte'
- import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
+ import {requestSave,type Studio,type Field,type Inputs,type Proposal,type Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import type {Result} from '../../sdk/dynamics'
  import {stage} from './draft'
@@ -337,7 +337,7 @@
    error='';preview={...preview,x:+x.toFixed(2),z:+z.toFixed(2)}
    if(preview)scene?.update(doc,preview,undefined,true)
  }
- function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}attempt(()=>{download('Interior.kmi',serialize(doc));saved=doc})}
+ function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}requestSave(host,()=>attempt(()=>{download('Interior.kmi',serialize(doc));saved=doc}))}
  let opening=0
  async function open(f?:File){
    if(!f)return

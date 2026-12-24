@@ -1,5 +1,6 @@
 <script lang="ts">
   import './hub-theme.css'
+  import {hosted} from './access'
   import {untrack} from 'svelte'
   import {catalogWindow,pageSize} from './catalog-page'
   import CatalogPager from './CatalogPager.svelte'
@@ -30,7 +31,6 @@
     }
     return ()=>el.classList.remove('withDock')
   })
-  let projectFile=$state<HTMLInputElement>()
   let category=$state(''),grid=$state(false),limit=$state(pageSize)
   function downloadSchema(){
     if(!inputs)return
@@ -47,9 +47,8 @@
     if(page){e.preventDefault();suite.open(page)}
   }
   let query=$state(''),filter=$state(''),error=$state(''),loading=$state(''),retry=$state(0)
-  let draft=$state<Proposal>()
-  let favorites=$state<string[]>([])
-  let searchRev=0
+  let draft=$state<Proposal>(),projectFile=$state<HTMLInputElement>()
+  let favorites=$state<string[]>([]),searchRev=0
   const search=new InputRegistry('workspace.filters',{document:'launcher',revision:()=>searchRev,
     fields:()=>[{id:'query',type:'text',unit:'',label:'Search workspace',target:'panel',path:['Workspace','Search']}],
     read:()=>query,commit:v=>{query=String(v.query);limit=pageSize;configuring=undefined;searchRev++},undo(){},redo(){},locate(){}},()=>true)
@@ -171,6 +170,7 @@
           if(f)void suite.openProject(f)
         }}/>
         <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
+        {#if hosted}<a href="/account" target="_blank" rel="noopener" style="color:inherit;padding:10px">Account</a>{/if}
         <a href="./checks/index.html" target="_blank" rel="noreferrer" style="color:inherit;padding:10px">Device checks</a> <a href="./sdk-v1/index.html" target="_blank" rel="noreferrer" style="color:inherit;padding:10px">SDK examples</a><small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
       </div>
       {#if extension}
