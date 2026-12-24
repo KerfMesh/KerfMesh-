@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v81 · Thirty more Interior components
+
+Interior Designer 0.23.0 keeps six tray shortcuts and adds 30 original models via Library discovery. See the [room collections](ROADMAP.md) and [design limits](src/addins/interior/SPEC.md). Components support manual placement, configuration, replacement, linked copies, preset backups, scan correction and project reopening. Their [parameterized geometry](src/addins/interior/collection/model.ts) supplies material allowances. Costs omit appliances, plumbing, mirrors and accessories. Physics uses one box per piece. The original Cabinet retains its articulated studies.
+
+227 focused tests passed, including [35 collection tests](tests/collection81.test.ts). Both builds, Svelte diagnostics, release inventories and the emitted survey worker smoke check passed. The Interior entry measured 29,801 bytes with gzip -nc under 30 KiB. The dynamically imported catalog measured 5,341 bytes separately. Vite still flags the large Three.js chunk.
+
+A 320 CSS pixel browser preview showed 36 Atelier components plus one saved preset. Filtering Kitchen yielded six results. The Sink unit added ₹11,742.76 and one undo restored four items and ₹1,25,361.78. The active grid switch now has white text on a dark background. The 32-object room limit is unchanged. Physical AR and device testing, supplier prices, manufacturing validation and the scheduled regression matrix remain separate checks.
+
 ### v80 · Placement, recovery, benchmarks and room scans
 
 Interior Designer 0.22.0 advances the [first five open entries](ROADMAP.md). Placement cancels on a second touch and announces changes. A failed workspace save can retry its original slot, including at capacity. The timings panel runs a repeatable sample scene. The AR ruler shows horizontal distance, signed rise and endpoint spread. Review a smaller rectangular scan against matching items before applying it. Live scan diagnostics track worker delays and provide an error-only export.

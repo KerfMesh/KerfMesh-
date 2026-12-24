@@ -1,6 +1,7 @@
 <script lang="ts">
  import type {Snippet} from 'svelte'
  import type {Field} from '../../sdk/studio'
+ import {product} from './stock'
  import {quote,takeoff,type Item,type Design} from './design'
  import {money,precision,download} from './format'
  import {rateFile,shortlist,type Review} from './pricing'
@@ -100,6 +101,9 @@
       </section>
      {/if}
      {#if error}<p role="alert">{error}</p>{/if}
+     {#if doc.parts.some(p=>!p.existing&&product(p.kind))}
+      <p>Furniture estimates cover panels, finishes, foam and listed hardware. Allow separately for appliances, plumbing, mirrors and accessories.</p>
+     {/if}
      <button class="wide primaryKM" disabled={!!draft} onclick={()=>exportReport('estimate')}>Export itemized CSV</button>
      <button class="wide" disabled={!!draft} onclick={()=>exportReport('inventory')}>Export furniture CSV</button>
      {#if existingCount}<p>{existingCount} existing items remain in the room and physics study. Their purchase cost is excluded.</p>{/if}

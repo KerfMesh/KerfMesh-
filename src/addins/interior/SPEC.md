@@ -1,8 +1,8 @@
-# INT-01 · Interior Designer 0.22.0
+# INT-01 · Interior Designer 0.23.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
-The library also includes a bench and a chair. Pick it from the host Library.
+The six tray shortcuts include Bench and Chair. Open Library for 30 more pieces.
 Verify 50 mm snap, placement cancellation, a fresh ID per copy and undo.
 Reject an edit that overlaps the sofa with the table. Reject files over
 200 KB, duplicate IDs, unsupported versions and unrecognized finishes.
@@ -244,3 +244,13 @@ totals in INR. A missing price is incomplete and disables the affected choice.
 3. **Two-point AR.** Camera ruler → Measure in AR shows straight-line distance, horizontal length and signed rise. The start and end spreads give the largest deviation from each five-sample mean in mm. They cannot establish calibration or absolute accuracy. A mark expires after 350 ms without a fresh hit. Review applies the rounded straight-line length only. Verify on site before use.
 4. **Partial scan.** For the same rectangular room, import a smaller measured rectangle in Scan room → Merge items. Preview partial alignment appears only for a unique quarter turn and translation. Check the rotation, X/Z offsets and maximum centre mismatch against fixed furniture. At least two distinct existing, independent matches must be 750 mm apart or more. Each matches by category and dimensions within 80 mm. Generic objects cannot be anchors. Height agreement must be within 120 mm, with centre residuals and edge overshoot at most 60 mm. These are matching heuristics. There is no scaling or shear. Selecting an update is optional. Changing the scan cancels alignment. Apply merge checks collisions and keeps the room shell and unrelated items. Undo reverses the transaction. This workflow needs a bounded .kms scan or equivalent review draft. It cannot infer missing walls from an incomplete live sweep.
 5. **Scan checks.** Live depth review offers Scan performance. It records the first review frame, tracking pauses, minimum wall coverage, worker times for up to 120 recent reports and the number exceeding the 125 ms sample interval. An unresponsive worker stops after 5 seconds. Exported timings omit geometry and images. In the tape/laser comparison, Export errors only omits room sizes, individual readings and timestamps. The full comparison still includes them. Neither report verifies hardware or grants fabrication approval.
+
+## v81 · Room collections
+
+Open **Library +30** to browse all 36 built-ins alongside any saved presets. Choose a category or search for an alias such as *almirah*, *study table* or *TV stand*. Grid and list share the same filters. New model descriptions list width × depth × height in mm and an illustrative mass. Choose Configure for dimensions in metres, mass in kg and a compatible finish. Preview, turn, move and place. Replace groups alternatives by room. Correct type → More furniture reclassifies a scanned box while retaining its measured dimensions when they fit. It does not add automatic recognition.
+
+The [catalog](collection/catalog.ts) is a separate on-demand module. Six starter shortcuts work without it. The Library, replacement picker, saved components and file readers load bundled definitions before use. Thumbnails use the room renderer with a local queue. No product downloads, external suppliers or camera access are needed for manual design. A room still supports 32 placed objects. New names require this version or later when reopening projects or importing backups.
+
+The [model helpers](collection/model.ts) scale each design inside its footprint. The push and clearance tools treat each piece as one oriented box. Legs, voids, individual drawers and appliance operation are outside that model. Only the original Cabinet has articulated drawer and hinge tests. Verify actual mass, support and measurements separately.
+
+Material allowances use the largest rectangular face of each panel for 18 mm plywood and two faces for finish, including round or profiled parts. Cushions use bounding volume divided by 100 mm for foam and box surface area for upholstery. Drawer boxes include bottom and side allowances. Pulls, slides and hinges are counted where specified. Accessories, mirrors, appliances and plumbing are excluded. These illustrative estimates are unsuitable as manufacturing cut lists or supplier quotes. The cabinet nesting report remains specific to Cabinet. See the [collection checks](../../../tests/collection81.test.ts).

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {collection} from './stock'
  import {onDestroy} from 'svelte'
  import {compareScans,errorSummary,type CaptureTrial} from '../../sdk/scan-accuracy'
  import {referenceRoom,trialFromScan} from './check-scan'
@@ -16,6 +17,7 @@
   if(!ref||!files.length)return
   try{
    if(rows.length+files.length>12||files.some(f=>f.size>60000))throw Error('Use up to 12 scan files, each under 60 KB.')
+   await collection()
    const input=await Promise.all(files.map(f=>f.text()))
    if(i!==token)return
    const next=[...rows,...input.map(text=>trialFromScan(doc,text))]

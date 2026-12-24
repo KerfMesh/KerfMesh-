@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {collection} from './stock'
  import Cuts from './Cuts.svelte'
  import {projectCost} from '../../sdk/project-cost'
  import {decode,quote,type Design} from './design'
@@ -18,6 +19,7 @@
   busy=true;error=''
   try{
    if(files.length>12||files.some(f=>f.size>200000))throw Error('Choose up to twelve room files of 200 KB each.')
+   await collection()
    const next=await Promise.all(files.map(async f=>row(decode(await f.text()))))
    signal.throwIfAborted()
    projectCost([row(doc),...next])

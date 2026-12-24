@@ -1,3 +1,4 @@
+import {product} from './stock'
 import {quote,takeoff,fields,change,type Design,type Item} from './design'
 import {members} from './groups'
 import {precision} from './format'
@@ -11,6 +12,7 @@ export function csv(d:Design){
   ['Discount %',d.discount],['Discount',q.reduction/100],['Contingency %',d.contingency],['Contingency',q.reserve/100],
   ['Before tax',q.base/100],['Tax %',d.tax],['Tax',q.tax/100],['Total',q.total===null?'Incomplete':q.total/100],
   ['Target',rupees(d.budget)],['Budget remaining',q.variance===null?'Incomplete':q.variance/100],['Panel grade','Unspecified'],['Panel thickness mm',18],['Panel waste %',d.waste],['Procurement',d.sheet?'Whole sheets':'By area'],
+  ...(d.parts.some(p=>!p.existing&&product(p.kind))?[['Furniture allowances','Excludes appliances, plumbing, mirrors and accessories']]:[]),
   ['Component','Allocated materials INR'],...[...q.allocation].map(([id,v])=>[id,v/100]),
   ['Component','SKU','Net','Unit'],...takeoff(d).map(u=>[u.part,u.sku,precision(u.quantity),u.unit])]
  return '\uFEFF'+data.map(row=>row.map(cell=>typeof cell==='string'&&cell.includes(',')?'"'+cell+'"':cell).join(',')).join('\r\n')

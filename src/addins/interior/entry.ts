@@ -1,10 +1,13 @@
+import {collection} from './stock'
 import { ProjectError,type LocalProject } from '../../sdk/addin-project'
 import { decode,type Design } from './design'
 import { mount,unmount } from 'svelte'
 import type { Studio } from '../../sdk/studio'
 import Interior from './Interior.svelte'
-export function openProject(target:HTMLElement,studio:Studio,project:LocalProject){
+export async function openProject(target:HTMLElement,studio:Studio,project:LocalProject){
  let initial:Design
+ await collection()
+ studio.signal.throwIfAborted()
  try{initial=decode(project.text)}
  catch{throw new ProjectError('Invalid Interior design. Check dimensions, prices and clearances. Your current workspace is unchanged.')}
  return activate(target,studio,initial)

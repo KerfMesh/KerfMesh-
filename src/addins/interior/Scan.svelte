@@ -1,16 +1,16 @@
 <script lang="ts">
+ import {collection} from './stock'
  import {onMount} from 'svelte'
  import type {Studio} from '../../sdk/studio'
  import type {Survey} from '../../sdk/survey'
  import {supported,trackDepth,tone,type DepthReport} from '../../sdk/depth'
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
- import {download} from './format'
  import ScanItems from './ScanItems.svelte'
  import {partialAlignment} from './partial-scan'
  import {bestAlignment} from './align'
  import {mergeScan,readScan,encodeScan,turnScan} from './scan-file'
  import {placementReview} from './placement-review'
- import {money,precision} from './format'
+ import {download,money,precision} from './format'
  import DepthStats from './DepthStats.svelte'
  import ScanCheck from './ScanCheck.svelte'
  import RoomShell from './RoomShell.svelte'
@@ -61,6 +61,7 @@
   if(!file)return
   try{
    if(file.size>60000)throw Error()
+   await collection()
    const content=await file.text()
    if(!dialog.open||mode!=='intro'||session)return
    layout=readScan(doc,content);back()

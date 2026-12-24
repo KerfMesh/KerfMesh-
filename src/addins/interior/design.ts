@@ -1,33 +1,29 @@
+import {product} from './stock'
+import type {Product} from './collection/catalog'
 import {cutout,floorPlan,shapes} from '../../sdk/floor'
 import {netQuantity} from '../../sdk/project-cost'
 import {linkedEdits} from '../../sdk/linked'
 import type {Observation} from '../../sdk/capture'
-import type { Field,Changes,Definition } from '../../sdk/studio'
+import type { Field,Changes } from '../../sdk/studio'
 import {validateHeader,type RateHeader} from '../../sdk/rate-header'
 import { estimate,type Rate,type Usage } from '../../sdk/estimate'
 import { roomAreas,separation,overlaps,footprint,type Room } from '../../sdk/space'
 import type { Box } from '../../sdk/dynamics'
-export type Kind='Cabinet'|'Sofa'|'Table'|'Planter'|'Bench'|'Chair'|'Object'
+import {presets,type Starter} from './starters'
+export {presets,items} from './starters'
+export type Kind=Product|Starter
 const sources=['Design','Tape','Laser']
 type Measurement={source:string;uncertainty:number;observations?:Record<string,Observation>}
 const manual=():Measurement=>({source:'Design',uncertainty:0})
-const massDefaults:Record<Kind,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Chair:7,Object:15,Table:20}
+const massDefaults:Record<Starter,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Chair:7,Object:15,Table:20}
 function physical(kind:Kind,load=3){
- const mass=massDefaults[kind]
+ const mass=product(kind)?.mass??massDefaults[kind as Starter]
  return {mass,friction:.45,duration:.4,offsetX:0,offsetZ:0,forceHeight:50,insetMm:kind==='Cabinet'?64:0,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
 }
 export type Item=Measurement & {link?:string;definition?:{id:string;version:string};mass:number;friction:number;duration:number;offsetX:number;offsetZ:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
-export const presets:Record<Kind,[number,number,number,string]>={
- Cabinet:[1.65,1.04,.52,'Walnut'],Sofa:[1, .84,2.5,'Linen'],Table:[1.32,.39,.78,'Oak'],Planter:[.48,1.62,.48,'Stone'],Bench:[1.2,.46,.49,'Oak'],
- Chair:[.5,.88,.55,'Walnut'],Object:[.65,.8,.65,'Stone']
-}
-const symbols=['▥','▰','▱','♧','⊓','⑁']
-export const items:Definition[]=(Object.keys(presets) as Kind[]).filter(id=>id!=='Object').map((id,i)=>({
-  id,name:id,version:'1.0.0',mode:'3d',category:id==='Planter'?'Decor':'Furniture',symbol:symbols[i],
-  materials:[presets[id][3]],tags:[presets[id][3]],description:presets[id].slice(0,3).join(' × ')+' m · '+presets[id][3]
-}))
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
-  const [width,height,depth,finish]=presets[kind]
+  const extra=product(kind)
+  const [width,height,depth,finish]=extra?[extra.width,extra.height,extra.depth,extra.finish] as const:presets[kind as Starter]
   return {...manual(),...physical(kind),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
 }
 export const rates={
@@ -137,19 +133,20 @@ export function fields(d:Design):Field[]{
     num(p.id+'.insetMm','Support inset','mm',0,140,simulation,1))
   if(p.kind==='Cabinet')fs.push(num(p.id+'.load','Drawer payload','kg',0,35,simulation,.5))
   fs.push(num(p.id+'.rotation','Rotation','°',0,360,path,.1))
+  const extra=product(p.kind)
   for(const [key,title,min,max] of [['width','Width',.42,3.5],['depth','Depth',.38,4],['height','Height',.28,2.4],['x','From left',0,10],['z','From back',0,9]] as const){
-    const limits=p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
+    const limits=extra?.limits??(p.kind==='Cabinet'?{width:[.85,2.6],height:[.74,2.1],depth:[.38,.85]}:
      p.kind==='Sofa'?{width:[.79,1.45],height:[.68,1.2],depth:[1.6,3.8]}:
      p.kind==='Chair'?{width:[.32,1.1],depth:[.32,1.1],height:[.65,1.4]}:
      p.kind==='Object'?{width:[.3,4],depth:[.3,4],height:[.28,2.4]}:
-     p.kind==='Planter'?{width:[.32,.8],depth:[.32,.8],height:[.9,2.4]}:{height:[.3,.8]}
+     p.kind==='Planter'?{width:[.32,.8],depth:[.32,.8],height:[.9,2.4]}:{height:[.3,.8]})
     const range=(limits as Record<string,number[]>)[key]
     const coordinate=key==='x'||key==='z'
     fs.push({...num(p.id+'.'+key,title,'m',range?.[0]??min,range?.[1]??max,path),
       group:{kind:'vector',id:p.id+(coordinate?'.position':'.dimensions'),component:key}})
   }
   fs.push({id:p.id+'.finish',target:p.id,label:'Finish',unit:'',path:['Interior',...path],type:'choice',
-    choices:p.kind==='Sofa'?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage']})
+    choices:extra?.finishes??(p.kind==='Sofa'?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage'])})
   if(p.link)for(const f of fs.slice(start)){
    const key=f.id.slice(p.id.length+1)
    if(shared.some(k=>k===key))f.link=p.link+'.'+key
@@ -198,6 +195,7 @@ export function fits(d:Design,p:Item){
  return (!cut||!overlaps(candidate,cut))&&(!hasDoor(d)||!overlaps(candidate,doorway(d)))&&!d.parts.some(i=>i.id!==p.id&&overlaps(candidate,box(i)))
 }
 export const validPresetVersion=(v:unknown):v is string=>typeof v==='string'&&/^1\.0\.(0|[1-9]\d{0,5})$/.test(v)
+const known=(kind:string)=>Object.hasOwn(presets,kind)||!!product(kind)
 export function validate(d:Design){
  validateHeader(d.pricing,d.date)
  for(const n of [d.discount,d.contingency,d.tax]){
@@ -205,7 +203,7 @@ export function validate(d:Design){
  }
  if(d.version!==2||typeof d.id!=='string'||!/^[0-9a-f-]{36}$/.test(d.id)||!Array.isArray(d.parts)||d.parts.length>32||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
   new Set(d.parts.map(i=>i.id)).size!==d.parts.length)throw Error('Invalid interior project')
- for(const p of d.parts)if((p.kind==='Object'&&p.existing!==true)||(p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!Object.hasOwn(presets,p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
+ for(const p of d.parts)if((p.kind==='Object'&&p.existing!==true)||(p.kind!=='Cabinet'&&p.load!==undefined)||typeof p.kind!=='string'||!known(p.kind)||typeof p.id!=='string'||!/^([a-z0-9-]{3,48})$/.test(p.id)||
     ['room','prices','budget','tax','labor','waste','sheet','delivery','installation','discount','contingency','pricing','load','snapAngle'].includes(p.id))throw Error('Unknown definition')
  for(const p of d.parts)if(p.definition!==undefined&&(!p.definition||typeof p.definition.id!=='string'||
    !/^[a-f0-9-]{36}$/.test(p.definition.id)||!validPresetVersion(p.definition.version)))throw Error('Invalid component origin')
@@ -292,7 +290,9 @@ export function takeoff(d:Design){
   if(p.existing)continue
   const {width:w,height:h,depth:b,id}=p
   const face=p.finish as SKU
-  if(p.kind==='Cabinet'){
+  const extra=product(p.kind)
+  if(extra){for(const [sku,n] of extra.build(p))add(id,sku,n)}
+  else if(p.kind==='Cabinet'){
     const wall=h-.12,front=w*wall,drawer=w*.53,t=netQuantity(18,'mm','m')
     const panels=2*w*b+3*(wall-2*t)*b+2*front+(w-3*t)*b+drawer*(b-.06)+.24*(drawer+b-.06)
     add(id,'Ply 18 mm',panels);add(id,face,front+2*wall*b+w*b)

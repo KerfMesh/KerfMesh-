@@ -48,6 +48,13 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
  }
  // Generate a bounded set of catalogue images from the actual add-in meshes at idle.
  const pending=Object.keys(presets) as Kind[]
+ const requested=new Set(pending)
+ function requestTile(kind:Kind):undefined{
+  if(requested.has(kind)||!active||signal.aborted)return
+  requested.add(kind)
+  pending.push(kind)
+  if(!busy&&data)thumbnail()
+ }
  function thumbnail(){
   if(!active||!pending.length)return
   const kind=pending.shift()!,part=make(kind,0,0)
@@ -177,7 +184,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   zoom(Math.exp(-Math.max(-500,Math.min(500,delta))*.002),{x:p.x/canvas.clientWidth,y:p.y/canvas.clientHeight})
  },{passive:false,signal})
  return {
-  zoom,abort,times,
+  zoom,abort,times,requestTile,
   dimensions(){
    if(!data||!canvas.clientWidth)return
    const w=canvas.clientWidth,h=canvas.clientHeight

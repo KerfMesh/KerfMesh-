@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {collection} from './stock'
  import {onMount,untrack} from 'svelte'
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
@@ -7,13 +8,12 @@
  import {scanChanges} from './scan-changes'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
- import {measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
+ import {fits,clearance,emptyRoom,quantities,hasDoor,measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
  import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
  import type {Direction} from './directions'
  import {viewport,type Tool} from './viewport'
- import {fits,clearance,emptyRoom,quantities,hasDoor} from './design'
  import {angle,nearest,align,duplicate,addCopy,unlink,withPiece,type Side} from './layout'
  import type {Shelf} from './shelf'
  import {libraryKey} from './library-key'
@@ -30,14 +30,14 @@
    try{
     if(!shelf){
      if(!force&&!save&&!localStorage.getItem(libraryKey))return
-     const {Shelf,restore}=await import('./shelf')
+     const [{Shelf,restore}]=await Promise.all([import('./shelf'),collection()])
      if(!awake||host.signal.aborted)return
      if(!shelf){
       const local=new Shelf(localStorage)
       removeLocal=host.catalog.register({id:savedProvider,items:local.items,
        resolve:async(id,signal)=>{signal.throwIfAborted();local.refresh();return local.items.find(i=>i.id===id)},
        configure:async d=>(await import('./configure')).configure(restore(local.find(d),0,0),p=>insert(p.kind,p)),
-       thumbnail:d=>images[providerId+'/'+local.find(d).recipe.kind],
+       thumbnail:d=>thumbnail(local.find(d).recipe.kind),
        preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
        drag:(d,phase,x,y)=>drag(d,phase,x,y,!incoming&&phase!=='cancel'?restore(local.find(d),0,0):undefined),
        remove:d=>local.remove(d.id,d.version),cancel})
@@ -52,6 +52,7 @@
    if(p.kind!=='Object')host.catalog.placed(p.definition?savedProvider:providerId,p.definition?.id??p.kind)
  }
  const providerId='KerfMesh Atelier'
+ const thumbnail=(id:string)=>images[providerId+'/'+id]||scene?.requestTile(id as Kind)
  const tools:Tool[]=['Move','Orbit','Pan']
  const images=$state<Record<string,string>>({})
  let entries=$state.raw<ReturnType<Studio['catalog']['search']>>([])
@@ -349,6 +350,7 @@
    const request=++opening,at=revision
    try{
     if(f.size>200000)throw Error('Maximum file size is 200 KB.')
+    await collection()
     const next=decode(await f.text())
     if(host.signal.aborted||request!==opening)return
     if(at!==revision||busyEdit){error='Design changed. Choose the file again.';return}
@@ -445,12 +447,13 @@
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,
+    discover:async signal=>{const more=await collection();signal.throwIfAborted();return [...items,...more]},
     transfer:async()=>{
      await loadShelf(undefined,true)
      if(!shelf||!awake||host.signal.aborted)throw Error('Device library unavailable.')
      return shelf
     },
-    configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
+    configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>thumbnail(i.id),preview:i=>insert(i.id as Kind),cancel,drag})
    entries=host.catalog.search()
    return ()=>{awake=false;removeLocal?.();unregister();stop();scene?.dispose()}
  })
@@ -504,7 +507,7 @@
   <button class="paper" disabled={!!draft||!!preview} onclick={save}><Icon name="save"/>Save{doc!==saved?' •':''}</button>
  </div>
  <div class={["atelier",{expanded:drawer}]}>
-  <ComponentTray catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
+  <ComponentTray more={30} catalog={host.catalog} {entries} {images} open={()=>panel('Library')} disabled={!!draft||running||!!preview&&!dragging}/>
   <div class="stage">
    <div class="hud">
     <button class="scanEntry" aria-label="Scan room" disabled={busyEdit} onclick={()=>openScan()}><Icon name="camera"/><span>Scan room</span></button>
@@ -606,7 +609,7 @@
      <div class="sceneList">
       <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(areas.floor)} m²</small></button>
       {#each doc.parts as item,i}
-       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
+       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if thumbnail(item.kind)}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}
      </div>
      <div class="eyebrow">{part?.kind??'Room'} properties
@@ -631,13 +634,9 @@
       </div>
       {#if replacing}
        {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
-       <div class="choices">
-        {#each items.filter(i=>i.id!==part?.kind) as item}
-         <button disabled={busyEdit} onclick={()=>swap(item.id as Kind)} aria-label={'Replace with '+item.name}>
-          <img alt="" src={images[providerId+'/'+item.id]}/>{item.name}
-         </button>
-        {/each}
-       </div>
+       {#await import('./Replacements.svelte') then picker}
+        <picker.default selected={part.kind} {swap} {thumbnail} disabled={busyEdit}/>
+       {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
       {/if}
       {#if host.tracker&&navigator.xr}
        <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Position in AR</button>

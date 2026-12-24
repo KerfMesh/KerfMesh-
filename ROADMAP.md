@@ -6,6 +6,58 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v81 · 30 additions to the component library
+
+LIB-01 and INT-01 now offer 36 built-in components. Each new component has a dimensional model, finish options, material allowances, a thumbnail and project round-trip checks. See [tests](tests/collection81.test.ts) and [limits](src/addins/interior/SPEC.md). The device, supplier and production checks below remain open.
+
+#### Bedroom
+
+- [x] Platform bed
+- [x] Storage bed
+- [x] Bunk bed
+- [x] Nightstand
+- [x] Wardrobe
+- [x] Dressing table
+
+#### Living room
+
+- [x] Armchair
+- [x] Ottoman
+- [x] Chaise longue
+- [x] TV unit
+- [x] Bookshelf
+- [x] Nesting tables
+
+#### Dining
+
+- [x] Dining table
+- [x] Pedestal table
+- [x] Dining chair
+- [x] Bar stool
+- [x] Sideboard
+- [x] Serving cart
+
+#### Kitchen
+
+- [x] Kitchen island
+- [x] Pantry
+- [x] Sink unit
+- [x] Drawer base
+- [x] Hob unit
+- [x] Wine rack
+
+#### Office
+
+- [x] Writing desk
+- [x] Office chair
+- [x] Filing unit
+- [x] Cubby shelf
+
+#### Entryway
+
+- [x] Shoe rack
+- [x] Hall tree
+
 ### v80 · First five open entries
 
 The [Interior guide](src/addins/interior/SPEC.md) describes the five implemented changes and limitations. The existing acceptance checks below stay open.

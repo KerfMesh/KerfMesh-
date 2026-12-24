@@ -6,3 +6,5 @@ dialog.kmHub.dark :is(button[aria-pressed=true],.go){background:#f7f8fa;color:#1
 dialog.kmHub.dark [role=alert]{color:#ffb59f}
 dialog.kmHub :focus-visible{outline:3px solid #288ec7;outline-offset:2px}
 @media(pointer:coarse){dialog.kmHub :is(button,select,input,summary){min-height:44px}dialog.kmHub input[type=checkbox]{min-width:32px}}
+dialog.kmHub button[aria-pressed]{transition:none}
+dialog.kmHub:not(.dark) button[aria-pressed=true]{background:#1b1c20;color:#fff}

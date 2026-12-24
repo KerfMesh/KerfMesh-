@@ -232,7 +232,7 @@
       {/each}
       <div class="tabs">
         {#each ['','Recent','Favorites',...new Set(available.map(i=>i.item.category))] as opt}
-          <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>
+          <button aria-pressed={filter===opt} onclick={()=>{filter=opt;limit=12;configuring=undefined}}>{opt||'All'}</button>
         {/each}
       </div>
       {#each facets as facet}
@@ -290,7 +290,7 @@
         </section>
       {:else}<p>No matching components in this workspace.</p>{/each}
       </div>
-      {#if entries.length>limit}<button onclick={()=>limit+=12}>Show 12 more</button>{/if}
+      {#if entries.length>limit}<button onclick={()=>limit+=12}>Show {Math.min(12,entries.length-limit)} more</button>{/if}
     {:else if inputs}
       <div class="tabs">
         {#each ['Recent','Frequent','Pinned','Linked','All inputs'] as opt}

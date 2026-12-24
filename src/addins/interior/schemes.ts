@@ -16,7 +16,7 @@ function targets(doc:Design){
  return results
 }
 function preset(name:string,wood:Finish,fabric:Finish,accent:Finish):Recipe{
- return {name,pick:({part})=>part.kind==='Sofa'?fabric:part.kind==='Planter'?accent:wood}
+ return {name,pick:({part,options})=>options.includes('Linen')?fabric:part.kind==='Planter'?accent:wood}
 }
 function distance(a:number,b:number){
  const diff=(shift:number)=>((a>>shift)&255)-((b>>shift)&255)
@@ -31,7 +31,7 @@ function scanned(doc:Design):Recipe|undefined{
  const {useColours,wallTone,floorTone}=doc.room
  if(!useColours||!(wallTone||floorTone))return
  return {name:'Scan colours',pick:t=>{
-  const wall=t.part.kind==='Sofa'||t.part.kind==='Planter'
+  const wall=t.options.includes('Linen')||t.part.kind==='Planter'
   const tone=wall?wallTone||floorTone:floorTone||wallTone
   const rgb=parseInt(tone.slice(1),16)
   return best(t,k=>distance(rgb,finishes[k]))

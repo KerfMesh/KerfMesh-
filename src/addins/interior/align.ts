@@ -1,3 +1,4 @@
+import {product} from './stock'
 import {validate,make,presets,type Design,type Kind} from './design'
 import {matchScan,turnScan} from './scan-file'
 import {segment,type Project,type Hit} from '../../sdk/tracking'
@@ -18,7 +19,7 @@ export function distanceLine(a:Point|undefined,b:Hit,project:Project,firstSpread
 }
 export function correctKind(doc:Design,draft:DraftRoom,id:string,kind:string){
  const d=structuredClone(draft),i=d.parts.findIndex(p=>p.id===id)
- if(i<0||!Object.hasOwn(presets,kind))throw Error('Unavailable object')
+ if(i<0||!(Object.hasOwn(presets,kind)||product(kind)))throw Error('Unavailable object')
  const {width,height,depth,x,z,rotation,observations}=d.parts[i]
  d.parts[i]={...make(kind as Kind,x,z,id),width,height,depth,rotation,existing:true,observations}
  validate({...doc,room:d.room,parts:d.parts})

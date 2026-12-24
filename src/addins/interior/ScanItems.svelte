@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {collection} from './stock'
  import {matchScan} from './scan-file'
  import {correctKind} from './align'
  import type {DraftRoom} from './reconstruct'
@@ -20,6 +21,13 @@
    {#each ['Object','Chair','Sofa','Table','Cabinet','Bench','Planter'] as kind}
     <button disabled={part.kind===kind} onclick={()=>{try{revise(correctKind(doc,layout,part.id,kind))}catch{fail()}}}>{kind}</button>
    {/each}
+   <details><summary>More furniture</summary>
+    {#await collection() then more}
+     {#each more as item}
+      <button disabled={part.kind===item.id} onclick={()=>{try{revise(correctKind(doc,layout,part.id,item.id))}catch{fail()}}}>{item.name}</button>
+     {/each}
+    {:catch}<p>Collection unavailable</p>{/await}
+   </details>
   </details>
   <button onclick={()=>revise({...layout,parts:layout.parts.filter(p=>p.id!==part.id)})}>Remove</button></div>
 {/each}

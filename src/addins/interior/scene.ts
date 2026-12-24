@@ -1,3 +1,4 @@
+import {product} from './stock'
 import {floorPlan} from '../../sdk/floor'
 import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
@@ -100,7 +101,9 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
  }
  function build(p:Item){
   const first=shapes.length
-  buildLocal(p)
+  const extra=product(p.kind)
+  if(extra)extra.build(p,put)
+  else buildLocal(p)
   const yaw=p.rotation*Math.PI/180
   if(!yaw)return
   for(let i=first;i<shapes.length;i++){
