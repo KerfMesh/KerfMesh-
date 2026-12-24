@@ -1,15 +1,29 @@
 /// <reference types="webxr" />
 import {cloud,type Survey} from './survey'
+import {ScanReadiness} from './scan-readiness'
 export type DepthProvider=(root:HTMLElement,signal:AbortSignal)=>Promise<XRSession>
 export async function supported(){
  try{return !!await navigator.xr?.isSessionSupported('immersive-ar')}catch{return false}
 }
 export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:AbortSignal,
- update:(s:Survey)=>void,status:(s:string)=>void){
+ update:(s:Survey|undefined)=>void,status:(s:string)=>void){
  const session=await open(root,signal)
  if(signal.aborted){await session.end();return}
  let worker:Worker|undefined,closed=false,pending=false,last=-Infinity,frames=0
- const done=()=>{closed=true;worker?.terminate();signal.removeEventListener('abort',end)}
+ const readiness=new ScanReadiness()
+ let expiry:ReturnType<typeof setTimeout>|undefined
+ function pause(text:string){
+  clearTimeout(expiry)
+  readiness.reset();update(undefined);status(text)
+ }
+ function receive(data:Survey|null){
+  pending=false
+  if(!data||closed)return
+  clearTimeout(expiry)
+  update(readiness.accept(data))
+  if(frames<1200)expiry=setTimeout(()=>pause('Depth paused · Resume scanning or start over'),3500)
+ }
+ const done=()=>{closed=true;clearTimeout(expiry);worker?.terminate();signal.removeEventListener('abort',end)}
  const end=()=>{if(!closed){done();void session.end().catch(()=>{})}}
  signal.addEventListener('abort',end,{once:true})
  const finished=new Promise<void>((resolve,reject)=>{
@@ -24,8 +38,8 @@ export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:Abor
    if(closed)return
    space.addEventListener('reset',fail)
    worker=new Worker(new URL('./survey.worker.ts',import.meta.url))
-   worker.onerror=fail
-   worker.onmessage=({data})=>{pending=false;if(data&&!closed)update(data)}
+   worker.onerror=worker.onmessageerror=fail
+   worker.onmessage=({data})=>receive(data)
    function frame(time:number,f:XRFrame){
     if(closed||!gl||!worker)return
     try{
@@ -34,13 +48,13 @@ export async function trackDepth(open:DepthProvider,root:HTMLElement,signal:Abor
      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
      if(pending||time-last<125)return
      last=time
-     const pose=f.getViewerPose(space),view=pose?.views[0]
-     if(!view||pose?.emulatedPosition){status('Tracking paused · Return to a well-lit surface');return}
-     const depth=f.getDepthInformation(view)
-     if(!depth){status('Waiting for depth · Move sideways slowly');return}
-     const packet=cloud(view.projectionMatrix,view.transform.matrix,(u,v)=>depth.getDepthInMeters(u,v))
-     if(packet.length<90){status('Too little depth · Move closer');return}
      if(frames>=1200){status('Scan limit reached · Review or start over');return}
+     const pose=f.getViewerPose(space),view=pose?.views[0]
+     if(!view||pose?.emulatedPosition){pause('Tracking paused · Return to a well-lit surface');return}
+     const depth=f.getDepthInformation(view)
+     if(!depth){pause('Waiting for depth · Move sideways slowly');return}
+     const packet=cloud(view.projectionMatrix,view.transform.matrix,(u,v)=>depth.getDepthInMeters(u,v))
+     if(packet.length<90){pause('Too little depth · Move closer');return}
      frames++
      status('Move slowly · Sweep the floor, walls, furniture and ceiling')
      pending=true

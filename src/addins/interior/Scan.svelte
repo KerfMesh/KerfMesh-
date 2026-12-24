@@ -9,6 +9,7 @@
  import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
  import {placementReview} from './placement-review'
  import {money,precision} from './format'
+ import ScanCheck from './ScanCheck.svelte'
  import RoomShell from './RoomShell.svelte'
  import ScanPlan from './ScanPlan.svelte'
  import {applyHints} from './scan-openings'
@@ -78,7 +79,7 @@
   mode='depth';survey=undefined;failure='';hint='Starting tracking…'
   const ctl=session=new AbortController()
   try{
-   await trackDepth(studio.depth,overlay,ctl.signal,v=>{survey=v},s=>{hint=s})
+   await trackDepth(studio.depth,overlay,ctl.signal,v=>{if(!ctl.signal.aborted)survey=v},s=>{if(!ctl.signal.aborted)hint=s})
    if(!ctl.signal.aborted){back();failure='Scan ended. Start again for a complete room.'}
   }catch(e){
    if(ctl.signal.aborted)return
@@ -204,14 +205,16 @@
     {#if available}<button class="full"  onclick={colours}>Scan wall and floor colours</button>
     {:else if !capable}<p>Live camera access is unavailable here.</p>{/if}
     <small>Processed on this device. No audio, uploads or saved video.</small>
+    <ScanCheck {doc}/>
    {:else if mode==='depth'}
     <p role="status">{hint}</p>
     <div class="row"><b>Floor {survey?.floor?'✓':'—'}</b><b>Walls {survey?.walls??0}/4</b><b>Ceiling {survey?.ceiling?'✓':'—'}</b></div>
-    {#if survey?.room?.review}
-     <div class="row">{#each survey.room.review as w}<small>{w.face} {Math.round(w.coverage*100)}%</small>{/each}</div>
+    {#if survey?.coverage}
+     <div class="row">{#each survey.coverage as w}<small>{w.face} {Math.round(w.coverage*100)}%</small>{/each}</div>
      <small>Sampled wall area · sweep low coverage walls again. This does not measure accuracy.</small>
     {/if}
-    {#if survey?.room}<p>{survey.room.objects.length} possible objects · Keep scanning to improve coverage.</p>
+    {#if survey?.guidance}<p role="status">{survey.guidance}</p>
+    {:else if survey?.room}<p>{survey.room.objects.length} possible objects · Keep scanning to improve coverage.</p>
     {:else if survey?.walls===4&&survey.floor&&survey.ceiling}<p>Check coverage. Supported rooms span 2–10 m wide, 2–9 m deep and 2.1–5 m high.</p>{/if}
     <div class="row"><button onclick={back}>Cancel</button><button class="solid" disabled={!survey?.room} onclick={review}>Review scan</button></div>
    {:else if mode==='review'}

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v76 · Stale tracking, wall coverage and repeatability
+
+Eight synthetic 384-packet sweeps found an early 2 m width error under incomplete coverage. The SDK now waits for samples on each wall and three steady estimates. Pauses expire previous readings. [Replay](scripts/capture-replay.mjs) showed a maximum review-time dimension error of 40 mm and a final maximum of 20 mm across these generated rooms. Width of the 0.9 m door still varied by 0.1 m. This is an algorithm check only.
+
+Compare up to 12 same-method local scan files against a separate Tape or Laser reference. [Tests](tests/accuracy76.test.ts) cover signed and absolute differences, bias, repeatability, manual orientation, duplicate times and export filtering. Browser preview verified a deliberate mismatch of 600/400/50 mm, duplicate rejection, axis change, JSON export and clear. 162 focused tests passed. Both builds passed with zero Svelte diagnostics. Hardware, actual user measurements, battery and physical accuracy remain open.
+
 ### v75 · Home Designer and room exchange
 
 [Home Designer](src/addins/home/SPEC.md) hosts drag placement, rotations, four schematic levels, vertical sections, shared walls and floor and wall finish estimates. Local .kmspace snapshots now optionally carry door and window geometry. Home can review and refresh an offline snapshot or detach its room shell. Interior can import a shell with a replacement preview and undo. Furniture bounds do not identify recipes. Revision IDs are scoped to a source session. No structural or stairs assessment. E30 moves to Partial, yielding 30 Partial, 2 Planned, 2 Deferred, 1 Example and 0 Accepted.

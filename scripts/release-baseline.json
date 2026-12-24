@@ -808,6 +808,7 @@
       "DepthMap",
       "Point",
       "Survey",
+      "WallSample",
       "cloud"
     ],
     "sdk/building": [
@@ -818,6 +819,13 @@
       "footprintAt",
       "sectionAt",
       "world"
+    ],
+    "sdk/scan-accuracy": [
+      "CaptureTrial",
+      "Dimensions",
+      "Measurement",
+      "Reference",
+      "compareScans"
     ]
   },
   "imports": [
@@ -846,6 +854,7 @@
     "sdk/rate-sheet",
     "sdk/room-exchange",
     "sdk/routing",
+    "sdk/scan-accuracy",
     "sdk/sheet",
     "sdk/space",
     "sdk/stability",

@@ -3,7 +3,8 @@ import {reviewWalls,type WallReview} from './apertures'
 // a gravity-aligned reference space. No RGB buffers enter the depth worker.
 export type Point=[number,number,number]
 export type Bounds={x:number;z:number;width:number;depth:number;height:number;seat:boolean}
-export type Survey={frames:number;walls:number;floor:boolean;ceiling:boolean;
+export type WallSample=Pick<WallReview,'face'|'coverage'>
+export type Survey={coverage?:WallSample[];guidance?:string;frames:number;walls:number;floor:boolean;ceiling:boolean;
   room?:{width:number;depth:number;height:number;objects:Bounds[];review?:WallReview[]}}
 export function cloud(p:ArrayLike<number>,m:ArrayLike<number>,depth:(u:number,v:number)=>number){
  const out:number[]=[]
@@ -122,6 +123,9 @@ export class DepthMap {
   const width=cm(r-l),depth=cm(f-b),height=cm(high-low)
   if(width<2||width>10||depth<2||depth>9||height<2.1||height>5)return summary
   const review=reviewWalls(points,{left:l,back:b,bottom:low,width,depth,height})
-  return {...summary,room:{width,depth,height,review,objects:clusters(points,l,b,low,width,depth,height)}}
+  const coverage=review.map(({face,coverage})=>({face,coverage}))
+  const weakest=coverage.reduce((a,b)=>a.coverage<b.coverage?a:b)
+  if(weakest.coverage<.18)return {...summary,coverage,guidance:'Sweep the '+weakest.face.toLowerCase()+' wall again. Too few depth samples.'}
+  return {...summary,coverage,room:{width,depth,height,review,objects:clusters(points,l,b,low,width,depth,height)}}
  }
 }

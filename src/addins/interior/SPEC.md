@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.19.0
+# INT-01 · Interior Designer 0.20.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -208,3 +208,11 @@ Scan room uses a 100 mm grid on each aligned wall. Coverage means the fraction o
 Dashed marks show hypotheses. Rotate the scan to put a door on the back wall or a window on the left. Include or skip either, then confirm with Create room. Rotation resets the choices. Undo review restores the earlier orientation and choices. Merge retains the original architecture. Saving a .kms includes bounded suggestions, never authorizes them for the next import and never includes a budget. The editable .kmi retains accepted dimensions as approximate depth observations and excludes existing openings from purchases. Door swing direction is a default to inspect manually.
 
 [Tests](../../../tests/openings74.test.ts) exercise synthetic depth packets, clean and jittered sweeps, occlusion, pose changes, cost, save, merge and undo. Physical WebXR validation is outstanding.
+
+## v76 · Capture readiness and measurement comparisons
+
+A thin band at the end of a wall could previously be mistaken for a complete side of the room. Review now requires at least 18% sampled area per wall and three consecutive room solutions with at most 80 mm spread on every axis. Interrupted tracking and sparse packets clear review readiness. A 3.5 s timeout expires a stalled result while the worker is collecting. These thresholds guide sampling. They cannot guarantee accuracy. A captured room still needs manual review.
+
+Run `node --expose-gc --import tsx scripts/capture-replay.mjs 8 384 0` for the synthetic cases. The source generates camera poses and optical-axis rays into a known 5 × 4 × 2.8 m volume, with and without box occlusion, missing data and simulated openings. An early 2 m error in the initial framed sweep fell to at most 40 mm across the eight replay scenarios after gating. Final room dimensions were within 20 mm in this fixture. Estimated opening widths varied from 0.8 to 1.0 m against a 0.9 m reference. Neither the synthetic geometry nor Node timings predict physical-device accuracy or frame rates.
+
+For a device comparison, establish a rectangular reference room in Design, use Tape or Laser as the source, and enter its measured width, depth, height and any known uncertainty. Never use a prior camera reading as an independent reference. In Scan room open **Check scans against tape or laser**. Compare 1–12 independently recorded .kms files for the same room and method. Confirm orientation manually, using Swap axes where necessary. The report gives signed differences, absolute and percent errors, bias, repeatability and last-minus-first change. Zero reference uncertainty is treated as unknown. Timestamps are checked for duplicates but cannot establish provenance. Export only if comfortable sharing dimensions and measurement times. The comparison is temporary, local and separate from the editable project. No rating, supplier status, approval or camera calibration is inferred.

@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**Scan room → Check scans against tape or laser** compares saved .kms dimensions with a manual reference. [Measurement guidance](src/addins/interior/SPEC.md).
+
 **Apps → Home Designer** combines rooms on up to four levels. [Room exchange and limits](src/addins/home/SPEC.md).
 
 **Scan room** can suggest a back door and left window when depth samples show a framed opening. Review each dimension before use. [Scan review](src/addins/interior/SPEC.md).
