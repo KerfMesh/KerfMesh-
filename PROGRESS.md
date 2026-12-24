@@ -1,6 +1,21 @@
-# Progress and handoff · 23 December 2026
+# Progress and handoff · 24 December 2026
 
 ## Main branch
+
+### v67 · E1, E2, E15, E16, E28 · Opening add-in projects in separate workspaces
+
+ADD-01 / ADD-02 / DOC-01. Apps resolves a bounded JSON project against
+trusted local manifest metadata. Validate extension, owner when present,
+version and permission before invoking the add-in. A fresh instance
+validates content before mounting. Closing the manager cancels pending
+file reads. Built-in Viewer archives keep their existing loader.
+
+77 focused checks and both production builds passed. Browser preview
+saved a 1.65 m cabinet, edited it to 1.70 m and reopened the file from
+Apps. The reopened design showed ₹1,25,361.78 and the edited workspace
+retained ₹1,25,643.48 and Undo. Pushing and solver code now load on
+request. Remaining work includes phone file handling, recovery after
+process loss and package installation policy.
 
 ### v66 · E1, E15, E16, E18 · Add-in download recovery
 

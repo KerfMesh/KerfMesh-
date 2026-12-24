@@ -4,6 +4,8 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+- [x] Opening add-in projects in separate workspaces — Preserves unsaved edits and checks local file grants and versions.
+
 - [x] Add-in download recovery — Covers a one-time local module retry, cancellation and isolated activation.
 
 - [x] Perspective room view — Covers orbit, cursor anchors, floor picking and moving versus settled IDs.

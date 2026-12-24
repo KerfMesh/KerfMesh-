@@ -5,6 +5,7 @@
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement
   let finder:HTMLInputElement
+  let projectFile=$state<HTMLInputElement>()
   let category=$state(''),grid=$state(false),limit=$state(12)
   function downloadSchema(){
     if(!inputs)return
@@ -94,6 +95,15 @@
     <input bind:this={finder} class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
     {#if suite.error||error}<p role="alert">{error||suite.error}</p>{/if}
     {#if suite.page==='Apps'}
+      <div class="tabs">
+        <input hidden type="file" bind:this={projectFile} onchange={e=>{
+          const f=e.currentTarget.files?.[0]
+          e.currentTarget.value=''
+          if(f)void suite.openProject(f)
+        }}/>
+        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
+        <small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
+      </div>
       <div class="tabs">
         {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
       </div>

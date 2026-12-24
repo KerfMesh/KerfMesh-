@@ -2,14 +2,14 @@
  import {onMount,untrack} from 'svelte'
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
- import {simulate,type Result} from '../../sdk/dynamics'
+ import type {Result} from '../../sdk/dynamics'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
- import {measurable,fields,sample,validate,make,change,read,decode,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
+ import {measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
  import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
- import {directions,pushStudy,position,safePosition,type Direction} from './push'
+ import {directions,type Direction} from './directions'
  import {viewport,type Tool} from './viewport'
  import {fits,clearance,emptyRoom,quantities} from './design'
  import {angle,nearest,align,duplicate,withPiece,type Side} from './layout'
@@ -17,7 +17,7 @@
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
- let {studio}:{studio:Studio}=$props()
+ let {studio,initial}:{studio:Studio;initial?:Design}=$props()
  const host=untrack(()=>studio)
  const savedProvider='On this device'
  let shelf:Shelf|undefined
@@ -79,9 +79,9 @@
  let replacing=$state(false),manualMenu=$state(false)
  const sides:Side[]=['Left','Back','Right','Front','Centre']
  let incoming:Item|undefined
- let history=new Journal(sample(),validate)
+ let history=new Journal(untrack(()=>initial??sample()),validate)
  let doc=$state.raw(history.value),saved=$state.raw(history.value)
- let revision=$state(0),selected=$state('sideboard'),tab=$state('Design'),view=$state('Room')
+ let revision=$state(0),selected=$state(history.value.parts[0]?.id??'room'),tab=$state('Design'),view=$state('Room')
  let error=$state(''),night=$state(false),rates=$state(false),drawer=$state(false)
  let preview=$state.raw<Item>(),draft=$state<Proposal>(),pose=$state.raw<Pose>()
  let result=$state.raw<Result>(),running=$state(false),status=$state('')
@@ -322,17 +322,23 @@
    error='';preview={...preview,x:+x.toFixed(2),z:+z.toFixed(2)}
    if(preview)scene?.update(doc,preview,undefined,true)
  }
- function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}download('Interior.kmi',JSON.stringify(doc,null,2));saved=doc}
+ function save(){if(draft||preview){error='Apply or cancel changes before saving.';return}attempt(()=>{download('Interior.kmi',serialize(doc));saved=doc})}
+ let opening=0
  async function open(f?:File){
    if(!f)return
+   file.value=''
+   if(busyEdit){error='Finish or cancel your edits first.';return}
+   const request=++opening,at=revision
    try{
     if(f.size>200000)throw Error('Maximum file size is 200 KB.')
     const next=decode(await f.text())
-    if(host.signal.aborted||doc!==saved&&!confirm('Discard edits and open this design?'))return
+    if(host.signal.aborted||request!==opening)return
+    if(at!==revision||busyEdit){error='Design changed. Choose the file again.';return}
+    if(doc!==saved&&!confirm('Discard edits and open this design?'))return
     history=new Journal(next,validate);saved=next;selected=next.parts[0]?.id??'room'
     bind();refresh();changeView('Room');setTab('Design')
-   }catch{error='Cannot open this design. Check the file version, dimensions and clearances.'}
-   finally{file.value=''}
+   }catch{if(request===opening)error='Cannot open this design. Check the file version, dimensions and clearances.'}
+
  }
  function changeView(mode:string){if(mode!=='Room'&&mode!=='Lens'&&tool==='Orbit')tool='Move';view=mode;scene?.view(mode)}
  function panel(page:Panel){if(running)resetStudy();host.open(page)}
@@ -342,6 +348,8 @@
    const ctl=job=new AbortController(),id=selected,rev=revision
    const stale=()=>ctl.signal.aborted||rev!==revision||selected!==id||tab!=='Physics'
    try{
+    const [{simulate},{pushStudy,position,safePosition}]=await Promise.all([import('../../sdk/dynamics'),import('./push')])
+    if(stale())return
     const joint=kind==='entry'||kind==='hinge'||kind==='slide'?kind:undefined
     const push=joint?undefined:pushStudy(doc,id,kind as Direction,rev)
     const study=push?.study??motion(doc,id,joint!,rev)
@@ -407,7 +415,7 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v){scanning=measuring=undefined;resetStudy()}else if(shelf){try{shelf.refresh()}catch{error='Could not refresh saved components.'}}})
+   host.visible(v=>{scene?.visible(v);if(!v){opening++;scanning=measuring=undefined;resetStudy()}else if(shelf){try{shelf.refresh()}catch{error='Could not refresh saved components.'}}})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})

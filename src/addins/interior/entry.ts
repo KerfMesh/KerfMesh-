@@ -1,7 +1,15 @@
+import { ProjectError,type LocalProject } from '../../sdk/addin-project'
+import { decode,type Design } from './design'
 import { mount,unmount } from 'svelte'
 import type { Studio } from '../../sdk/studio'
 import Interior from './Interior.svelte'
-export function activate(target:HTMLElement,studio:Studio) {
- const instance=mount(Interior,{target,props:{studio}})
+export function openProject(target:HTMLElement,studio:Studio,project:LocalProject){
+ let initial:Design
+ try{initial=decode(project.text)}
+ catch{throw new ProjectError('Invalid Interior design. Check dimensions, prices and clearances. Your current workspace is unchanged.')}
+ return activate(target,studio,initial)
+}
+export function activate(target:HTMLElement,studio:Studio,initial?:Design) {
+ const instance=mount(Interior,{target,props:{studio,initial}})
  return ()=>{void unmount(instance)}
 }

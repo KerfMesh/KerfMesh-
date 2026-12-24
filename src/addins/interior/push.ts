@@ -1,8 +1,8 @@
 import type {Box,Frame,Study,Vec} from '../../sdk/dynamics'
 import {box,doorway,fits,type Design,type Item} from './design'
 
-export const directions=['Left','Back','Front','Right'] as const
-export type Direction=typeof directions[number]
+import {directions,type Direction} from './directions'
+export {directions,type Direction} from './directions'
 export function pushStudy(doc:Design,id:string,direction:Direction,revision:number){
  const selected=doc.parts.find(part=>part.id===id)
  if(!selected||!directions.includes(direction))throw Error('Select a component and a direction.')

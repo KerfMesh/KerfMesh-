@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.12.0
+# INT-01 · Interior Designer 0.13.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -146,3 +146,11 @@ inverse projection and moving versus settled IDs. The perspective eye
 remains outside the scene. Fit uses the room diagonal to avoid automatic
 zoom during orbit. Compare thumbnails, plan dimensions and shadows after
 returning to the orthographic views.
+
+## ADD-02 · Local project activation
+
+Exercise project versions 1 and 2 with and without the application ID.
+Check malformed geometry, wrong owner, disabled package, local file
+denial and cancellation. Confirm the previous workspace remains active
+after failure. Check the same design can be opened twice with independent
+histories and budgets. See tests/studio-project.test.ts.

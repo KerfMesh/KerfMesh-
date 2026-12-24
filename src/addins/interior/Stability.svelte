@@ -1,5 +1,5 @@
 <script lang="ts">
- import {directions,type Direction} from './push'
+ import {directions,type Direction} from './directions'
  import type {Item} from './design'
  import {loadCase} from './stability'
  let {part,travel}:{part:Item;travel:number}=$props()

@@ -2,6 +2,7 @@ import type { ApplicationManifest, ApplicationMode } from '../platform'
 
 export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'
 export interface Manifest extends ApplicationManifest {
+  project?:import('./addin-project').ProjectFormat
   version:string; sdk:number; publisher:string; description:string; category:string
   grants:readonly Grant[]; planned?:boolean; builtin?:boolean
 }
@@ -214,4 +215,8 @@ export interface Studio {
   dirty(check:()=>boolean):void
   visible(callback:(visible:boolean)=>void):void
 }
-export type Entry={activate(target:HTMLElement,studio:Studio):Promise<()=>void>|(()=>void)}
+type Release=()=>void|Promise<void>
+export type Entry={
+  activate(target:HTMLElement,studio:Studio):Release|Promise<Release>
+  openProject?(target:HTMLElement,studio:Studio,project:import('./addin-project').LocalProject):Release|Promise<Release>
+}

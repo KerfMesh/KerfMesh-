@@ -1,4 +1,5 @@
 import { entryLoader } from './workspace/entry-loader'
+import { ProjectError } from './sdk/addin-project'
 import { startup } from './workspace/startup'
 import { mount, unmount } from 'svelte'
 import type { Manifest,Entry } from './sdk/studio'
@@ -31,7 +32,12 @@ const manifests=import.meta.glob<Manifest>('./addins/*/manifest.ts',{eager:true,
 for(const [path,meta] of Object.entries(manifests)) {
   const key=path.replace('/manifest.ts','/entry.ts')
   const load=entryLoader(modules[key],alternates[key])
-  suite.add({meta,mount:async({target},studio)=>(await load(studio.signal)).activate(target,studio)})
+  suite.add({meta,mount:async({target},studio,project)=>{
+    const entry=await load(studio.signal)
+    if(!project)return entry.activate(target,studio)
+    if(!entry.openProject)throw new ProjectError('This add-in cannot open saved projects.')
+    return entry.openProject(target,studio,project)
+  }})
 }
 const hub=mount(Hub,{target:root,props:{suite}})
 void suite.show(startup(location.search,suite.packages.filter(p=>suite.status(p.meta)==='Enabled').map(p=>p.meta.id)))

@@ -194,9 +194,18 @@ export function validate(d:Design){
  for(const p of d.parts)if(!fits(d,p))
    throw Error(p.kind+' overlaps another object, the doorway or a wall.')
 }
+export function serialize(d:Design){
+ const text=JSON.stringify({...d,application:'kerfmesh.interior'})
+ if(new TextEncoder().encode(text).length>200000)throw Error('Project exceeds 200 KB')
+ return text
+}
 export function decode(text:string):Design{
  if(text.length>200000)throw Error('Project exceeds 200 KB')
  const d=JSON.parse(text)
+ if(d?.application!==undefined){
+   if(d.application!=='kerfmesh.interior')throw Error('Unexpected project application')
+   delete d.application
+ }
  if(d?.version===1&&Array.isArray(d.parts)){
    d.version=2;d.snapAngle='15°'
    for(const p of d.parts)p.rotation=0

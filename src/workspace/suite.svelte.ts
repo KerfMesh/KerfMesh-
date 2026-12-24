@@ -1,3 +1,4 @@
+import { ProjectError,readProject,type LocalProject } from '../sdk/addin-project'
 import { EntryUnavailable } from './entry-loader'
 import { ApplicationRegistry } from '../platform'
 import { ApplicationWorkspace } from '../platform/workspace'
@@ -5,7 +6,7 @@ import { Catalog, Inputs, compatibility, type Grant,type Manifest,type Panel,typ
 import { Theme } from './theme.svelte'
 import type { BrowserTarget } from './browser'
 
-type Package={meta:Manifest;mount:(target:BrowserTarget,studio:Studio)=>Promise<()=>void|Promise<void>>}
+type Package={meta:Manifest;mount:(target:BrowserTarget,studio:Studio,project?:LocalProject)=>Promise<()=>void|Promise<void>>}
 const policy:Grant[]=['library','inputs','local-files','worker','camera']
 export class Suite {
   packages:Package[]=[]
@@ -23,6 +24,8 @@ export class Suite {
   failed=new Set<string>()
   ids=new Map<string,Manifest>()
   serial=0
+  private reading?:AbortController
+  private projects=new Map<string,LocalProject>()
   storage?:Storage
   constructor(private root:HTMLElement) {
     try {
@@ -89,7 +92,9 @@ export class Suite {
       target.navigation.studio=studio
       const dispose=()=>{ctl.abort();studio.catalog.dispose();this.sessions.delete(id);target.target.replaceChildren()}
       try {
-        const release=await pkg.mount(target,studio)
+        const project=this.projects.get(id)
+        this.projects.delete(id)
+        const release=await pkg.mount(target,studio,project)
         this.sessions.set(id,session)
         return async()=>{await release();dispose()}
       }catch(e){dispose();throw e}
@@ -105,20 +110,35 @@ export class Suite {
   }
   status(m:Manifest) {
     return compatibility(m,policy)||(!m.builtin&&this.disabled.includes(m.id)?'Disabled':
-      this.failed.has(m.id)?'Failed':this.sessions.has(m.id)?'Running':'Enabled')
+      this.failed.has(m.id)?'Failed':[...this.sessions.values()].some(s=>s.meta===m)?'Running':'Enabled')
   }
-  open(page?:Panel){this.error='';this.page=page;this.version++}
-  async show(id:string,fresh=false) {
+  open(page?:Panel){this.reading?.abort();this.error='';this.page=page;this.version++}
+  async openProject(file:File){
+    if(this.busy||this.page!=='Apps')return
+    this.reading?.abort()
+    const ctl=this.reading=new AbortController()
+    this.error=''
+    try{
+      const project=await readProject(file,this.packages.map(p=>p.meta),m=>this.status(m),ctl.signal)
+      if(!ctl.signal.aborted)await this.show(project.application,true,project)
+    }catch(e){
+      if(!ctl.signal.aborted)this.error=e instanceof ProjectError?e.message:'Unable to read the local file.'
+    }finally{if(ctl===this.reading)this.reading=undefined}
+  }
+  async show(id:string,fresh=false,project?:LocalProject) {
     const m=this.ids.get(id)
     if(!m||this.busy||compatibility(m,policy)||this.status(m)==='Disabled')return
+    if(project&&(!fresh||m.builtin||m.id!==project.application||!m.grants.includes('local-files')))return
+    this.reading?.abort()
     this.busy=true
     let created=false
     try {
       if(fresh&&!m.builtin){
-        if(this.sessions.size>=8) throw Error('Close a workspace first')
+        if(this.sessions.size>=8)throw new ProjectError('Close a workspace before opening another project.')
         const pkg=this.packages.find(p=>p.meta===m)!
         id=m.id+'.instance'+(++this.serial)
         this.register(id,pkg);created=true
+        if(project)this.projects.set(id,project)
       }
       await this.workspace.show(id)
       this.failed.delete(m.id)
@@ -131,12 +151,12 @@ export class Suite {
         this.panels.get(id)?.remove();this.panels.delete(id)
         if(created){this.ids.delete(id);this.registry.unregister(id)}
       }
-      if(!this.sessions.has(m.id))this.failed.add(m.id)
+      if(!(e instanceof ProjectError)&&!this.sessions.has(m.id))this.failed.add(m.id)
       this.page='Apps'
-      this.error=e instanceof EntryUnavailable?'Download failed for '+m.name+'. Check your connection and retry.':
+      this.error=e instanceof ProjectError?e.message:e instanceof EntryUnavailable?'Download failed for '+m.name+'. Check your connection and retry.':
         'Could not open '+m.name+'. Close unused workspaces or retry.'
-      console.error(e)
-    } finally {this.busy=false;this.version++}
+      if(!(e instanceof ProjectError))console.error(e)
+    } finally {this.projects.delete(id);this.busy=false;this.version++}
   }
   async release(m:Manifest,only?:string){
     if(this.busy||m.builtin)return

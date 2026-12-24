@@ -5,7 +5,12 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.12.0 preview
+### Interior Designer · 0.13.0 preview
+
+Choose **Apps and add-ins → Open project** to open a .kmi file alongside
+your current design. Switch between the two from **Running**. A disabled
+add-in must be enabled before the file can open. Interior’s own **Open**
+replaces the active design after checking for edits.
 
 Choose **Lens** for perspective or **Room** for an orthographic view.
 Drag empty space to orbit. Scroll or pinch to zoom, and choose **Fit**
