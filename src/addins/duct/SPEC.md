@@ -1,10 +1,26 @@
-# Duct Planner 0.4.0
+# Duct Planner 0.5.0
+
+KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section and **Hood sheets** for canopy panels. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. A hood and a route are separate estimates.
+
+## Measure and sketch
+
+For **By length**, enter one length in metres. Check **Section** before accepting the estimate. Length alone cannot determine the diameter or side dimensions. Purchased pipe shows its elevation. Sheet shows its unrolled rectangle with nominal fold lines and one combined seam. Waste applies to material only. There are no elbows or hangers in this mode. Five metres of 300 × 200 mm sheet with a 25 mm seam at ₹800/m² costs ₹4,100 before installation.
+
+For **Hood sheets**, enter rim length and vertical height in mm. Read the dimensioned front, right and plan views. Choose **Flat panels** to see true sheet heights, left and right edge lengths, top insets, outlet cut and cost. CSV lists the five faces. The JSON report includes the opening coordinates and the input settings.
+
+* **Shape** starts with 1200 mm depth. Automatic sizing sets each end inset to the lesser of 300 mm and one sixth of length rounded down to mm. Total depth reduction is the lesser of 400 mm and one third of depth rounded down to mm. Wall keeps the back flush. Island splits the reduction equally. Box has no taper. Switch to Custom to edit from the displayed top size.
+* **Outlet** starts with a centred rectangle limited to half the top dimensions, up to 400 × 300 mm. Wall shifts this towards the front by the smaller of 50 mm and one sixteenth of top depth. A manual rectangle or circle must remain entirely within the top. Positive offsets move right and towards the front. None leaves the top solid. Confirm these template choices against field measurements.
+* **Sheet** prices gross faces including the cutout offcut, plus extra stock. Net skin excludes the opening. The material name is a label. Set actual thickness, density and supplier rate. No allowances for seams, bends, flanges, nesting scrap, internal components, installation or tax are implicit.
+
+In [H1](HOOD_CANOPY.md) the 2700 mm rim and 400 mm rise give a front sheet height of 565.69 mm. Each end develops to 500 mm. The five panels total 4.997645 m² gross and 4.877645 m² net after the 0.12 m² opening. At the sample ₹800/m² that gives ₹3,998.12 with zero extra. See [numerical and history checks](../../../tests/duct94.test.ts). These are estimating dimensions. Validate a shop pattern separately.
+
+## Room layout
 
 **Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
 
 Open **Apps → Duct Planner**. The sample places a 250 mm duct at 2.45 m in a 6 × 4 × 3 m room. The 400 × 2000 mm beam drops 650 mm. The direct run intersects it. Two 90° bends give a 7.402 m centreline with a 75 mm clearance band and a further millimetre of separation. Lower the run or move an endpoint to compare alternatives.
 
-Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v2 project limit remains 64 KB. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
+Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v3 project limit remains 64 KB. V2 files retain the profile and price inputs. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
 
 The solver considers level paths with up to two elbows. It checks bounding volumes along the centreline. A blocked result only establishes that no candidate cleared. Flexible ducts, branches, penetrations, detailed fitting geometry, supports carrying actual loads and jurisdiction-specific approvals remain open. Sheet mass uses an example density of 7850 kg/m³ and a longitudinal seam. Blank lengths are centreline allowances. Check actual bend takeouts and connections separately.
 

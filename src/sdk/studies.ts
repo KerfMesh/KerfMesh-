@@ -8,6 +8,8 @@ export type Report={summary:Metric[];warnings:string[];rows:(number|string)[][];
 export type StudySpec={
  manifest:Manifest;sections:Section[];defaults:Changes;calculate:(doc:StudyDoc)=>Report
  presets:Record<string,Changes>
+ modeField?:string
+ select?:(id:string,choice:string,values:Changes)=>Changes
  version?:number
  migrateValues?:(values:Changes,from:number)=>Changes
  visible?:(id:string,values:Changes)=>boolean

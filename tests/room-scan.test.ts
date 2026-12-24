@@ -12,6 +12,11 @@ import {pushStudy} from '../src/addins/interior/push'
 
 test('hosted default respects disabled apps, viewer bookmarks and explicit routes',()=>{
  const enabled=['kerfmesh.interior','kerfmesh.viewer','kerfmesh.drawing']
+ const suite=[...enabled,'kerfmesh.duct']
+ assert.equal(startup('',suite),'kerfmesh.duct')
+ assert.equal(startup('?app=kerfmesh.interior',suite),enabled[0])
+ assert.equal(startup('?app=kerfmesh.drawing',suite),enabled[2])
+ for(const key of ['demo','guide','display','section'])assert.equal(startup('?'+key+'=test',suite),enabled[1])
  assert.equal(startup('',enabled),enabled[0])
  assert.equal(startup('?app=kerfmesh.drawing',enabled),enabled[2])
  assert.equal(startup('?app=kerfmesh.viewer',enabled),enabled[1])

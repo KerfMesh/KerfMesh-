@@ -41,6 +41,9 @@ async function workspace(spec,i){
  const owner=adapter.create(initial),v=owner.attach(true),other=owner.attach()
  const text=await recover(spec.manifest,initial.id,()=>saveStudy(spec,v.snapshot().value),()=>{
   const presets=Object.values(spec.presets)
+  if(spec===duct)presets.push(
+   {task:'By length',straightLength:1+i%60,profile:i%2?'Round pipe':'Square sheet'},
+   {task:'Hood sheets',hoodLength:600+i%3000,hoodRise:200+i%600,hoodStyle:i%2?'Wall':'Island'})
   v.commit(0,[{changes:presets[i%presets.length]}])
   v.step(1,-1);assert.deepEqual(other.snapshot().value,initial)
   v.step(2,1)

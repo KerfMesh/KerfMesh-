@@ -5,7 +5,9 @@
  import References from './References.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {scheduleCSV} from './hangers'
- import {spec,run} from './model'
+ import HoodSketch from './HoodSketch.svelte'
+ import Straight from './Straight.svelte'
+ import {spec,run,type V} from './model'
  let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
  let end=$state('Inspect')
  function exportSchedule(r:ReturnType<typeof run>){
@@ -17,6 +19,11 @@
 </script>
 <Study {studio} {data} {spec}>
  {#snippet children(doc,set)}
+  {#if doc.values.task==='Hood sheets'}
+   <HoodSketch v={doc.values as V}/>
+  {:else if doc.values.task==='By length'}
+   <Straight v={doc.values as V}/>
+  {:else}
   {const r=$derived(run(doc))}
   {const v=$derived(r.v)}
   {const route=$derived(r.route)}
@@ -68,6 +75,7 @@
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
   </section>
   <References result={r}/>
+  {/if}
  {/snippet}
 </Study>
 <style>

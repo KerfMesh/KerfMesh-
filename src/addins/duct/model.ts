@@ -7,14 +7,19 @@ import {cutout} from '../../sdk/floor'
 import type {Obstruction} from '../../sdk/routing'
 import type {XYZ} from '../../sdk/contracts'
 import {added,profileFields,priceFields,visible,crossSection,pricing} from './section'
+import {hoodKeys,hoodDefaults,hoodSections,hoodReport,hoodVisible,selectSize} from './hood'
+import type {Changes} from '../../sdk/studio'
 import manifest from './manifest'
 const legacy={width:6,depth:4,height:3,fromX:.5,fromZ:2,toX:5.5,toZ:2,level:2.45,diameter:250,gap:75,
  beam:'On',beamX:3,beamZ:2,beamW:.4,beamD:2,drop:.65,flow:750,darcy:.02,rho:1.2,elbow:.35,terminal:1,
  target:5,fanPa:200,free:1250,gauge:.8,seam:25,spacing:1.8,metal:110,elbowRate:500,supportRate:300}
-const defaults={...legacy,...added}
+const v2={...legacy,...added}
+export const extras={task:'Duct run',straightLength:5,...hoodDefaults}
+const defaults={...v2,...extras}
 const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
-type V=typeof defaults
-const sections=[profileFields,priceFields,
+export type V=typeof defaults
+const sections=[section('Design',['task','Design',['Duct run','By length','Hood sheets']]),
+ section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
  section('Room',['width','Width','m',2,30],['depth','Depth','m',2,30],['height','Height','m',2,10],
@@ -75,7 +80,30 @@ function warnings(r:ReturnType<typeof run>){
  if(r.segments.some(s=>s.lengthM<r.profile.width/1000))w.push('Short segment. Check elbow dimensions before fabrication.')
  return w
 }
+const straightIds=new Set([profileFields,priceFields].flatMap(s=>s.fields.map(f=>f.id)))
+function display(id:string,v:Changes){
+ if(v.task==='Hood sheets')return hoodKeys.has(id)&&hoodVisible(id,v)
+ if(id==='straightLength')return v.task==='By length'
+ if(v.task==='By length'&&(!straightIds.has(id)||['elbowRate','supportRate'].includes(id)))return false
+ return !hoodKeys.has(id)&&visible(id,v)
+}
+export function straight(v:V){
+ const profile=crossSection(v),lengthM=v.straightLength
+ return {profile,v,route:{lengthM},sheetM2:profile.blankMm/1000*lengthM,massKg:profile.kgM*lengthM,
+  cost:pricing(v,profile,lengthM,0,0)}
+}
+function straightReport(v:V):Report{
+ const r=straight(v),p=r.profile
+ return {details:r,warnings:[],summary:[['Length',v.straightLength+' m'],
+  [p.pipe?'Pipe':'Sheet',p.pipe?p.label:r.sheetM2.toFixed(3)+' m²'],['Mass',r.massKg.toFixed(2)+' kg'],
+  ['Estimate','₹'+(r.cost.total!/100).toFixed(2)]],
+  rows:[['Profile','Size','Material','Run m','Blank mm','Sheet m²','Mass kg','Total INR'],
+   [v.profile,p.label,v.material,v.straightLength,p.pipe?'':p.blankMm,p.pipe?'':r.sheetM2,r.massKg,r.cost.total!/100]]}
+}
 function calculate(d:StudyDoc):Report{
+ const v=d.values as V
+ if(v.task==='Hood sheets')return hoodReport(v)
+ if(v.task==='By length')return straightReport(v)
  const r=run(d)
  return {details:r,warnings:warnings(r),summary:[['Centreline',r.route.lengthM.toFixed(2)+' m'],['Elbows',String(r.route.bends)],
   ['Speed',r.loss.speedMps.toFixed(2)+' m/s'],['Loss',r.loss.totalPa.toFixed(1)+' Pa'],
@@ -84,11 +112,11 @@ function calculate(d:StudyDoc):Report{
    ...r.segments.map(s=>[s.id,r.v.profile,r.profile.label,r.v.material,s.lengthM,r.profile.pipe?'':s.widthMm,
     r.profile.pipe?'':s.sheetM2,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible,version:2,
+export const spec:StudySpec={manifest,sections,defaults,calculate,select:selectSize,visible:display,modeField:'task',version:3,
  migrateValues(values,from){
-  if(from!==1||!values||Object.keys(values).length!==Object.keys(legacy).length||
-   !Object.keys(legacy).every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
-  return {...values,...added}
+  const keys=Object.keys(from===1?legacy:v2)
+  if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
+  return {...added,...values,...extras}
  },
  presets:{'Straight run':{beam:'Off',fromZ:.5,toZ:.5},'Beam detour':{beam:'On',level:2.45,fromX:.5,toX:5.5,fromZ:2,toZ:2},'Lower run':{level:1.95}},
  importRoom:({plan:p})=>({width:p.width,depth:p.depth,height:p.height,level:+(p.height-.35).toFixed(4),

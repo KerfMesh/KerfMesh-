@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### v94 · Duct Planner 0.5.0
+
+The [host launch policy](src/workspace/startup.ts) opens Duct Planner by default. Viewer bookmarks, explicit app links and the standalone Viewer retain their behaviour. [Hood sheets and By length](src/addins/duct/SPEC.md#measure-and-sketch) share Inputs, history, reports, cost allocation and study files. V1 and v2 studies migrate to v3. The [86 focused checks](tests/duct94.test.ts) include the H1 geometry and price, invalid edits and [launch fallbacks](tests/room-scan.test.ts). Browser review opened the root, switched modes and tested a 400 to 500 mm height edit and Undo. Both builds passed. The lifecycle exercise now includes hood and straight studies. Shop-specific allowances, connected equipment and live camera placement are pending.
+
 ### v93 · Duct Planner 0.4.0
 
 [Section and Rates](src/addins/duct/SPEC.md#pipe-and-sheet-pricing) price purchased pipe by length and sheet by area or weight. Supports, airflow and clearances reflect the selected shape. [Focused cases](tests/duct93.test.ts) cover a five-metre fixture, stock allowance, optional installation, rejected edits and v1 migration. 71 focused tests, the standalone and hosted builds and a short recovery exercise passed. Browser review checked profile changes, Undo and the ₹5,000 rectangular estimate. This is one level run, with sample rates. Mixed profiles, actual cut lengths, hood generation and live AR remain open.

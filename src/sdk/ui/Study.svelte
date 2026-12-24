@@ -13,10 +13,17 @@
  let saved=saveStudy(config,view.snapshot().value),active=true,loading=0
  let picker=$state<HTMLInputElement>()!
  const name=config.manifest.name
+ const mode=config.sections.flatMap(s=>s.fields).find(f=>f.id===config.modeField)
+ const groups=$derived(config.sections.map(s=>({...s,fields:s.fields.filter(f=>
+  f.id!==config.modeField&&(config.visible?.(f.id,doc.values)??true))})).filter(s=>s.fields.length))
+ const current=$derived(groups.find(s=>s.name===tab)??groups[0])
  function perform(action:()=>void){
   try{message='';action()}catch(e){message=(e as Error).message}
  }
  function set(changes:Changes){perform(()=>host.inputs!.apply(host.inputs!.propose(changes)))}
+ function select(id:string,choice:string){
+  set(config.select?.(id,choice,doc.values)??{[id]:choice})
+ }
  function step(dir:-1|1){perform(()=>view.step(snap.revision,dir))}
  function download(ext:string,text:string){
   const a=document.createElement('a')
@@ -66,12 +73,19 @@
   <button onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}>Save</button>
  </header>
  <div class="rail">
+  {#if mode?.choices}
+   {#each mode.choices as choice}
+    <button aria-pressed={doc.values[mode.id]===choice} onclick={()=>{set({[mode.id]:choice});tab=groups[0].name}}>{choice}</button>
+   {/each}
+  {/if}
+  {#if !mode||doc.values[mode.id]===config.defaults[mode.id]}
   {#each Object.entries(config.presets) as [title,c]}<button onclick={()=>set(c)}>{title}</button>{/each}
   {#if config.importRoom}
    <input hidden type="file" accept=".kmspace" bind:this={picker} onchange={load}/>
    <button onclick={()=>picker.click()}>Import room</button>
    {#if doc.room}<span>Room {doc.room.id.slice(0,8)} · revision {doc.room.revision}</span>
     <button onclick={()=>perform(()=>view.commit(snap.revision,[{room:null}]))}>Detach room</button>{/if}
+  {/if}
   {/if}
   <span class="spacer"></span>
   <button onclick={()=>download('csv',tableCSV(report.rows))}>Export CSV</button>
@@ -90,13 +104,13 @@
    </div>
   </div>
   <div class="controls" role="region" aria-label="Parameters">
-   <div class="tabs" role="group" aria-label="Parameter groups">{#each config.sections as s}<button aria-pressed={tab===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
-   {#each config.sections.find(s=>s.name===tab)!.fields.filter(f=>config.visible?.(f.id,doc.values)??true) as f (f.id)}
+   <div class="tabs" role="group" aria-label="Parameter groups">{#each groups as s}<button aria-pressed={current.name===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
+   {#each current.fields as f (f.id)}
     <label for={host.instance+'-'+f.id}>{f.label}
      {#if f.type==='text'}
       <input class="source" id={host.instance+'-'+f.id} maxlength="160" type="text" value={String(doc.values[f.id])} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}/>
      {:else if f.choices}
-      <select id={host.instance+'-'+f.id} value={doc.values[f.id]} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}>
+      <select id={host.instance+'-'+f.id} value={doc.values[f.id]} onchange={e=>{select(f.id,e.currentTarget.value);e.currentTarget.value=String(doc.values[f.id])}}>
        {#each f.choices as option}<option>{option}</option>{/each}
       </select>
      {:else}

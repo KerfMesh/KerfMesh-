@@ -4,5 +4,6 @@ export function startup(query:string,enabled:string[]){
  const explicit=params.get('app')
  if(explicit&&enabled.includes(explicit))return explicit
  const viewerLink=['demo','guide','display','section'].some(key=>params.has(key))
- return !viewerLink&&enabled.includes('kerfmesh.interior')?'kerfmesh.interior':'kerfmesh.viewer'
+ if(viewerLink)return 'kerfmesh.viewer'
+ return ['kerfmesh.duct','kerfmesh.interior'].find(id=>enabled.includes(id))??'kerfmesh.viewer'
 }

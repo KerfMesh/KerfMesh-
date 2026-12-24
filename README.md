@@ -20,9 +20,11 @@
 
 Open **Apps → Beam Lab** to compare a rectangular beam under distributed or concentrated loads. [Model, sources and limits](src/addins/beam/SPEC.md).
 
-Interior Designer opens by default in the hosted app and development server.
-Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
-Viewer examples still open directly. Disabling Interior restores Viewer startup.
+**v94** · Enter a single straight length or sketch the five sheets of a canopy from rim length, vertical height and editable defaults. See [2D drawings and pricing](src/addins/duct/SPEC.md#measure-and-sketch).
+
+Duct Planner opens by default in the hosted app and development server.
+Use Apps to switch, or open `?app=kerfmesh.interior`, `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
+Viewer examples still open directly. If Duct Planner is disabled, Interior Designer opens when enabled, otherwise Viewer opens.
 The standalone build remains the offline Viewer.
 
 ### New in v72

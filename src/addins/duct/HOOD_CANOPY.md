@@ -26,7 +26,7 @@ Use the existing Inputs tree, for example **Duct Planner → H1 → Collar C1 �
 
 **Available today at [v92](https://github.com/KerfMesh/KerfMesh-/commit/f7df202e0403c1f1e459f1a20d24d0eaa6a42adf).** In Interior Designer, review the room, then use **Living room → Send to Duct Planner → Export room snapshot**. In **Apps → Duct Planner**, choose **Import room**. The [snapshot](../../sdk/room-exchange.ts) carries a metre-based plan, room ID, revision, conservative obstacle boxes and optional openings. Duct uses the plan cut and boxes for the route. It disables the sample beam. An opening is not authorization for a penetration. Later Interior edits require a fresh snapshot.
 
-The [Duct manifest](manifest.ts) currently declares 2D, Inputs and local files. Its [model](model.ts) previews one level run in round pipe or round, square or rectangular sheet, up to two bends, ceiling supports, losses and a sample fan curve. Direct AR, roof risers, hood design and developed patterns below are proposed work. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
+The [Duct manifest](manifest.ts) currently declares 2D, Inputs and local files. Its [model](model.ts) previews one level run in round pipe or round, square or rectangular sheet, up to two bends, ceiling supports, losses and a sample fan curve. [By length and Hood sheets](SPEC.md#measure-and-sketch) now cover a measured run and a five-piece nominal canopy with editable template assumptions. Direct AR, roof risers, connected hood routing, equipment sizing and fabrication allowances remain open. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
 
 ### Ownership and migration
 
@@ -129,7 +129,7 @@ Compare the system curve with a documented fan curve at compatible density and p
 
 ### Pipe and sheet alternatives
 
-[Duct Planner 0.4.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
+[Duct Planner 0.5.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
 
 **Mixed runs remain planned.** Give each segment a supply method, size, material, rate source and net cut length. Require a compatible transition where the shape changes. Count the transition once and remove its takeouts from adjoining straights. Do not charge a purchased pipe for sheet as well. Sample check with no waste or extras — 2 m of pipe at ₹900/m, 3 m of 300 mm square sheet duct at ₹800/m² with zero seam, and one ₹450 transition total ₹5,130.
 

@@ -1,7 +1,7 @@
 <script lang="ts">
- import type {run} from './model'
+ import type {run,straight} from './model'
  import {tableCSV} from '../../sdk/studies'
- let {result:r}:{result:ReturnType<typeof run>}=$props()
+ let {result:r}:{result:ReturnType<typeof run|typeof straight>}=$props()
  const p=$derived(r.profile),v=$derived(r.v)
  const scale=$derived(108/Math.max(p.width,p.height))
  const w=$derived(p.width*scale),h=$derived(p.height*scale)
@@ -48,7 +48,7 @@
      <b>{money(row.cost)}</b>
     </div>
    {/each}
-   <div class="total"><span>Estimated total</span><small>{money(r.cost.total!/r.route.lengthM)} per routed metre</small><b>{money(r.cost.total)}</b></div>
+   <div class="total"><span>Estimated total</span><small>{money(r.cost.total!/r.route.lengthM)} per metre</small><b>{money(r.cost.total)}</b></div>
   </div>
   <button onclick={exportCost}>Export estimate CSV</button>
  {:else}

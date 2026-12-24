@@ -10,6 +10,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 [Hood, canopy and duct design](src/addins/duct/HOOD_CANOPY.md) · [Live 3D camera test](src/addins/duct/HOOD_CANOPY.md#live-3d-camera-placement) · [Competitor and SDK mapping](src/addins/duct/HOOD_CANOPY.md#competitor-benchmarks-and-reuse)
 
+**v94 · Partial D02, D07 and D09.** [2D sketches and measured runs](src/addins/duct/SPEC.md#measure-and-sketch) cover three canopy profiles, one opening, five nominal faces, m² pricing and pipe by length. [H1 checks](tests/duct94.test.ts) cover true lengths, mass, prices, small tops and rejected cuts. Next verify allowances with a shop sample and connect the outlet to a route. The default launch now opens Duct Planner.
+
 **v93 · Partial D04, D05 and D09.** [Pipe and sheet pricing](src/addins/duct/SPEC.md#pipe-and-sheet-pricing) supports one level profile per study. [Checks](tests/duct93.test.ts) cover length, material, weight, section-aware flow and clearance, pricing and file migration. Mixed profiles, transitions, 3D placement and supplier comparison remain open.
 
 **Delivery within the existing add-in.** P0–P2 below order Duct Planner work only. The [platform priorities](PRIORITIES.md), current release checklist and epic states stay in force. Reuse shared services first. Each row requires focused tests and linked evidence before closure. The [current preview](src/addins/duct/SPEC.md) remains the regression baseline.
