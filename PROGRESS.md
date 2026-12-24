@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v73 · Beam Lab and recovery identity
+
+[Beam Lab](src/addins/beam/SPEC.md) adds a lazy single-span workspace, material source and revision, section stresses, seat pressures, shear jumps, sag and equilibrium checks. Interior and Cabinet Studio share the model. The independent published third-point case agrees within 0.05% using exact section dimensions. It does not verify a supplier rating, a real installation or arbitrary structures. E10 and E31 are now Partial, with 29 Partial, 3 Planned, 2 Deferred, 1 Example and 0 Accepted overall. Checklist totals stay at 141 checked and 34 open.
+
+94 focused tests passed, both builds completed, Svelte diagnostics were clean and the release inventory passed. Browser preview confirmed selected cabinet worker results, Beam Lab presets, diagrams, undo, CSV, project and report downloads. A per-write generation prevents a stale recovery selection from reopening or deleting a newer same-millisecond save. Older copies remain readable. The optional Node endurance check runs with `node --expose-gc --import tsx scripts/workspace-soak.mjs 5280 10` and uses memory storage. Physical devices and scheduled regression remain separate checks.
+
 ### v72 · Room geometry, Cabinet Studio and Duct Planner
 
 The [50 changes](ROADMAP_V72.md) are smaller tasks within the earlier 35 open roadmap entries. The bounded manual room workflow now meets its checklist scope, giving 141 checked and 34 open. E13, E14 and E29 move to Partial. There are 27 Partial, 5 Planned, 2 Deferred, 1 Example and 0 Accepted epics.

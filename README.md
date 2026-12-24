@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+Open **Apps → Beam Lab** to compare a rectangular beam under distributed or concentrated loads. [Model, sources and limits](src/addins/beam/SPEC.md).
+
 Interior Designer opens by default in the hosted app and development server.
 Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.

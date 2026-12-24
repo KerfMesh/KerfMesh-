@@ -125,3 +125,23 @@ test('frame timings exclude invalid samples, retain only 120 values and reset',(
  assert.deepEqual(frames.summary(),{count:120,median:65,p95:119})
  frames.reset();assert.equal(frames.summary().count,0)
 })
+
+test('old recovery selections cannot open or erase a replacement within the same clock tick',()=>{
+ const data=new Memory(),disk=new RecoveryStore(data),d=sample()
+ const key=disk.write(meta,d.id,serialize(d))
+ const legacy=JSON.parse(data.getItem(key)!)
+ delete legacy.generation
+ data.setItem(key,JSON.stringify(legacy))
+ const old=disk.list()[0]
+ assert.ok(disk.file(old,meta))
+ d.budget++
+ disk.write(meta,d.id,serialize(d),key)
+ const current=disk.list()[0]
+ assert.throws(()=>disk.remove({...old,at:current.at}),/changed/)
+ assert.throws(()=>disk.file({...old,at:current.at},meta),/changed/)
+ assert.ok(disk.file(current,meta))
+ disk.write(meta,d.id,serialize(d),key)
+ const next=disk.list()[0]
+ assert.throws(()=>disk.remove({...current,at:next.at}),/changed/)
+ assert.equal(disk.list().length,1)
+})

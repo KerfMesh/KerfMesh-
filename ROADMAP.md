@@ -84,6 +84,8 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 - [x] LIB-01 (E25/E16/E15, P0 shared add-in foundation): platform component-library toolbar and reusable picker, provider registry, scoped search/filter/preview, parameter selection and generic placement transaction with snap/undo, offline pinned definitions. Validate independent mechanical, architectural and 2D fixture providers; deliver before INT-01, in parallel with physics dependencies.
 - [x] PHY-01 (E9/E8/E11): headless reusable simulation contracts, units, body frames, mass/inertia, forces/torque and revisioned results with analytic fixtures.
 - [x] PHY-02 (E9/E8): evaluate and license-review Rapier WASM, worker adapter, fixed timestep, contacts, friction, continuous collision and joints; validate hinge and drawer cases.
+  v73 adds [single-span reaction and stress checks](src/addins/beam/SPEC.md), a published displacement comparison and unverified versioned material cards. Supplier ratings, actual restraint data and further independent cases remain open.
+
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.

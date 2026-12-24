@@ -1,5 +1,5 @@
-import type {BeamRequest,BeamReport} from './beam-report'
-export function studyBeam(request:BeamRequest,signal:AbortSignal):Promise<BeamReport>{
+import type {BeamJob,BeamReport} from './beam-report'
+export function studyBeam(request:BeamJob,signal:AbortSignal):Promise<BeamReport>{
  return new Promise((resolve,reject)=>{
   signal.throwIfAborted()
   const revision=request.revision

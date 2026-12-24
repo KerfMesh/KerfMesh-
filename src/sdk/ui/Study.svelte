@@ -93,7 +93,9 @@
    <div class="tabs" role="group" aria-label="Parameter groups">{#each config.sections as s}<button aria-pressed={tab===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
    {#each config.sections.find(s=>s.name===tab)!.fields as f (f.id)}
     <label for={host.instance+'-'+f.id}>{f.label}
-     {#if f.choices}
+     {#if f.type==='text'}
+      <input class="source" id={host.instance+'-'+f.id} maxlength="160" type="text" value={String(doc.values[f.id])} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}/>
+     {:else if f.choices}
       <select id={host.instance+'-'+f.id} value={doc.values[f.id]} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}>
        {#each f.choices as option}<option>{option}</option>{/each}
       </select>
@@ -124,6 +126,7 @@
  .tabs{padding-bottom:14px;border-bottom:1px solid #ddd}
  .numbers{justify-content:space-around;gap:12px}
  b{display:block;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+ input.source{max-width:165px;min-width:0}
  input{max-width:100px;box-sizing:border-box}small,p{color:#555d66}
  p{line-height:1.5;margin:5px 0}
  .notice{background:#fff0d7;color:#723e0b;padding:10px;margin:0}

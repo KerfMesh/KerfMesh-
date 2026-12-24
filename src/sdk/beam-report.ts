@@ -1,8 +1,17 @@
+import {analyzeMember,type MemberInput} from './member'
 import {beamCase,type BeamCase} from './loads'
 export type BeamRequest={revision:number;material:{name:string;version:string;densityKgM3:number;areaM2:number};study:BeamCase}
 const positive=(n:number)=>Number.isFinite(n)&&n>0
-export function beamReport(input:BeamRequest){
- const {material:m,study:s,revision}=structuredClone(input)
+export type BeamJob=BeamRequest|{revision:number;member:MemberInput}
+function resolveJob(job:BeamJob){
+ if(!('member' in job))return {...job,analysis:undefined}
+ const analysis=analyzeMember(job.member)
+ const {card,densityKgM3}=analysis.material
+ return {revision:job.revision,analysis,study:analysis.study,
+  material:{name:card.name,version:card.revision,densityKgM3,areaM2:analysis.areaM2}}
+}
+export function beamReport(input:BeamJob){
+ const {material:m,study:s,revision,analysis}=resolveJob(structuredClone(input))
  if(!Number.isSafeInteger(revision)||revision<0||!m.name.trim()||!m.version.trim()||!positive(m.densityKgM3)||!positive(m.areaM2))
   throw Error('Missing material or revision')
  const r=beamCase(s,128)
@@ -11,7 +20,7 @@ export function beamReport(input:BeamRequest){
  if(!positive(firstHz))throw Error('Unsupported vibration model')
  const peakM=Math.max(...r.rows.map(row=>Math.abs(row.downM)))
  const bands=r.rows.filter((_,i)=>i%8===0).map(row=>({...row,relative:peakM?Math.abs(row.downM)/peakM:0}))
- return {version:1,revision,material:m,study:s,solver:'KerfMesh beam 1',mode:'Simply supported uniform bare beam without added masses',
+ return {version:1,revision,material:m,study:s,analysis,solver:'KerfMesh beam 1',mode:'Simply supported uniform bare beam without added masses',
   firstHz,peakM,bands,units:'SI',equilibrium:{forceN:r.forceResidualN,momentNm:r.momentResidualNm},
   reactionsN:[r.leftN,r.rightN],refinementM:r.differenceM,intervals:r.divisions,
   limitations:'Linear static bending and a separate first natural frequency estimate. No strength, fatigue or safety rating.'}

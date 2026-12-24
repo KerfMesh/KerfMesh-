@@ -12,12 +12,13 @@
   cancel()
   const c=job=new AbortController()
   error='';busy=true;report=undefined
-  const area=part.depth*.018
+  const spanM=part.width-.054
   try{
-   const next=await studyBeam({revision:++revision,material:{name:'Illustrative uniform board',densityKgM3:600,areaM2:area,version:'example-1'},
-    study:{version:1,id:part.id,units:'SI',spanM:part.width-.054,restraints:['pin','roller'],uniformNpm:600*area*9.80665,
-     points:[{atM:(part.width-.054)/2,downN:(part.load??0)*9.80665}],
-     section:{modulusPa:6e9,inertiaM4:part.depth*.018**3/12,source:'Assumed example only. No supplier test.'}}},c.signal)
+   const next=await studyBeam({revision:++revision,member:{
+    id:part.id,breadthM:part.depth,depthM:.018,spanM,selfWeight:true,uniformNpm:0,
+    points:[{atM:spanM/2,downN:(part.load??0)*9.80665}],
+    card:{schema:1,basis:'example',name:'Illustrative uniform board',revision:'example-1',
+      source:'Assumed example only. No supplier test.',density:{value:600,unit:'kg/m³'},modulus:{value:6,unit:'GPa'}}}},c.signal)
    if(job===c)report=next
   }catch{if(job===c)error='Study unavailable.'}
   finally{if(job===c)cancel()}
@@ -34,6 +35,11 @@
   </svg>
   <p>Light 0 · Dark peak {(report.peakM*1000).toFixed(3)} mm<br/>Refinement difference {(report.refinementM*1000).toPrecision(3)} mm</p>
   <p>Left / right {report.reactionsN.map(n=>n.toFixed(1)).join(' / ')} N · Bare board first mode {report.firstHz.toFixed(1)} Hz</p>
+  {#if report.analysis}
+   {const result=$derived(report.analysis)}
+   <p>Peak moment {result.bending.bendingNm.toFixed(2)} N·m · bending stress {(result.flexurePa/1e6).toFixed(3)} MPa<br/>
+    Peak shear {result.shearN.toFixed(1)} N · {result.material.card.source}</p>
+  {/if}
   <button onclick={()=>report&&download('Shelf-study.json',JSON.stringify(report,null,2))}>Export study</button>
  {/if}
 </details>

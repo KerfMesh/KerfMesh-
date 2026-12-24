@@ -22,12 +22,18 @@ export function section(name:string,...items:([string,string,string,number,numbe
 export function registry(spec:StudySpec,id:string){
  return spec.sections.flatMap(s=>s.fields.map(f=>({...f,target:id,path:[spec.manifest.name,...f.path]})))
 }
+function numericValue(f:Field,v:unknown){
+ return typeof v==='number'&&Number.isFinite(v)&&v>=f.min!&&v<=f.max!&&(f.step!==1||Number.isInteger(v))
+}
+function textValue(v:unknown){
+ return typeof v==='string'&&v.trim()&&v.length<=160&&!/[\x00-\x1f\x7f]/.test(v)
+}
 function check(f:Field,v:unknown){
- if(f.type==='choice'){
+ if(f.type==='text'){
+  if(textValue(v))return
+ }else if(f.type==='choice'){
   if(typeof v==='string'&&f.choices!.includes(v))return
- }else if(typeof v==='number'&&Number.isFinite(v)&&v>=f.min!&&v<=f.max!){
-  if(f.step!==1||Number.isInteger(v))return
- }
+ }else if(numericValue(f,v))return
  throw Error('Check '+f.label+' '+f.unit)
 }
 export type Edit={changes:Changes}|{room:SpaceFile|null}

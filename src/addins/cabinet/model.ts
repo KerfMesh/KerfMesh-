@@ -53,9 +53,9 @@ function purchases(v:V,sheets:number,edgeM:number,hinges:number,pins:number){
 }
 function deflection(v:V,bay:number,depth:number){
  const spanM=(bay-2)/1000,t=v.t/1000,b=(depth-10)/1000
- return beamReport({revision:1,material:{name:'Local board assumption',version:'example-1',densityKgM3:v.density,areaM2:t*b},
-  study:{version:1,id:'shelf',units:'SI',spanM,restraints:['pin','roller'],uniformNpm:v.density*t*b*9.80665,
-   points:[{atM:spanM/2,downN:v.load*9.80665}],section:{inertiaM4:b*t**3/12,modulusPa:v.modulus*1e9,source:'User inputs or example only'}}})
+ return beamReport({revision:1,member:{id:'shelf',spanM,depthM:t,breadthM:b,selfWeight:true,uniformNpm:0,
+  points:[{atM:spanM/2,downN:v.load*9.80665}],card:{schema:1,revision:'example-1',basis:'user',
+   name:'Local board assumption',source:'User inputs or example only',density:{value:v.density,unit:'kg/m³'},modulus:{value:v.modulus,unit:'GPa'}}}})
 }
 export function build(d:StudyDoc){
  const v=d.values as V

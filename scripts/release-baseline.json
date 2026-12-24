@@ -735,6 +735,7 @@
       "nestPanels"
     ],
     "sdk/beam-report": [
+      "BeamJob",
       "BeamReport",
       "BeamRequest",
       "beamReport",
@@ -784,6 +785,14 @@
       "section",
       "studyAdapter",
       "tableCSV"
+    ],
+    "sdk/member": [
+      "MaterialCard",
+      "MemberInput",
+      "MemberReport",
+      "analyzeMember",
+      "memberCase",
+      "normalizeMaterial"
     ]
   },
   "imports": [
@@ -800,6 +809,7 @@
     "sdk/floor",
     "sdk/lanes",
     "sdk/linked",
+    "sdk/member",
     "sdk/panels",
     "sdk/performance-window",
     "sdk/placement",

@@ -1,9 +1,19 @@
 import type {Manifest} from './studio'
 
 const prefix='km.recovery.v1.'
-export type Snapshot={key:string;at:number;app:string;document:string;extension:string;bytes:number}
+export type Snapshot={key:string;at:number;app:string;document:string;extension:string;bytes:number;generation?:string}
 function eligible(m:Manifest){
  return !!m.project&&m.grants.includes('local-files')&&m.grants.includes('inputs')&&!m.builtin
+}
+function validateRow(row:Partial<Snapshot>&{text?:string}){
+  if(!row||typeof row.text!=='string'||typeof row.document!=='string'||typeof row.app!=='string'||
+    typeof row.at!=='number'||!Number.isSafeInteger(row.at)||row.at<=0||row.at>8640000000000000||
+    typeof row.extension!=='string'||!/^[a-z0-9]{1,16}$/.test(row.extension))throw Error('Invalid recovery copy.')
+  return checkGeneration(row.generation)
+}
+function checkGeneration(generation?:string){
+  if(generation!==undefined&&(typeof generation!=='string'||!/^[a-f0-9-]{36}$/.test(generation)))throw Error('Invalid recovery generation.')
+  return generation
 }
 export class RecoveryStore{
  constructor(private storage:Storage){}
@@ -12,10 +22,8 @@ export class RecoveryStore{
   const raw=this.storage.getItem(key)
   if(!raw||raw.length>2_500_000)throw Error('Recovery copy unavailable.')
   const row=JSON.parse(raw)
-  if(!row||typeof row.text!=='string'||typeof row.document!=='string'||typeof row.app!=='string'||
-    !Number.isSafeInteger(row.at)||row.at<=0||row.at>8640000000000000||
-    typeof row.extension!=='string'||!/^[a-z0-9]{1,16}$/.test(row.extension))throw Error('Invalid recovery copy.')
-  return {key,document:row.document as string,app:row.app as string,extension:row.extension as string,at:row.at as number,text:row.text as string}
+  const generation=validateRow(row)
+  return {key,generation,document:row.document as string,app:row.app as string,extension:row.extension as string,at:row.at as number,text:row.text as string}
  }
  list():Snapshot[]{
   const rows:Snapshot[]=[]
@@ -41,14 +49,14 @@ export class RecoveryStore{
    const old=this.read(slot)
    if(old.app!==m.id||old.document!==document)throw Error('Recovery target changed.')
   }
-  const raw=JSON.stringify({app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
+  const raw=JSON.stringify({generation:crypto.randomUUID(),app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
   if(raw.length>2_500_000)throw Error('Recovery copy too large.')
   this.storage.setItem(key,raw)
   return key
  }
  private checked(snapshot:Snapshot){
   const row=this.read(snapshot.key)
-  if(row.at!==snapshot.at||row.document!==snapshot.document||row.app!==snapshot.app)throw Error('Recovery copy changed. Refresh the list.')
+  if(row.generation!==snapshot.generation||row.at!==snapshot.at||row.document!==snapshot.document||row.app!==snapshot.app)throw Error('Recovery copy changed. Refresh the list.')
   return row
  }
  file(snapshot:Snapshot,m:Manifest){

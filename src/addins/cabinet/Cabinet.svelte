@@ -92,6 +92,10 @@
    </details>
    {#if r.shelf}
     <details><summary>Shelf bending · {(r.shelf.peakM*1000).toFixed(2)} mm</summary>
+     {#if r.shelf.analysis}
+      {const member=$derived(r.shelf.analysis)}
+      <p>Moment {member.bending.bendingNm.toFixed(2)} N·m · bending stress {(member.flexurePa/1e6).toFixed(3)} MPa · peak shear {member.shearN.toFixed(1)} N</p>
+     {/if}
      <p>Simply supported shelf under its own weight and {v.load} kg at midspan. Each support carries {r.shelf.reactionsN[0].toFixed(1)} N. Linear bending only. {r.source}</p>
     </details>
    {/if}

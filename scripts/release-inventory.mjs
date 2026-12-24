@@ -22,7 +22,7 @@ for(const folder of ['dist','hosted']){
 }
 const assetsDir='hosted/assets/'
 const files=readdirSync(assetsDir)
-const optional={interior:['Interior-','dynamics.worker-','beam.worker-'],layout:['Layout-'],sketch:['Workshop-'],cabinet:['Cabinet-'],duct:['Duct-']}
+const optional={interior:['Interior-','dynamics.worker-','beam.worker-'],layout:['Layout-'],sketch:['Workshop-'],cabinet:['Cabinet-'],duct:['Duct-'],beam:['BeamLab-']}
 const prefixes=(existsSync('src/addins')?readdirSync('src/addins'):[]).flatMap(pkg=>optional[pkg]??[])
 for(const prefix of prefixes){
  const chunk=files.find(file=>file.startsWith(prefix)&&file.endsWith('.js'))
