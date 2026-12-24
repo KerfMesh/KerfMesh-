@@ -1,8 +1,9 @@
+import {motion} from '../src/addins/interior/joints'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openCamera,ruler,type Observation} from '../src/sdk/capture'
 import {Journal} from '../src/sdk/space'
-import {change,sample,emptyRoom,validate,decode,quote,motion,measurable,fields} from '../src/addins/interior/design'
+import {change,sample,emptyRoom,validate,decode,quote,measurable,fields} from '../src/addins/interior/design'
 import {duplicate} from '../src/addins/interior/layout'
 import {inventory} from '../src/addins/interior/quote'
 

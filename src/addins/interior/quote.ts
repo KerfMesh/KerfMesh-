@@ -1,4 +1,5 @@
-import {quote,takeoff,type Design} from './design'
+import {quote,takeoff,fields,change,type Design,type Item} from './design'
+import {members} from './groups'
 import {precision} from './format'
 export {money,precision,download} from './format'
 export function csv(d:Design){
@@ -17,8 +18,24 @@ export function csv(d:Design){
 export function inventory(d:Design){
  const {allocation}=quote(d)
  const rows=[
-  ['Object','Status','Finish','Width m','Depth m','Height m','From left m','From back m','Rotation deg','Source','Uncertainty mm','Allocated materials INR','Approximate dimensions'],
-  ...d.parts.map((p,i)=>[p.kind+' '+(i+1),p.existing?'Existing':'Proposed',p.finish,p.width,p.depth,p.height,p.x,p.z,p.rotation,p.source,p.uncertainty,(allocation.get(p.id)??0)/100,Object.entries(p.observations??{}).map(([k,o])=>k+' '+o.source+' (uncertainty unknown)').join(' / ')])
+  ['Object','Status','Finish','Width m','Depth m','Height m','From left m','From back m','Rotation deg','Source','Uncertainty mm','Allocated materials INR','Approximate dimensions','Linked set','Preset ID','Pinned version'],
+  ...d.parts.map((p,i)=>[p.kind+' '+(i+1),p.existing?'Existing':'Proposed',p.finish,p.width,p.depth,p.height,p.x,p.z,p.rotation,p.source,p.uncertainty,(allocation.get(p.id)??0)/100,Object.entries(p.observations??{}).map(([k,o])=>k+' '+o.source+' (uncertainty unknown)').join(' / '),p.link?'Set '+(d.parts.findIndex(i=>i.link===p.link)+1):'',p.definition?'Preset '+p.definition.id:'',p.definition?.version??''])
  ]
  return '\uFEFF'+rows.map(row=>row.join(',')).join('\r\n')
+}
+
+export function finishOptions(d:Design,p:Item){
+ const id=p.id+'.finish'
+ const choices=fields(d).find(f=>f.id===id)?.choices??[]
+ const affected=members(d,p)
+ const proposed=affected.filter(i=>!i.existing)
+ const base=quote(d)
+ const options=choices.map(finish=>{
+  const copy=structuredClone(d)
+  change(copy,{[id]:finish})
+  const total=quote(copy).total
+  return {finish,total,delta:total===null||base.total===null?null:total-base.total}
+ }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity))
+ return {options,count:affected.length,billable:proposed.length,
+  materials:base.missing.length?null:proposed.reduce((sum,i)=>sum+(base.allocation.get(i.id)??0),0)}
 }

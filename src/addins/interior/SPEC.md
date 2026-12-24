@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.13.0
+# INT-01 · Interior Designer 0.14.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -154,3 +154,13 @@ Check malformed geometry, wrong owner, disabled package, local file
 denial and cancellation. Confirm the previous workspace remains active
 after failure. Check the same design can be opened twice with independent
 histories and budgets. See tests/studio-project.test.ts.
+
+## LIB-01 / INPUT-01 / COST-01 · Local linked sets
+
+Configure and cancel a component before placing it. Place a linked copy and
+verify eight shared fields across two members. A conflicting edit or overlap
+must leave the entire design and its history unchanged. Compare finishes,
+exclude an existing piece, undo and reopen with unavailable device storage.
+Exercise revision checks from two workspaces and reject a stale update or
+removal. A preset revision is an explicit library write. Room history only
+tracks adoption. See tests/interior-linked.test.ts and tests/interior-library.test.ts.

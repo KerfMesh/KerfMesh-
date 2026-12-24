@@ -4,9 +4,10 @@
  import {quote,takeoff,type Item,type Design} from './design'
  import {money,precision,download} from './format'
  import {rateFile,compareRates,type Review} from './pricing'
- import {csv,inventory} from './quote'
- let {doc,part,params,field,revision,applyRates,rates=$bindable(),draft,signal}:{
+ import {csv,inventory,finishOptions} from './quote'
+ let {doc,part,params,field,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
   doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
+  choose:(id:string,value:string)=>void
   applyRates:(review:Review,snapshot:Design,revision:number)=>void
   rates:boolean;draft:boolean;signal:AbortSignal
  }=$props()
@@ -33,16 +34,27 @@
  function exportReport(kind:'estimate'|'inventory'){
    download('Room-'+kind+'.csv',kind==='estimate'?csv(doc):inventory(doc))
  }
- const alternative=$derived.by(()=>{
-   if(!part||part.existing||part.kind!=='Cabinet')return
-   const copy=structuredClone(doc),finish=part.finish==='Oak'?'Walnut':'Oak'
-   copy.parts.find(i=>i.id===part.id)!.finish=finish
-   return {finish,cost:quote(copy).total}
- })
+ const comparison=$derived(part&&part.kind!=='Object'?finishOptions(doc,part):undefined)
 </script>
      <div class="eyebrow">ROOM ESTIMATE · INR</div>
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
+     {#if comparison&&part}
+      <section class="finishes" aria-label="Compare finishes">
+       <b>{part.kind} · {comparison.count===1?'Selected piece':comparison.count+' linked pieces'}</b>
+       <p>{comparison.billable} to buy · {money(comparison.materials)} in materials</p>
+       {#each comparison.options as option}
+        <button class="wide" disabled={draft||option.finish===part.finish||option.total===null}
+          aria-pressed={option.finish===part.finish} onclick={()=>choose(part!.id+'.finish',option.finish)}>
+         <span>{option.finish}</span>
+         <span>{money(option.total)}
+          <small>{option.finish===part.finish?'Current room total':option.delta===null?'Missing prices':option.delta===0?'Same cost':(option.delta<0?'Save ':'Add ')+money(Math.abs(option.delta))}</small>
+         </span>
+        </button>
+       {/each}
+       <small>Choose a finish to review the change before applying it.</small>
+      </section>
+     {/if}
      <p class="origin">{doc.pricing.supplier} · {doc.pricing.source} · {doc.date}{doc.pricing.adjusted?' · locally edited':''}</p>
      <div class="rateActions">
       <input hidden type="file" accept=".kmr,.json" bind:this={picker} onchange={load}/>
@@ -87,7 +99,6 @@
        {/each}
       </details>
      {/each}
-     {#if alternative}<p>With {alternative.finish} on the selected cabinet · {money(alternative.cost)}</p>{/if}
      <div class="eyebrow">BUDGET SETTINGS</div>
      {#each params.filter(f=>f.path[1]==='Budget') as f}{@render field(f)}{/each}
      <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>
@@ -104,4 +115,9 @@
  summary b{margin-left:auto}
  p[role=alert]{color:#a23a13}
  @media print{section,.rateActions,p[role=alert]{display:none}}
+
+ .finishes{padding:12px 0;border-block:1px solid #ddd;margin:12px 0}
+ .finishes .wide{justify-content:space-between;text-align:right;margin:4px 0;font-size:14px}
+ .finishes .wide[aria-pressed=true]{opacity:1}
+ .finishes small{display:block;white-space:normal}
 </style>

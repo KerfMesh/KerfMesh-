@@ -5,29 +5,45 @@
  import type {Result} from '../../sdk/dynamics'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
- import {measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,motion,quote,type Design,type Kind,type Item} from './design'
+ import {measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
  import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
  import {directions,type Direction} from './directions'
  import {viewport,type Tool} from './viewport'
  import {fits,clearance,emptyRoom,quantities} from './design'
- import {angle,nearest,align,duplicate,withPiece,type Side} from './layout'
- import {Shelf,restore} from './shelf'
+ import {angle,nearest,align,duplicate,addCopy,unlink,withPiece,type Side} from './layout'
+ import type {Shelf} from './shelf'
+ import {libraryKey} from './library-key'
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
  let {studio,initial}:{studio:Studio;initial?:Design}=$props()
  const host=untrack(()=>studio)
  const savedProvider='On this device'
- let shelf:Shelf|undefined
- function saveDefinition(){
-   if(!part||busyEdit)return
-   attempt(()=>{
-    if(!shelf)throw Error('Local library storage unavailable.')
-    shelf.save(part!)
-    host.changed();host.open('Library')
-   })
+ let shelf=$state.raw<Shelf>()
+ let awake=false,manage=$state(false)
+ let removeLocal:(()=>void)|undefined
+ async function loadShelf(save?:Item){
+   try{
+    if(!shelf){
+     if(!save&&!localStorage.getItem(libraryKey))return
+     const {Shelf,restore}=await import('./shelf')
+     if(!awake||host.signal.aborted)return
+     if(!shelf){
+      const local=new Shelf(localStorage)
+      removeLocal=host.catalog.register({id:savedProvider,items:local.items,
+       configure:async d=>(await import('./configure')).configure(restore(local.find(d),0,0),p=>insert(p.kind,p)),
+       thumbnail:d=>images[providerId+'/'+local.find(d).recipe.kind],
+       preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
+       drag:(d,phase,x,y)=>drag(d,phase,x,y,!incoming&&phase!=='cancel'?restore(local.find(d),0,0):undefined),
+       remove:d=>local.remove(d.id,d.version),cancel})
+      shelf=local
+     }
+    }else if(!save)shelf.refresh()
+    if(save&&save===part&&!busyEdit){shelf.save(save);host.open('Library')}
+    host.changed()
+   }catch{if(save)error='Could not save the component. Check device storage and the 64-item limit.'}
  }
  function recordPlacement(p:Item){
    if(p.kind!=='Object')host.catalog.placed(p.definition?savedProvider:providerId,p.definition?.id??p.kind)
@@ -130,8 +146,8 @@
  const canRedo=$derived.by(()=>{void revision;return history.canRedo})
  const staged=$derived.by(()=>{
    if(!draft)return
-   const copy=structuredClone(doc);change(copy,draft.changes)
-   try{validate(copy);return quote(copy).total}catch{return null}
+   const copy=structuredClone(doc)
+   try{change(copy,draft.changes);validate(copy);return quote(copy).total}catch{return null}
  })
  const isCabinet=$derived(part?.kind==='Cabinet')
  const margins=$derived(part?clear(doc,part):0)
@@ -149,7 +165,7 @@
    side?.scrollTo(0,0)
  }
  function refresh(){
-   replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
+   manage=false;replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
    if(!doc.parts.some(i=>i.id===selected))selected='room'
    scene?.update(doc);host.changed()
  }
@@ -182,7 +198,7 @@
     }})
  }
  function select(id:string,expand=true){
-   replacing=manualMenu=false
+   manage=false;replacing=manualMenu=false
    if(preview)cancel()
    if(draft&&id!==selected){error='Apply or cancel the current edits before switching objects.';return}
    resetStudy();selected=id;tab='Design';error='';drawer=expand
@@ -234,10 +250,10 @@
    attempt(()=>{
      const inserted=!doc.parts.some(i=>i.id===p.id)
      if(inserted){
-       transact(d=>d.parts.push(p))
+       transact(d=>addCopy(d,p,selected))
        recordPlacement(p)
      }else if(previewChange){
-       transact(d=>d.parts=withPiece(d,p).parts)
+       transact(d=>{unlink(d,p.id);d.parts=withPiece(d,p).parts})
        recordPlacement(p)
      }else{
        const original=doc.parts.find(i=>i.id===p.id)!
@@ -348,26 +364,26 @@
    const ctl=job=new AbortController(),id=selected,rev=revision
    const stale=()=>ctl.signal.aborted||rev!==revision||selected!==id||tab!=='Physics'
    try{
-    const [{simulate},{pushStudy,position,safePosition}]=await Promise.all([import('../../sdk/dynamics'),import('./push')])
-    if(stale())return
     const joint=kind==='entry'||kind==='hinge'||kind==='slide'?kind:undefined
-    const push=joint?undefined:pushStudy(doc,id,kind as Direction,rev)
-    const study=push?.study??motion(doc,id,joint!,rev)
+    const [{simulate},adapter]=await Promise.all([import('../../sdk/dynamics'),joint?import('./joints'):import('./push')])
+    if(stale())return
+    const push='pushStudy' in adapter?adapter.pushStudy(doc,id,kind as Direction,rev):undefined
+    const study='motion' in adapter?adapter.motion(doc,id,joint!,rev):push!.study
     const solved=await simulate(study,ctl.signal)
     if(stale()||solved.revision!==rev)return
     result=solved
     const hit=solved.frames.find(f=>f.contact)
     const obstacle=push&&hit?.hit!==undefined?push.labels[hit.hit]:undefined
     const contact=obstacle?'Contact with '+obstacle:hit?'Contact detected':'No obstruction'
-    const end=push?safePosition(doc,push,solved.frames):undefined
+    const end=push&&'safePosition' in adapter?adapter.safePosition(doc,push,solved.frames):undefined
     const start=performance.now()
     const frame=(time:number)=>{
       if(stale())return
       const i=Math.min(solved.frames.length-1,Math.floor(Math.max(0,time-start)*solved.hz/1000))
       const f=solved.frames[i],more=i<solved.frames.length-1
       let measure:string
-      if(push){
-       displaced=more?position(push,f):end??push.selected
+      if(push&&'position' in adapter){
+       displaced=more?adapter.position(push,f):end??push.selected
        const distance=Math.hypot(displaced.x-push.selected.x,displaced.z-push.selected.z)
        measure=kind+' · '+(distance*1000).toFixed(0)+' mm'
        scene?.update(withPiece(doc,displaced),undefined,undefined,more)
@@ -396,7 +412,7 @@
   if(dragging||turning)return
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)){
    if(e.key.toLowerCase()==='r'&&tab==='Design'&&!e.repeat)rotate(e.shiftKey?-90:90)
-   if(e.key==='d'&&part&&!busyEdit&&tab==='Design'&&!e.repeat)attempt(()=>arrange(duplicate(doc,part!)))
+   if(e.key.toLowerCase()==='d'&&part&&!busyEdit&&tab==='Design'&&!e.repeat)attempt(()=>arrange(duplicate(doc,part!,e.shiftKey)))
    if(e.key==='+'||e.key==='=')scene?.zoom(1.25)
    if(e.key==='-')scene?.zoom(.8)
    if(e.key==='0')changeView(view)
@@ -415,21 +431,12 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{scene?.visible(v);if(!v){opening++;scanning=measuring=undefined;resetStudy()}else if(shelf){try{shelf.refresh()}catch{error='Could not refresh saved components.'}}})
+   host.visible(v=>{awake=v;scene?.visible(v);if(!v){opening++;scanning=measuring=undefined;resetStudy()}else void loadShelf()})
    const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
    window.addEventListener('beforeunload',protect,{signal:host.signal})
-   const unregister=host.catalog.register({id:providerId,items,thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
+   const unregister=host.catalog.register({id:providerId,items,configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>images[providerId+'/'+i.id],preview:i=>insert(i.id as Kind),cancel,drag})
    entries=host.catalog.search()
-   let removeLocal:(()=>void)|undefined
-   try{
-    const local=shelf=new Shelf(localStorage)
-    removeLocal=host.catalog.register({id:savedProvider,items:local.items,
-      thumbnail:d=>images[providerId+'/'+local.find(d).recipe.kind],
-      preview:d=>{const p=restore(local.find(d),doc.room.width/2,doc.room.depth/2);insert(p.kind,p)},
-      drag:(d,phase,x,y)=>drag(d,phase,x,y,!incoming&&phase!=='cancel'?restore(local.find(d),0,0):undefined),
-      remove:d=>local.remove(d.id),cancel})
-   }catch{shelf=undefined}
-   return ()=>{removeLocal?.();unregister();stop();scene?.dispose()}
+   return ()=>{awake=false;removeLocal?.();unregister();stop();scene?.dispose()}
  })
 </script>
 <svelte:window onkeydown={keys}/>
@@ -526,7 +533,7 @@
     </div>
    {:else if preview}
     <div class="placingBar">
-     <span>{valid?preview.kind:'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
+     <span>{valid?preview.kind+(preview.link?' · linked':''):'Blocked by '+warning} · {preview.rotation}° · {precision(preview.x)} × {precision(preview.z)} m {impact}</span>
      {#if host.tracker&&navigator.xr}<button onclick={()=>openScan(true)}>AR</button>{/if}
      <button aria-label="Turn preview"  onclick={()=>rotate(90)}><Icon name="rotate"/></button>
      {#if !valid}<button onclick={findSpace}>Find space</button>{/if}
@@ -578,7 +585,7 @@
      <div class="sceneList">
       <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(doc.room.width*doc.room.depth)} m²</small></button>
       {#each doc.parts as item,i}
-       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.existing?'Existing · ':''}{item.finish}</small></button>
+       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if images[providerId+'/'+item.kind]}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}
      </div>
      <div class="eyebrow">{part?.kind??'Room'} properties
@@ -612,8 +619,24 @@
        <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Position in AR</button>
       {/if}
       {#if part.kind!=='Object'}
-       <button class="wide" disabled={busyEdit} onclick={saveDefinition}>Save to my components</button>
-       {#if part.definition}<small>Independent copy · v{part.definition.version} · {part.definition.id.slice(0,8)}</small>{/if}
+       <div class="controlrow">
+        <button disabled={busyEdit} title="Shift+D" onclick={()=>attempt(()=>arrange(duplicate(doc,part!,true)))}>Linked copy</button>
+        {#if part.link}<button disabled={busyEdit} onclick={()=>transact(d=>unlink(d,selected))}>Unlink</button>{/if}
+       </div>
+       {#if part.link}
+        <p>{doc.parts.filter(p=>p.link===part?.link).length} linked · Shared size and finish. Independent placement and physics.</p>
+       {:else}<small>Linked copies share size and finish in this room.</small>{/if}
+       <button class="wide" disabled={busyEdit} onclick={()=>loadShelf(part)}>Save to my components</button>
+       <button class="wide" aria-expanded={manage} onclick={()=>manage=!manage}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
+       {#if manage}
+        {#key part}
+         {#await import('./Groups.svelte')}
+          <p role="status">Loading…</p>
+         {:then groups}
+          <groups.default {doc} {part} {shelf} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
+         {:catch}<p role="alert">Could not load presets. Close and retry.</p>{/await}
+        {/key}
+       {/if}
       {/if}
       <details class="alignBox"><summary>Align to wall or centre</summary>
        <div class="choices">{#each sides as direction}
@@ -637,7 +660,7 @@
      {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
       <div class="controlrow">
-       <button disabled={busyEdit} onclick={()=>transact(d=>d.parts=d.parts.filter(i=>i.id!==selected))}>Remove</button>
+       <button disabled={busyEdit} onclick={()=>transact(d=>{unlink(d,selected);d.parts=d.parts.filter(i=>i.id!==selected)})}>Remove</button>
       </div>
       <button class="wide" disabled={!!draft||!!preview} onclick={()=>setTab('Physics')}>Test {part.kind.toLowerCase()} physics →</button>
      {/if}
@@ -711,7 +734,7 @@
       <p>Loading estimate…</p>
      {:then budget}
       {#key revision}
-       <budget.default {doc} {part} {params} {field} {revision} {applyRates} bind:rates draft={busyEdit} signal={host.signal}/>
+       <budget.default {doc} {part} {params} {field} {revision} {applyRates} choose={edit} bind:rates draft={busyEdit} signal={host.signal}/>
       {/key}
      {:catch}
       <p role="alert">Budget unavailable. Reopen the panel to retry.</p>

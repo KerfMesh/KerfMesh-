@@ -48,7 +48,7 @@ export class Suite {
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
       let inputs:Inputs|undefined
       const studio:Studio={
-        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id),
+        instance:id,signal:ctl.signal,catalog:new Catalog(meta.mode,()=>live()&&meta.grants.includes('library'),this.storage,id,()=>this.active===id&&meta.grants.includes('inputs')),
         tracker:meta.grants.includes('camera')?async(root,signal)=>{
           if(!live()||this.active!==id||document.hidden||!target.target.contains(root)||!navigator.xr)
             throw Error('Inactive tracking session')

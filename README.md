@@ -5,7 +5,30 @@ Use Apps to switch, or open `?app=kerfmesh.viewer` or `?app=kerfmesh.drawing`.
 Viewer examples still open directly. Disabling Interior restores Viewer startup.
 The standalone build remains the offline Viewer.
 
-### Interior Designer · 0.13.0 preview
+### Interior Designer · 0.14.0 preview
+
+In **Library**, filter by material and choose **Configure**. Adjust width,
+depth, height, finish and mass. **Preview changes** creates a placement
+preview. **Place** commits it. The original definition stays unchanged.
+
+Use **Linked copy** (Shift+D) to share size and finish. **Duplicate** (D)
+makes an independent piece. In **Links and presets**, link matching pieces
+already in the room or jump to another member. **Unlink** detaches one.
+Position, rotation, purchase status and physics stay local to each piece.
+Edit a shared parameter in **Inputs → Linked** to see every affected row.
+One blocked member cancels the entire edit. Undo restores the whole set.
+
+In **Budget**, choose a finish to preview the revised room total and
+apply or cancel. The furniture CSV includes group and preset information.
+Estimates use the current rate card. Default prices are illustrative.
+
+To revise a preset, place it from **My components**, edit it, then choose
+**Links and presets → Check for update → Save new preset version**.
+This changes future placements on this device. Older rooms retain their
+saved copies. Check for an update to review fit and price, then apply the
+new size and finish to the selected piece or linked set. Applying an
+update keeps local physics. Undo reverts the room. The device library retains its latest version.
+Use this version or later to reopen rooms with revised presets.
 
 Choose **Apps and add-ins → Open project** to open a .kmi file alongside
 your current design. Switch between the two from **Running**. A disabled

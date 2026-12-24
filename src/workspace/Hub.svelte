@@ -1,7 +1,7 @@
 <script lang="ts">
   import {trackPlacement} from '../sdk/drag'
   import type { Suite } from './suite.svelte'
-  import { Inputs as InputRegistry,type Panel,type Proposal,type Value } from '../sdk/studio'
+  import { Inputs as InputRegistry,type Panel,type Proposal,type Value,type Provider,type Definition } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement
   let finder:HTMLInputElement
@@ -46,11 +46,32 @@
     }
     return [...result]
   })
+  let material=$state(''),supplier=$state(''),source=$state('')
+  let configuring=$state.raw<{item:Definition;load:ReturnType<typeof loadEditor>}>()
+  async function loadEditor(provider:Provider,item:Definition){
+    const [editor,registry]=await Promise.all([import('./Configure.svelte'),ctx!.catalog.configure(provider,item)])
+    return {editor:editor.default,registry}
+  }
+  const available=$derived.by(()=>{
+    void suite.version
+    return suite.page==='Library'?ctx?.catalog.search()??[]:[]
+  })
+  const facets=$derived([
+    {title:'Material',items:[...new Set(available.flatMap(r=>r.item.materials??[]))],active:material},
+    {title:'Supplier',items:[...new Set(available.flatMap(r=>r.item.supplier?[r.item.supplier]:[]))],active:supplier},
+    {title:'Source',items:[...new Set(available.map(r=>r.provider.id))],active:source}
+  ])
+  function narrow(title:string,value:string){
+    if(title==='Material')material=value
+    if(title==='Supplier')supplier=value
+    if(title==='Source')source=value
+    limit=12;configuring=undefined
+  }
   const entries=$derived.by(()=>{
     void suite.version
     const catalog=ctx?.catalog
     if(!catalog||suite.page!=='Library')return []
-    const rows=catalog.search(query).filter(({item:i,provider:p})=>!filter||
+    const rows=catalog.search(query,'',{material,supplier,provider:source}).filter(({item:i,provider:p})=>!filter||
       (filter==='Recent'?catalog.recent.includes(p.id+'/'+i.id):filter==='Favorites'?favorites.includes(p.id+'/'+i.id):filter===i.category))
     const index=(r:typeof rows[number])=>catalog.recent.indexOf(r.provider.id+'/'+r.item.id)
     return filter==='Recent'?rows.sort((a,b)=>index(a)-index(b)):rows
@@ -60,6 +81,8 @@
   const favoriteKey=$derived('km.favorites.'+suite.active)
   $effect(()=>{
     const tab=suite.page
+    configuring=undefined
+    material=supplier=source=''
     if(!tab){modal.close();return}
     query=error=category='';limit=12;draft=undefined;filter=tab==='Inputs'?'Recent':''
     try{const list=JSON.parse(localStorage.getItem(favoriteKey)??'[]');favorites=Array.isArray(list)?list.slice(0,100):[]}catch{favorites=[]}
@@ -73,10 +96,12 @@
   function edit(id:string,v:Value){
     if(!inputs)return
     draft??=inputs.propose({})
+    const fields=inputs.schema().fields,link=fields.find(f=>f.id===id)?.link
+    if(link)for(const f of fields)if(f.link===link)delete draft.changes[f.id]
     draft.changes[id]=v
   }
   function action(fn:()=>void) {
-    try {fn();error='';draft=undefined;suite.version++}catch(e){error=(e as Error).message}
+    try {fn();error='';draft=undefined;suite.version++}catch(e){error=(e as Error).message;suite.version++}
   }
   function close(){suite.open()}
 </script>
@@ -137,12 +162,23 @@
       {:else}<p>No packages match. Only trusted bundled apps are supported.</p>{/each}
     {:else if suite.page==='Library'}
       <div class="tabs">
-        {#each ['','Recent','Favorites',...new Set(ctx?.catalog.search().map(i=>i.item.category))] as opt}
+        {#each ['','Recent','Favorites',...new Set(available.map(i=>i.item.category))] as opt}
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>
         {/each}
       </div>
+      {#each facets as facet}
+       {#if facet.items.length>1||facet.active}
+        <div class="tabs" role="group" aria-label={facet.title}>
+         <small>{facet.title}</small>
+         {#each facet.items as option}
+          <button aria-pressed={facet.active===option} onclick={()=>narrow(facet.title,facet.active===option?'':option)}>{option}</button>
+         {/each}
+        </div>
+       {/if}
+      {/each}
       <div class="tabs">
-       <small>{entries.length} components</small>
+       <small>{entries.length} {entries.length===1?'component':'components'}</small>
+       {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=12;configuring=undefined}}>Clear filters</button>{/if}
        <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}>{grid?'List view':'Grid view'}</button>
       </div>
       <div class={['catalogList',{grid}]}>
@@ -164,11 +200,23 @@
             <button class="go" style:touch-action="none" title={provider.drag?'Drag into the workspace or click to preview':undefined}
               onpointerdown={e=>trackPlacement(e,ctx!.catalog,provider,item,close)}
               onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>Preview {item.name}</button>
+            {#if provider.configure}
+             <button aria-expanded={configuring?.item===item} onclick={()=>configuring=configuring?.item===item?undefined:{item,load:loadEditor(provider,item)}}>Configure</button>
+            {/if}
             <button aria-pressed={favorites.includes(key)} onclick={()=>pin(key)}>Favorite</button>
             {#if provider.remove}
              <button onclick={()=>{if(confirm('Remove this saved definition from this device? Placed copies will stay in your designs.'))action(()=>ctx!.catalog.remove(provider,item))}}>Remove saved</button>
             {/if}
            </div>
+           {#if configuring?.item===item}
+            {#await configuring.load}
+             <p role="status">Loading parameters…</p>
+            {:then loaded}
+             <loaded.editor registry={loaded.registry} {close} cancel={()=>configuring=undefined}/>
+            {:catch}
+             <p role="alert">Parameters unavailable. Choose the component again.</p>
+            {/await}
+           {/if}
           </div>
         </section>
       {:else}<p>No matching components in this workspace.</p>{/each}
@@ -176,7 +224,7 @@
       {#if entries.length>limit}<button onclick={()=>limit+=12}>Show 12 more</button>{/if}
     {:else if inputs}
       <div class="tabs">
-        {#each ['Recent','Frequent','Pinned','All inputs'] as opt}
+        {#each ['Recent','Frequent','Pinned','Linked','All inputs'] as opt}
           <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt}</button>
         {/each}
       </div>
@@ -185,8 +233,8 @@
         <details open>
           <summary>{path}</summary>
           {#each children as {field:f,value:live,usage} (f.id)}
-            {const value=$derived(draft?.changes[f.id]??live)}
-            <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}<small>{usage.count} uses · {live}</small></label>
+            {const value=$derived(draft?.changes[f.id]??review?.changes?.find(c=>c.field.id===f.id)?.to??live)}
+            <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}{f.link?' · linked':''}<small>{usage.count} uses · {live}</small></label>
               {#if f.type==='choice'}
                 <select id={'km-'+f.id} disabled={f.readonly} value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}>{#each f.choices??[] as option}<option>{option}</option>{/each}</select>
               {:else if f.type==='boolean'}
@@ -222,7 +270,7 @@
       <button disabled={!!draft} onclick={()=>action(()=>inputs?.undo())}>Undo</button>
       <button disabled={!!draft} onclick={()=>action(()=>inputs?.redo())}>Redo</button>
       <button class="end" onclick={()=>action(()=>{})}>Cancel</button>
-      <button class="go" disabled={!draft||!!review?.error} onclick={()=>action(()=>inputs?.apply(draft!))}>Apply {draft?Object.keys(draft.changes).length:''}</button>
+      <button class="go" disabled={!draft||!!review?.error} onclick={()=>action(()=>inputs?.apply(draft!))}>Apply {review?.changes?.length??''}</button>
     </div>
   {/if}
 </dialog>

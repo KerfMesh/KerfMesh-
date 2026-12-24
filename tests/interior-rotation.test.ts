@@ -1,8 +1,9 @@
+import {motion} from '../src/addins/interior/joints'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Journal,rotateXZ,separation,footprint} from '../src/sdk/space'
 import {solve} from '../src/sdk/solve'
-import {sample,make,validate,quote,box,change,fields,motion,clearance,decode,fits} from '../src/addins/interior/design'
+import {sample,make,validate,quote,box,change,fields,clearance,decode,fits} from '../src/addins/interior/design'
 import {compose} from '../src/addins/interior/scene'
 import {angle,nearest} from '../src/addins/interior/layout'
 

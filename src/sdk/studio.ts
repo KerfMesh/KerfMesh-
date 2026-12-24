@@ -1,3 +1,4 @@
+import {linkedEdits} from './linked'
 import type { ApplicationManifest, ApplicationMode } from '../platform'
 
 export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'
@@ -17,7 +18,7 @@ export type Changes=Record<string,Value>
 export interface Field {
   id:string; target:string; path:string[]; label:string; unit:string
   type:'number'|'choice'|'boolean'|'text'; min?:number; max?:number; step?:number
-  scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
+  link?:string;scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
   choices?:string[]; sensitive?:boolean; readonly?:boolean; description?:string
 }
 export interface Binding {
@@ -87,7 +88,7 @@ export class Inputs {
   list(mode:string,query='') {
     const rows=this.schema().fields.filter(f=>[...f.path,f.label,f.unit].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     const usage=(f:Field)=>this.usage(f.id)
-    return rows.filter(f=>mode==='All inputs'||(mode==='Pinned'?usage(f).pin:usage(f).count>0))
+    return rows.filter(f=>mode==='All inputs'||(mode==='Linked'?!!f.link:mode==='Pinned'?usage(f).pin:usage(f).count>0))
       .sort((a,b)=>mode==='All inputs'?0:(mode==='Frequent'?usage(b).count-usage(a).count:0)||usage(b).time-usage(a).time)
   }
   usage(id:string) {return this.uses.get(id)??{count:0,time:0,pin:false}}
@@ -113,11 +114,12 @@ export class Inputs {
     this.require()
     const s=this.schema()
     if (p.binding!==this.binding || p.document!==s.document || p.revision!==s.revision) throw Error('Document changed. Cancel and try again.')
-    const keys=Object.keys(p.changes)
+    const changes=linkedEdits(s.fields,p.changes)
+    const keys=Object.keys(changes)
     if (!keys.length) return []
     const index=new Map(s.fields.map(f=>[f.id,f]))
     const rows=keys.map(id=>{
-      const f=index.get(id),v=p.changes[id]
+      const f=index.get(id),v=changes[id]
       if (!f || f.readonly) throw Error('Unavailable input')
       if (f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<(f.min??-Infinity)||v>(f.max??Infinity)
         :f.type==='choice'?typeof v!=='string'||!f.choices?.includes(v)
@@ -126,7 +128,7 @@ export class Inputs {
       return {field:f,from:this.source.read(id),to:v}
     })
     if(new Set(rows.map(r=>r.field.scope??'document')).size>1)throw Error('Apply separate scopes independently.')
-    this.source.validate?.({...p.changes})
+    this.source.validate?.(changes)
     return rows
   }
   apply(p:Proposal){
@@ -134,10 +136,10 @@ export class Inputs {
     if(!rows.length)return
     this.require()
     if(this.source.revision()!==p.revision)throw Error('Document changed. Cancel and try again.')
-    this.source.commit({...p.changes})
+    this.source.commit(Object.fromEntries(rows.map(r=>[r.field.id,r.to])))
     if (this.track) {
       for(const {field} of rows) {
-        if(field.trackable===false)continue
+        if(field.trackable===false||!Object.hasOwn(p.changes,field.id))continue
         const id=field.id
         const u=this.usage(id)
         this.uses.set(id,{...u,count:Math.min(u.count+1,999999),time:this.last=Math.max(Date.now(),this.last+1)})
@@ -155,6 +157,7 @@ export interface Provider {
   id:string
   items:readonly Definition[]
   preview(item:Definition):void
+  configure?(item:Definition):Promise<Binding>
   remove?(item:Definition):void
   thumbnail?(item:Definition):string|undefined
   drag?(item:Definition,phase:'move'|'drop'|'cancel',clientX:number,clientY:number):void
@@ -170,7 +173,7 @@ export class Catalog {
     try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
   }
   private providers=new Map<string,Provider>()
-  constructor(private mode:ApplicationMode,private allowed:()=>boolean,private storage?:Persistence,private namespace=''){
+  constructor(private mode:ApplicationMode,private allowed:()=>boolean,private storage?:Persistence,private namespace='',private canConfigure:()=>boolean=allowed){
     try{
       const data=JSON.parse(storage?.getItem('km.recent.'+namespace)??'[]')
       if(Array.isArray(data))this.recent=data.filter(k=>typeof k==='string'&&k.length<=200).slice(0,20)
@@ -182,17 +185,30 @@ export class Catalog {
     this.providers.set(p.id,p)
     return ()=>{if(this.providers.get(p.id)===p){this.providers.delete(p.id);p.cancel()}}
   }
-  search(q='',category='') {
+  search(q='',category='',facets:{material?:string;supplier?:string;provider?:string}={}) {
     if(!this.allowed())return []
     return [...this.providers.values()].flatMap(provider=>provider.items
-      .filter(i=>(this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
+      .filter(i=>(!facets.material||i.materials?.includes(facets.material))&&
+        (!facets.provider||facets.provider===provider.id)&&(!facets.supplier||facets.supplier===i.supplier)&&
+        (this.mode==='hybrid'||this.mode===i.mode)&&(!category||i.category===category)&&
         [i.name,i.id,i.version,provider.id,i.supplier??'',i.category,...i.tags,...(i.materials??[])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
       .map(item=>({item,provider})))
+  }
+  async configure(provider:Provider,item:Definition){
+    const version=item.version
+    const available=()=>this.canConfigure()&&version===item.version&&this.search().some(r=>r.provider===provider&&r.item===item)
+    if(!provider.configure||!available())throw Error('Unavailable definition')
+    const binding=await provider.configure(item)
+    if(!available())throw Error('Definition changed. Choose the component again.')
+    const inputs=new Inputs(this.namespace+'.placement',binding,available)
+    inputs.history(false)
+    return inputs
   }
   remove(provider:Provider,item:Definition){
     if(!provider.remove||!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')
     provider.remove(item)
     this.recent=this.recent.filter(k=>k!==provider.id+'/'+item.id)
+    try{this.storage?.setItem('km.recent.'+this.namespace,JSON.stringify(this.recent))}catch{/* optional */}
   }
   preview(provider:Provider,item:Definition) {
     if(!this.search().some(r=>r.provider===provider&&r.item===item))throw Error('Unavailable definition')

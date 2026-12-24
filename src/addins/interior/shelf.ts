@@ -1,9 +1,9 @@
-import {make,sample,validate,type Item} from './design'
+import {make,sample,validate,validPresetVersion,type Item} from './design'
 import type {Definition} from '../../sdk/studio'
 
 type Recipe=Pick<Item,'kind'|'width'|'height'|'depth'|'finish'|'mass'|'pushForce'|'forceHeight'|'insetMm'|'load'>
-type Saved=Definition & {recipe:Recipe}
-const key='kerfmesh.interior.library.1'
+export type Saved=Definition & {recipe:Recipe}
+import {libraryKey as key} from './library-key'
 function recipe(p:Recipe):Recipe{
  const {kind,width,depth,height,finish,mass,pushForce,forceHeight=50,insetMm=kind==='Cabinet'?64:0,load}=p
  if(kind==='Object')throw Error('Choose a library definition before saving a generic shape.')
@@ -12,13 +12,14 @@ function recipe(p:Recipe):Recipe{
 export function restore(item:Saved,x:number,z:number){
  return {...make(item.recipe.kind,x,z),...recipe(item.recipe),definition:{id:item.id,version:item.version}}
 }
-function definition(input:Recipe,id:string):Saved{
- if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Invalid saved definition')
+function definition(input:Recipe,id:string,version="1.0.0"):Saved{
+ if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)||!validPresetVersion(version))throw Error('Invalid saved definition')
  const r=recipe(input)
  const doc=sample()
+ doc.room.openings=false
  doc.parts=[{...make(r.kind,2.8,2.2),...r}]
  validate(doc)
- return {id,version:'1.0.0',name:r.kind+' · '+r.finish,category:'My components',mode:'3d',tags:[r.kind,r.finish],
+ return {id,version,name:r.kind+' · '+r.finish,category:'My components',mode:'3d',tags:[r.kind,r.finish],
   materials:[r.finish],symbol:'◇',recipe:r,description:r.width+' × '+r.depth+' × '+r.height+' m · '+r.mass+' kg'}
 }
 // Local snapshots retain dimensions and selected settings. No placement, measurement
@@ -31,8 +32,8 @@ export class Shelf {
   const rows=JSON.parse(text)
   if(!Array.isArray(rows)||rows.length>64)throw Error('Cannot read saved components.')
   for(const r of rows){
-   if(r?.version!=='1.0.0'||this.items.some(i=>i.id===r.id))throw Error('Unsupported saved component version.')
-   this.items.push(definition(r.recipe,r.id))
+   if(!validPresetVersion(r?.version)||this.items.some(i=>i.id===r.id))throw Error('Unsupported saved component version.')
+   this.items.push(definition(r.recipe,r.id,r.version))
   }
  }
  private write(next:Saved[]){
@@ -50,8 +51,20 @@ export class Shelf {
   if(this.items.some(i=>JSON.stringify(i.recipe)===JSON.stringify(d.recipe)))return
   this.write([d,...this.items])
  }
- remove(id:string){
+ revise(p:Item){
+  const ref=p.definition
   this.refresh()
+  const current=this.items.find(i=>i.id===ref?.id)
+  if(!ref||!current||current.version!==ref.version||current.recipe.kind!==p.kind)
+   throw Error('Preset changed or unavailable. Review it again.')
+  const updated=definition(p,current.id,'1.0.'+(Number(current.version.split('.')[2])+1))
+  if(JSON.stringify(updated.recipe)===JSON.stringify(current.recipe))throw Error('No changes to save.')
+  this.write(this.items.map(i=>i===current?updated:i))
+  return updated
+ }
+ remove(id:string,version?:string){
+  this.refresh()
+  if(version&&!this.items.some(i=>i.id===id&&i.version===version))throw Error('Preset changed. Review it again.')
   this.write(this.items.filter(i=>i.id!==id))
  }
  find(d:Definition){

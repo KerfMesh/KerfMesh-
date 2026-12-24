@@ -2,6 +2,32 @@
 
 ## Main branch
 
+### v68 · E1, E2, E15, E16, E25, E28, E34 · Linked furniture and library presets
+
+1. Place a linked copy by button or Shift+D.
+2. Link matching independent pieces already in the room.
+3. Navigate a group and detach an individual member.
+4. Filter linked inputs and review all affected fields before a single commit.
+5. Narrow the catalog by material, source or supplier when metadata is available.
+6. Configure size, finish and mass before placement using a scoped SDK binding.
+7. Save a versioned revision of a local preset.
+8. Review fit and cost before adopting revised dimensions and finish.
+9. Compare available finishes for the selected piece or group and stage a choice.
+10. Export group labels and preset versions with the furniture inventory.
+
+93 focused checks passed, including linked edit rejection, version conflicts,
+workspace lifecycle, room capture, costing and joint physics. Both production
+builds passed. Interior entry measured 29.70 kB gzip in Vite. Cabinet rendering
+reads panel dimensions directly. Push and joint adapters load independently.
+
+Desktop browser checks covered a 1.14 m Sage sofa, matching cabinets, linked
+field discovery, finish comparison and Undo. Two Walnut cabinets changed to
+Oak reduced the illustrative room total by ₹3,266.14. Drawer travel was
+376.0 mm. Physical phones, full regression and remote libraries remain open.
+Presets keep only their latest version on this device. Existing projects
+retain local snapshots. No marketplace or external agent execution.
+
+
 ### v67 · E1, E2, E15, E16, E28 · Opening add-in projects in separate workspaces
 
 ADD-01 / ADD-02 / DOC-01. Apps resolves a bounded JSON project against

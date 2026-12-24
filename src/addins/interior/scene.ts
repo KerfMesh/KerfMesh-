@@ -1,6 +1,6 @@
 import type { Design,Item } from './design'
 import {rotateXZ} from '../../sdk/space'
-import { door,motion,windowOpening } from './design'
+import { door,cabinetPanel,windowOpening } from './design'
 export type Pose={id:string;kind:'hinge'|'slide'|'entry';value:number}
 export type Shape={x:number;y:number;z:number;w:number;h:number;d:number;tint?:number;mat:string;form:string;ry:number;rz:number;owner:number}
 export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
@@ -99,7 +99,7 @@ export function compose(design:Design,pose?:Pose,plan=false,ghost?:Item){
    for(const u of [-.5,-.04,.5])put(x+u*(w-.025),h/2+.055,z,.025,h-.16,d-.022,f)
    put(x,h/2+.05,z-d/2+.012,w-.025,h-.16,.021,'Espresso')
    put(x,h*.51,z,w*.46,.022,d-.05,f)
-   const panel=motion(p===ghost?{...design,parts:[p]}:design,p.id,'hinge',0).body
+   const panel=cabinetPanel(p)
    const a=pose?.id===p.id&&pose.kind==='hinge'?pose.value:0
    swing(panel.center[0]-panel.size[0]/2,panel.center[1],front,panel.size[0],panel.size[1],.02,a,f)
    const slide=pose?.id===p.id&&pose.kind==='slide'?pose.value:0

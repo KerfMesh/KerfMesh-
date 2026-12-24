@@ -1,8 +1,9 @@
+import {motion} from '../src/addins/interior/joints'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {solve} from '../src/sdk/solve'
 import {Journal} from '../src/sdk/space'
-import {make,fields,change,decode,motion,validate,quote,sample,fits} from '../src/addins/interior/design'
+import {make,fields,change,decode,validate,quote,sample,fits} from '../src/addins/interior/design'
 import {pushStudy,safePosition} from '../src/addins/interior/push'
 import {withPiece} from '../src/addins/interior/layout'
 

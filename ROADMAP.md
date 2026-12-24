@@ -4,6 +4,9 @@ Use the [epic register](EPICS.md) for scope, current evidence and acceptance gat
 
 ## Delivery order
 
+- [x] INPUT-01 / LIB-01 / INT-01 / COST-01 — Linked room copies, shared parameter review, filterable component configuration, device preset revisions and finish comparison. See v68 evidence in PROGRESS.md.
+- [ ] Extend preset revision checks to asynchronous providers. Verify touch placement, accessibility, browser storage limits and independent supplier data before broader rollout.
+
 - [x] Opening add-in projects in separate workspaces — Preserves unsaved edits and checks local file grants and versions.
 
 - [x] Add-in download recovery — Covers a one-time local module retry, cancellation and isolated activation.

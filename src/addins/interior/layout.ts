@@ -36,11 +36,32 @@ export function align(d:Design,p:Item,side:Side){
  const z=side==='Back'?r.z:side==='Front'?d.room.depth-r.z:side==='Centre'?d.room.depth/2:p.z
  return {...p,x:+x.toFixed(8),z:+z.toFixed(8)}
 }
-export function duplicate(d:Design,p:Item){
+export function duplicate(d:Design,p:Item,linked=false){
  if(d.parts.length>=32)throw Error('This preview supports 32 items.')
  const copy={...p,id:crypto.randomUUID(),existing:p.kind==='Object',source:'Design',uncertainty:0}
+ if(linked){
+  if(p.kind==='Object')throw Error('Choose a component first.')
+  copy.link=p.link??crypto.randomUUID()
+ }else delete copy.link
  delete copy.observations
  return nearest(d,copy)??copy
+}
+// Create the group only when placement is confirmed. A cancelled preview
+// must not alter the source occurrence or leave a one-member group.
+export function addCopy(d:Design,next:Item,sourceId:string){
+ if(next.link){
+  const source=d.parts.find(p=>p.id===sourceId)
+  if(!source||source.link&&source.link!==next.link)throw Error('Source changed. Duplicate again.')
+  source.link=next.link
+ }
+ d.parts.push({...next})
+}
+export function unlink(d:Design,id:string){
+ const item=d.parts.find(p=>p.id===id)
+ if(!item?.link)return
+ const others=d.parts.filter(p=>p.id!==id&&p.link===item.link)
+ delete item.link
+ if(others.length===1)delete others[0].link
 }
 export function withPiece(d:Design,p:Item){
  const parts=d.parts.slice(),index=parts.findIndex(i=>i.id===p.id)
