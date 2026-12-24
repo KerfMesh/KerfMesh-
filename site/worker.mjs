@@ -1,3 +1,6 @@
+import {dashboard,report,recordOpen} from './analytics.mjs'
+import {clientId,configuredClient,setClient,clientForm} from './settings.mjs'
+import {hasGoogleToken,exchangeGoogle,googleButton,googleUser,googleLogout} from './google.mjs'
 // Only mounted behind Sites dispatch. Never trust browser-provided user IDs.
 const shell=/*HOSTED_HTML*/''
 const accountHeaders={
@@ -25,18 +28,20 @@ footer{border-top:1px solid #dedfe1;margin-top:28px;padding-top:19px;font-size:1
  {status,headers:{...accountHeaders,'Content-Type':'text/html; charset=utf-8',
  'Referrer-Policy':'strict-origin-when-cross-origin'}})
 }
-function account(signedIn,member){
- if(!signedIn)return page('Sign up or sign in',`<p>Use your ChatGPT account to join KerfMesh. You can also create an account on the next screen.</p>
+function account(signedIn,member,google,configured,owner){
+ const admin=owner?'<p><a href="/analytics">Owner analytics →</a></p>':''
+ const provider=configured&&!google?'<a class="primary" href="/google">Continue with Google</a>':''
+ if(!signedIn)return page('Sign up or sign in',provider+`
  <a class="primary" href="/signin-with-chatgpt?return_to=%2Faccount" target="_top">Continue with ChatGPT</a>
- <small>To use your Google account, select <b>Continue with Google</b> on the sign-in screen if available.</small>
  <small>Project files stay on your device. Return to your original tab to finish saving.</small>`)
- const logout='<p><a href="/signout-with-chatgpt?return_to=%2Faccount" target="_top">Sign out</a></p>'
+ const logout=admin+(google?'<form method="post" action="/api/google/logout"><button class="primary">Sign out of Google on KerfMesh</button></form>':
+  '<p><a href="/signout-with-chatgpt?return_to=%2Faccount" target="_top">Sign out</a></p>'+provider)
  if(member)return page('You’re signed in','<p>Return to your original KerfMesh tab and choose <b>Save to device</b>. You can close this tab.</p>'+logout)
  return page('Join KerfMesh',`<p>Finish signup to skip the invitation on future saves. KerfMesh stores a site-specific account ID and signup date. Projects stay on your device.</p>
  <form method="post" action="/api/join"><button class="primary">Create KerfMesh account</button></form>`+logout)
 }
-const privacy=`<p>KerfMesh counts workspace page loads by day in India. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
- <p>ChatGPT manages sign-in. KerfMesh stores your site-specific ID and signup date only when you choose to join. The app does not save your email or password in its database.</p>
+const privacy=`<p>KerfMesh counts workspace page loads and application opens by day in India. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
+ <p>Site sign-in uses ChatGPT or, when enabled, Google directly. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Each provider has a separate membership. KerfMesh stores your site-specific ID and signup date only when you choose to join. The app does not save your email or password in its database.</p>
  <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. You can save without an account.</p>
  <p><a href="/account">Manage sign-in</a></p>`
 function identity(request){
@@ -45,6 +50,25 @@ function identity(request){
 }
 async function registered(db,id){
  return !!id&&!!await db.prepare('SELECT 1 FROM members WHERE site_user_id = ?').bind(id).first()
+}
+function isOwner(request,env){
+ const configured=env.KERFMESH_OWNER_EMAIL?.trim().toLowerCase()
+ return !!configured&&!!identity(request)&&request.headers.get('oai-authenticated-user-email').trim().toLowerCase()===configured
+}
+async function analytics(request,env){
+ const url=new URL(request.url)
+ const setup=url.pathname==='/analytics/google'
+ if(request.method!==(setup?'POST':'GET'))return json({error:'Method not allowed'},405)
+ if(!identity(request))return page('Owner access','<p>Sign in with the site owner account to view analytics.</p><a class="primary" href="/signin-with-chatgpt?return_to=%2Fanalytics" target="_top">Owner sign-in</a>',401)
+ if(!isOwner(request,env))return page('Access denied','<p>Only the site owner can view analytics.</p>',403)
+ try{
+  if(setup){
+   if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin'},403)
+   return go('/analytics?setup='+(await setClient(request,env)?'saved':'invalid')+'#google')
+  }
+  const data=await report(env.DB,url.searchParams.get('days'))
+  return dashboard(data,accountHeaders,clientForm(await configuredClient(env),!!clientId(env),url.searchParams.get('setup')))
+ }catch{return page('Analytics unavailable','<p>Please try again later.</p>',503)}
 }
 export default {
  async fetch(request,env){
@@ -56,16 +80,27 @@ export default {
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}})
   }
   if(path==='/privacy'&&read)return page('Privacy',privacy)
-  if(!['/account','/api/visit','/api/session','/api/join'].includes(path)){
+  if(path==='/analytics'||path==='/analytics/google')return analytics(request,env)
+  if(!['/google','/account','/api/visit','/api/session','/api/join','/api/open-app','/api/google','/api/google/logout'].includes(path)){
    if(env.ASSETS&&(read||method==='HEAD'))return env.ASSETS.fetch(request)
    return json({error:'Not found'},404)
   }
-  const write=path==='/api/visit'||path==='/api/join'
+  const write=path!=='/google'&&path!=='/account'&&path!=='/api/session'
   if(method!==(write?'POST':'GET'))return json({error:'Method not allowed'},405)
   if(write&&h.get('Origin')!==origin)return json({error:'Invalid origin'},403)
-  const id=identity(request)
+  if(path==='/api/google/logout')return googleLogout(go('/account'))
   try{
    const db=env.DB
+   if(path==='/api/open-app'){
+    if(h.get('X-KerfMesh')!=='1'||!await recordOpen(db,h.get('X-KerfMesh-App')))return json({error:'Invalid application'},400)
+    return json({recorded:true})
+   }
+   const client=hasGoogleToken(request)||['/account','/google','/api/google'].includes(path)?await configuredClient(env):''
+   if(path==='/google')return client?googleButton(client,page):go('/account')
+   if(path==='/api/google')return exchangeGoogle(request,client,json)
+   const google=client&&await googleUser(request,client)
+   if(hasGoogleToken(request)&&!google&&['/api/join','/account'].includes(path))return googleLogout(go('/account'))
+   const id=google||identity(request)
    if(path==='/api/join'){
     if(!id)return go('/account')
     await db.prepare('INSERT INTO members(site_user_id) VALUES (?) ON CONFLICT(site_user_id) DO NOTHING').bind(id).run()
@@ -76,9 +111,9 @@ export default {
     await db.prepare("INSERT INTO daily_visits(day_ist,hits) VALUES(date('now','+330 minutes'),1) ON CONFLICT(day_ist) DO UPDATE SET hits=hits+1").run()
    }
    const member=await registered(db,id)
-   return path==='/account'?account(!!id,member):json({member})
+   return path==='/account'?account(!!id,member,!!google,!!client,isOwner(request,env)):json({member})
   }catch{
-   if(path==='/account'||path==='/api/join')return page('Account unavailable','<p>Return to the editor to save locally or <a href="/account">retry sign-in</a>.</p>',503)
+   if(path==='/google'||path==='/account'||path==='/api/join')return page('Account unavailable','<p>Return to the editor to save locally or <a href="/account">retry sign-in</a>.</p>',503)
    return json({error:'Service unavailable'},503)
   }
  }

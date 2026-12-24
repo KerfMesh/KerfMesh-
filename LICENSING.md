@@ -7,6 +7,10 @@ OCCT is a candidate under LGPL-2.1 with an additional exception; assess exact re
 Keep third-party notices, required license texts and source/relinking materials as applicable. Audit assets, fonts, sample models, datasets and generated code. No proprietary format reverse engineering or commercial translator use without legal review. Patent and trademark clearance for specialized techniques and KerfMesh branding before commercial launch.
 Repository visibility does not establish a license. Project outbound license requires owner decision; do not select one automatically. Public hosting eligibility and commercial terms require review. This policy is not a legal clearance or legal opinion.
 
+## ADR 2026-12-24 · Optional hosted Google sign-in
+
+Use the [Google Identity Services provider button](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) on the dedicated Google page when configured. Google serves its current script directly from https://accounts.google.com/gsi/client and controls its updates. No Google scripts, logos or npm packages are copied, modified or distributed in the builds. The Worker uses Web Crypto and Google's published public keys for verification. Review Google service terms, branding, consent and privacy requirements before commercial launch. This integration leaves the project license undecided.
+
 ## ADR 2026-12-23 · Bounded joint studies
 
 Use @dimforge/rapier3d-compat 0.12.0 from the locked npm tarball for the

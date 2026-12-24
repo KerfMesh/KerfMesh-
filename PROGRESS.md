@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v90 · Owner analytics and direct Google sign-in
+
+- [Owner reporting](site/analytics.mjs) shows 7, 30 or 90 days in IST. Conversion counts new memberships per 100 page hits. App rankings count successful activations beginning with v90. The [owner gate](site/worker.mjs) checks the managed identity before reading the database.
+- [Direct Google sign-in](site/google.mjs) for visitors requires [owner setup](site/README.md). Provider accounts remain separate. Google sign-in cannot grant owner access. Guest downloads stay available.
+- 143 focused tests passed including [access, aggregation, configuration and simulated Google credentials](tests/analytics90.test.mjs). Both builds passed. The Interior entry is 30,473 compressed bytes. Dashboard layout checked with sample data. Real owner sign-in and live Google signup still need verification. The 17 existing checklist items remain open.
+
 ### v89 · Hosted signup, visit counts and search metadata
 
 - The hosted workspace offers [optional signup](site/README.md) on project saves, with direct local downloads for guests. The provider is ChatGPT. Google is an option on eligible provider login screens. Direct Google OAuth and an end-to-end real-account trial remain unverified.

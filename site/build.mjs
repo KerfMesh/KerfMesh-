@@ -16,6 +16,7 @@ assert.ok(shell.includes('data-km-service')&&shell.includes('application/ld+json
 writeFileSync(file('dist/client/index.html'),shell)
 cpSync(file('.openai/hosting.json'),file('dist/.openai/hosting.json'))
 cpSync('site/drizzle',file('dist/.openai/drizzle'),{recursive:true})
-const worker=read('site/worker.mjs').replace("/*HOSTED_HTML*/''",()=>JSON.stringify(shell))
+const modules=['analytics','google','settings'].map(m=>read('site/'+m+'.mjs').replace(/^export /gm,'')).join('\n')
+const worker=modules+'\n'+read('site/worker.mjs').replace(/^import .*$/gm,'').replace("/*HOSTED_HTML*/''",()=>JSON.stringify(shell))
 assert.ok(worker.includes('data-km-service'))
 writeFileSync(file('dist/server/index.js'),worker)

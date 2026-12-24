@@ -1,4 +1,4 @@
-import {offerAccount} from './access'
+import {offerAccount,openedApp} from './access'
 import {Contributions} from '../sdk/extensions'
 import {Checkpoint,RecoveryStore} from '../sdk/recovery'
 import { ProjectError,readProject,type LocalProject } from '../sdk/addin-project'
@@ -151,6 +151,7 @@ export class Suite {
         if(project)this.projects.set(id,project)
       }
       await this.workspace.show(id)
+      openedApp(m.id,this.active,id)
       this.failed.delete(m.id)
       this.active=id
       for(const [key,p] of this.panels){p.hidden=key!==id;this.sessions.get(key)?.visible(key===id)}

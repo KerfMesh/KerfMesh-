@@ -6,6 +6,10 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v90 · Owner analytics and direct Google sign-in
+
+[Owner reporting](site/README.md) covers daily traffic, registrations, signup conversion and application usage. The owner can enable direct Google sign-in with a public Web client ID. Verify the provider in a real browser after configuration. Existing checklist gates are unchanged.
+
 ### v89 · Hosted accounts and discovery
 
 [Optional membership and page counting](site/README.md) support the hosted preview. Keep the editor accessible to guests. Verify real provider signup, review production privacy and measure actual search performance separately. This release retains all existing checklist gates.

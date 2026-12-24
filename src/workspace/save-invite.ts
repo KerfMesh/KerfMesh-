@@ -8,7 +8,7 @@ export function invite(save:()=>void,signal:AbortSignal,check:()=>Promise<boolea
  <h2 id="km-invite-title">Save your project</h2>
  <p role="status">Would you like to create an account or sign in? Your design stays open during signup in a new tab.</p>
  <a href="/account" rel="noopener noreferrer" target="_blank">Sign up or sign in <span aria-hidden="true">↗</span></a>
- <small>To use Google, choose Continue with Google on the ChatGPT sign-in page if available.</small>
+ <small>Choose a sign-in method in the new tab, then return here to save.</small>
  <button type="button" class="local">Save without signing up</button>
  <small>Files save to your device. There is no cloud backup.</small>`
  const stop=new AbortController()

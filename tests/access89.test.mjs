@@ -11,7 +11,7 @@ function fixture(){
  for(const name of readdirSync('site/drizzle').sort())db.exec(readFileSync('site/drizzle/'+name,'utf8'))
  const DB={prepare(sql){
   const stmt=db.prepare(sql)
-  return {run:()=>stmt.run(),bind:(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})}
+  return {first:()=>stmt.get(),run:()=>stmt.run(),bind:(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})}
  }}
  const call=(path,method='GET',headers={})=>worker.fetch(new Request(origin+path,{method,headers}),{DB})
  const post=(path,headers={})=>call(path,'POST',{origin,'X-KerfMesh':'1',...headers})

@@ -30,3 +30,15 @@ export function offerAccount(save:()=>void,signal:AbortSignal){
   invite(save,signal,()=>status(),()=>{opening=false})
  }).catch(()=>{opening=false;if(!signal.aborted)save()})
 }
+
+// A successful activation includes the initial app and a switch back to an open
+// app. Neither a failed mount nor reselecting the current instance counts.
+export function openedApp(app:string,previous:string,current:string){
+ if(!hosted||previous===current)return
+ const send=()=>void fetch('/api/open-app',{
+  method:'POST',mode:'same-origin',cache:'no-store',credentials:'omit',
+  headers:{'X-KerfMesh':'1','X-KerfMesh-App':app},referrerPolicy:'origin',keepalive:true
+ }).catch(()=>{})
+ if('prerendering' in document&&document.prerendering)document.addEventListener('prerenderingchange',send,{once:true})
+ else send()
+}
