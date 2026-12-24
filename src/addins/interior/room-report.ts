@@ -1,5 +1,5 @@
 import {floorPlan,wallRuns} from '../../sdk/floor'
-import {readSpace} from '../../sdk/room-exchange'
+import {readSpace,type Portal} from '../../sdk/room-exchange'
 import {footprint} from '../../sdk/space'
 import type {Box} from '../../sdk/dynamics'
 import {box,hasDoor,door,windowOpening,hasWindow,clearance,validate,type Design} from './design'
@@ -11,7 +11,12 @@ export function snapshot(d:Design,revision:number){
   const {x,z}=footprint(b),[cx,,cz]=b.center
   return {id,min:[cx-x,0,cz-z],max:[cx+x,b.size[1],cz+z]}
  }
- const data={format:'km.space',version:1,id:d.id,revision,units:'m',plan:{width,height,depth,shape,cutWidth,cutDepth},
+ const openings:Portal[]=[]
+ if(hasDoor(d))openings.push({kind:'Door',face:'Back',start:width-d.room.doorRight-d.room.doorWidth,
+  width:d.room.doorWidth,height:d.room.doorHeight,bottom:0,hinge:d.room.hinge as 'Left'|'Right'})
+ if(hasWindow(d))openings.push({kind:'Window',face:'Left',start:d.room.windowBack,width:d.room.windowWidth,
+  height:d.room.windowHeight,bottom:d.room.sill})
+ const data={openings,format:'km.space',version:1,id:d.id,revision,units:'m',plan:{width,height,depth,shape,cutWidth,cutDepth},
   obstacles:d.parts.map(p=>bounds(p.id,box(p)))}
  return JSON.stringify(readSpace(JSON.stringify(data)))
 }

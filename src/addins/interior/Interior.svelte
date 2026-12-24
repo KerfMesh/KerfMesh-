@@ -3,6 +3,7 @@
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import type {Result} from '../../sdk/dynamics'
+ import {scanChanges} from './scan-changes'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
  import {measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
@@ -67,7 +68,6 @@
     throw Error('Layout changed. Start again.')
    scanning=undefined;drawer=false;stagePiece(item)
  }
- import {scanChanges} from './scan-openings'
  function acceptScan(layout?:DraftRoom,palette?:Palette){
    if(!scanning||busyEdit||(!layout&&!palette))throw Error('Room changed. Start another scan.')
    scanCommit={layout,palette}

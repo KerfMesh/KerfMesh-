@@ -32,8 +32,8 @@
  {/each}
 </details>
 <details class="alignBox">
- <summary>Send to Duct Planner</summary>
- <p>Export room dimensions, revision and furniture bounds, then choose Import room in Duct Planner. Excludes pricing, scan readings and openings.</p>
+ <summary>Send to Duct Planner or Home Designer</summary>
+ <p>Export dimensions, openings, revision and furniture bounds. Choose Import room in Home Designer or Duct Planner. Pricing, finishes and scan readings stay here.</p>
  <button class="wide" {disabled} onclick={()=>download('Room.kmspace',snapshot(doc,revision))}>Export room snapshot</button>
 </details>
 <style>svg{display:block;max-height:100px;max-width:100%;margin:6px auto}</style>

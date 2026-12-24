@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**Apps → Home Designer** combines rooms on up to four levels. [Room exchange and limits](src/addins/home/SPEC.md).
+
 **Scan room** can suggest a back door and left window when depth samples show a framed opening. Review each dimension before use. [Scan review](src/addins/interior/SPEC.md).
 
 Open **Apps → Beam Lab** to compare a rectangular beam under distributed or concentrated loads. [Model, sources and limits](src/addins/beam/SPEC.md).

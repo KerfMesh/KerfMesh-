@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v75 · Home Designer and room exchange
+
+[Home Designer](src/addins/home/SPEC.md) hosts drag placement, rotations, four schematic levels, vertical sections, shared walls and floor and wall finish estimates. Local .kmspace snapshots now optionally carry door and window geometry. Home can review and refresh an offline snapshot or detach its room shell. Interior can import a shell with a replacement preview and undo. Furniture bounds do not identify recipes. Revision IDs are scoped to a source session. No structural or stairs assessment. E30 moves to Partial, yielding 30 Partial, 2 Planned, 2 Deferred, 1 Example and 0 Accepted.
+
+[Focused evidence](tests/home75.test.ts) includes all five plan types and legacy snapshot compatibility. 180 affected tests passed, Svelte produced no diagnostics and both builds passed the inventory check. The browser preview verified 46 m² and 8 m of shared walls initially, then 58 m² after adding a room on level 1. Verified a 1.2 m drag, section, home/CSV/cost downloads and actual room export → Interior import → undo. The hosted package retains generated lazy assets reachable from the current and previous three entry pages. Earlier builds stay in history.
+
 ### v74 · Door and window suggestions from depth
 
 [Review and limitations](src/addins/interior/SPEC.md) and [synthetic depth checks](tests/openings74.test.ts). Added wall coverage, evidence beyond the measured plane, opt-in door/window placement, rotation and review undo, approximate dimension provenance and scan round trips. Tied wall bins now prefer directly measured samples. A generated 5 × 4 × 2.8 m room with a 0.9 × 2.1 m door and 1.6 × 1.2 m window reconstructed exactly on-axis. Coverage is not a measure of accuracy. No phone or camera hardware was tested.

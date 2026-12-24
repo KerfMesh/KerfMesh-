@@ -9,6 +9,7 @@
  import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
  import {placementReview} from './placement-review'
  import {money,precision} from './format'
+ import RoomShell from './RoomShell.svelte'
  import ScanPlan from './ScanPlan.svelte'
  import {applyHints} from './scan-openings'
  import Tracked from './Tracked.svelte'
@@ -197,6 +198,7 @@
     {#if capable&&studio.tracker}
      <Tracked tracker={studio.tracker} {doc} room={value=>{layout=value;back()}}/>
     {/if}
+    <RoomShell {doc} {accept}/>
     <input hidden type="file" accept=".kms" bind:this={scanFile} onchange={loadScan}/>
     <button class="full" onclick={()=>scanFile?.click()}>Import scan (.kms)</button>
     {#if available}<button class="full"  onclick={colours}>Scan wall and floor colours</button>

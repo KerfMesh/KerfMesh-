@@ -760,6 +760,7 @@
       "onset"
     ],
     "sdk/room-exchange": [
+      "Portal",
       "SpaceFile",
       "readSpace"
     ],
@@ -808,6 +809,15 @@
       "Point",
       "Survey",
       "cloud"
+    ],
+    "sdk/building": [
+      "Building",
+      "PlacedRoom",
+      "Placement",
+      "assemble",
+      "footprintAt",
+      "sectionAt",
+      "world"
     ]
   },
   "imports": [
@@ -816,6 +826,7 @@
     "sdk/apertures",
     "sdk/beam-report",
     "sdk/beam-worker",
+    "sdk/building",
     "sdk/capture",
     "sdk/contracts",
     "sdk/depth",

@@ -1,7 +1,6 @@
 import {faces,type Aperture} from '../../sdk/apertures'
 import {validate,type Design} from './design'
 import type {DraftRoom} from './reconstruct'
-import type {Changes} from '../../sdk/studio'
 const metric=(n:number)=>Math.round(n*1000)/1000
 
 function validEvidence(a:Aperture){
@@ -70,16 +69,6 @@ export function applyHints(doc:Design,draft:DraftRoom){
  r.openingType=selected.size===2?'Both':selected.has('Back')?'Door only':'Window only'
  validate({...doc,parts:draft.parts,room:r})
  return {...draft,room:r}
-}
-export function scanChanges(layout:DraftRoom|undefined,colour:boolean):Changes{
- const changes:Changes=colour?{'room.useColours':true}:{}
- if(!layout)return changes
- const r=layout.room
- for(const key of ['width','depth','height','openings','decor','openingType','buyOpenings'] as const)
-  changes['room.'+key]=r[key]
- if(r.openings)for(const key of Object.keys(r.observations??{}))
-  changes['room.'+key]=r.observations![key].metres
- return changes
 }
 export function line(a:Aperture,r:Design['room']){
  const u=a.start,v=a.start+a.width,w=r.width,d=r.depth
