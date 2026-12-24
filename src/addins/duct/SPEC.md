@@ -1,6 +1,6 @@
 # Duct Planner 0.3.0
 
-**Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers shared KerfMesh room capture, outlet placement, 3D routes and sheet development. The following sections describe the current preview.
+**Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
 
 Open **Apps → Duct Planner**. The sample places a 250 mm duct at 2.45 m in a 6 × 4 × 3 m room. The 400 × 2000 mm beam drops 650 mm. The direct run intersects it. Two 90° bends give a 7.402 m centreline with a 75 mm clearance band and a further millimetre of separation. Lower the run or move an endpoint to compare alternatives.
 

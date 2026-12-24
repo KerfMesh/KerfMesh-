@@ -6,7 +6,30 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
-**Duct Planner design draft · E12–E14 and E32** · [Hood and canopy design](src/addins/duct/HOOD_CANOPY.md) extends the existing app. Share KerfMesh capture and room review with Interior Designer, then validate one wall canopy, its route, airflow and sheet development. Delivery priorities and checklist status are unchanged.
+### Duct Planner
+
+[Hood, canopy and duct design](src/addins/duct/HOOD_CANOPY.md) · [Live 3D camera test](src/addins/duct/HOOD_CANOPY.md#live-3d-camera-placement) · [Competitor and SDK mapping](src/addins/duct/HOOD_CANOPY.md#competitor-benchmarks-and-reuse)
+
+**Planned within the existing add-in.** P0–P2 below order Duct Planner work only. The [platform priorities](PRIORITIES.md), current release checklist and epic states stay in force. Reuse shared services first. Each row requires focused tests and linked evidence before closure. The [current preview](src/addins/duct/SPEC.md) remains the regression baseline.
+
+| Priority and ID | Depends on | Increment and acceptance test |
+| --- | --- | --- |
+| P0 · D01 | E12, CAP-01–05 | Attach a reviewed Interior room, scan through shared capture or enter measurements manually. Compare SI coordinates, handle denial and cancel cleanly. Round-trip legacy studies and new placements. |
+| P0 · AR1 | D01, CAP-03 | **Place real-scale 3D pipes on walls and ceilings in the live camera.** Walk under a bend, turn away and return. Keep both runs fixed even without a new hit. Check occlusion, drift, tracking loss and reopening on supported hardware. |
+| P0 · D02 | D01, E13, LIB-01 | Fit a wall canopy to an appliance line, then test an island and multiple outlets. Resize H1, respect locked edges and refresh 3D, access zones and equipment lists. |
+| P0 · D03 | E13, INPUT-01, AR1 for camera preview | Build T1 from seven dimensions or two connectors. Align adjacent faces, handle conflicting locks, mirror left to right and undo. Keep manual editing available independently. |
+| P0 · D04 | D01–D03, E32 | Route an exhaust run from the collar around a beam. Compare automatic paths with locked waypoints. Test a riser, rectangular transition, branches, support clashes and incompatible services. |
+| P1 · D05 | D04, E14 | Size and balance the network. Reproduce 14.25 Pa, test branch continuity against an independent case and refresh pressure and velocity overlays after edits. |
+| P1 · D06 | D05, E11, E25 | Rank compatible fans and blowers from sourced curves. Verify a no-match result and document replacement air, controls and suppression review. |
+| P1 · D07 | D02, D03, E34 | Unfold H1 and T1 with seams, tabs and bend rules. Reconcile dimensions and outside-face folding directions with a shop sample. |
+| P1 · D08 | D07, E34 | Nest irregular parts on sheets or rolls. Check kerf, grain, tabs, trim and scrap. Reject overlap and missing parts. Retain rectangular packing tests. |
+| P1 · D09 | D06, D08, COST-01 | Update INR material and installation costs live. Compare supplier revisions, reconcile to the paisa and flag unpriced items. |
+| P2 · D10 | D09, E34 | Generate a customer quotation and itemized export. Check options, expiry, missing prices and immutable prior revisions. |
+| P2 · D11 | D04, D07, E5, E27 | Export configured drawings, DXF and BIM exchange data. Independently verify dimensions, units, connections and part references in receiving tools. |
+| P2 · D12 | D05, D09, E22 deferred | Compare design alternatives deterministically. Gate AI suggestions on E22. Test locked fields, stale revisions, cancellation and explicit review. |
+| P2 · D13 | AR1, D04, E12 | Compare installed components with the saved design in live 3D. Test signed deviations against independent controls and flag uncertain or hidden points. |
+| P2 · D14 | D08, D11, E34 | Link part labels to work orders and validate each CNC handoff against an independent sample. Withhold machine output on an unverified configuration. |
+
 
 ### v92 · Signed-in saves and guest activity
 

@@ -2,9 +2,9 @@
 
 ## Main branch
 
-### Design draft · Duct Planner hood and canopy
+### Design draft 0.2 · Duct Planner and shared AR
 
-[The design study](src/addins/duct/HOOD_CANOPY.md) documents how the existing Duct Planner can reuse KerfMesh measurements and AR with Interior Designer. It includes a dimensioned wall canopy, a pressure-loss example and acceptance checks for E12–E14 and E32. The current transfer uses a reviewed `.kmspace` snapshot. Direct capture in Duct Planner, fabrication and field validation remain open. Documentation only, with no runtime or checklist changes.
+The [roadmap](ROADMAP.md#duct-planner) maps competitor workflows to 15 planned increments. The [design study](src/addins/duct/HOOD_CANOPY.md) adds the [FieldFab face-alignment example](https://www.fieldfab.net/how-to/), an original [T1 diagram](src/addins/duct/transition-fit.svg), equipment, calculations, estimating, shop handoff and installation review. [CAP-03](ARCHITECTURE.md#live-3d-placement) now specifies a solid 3D pipe that stays registered to a real wall or ceiling as the viewer moves. Today Duct Planner still imports a reviewed room snapshot. Implementation, phone tracking tests, engineering review and shop validation remain open. No runtime, checklist or release status changes.
 
 ### v92 · Signed-in saves, guest activity and recent registrations
 

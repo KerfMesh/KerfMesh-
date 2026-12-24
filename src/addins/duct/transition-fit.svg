@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="510" viewBox="0 0 1200 510" role="img" aria-labelledby="title desc">
+  <title id="title">T1 · Aligning a rectangular transition</title>
+  <desc id="desc">Front elevations. The inlet is 600 mm wide, the outlet 400 mm and the axial length 500 mm. Relative to a centred outlet, moving it 100 mm left or right aligns the corresponding edge with the inlet. The sloping side has a developed height of 538.52 mm when the depth offset is zero and depths match.</desc>
+  <style>
+    text {font-family:'DejaVu Sans',sans-serif;fill:#18262e;font-size:18px}
+    .title {font-size:30px;font-weight:bold}
+    .label {fill:#12655e;font-size:15px;letter-spacing:1.5px;font-weight:bold}
+    .muted {fill:#475e68;font-size:16px}
+    .body {fill:#dcf0ec;stroke:#203e42;stroke-width:2.5}
+    .lock {stroke:#007468;stroke-width:7}
+    .datum {stroke:#617679;stroke-dasharray:5 5;stroke-width:1.5}
+  </style>
+  <rect width="1200" height="510" fill="#fafbf9"/>
+  <text x="38" y="39" class="label">KERFMESH   /   DUCT PLANNER   /   T1</text>
+  <text x="38" y="79" class="title">One fitting, three outlet positions</text>
+  <text x="1162" y="77" text-anchor="end" class="muted">Front elevation  ·  Dimensions in mm</text>
+  <path stroke="#b6c7c7" d="M38 100H1162 M410 124V429 M790 124V429 M38 448H1162"/>
+  <g transform="translate(220 0)" text-anchor="middle">
+    <text y="140" font-weight="bold">Centred</text>
+    <text x="0" y="178" class="muted">400</text>
+    <path class="body" d="M-120 390 L-80 190 H80 L120 390 Z"/>
+    <path class="datum" d="M0 184V344M0 374V398"/>
+    <path d="M-146 190V390 M-153 190h14 M-153 390h14" stroke="#475e68"/><text transform="translate(-157 290) rotate(-90)" class="muted">500</text>
+    <path stroke="#10665e" stroke-width="2.5" d="M0 182V205"/>
+    <text y="421">Δx = 0</text>
+    <text y="366">600</text>
+  </g>
+  <g transform="translate(600 0)" text-anchor="middle">
+    <text y="140" font-weight="bold">Left face flush</text>
+    <text x="-40" y="178" class="muted">400</text>
+    <path class="body" d="M-120 390 L-120 190 H40 L120 390 Z"/>
+    <path class="datum" d="M0 184V344M0 374V398"/>
+    <path class="lock" d="M-120 190V390"/>
+    <path stroke="#10665e" stroke-width="2.5" d="M-40 182V205"/>
+    <text y="421">Δx = −100</text>
+    <text y="366">600</text>
+  </g>
+  <g transform="translate(980 0)" text-anchor="middle">
+    <text y="140" font-weight="bold">Right face flush</text>
+    <text x="40" y="178" class="muted">400</text>
+    <path class="body" d="M-120 390 L-40 190 H120 L120 390 Z"/>
+    <path class="datum" d="M0 184V344M0 374V398"/>
+    <path class="lock" d="M120 190V390"/>
+    <path stroke="#10665e" stroke-width="2.5" d="M40 182V205"/>
+    <text y="421">Δx = +100</text>
+    <text y="366">600</text>
+  </g>
+  <text x="38" y="483" class="muted">Both depths are 300 mm. A bold edge shows the aligned face. The dashed line marks the inlet centre.</text>
+</svg>
