@@ -3,6 +3,7 @@
  import type {Studio,Field,Inputs,Proposal,Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import type {Result} from '../../sdk/dynamics'
+ import {stage} from './draft'
  import {scanChanges} from './scan-changes'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
@@ -144,10 +145,9 @@
  const params=$derived(fields(doc))
  const canUndo=$derived.by(()=>{void revision;return history.canUndo})
  const canRedo=$derived.by(()=>{void revision;return history.canRedo})
- const staged=$derived.by(()=>{
-   if(!draft)return
-   const copy=structuredClone(doc)
-   try{change(copy,draft.changes);validate(copy);return money(quote(copy).total)}catch(e){return (e as Error).message}
+ const staged=$derived(stage(doc,draft))
+ $effect(()=>{
+   if(draft&&Object.keys(draft.changes).some(id=>id.endsWith('.finish'))){const view=staged?.view??doc;untrack(()=>scene?.update(view))}
  })
  const margins=$derived(part?clear(doc,part):0)
  function stop(){
@@ -713,8 +713,8 @@
     {/if}
    </div>
    {#if draft}
-    <div class="pending">Proposed · {staged}
-     <div class="controlrow"><button onclick={()=>draft=undefined}>Cancel</button>
+    <div class="pending">Proposed · {staged?.label}
+     <div class="controlrow"><button onclick={cancel}>Cancel</button>
      <button class="primaryKM" onclick={()=>attempt(()=>inputs.apply(draft!))}>Apply changes</button></div>
     </div>
    {:else}

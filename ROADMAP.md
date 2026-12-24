@@ -94,6 +94,8 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 
   v77 compares 30 layouts in Cabinet Studio and adds cut replay and offcut exports. Independent generated replays passed. Supplier and machine checks remain open.
 
+  v78 compares coordinated finishes and approximate scan colours for proposed items. Physical colour validation and broader style recognition remain open.
+
 - [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.

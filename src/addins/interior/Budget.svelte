@@ -14,6 +14,7 @@
  const total=$derived(quote(doc))
  const usage=$derived(takeoff(doc))
  const existingCount=$derived(doc.parts.filter(p=>p.existing).length)
+ let schemes=$state(false)
  let picker=$state<HTMLInputElement>(),review=$state.raw<Review>(),error=$state('')
  let cards=$state.raw<ReturnType<typeof shortlist>>([])
  let request=0
@@ -47,6 +48,14 @@
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
           {#if total.missing.length}<p role="alert">Missing rates for {total.missing.join(', ')}. Totals are incomplete.</p>{/if}
+     <details class="schemes" bind:open={schemes}>
+      <summary>Room finish schemes</summary>
+      {#if schemes}
+       {#await import('./FinishSchemes.svelte') then view}
+        <view.default {doc} {choose} {draft}/>
+       {:catch}<p role="alert">Finish comparison unavailable.</p>{/await}
+      {/if}
+     </details>
      {#if comparison&&part}
       <section class="finishes" aria-label="Compare finishes">
        <b>{part.kind} · {comparison.count===1?'Selected piece':comparison.count+' linked pieces'}</b>
@@ -123,6 +132,10 @@
      {#if rates}{#each params.filter(f=>f.path[1]==='Rates') as f}{@render field(f)}{/each}{/if}
      <p>Discount applies to materials and services. Contingency follows discount. Tax applies last. Excludes staging decor, lighting and curtains.</p>
 <style>
+ .schemes{padding:10px 0;border-block:1px solid #ddd;margin:10px 0;font-size:13px}
+ .schemes summary{padding:6px 0;font-weight:600;font-size:14px}
+ .schemes summary::before{margin-right:8px}
+ @media print{.schemes{display:none}}
  .rateActions{display:flex;gap:6px}
  .rateActions button{flex:1;justify-content:center;border:1px solid #ccc;min-height:40px}
  section{background:#f5f5f4;padding:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}

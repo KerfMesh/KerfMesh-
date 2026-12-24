@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**Interior Designer → Budget → Room finish schemes** lets you preview and price coordinated furniture finishes. Compare the options, including a match to enabled scan colours, and apply or cancel them together. [Details](src/addins/interior/SPEC.md).
+
 **Cabinet Studio → Sheets** compares sheet layouts and costs. Step through the cuts and export passes and offcuts separately. See the [planning limits](src/addins/cabinet/SPEC.md).
 
 **Scan room → Check scans against tape or laser** compares saved .kms dimensions with a manual reference. [Measurement guidance](src/addins/interior/SPEC.md).

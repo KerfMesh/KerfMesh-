@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v78 · Preview and price room finish schemes
+
+Interior Designer 0.21.0 loads comparison tools on demand. Preview four curated schemes, the lowest listed rate for each eligible piece or a match to enabled scan colours. The visible swatches and the renderer use the same base colours. Registered finish changes go through one proposal, with an item-by-item review and a comparison CSV. Existing pieces and sets linked to them stay unchanged. RGB proximity does not identify physical materials or verify supplier prices.
+
+169 focused tests passed. Both builds, inventory checks and Svelte diagnostics passed. Browser preview confirmed the sample ₹1,25,361.78 estimate, export, cancellation of the ₹1,28,335.99 walnut and sage proposal, application of the ₹1,22,737.91 lowest-rate proposal and restoration of the initial estimate in one undo. [Tests](tests/finishes78.test.ts) cover linked exclusions, enabled and missing scan tones, validation, pricing, zero and missing rates, reopening and undo.
+
 ### v77 · Cabinet sheet comparisons and cut sequence
 
 Cabinet Studio compares 30 deterministic guillotine plans including the earlier layout. Sheets displays the selected layout, yield, stock cost change, cut order, blanks, trim, kerf and residual pieces. Separate CSV exports cover passes and offcuts. The default example uses two sheets instead of three, saving ₹2,450 at the sample rate. Planning estimates only. Verify grain, trim, tools and machine constraints before fabrication.

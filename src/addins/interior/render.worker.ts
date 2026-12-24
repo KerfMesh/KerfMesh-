@@ -2,6 +2,7 @@ import { BoxGeometry,SphereGeometry,CylinderGeometry,type BufferGeometry } from 
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { projection,type Render } from './view'
 import type { Shape } from './scene'
+import {finishes} from './finish-colors'
 
 // Orthographic and perspective software rasterizer with depth-tested picking, sun visibility
 // and screen-space ambient occlusion. Runs on devices without WebGL.
@@ -9,10 +10,10 @@ const cube=new BoxGeometry(),ball=new SphereGeometry(.5,20,14),leaf=new SphereGe
 const tube=new CylinderGeometry(.5,.5,1,24)
 const soft=new Map<string,BufferGeometry>()
 const colors:Record<string,number>={
- Plaster:0xe7dfd0,Floor:0xb28b66,Walnut:0x835139,Oak:0xc29464,Stone:0xddd6c9,Leather:0xb26e45,
+ Plaster:0xe7dfd0,Floor:0xb28b66,...finishes,
  Dark:0x312e2a,Trim:0xf7f4eb,Brass:0xbe9351,Rust:0xb56242,Espresso:0x432f23,Glow:0xffe2a4,
  Ivory:0xf5eee0,Art:0xe4d5bc,Art2:0xd2b699,Leaf:0x46582a,Olive:0x79834a,Soil:0x3a2c1c,
- Sage:0x71806a,Linen:0xd8c9b1,Sand:0x8d765c,Rug:0xd3bda2,Curtain:0xe8e4d9,Cream:0xf4e7cc,Sky:0xf4faff
+ Sand:0x8d765c,Rug:0xd3bda2,Curtain:0xe8e4d9,Cream:0xf4e7cc,Sky:0xf4faff
 }
 function geometry(o:Shape){
  if(o.form==='tube')return tube

@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.20.0
+# INT-01 · Interior Designer 0.21.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -216,3 +216,23 @@ A thin band at the end of a wall could previously be mistaken for a complete sid
 Run `node --expose-gc --import tsx scripts/capture-replay.mjs 8 384 0` for the synthetic cases. The source generates camera poses and optical-axis rays into a known 5 × 4 × 2.8 m volume, with and without box occlusion, missing data and simulated openings. An early 2 m error in the initial framed sweep fell to at most 40 mm across the eight replay scenarios after gating. Final room dimensions were within 20 mm in this fixture. Estimated opening widths varied from 0.8 to 1.0 m against a 0.9 m reference. Neither the synthetic geometry nor Node timings predict physical-device accuracy or frame rates.
 
 For a device comparison, establish a rectangular reference room in Design, use Tape or Laser as the source, and enter its measured width, depth, height and any known uncertainty. Never use a prior camera reading as an independent reference. In Scan room open **Check scans against tape or laser**. Compare 1–12 independently recorded .kms files for the same room and method. Confirm orientation manually, using Swap axes where necessary. The report gives signed differences, absolute and percent errors, bias, repeatability and last-minus-first change. Zero reference uncertainty is treated as unknown. Timestamps are checked for duplicates but cannot establish provenance. Export only if comfortable sharing dimensions and measurement times. The comparison is temporary, local and separate from the editable project. No rating, supplier status, approval or camera calibration is inferred.
+
+## v78 · Room finish schemes
+
+Open Budget → Room finish schemes. The comparison loads on expansion. It uses
+the active room's rate card, waste, charges and budget. Four curated schemes
+and a per-piece lowest listed rate option use registered finish choices. The
+latter compares unit prices, with the current finish winning ties. It makes
+no claim about availability, supplier terms or minimum invoice value.
+
+With scanned colours enabled and a stored wall or floor tone, a sixth option
+uses squared distance between unlit RGB values. The sofa and planter use the
+wall colour. Other pieces use the floor colour. A single available tone covers
+both groups. These are visual suggestions only. Lighting and camera response
+affect colour matching. No imagery, recognition service or new storage is used.
+
+Existing furniture and all pieces linked to it are kept out of room schemes.
+The preview shows a copy in the viewport and the proposed total. Apply commits
+the registered finish fields as one undoable edit. Cancel restores the room.
+The comparison CSV contains numbered components, finishes and whole-room
+totals in INR. A missing price is incomplete and disables the affected choice.
