@@ -1,6 +1,6 @@
 <script lang="ts">
  import {mount,unmount,onDestroy} from 'svelte'
- import {hosted} from './access'
+ import {hosted,session} from './access'
  import Profile from './Profile.svelte'
  import type {Panel} from '../sdk/studio'
  import {entryLoader} from './entry-loader'
@@ -15,6 +15,15 @@
   if(!target)return
   const profile=mount(Profile,{target})
   return ()=>{void unmount(profile)}
+ })
+ $effect(()=>{
+  if(!hosted)return
+  return session.subscribe(state=>{
+   if(state?.provider)return
+   for(const {studio} of suite.sessions.values()){
+    if(studio.recovery?.active){studio.recovery.stop();suite.version++}
+   }
+  })
  })
  const backup=import.meta.glob<HubModule>('./Hub.svelte',{query:'?retry'})
  const load=entryLoader(()=>import('./Hub.svelte'),backup['./Hub.svelte'])

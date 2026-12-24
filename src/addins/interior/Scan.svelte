@@ -1,7 +1,7 @@
 <script lang="ts">
  import {collection} from './stock'
  import {onMount} from 'svelte'
- import type {Studio} from '../../sdk/studio'
+ import {requestSave,type Studio} from '../../sdk/studio'
  import type {Survey} from '../../sdk/survey'
  import {supported,trackDepth,tone,type DepthReport} from '../../sdk/depth'
  import {reconstruct,type DraftRoom,type Palette} from './reconstruct'
@@ -243,7 +243,7 @@
       <button disabled={aligned} onclick={()=>revise(turnScan(layout!))}>Rotate 90°</button>
       <button disabled={!revisions.length||aligned} onclick={undoReview}>Undo review</button>
       <button disabled={!merging&&!layout.parts.length} aria-pressed={merging} onclick={toggleMerge}>{merging?'Replace layout':'Merge items'}</button>
-      <button disabled={r.depth>9||aligned} onclick={()=>{try{download('Room.kms',encodeScan(doc,layout!))}catch{failure='Cannot export this orientation.'}}}>Save scan</button>
+      <button disabled={r.depth>9||aligned} onclick={()=>requestSave(studio,()=>{try{download('Room.kms',encodeScan(doc,layout!))}catch{failure='Cannot export this orientation.'}})}>Save scan</button>
      </div>
      {#if partial}
       <p>Partial scan · {partial.count} matching items · Turn {partial.degrees}° · Offset X {partial.xMm} mm, Z {partial.zMm} mm · Largest mismatch {partial.residualMm} mm. Verify the matches before applying.</p>

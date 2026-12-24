@@ -6,6 +6,10 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v92 · Signed-in saves and guest activity
+
+[Hosted saves](site/README.md) require a verified provider session. This supersedes the guest download option described in earlier entries. Owner reporting includes daily guest estimates, blocked save attempts and registration times by provider. The separate registration step remains optional.
+
 ### v91 · Profile and guest saves
 
 The [hosted profile](src/workspace/Profile.svelte) follows the active application. A verified session skips the save invitation regardless of registration. Guest downloads remain available. The separate registration step keeps analytics comparable to v90.

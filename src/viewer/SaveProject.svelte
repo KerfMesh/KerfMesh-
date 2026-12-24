@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {saveAccess} from './save-access'
   import { onDestroy } from 'svelte'
   import { packDimensions, type Part, type SavedDimension, projectBase, projectExtension, writeProject, type ProjectState } from '../sdk'
   import { download, locationPicker, writeToLocation } from './destination'
@@ -21,6 +22,7 @@
     archive = manifest = undefined
   }
   onDestroy(clear)
+  const permit=saveAccess()
 
   export async function show(source: File, inputs: ProjectState, suggested: string, companions: readonly File[],
       parts:readonly Part[],rows:SavedDimension[]) {
@@ -90,10 +92,10 @@
   {:else if !picker}<p>Your browser controls the download location.{shareable ? ' You can also choose a files app from Share.' : ''}</p>{/if}
   <div class="destinations">
     <button disabled={saving} onclick={() => dialog.close()}>Cancel</button>
-    {#if shareable && !picker}<button disabled={saving} onclick={() => save('share')}>Share</button>{/if}
-    <button class={{ primary: !picker }} disabled={!file || saving} onclick={() => save('download')}>Download</button>
+    {#if shareable && !picker}<button disabled={saving} onclick={() => permit(()=>save('share'))}>Share</button>{/if}
+    <button class={{ primary: !picker }} disabled={!file || saving} onclick={() => permit(()=>save('download'))}>Download</button>
     {#if picker}
-      <button class="primary" disabled={!file || saving} onclick={() => save('location')}>Choose location</button>
+      <button class="primary" disabled={!file || saving} onclick={() => permit(()=>save('location'))}>Choose location</button>
     {/if}
   </div>
 </dialog>

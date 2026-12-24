@@ -15,6 +15,11 @@
   try{error='';action();suite.version++}catch(e){error=e instanceof DOMException?'Storage unavailable or full. Save a project file.':(e as Error).message}
   reload()
  }
+ function protectedSave(action:()=>void){
+  const studio=suite.sessions.get(suite.active)?.studio
+  if(studio?.requestSave)studio.requestSave(()=>{if(suite.page==='Apps')run(action)})
+  else if(studio)run(action)
+ }
  function toggle(){
   const checkpoint=current
   if(!checkpoint)return
@@ -53,9 +58,9 @@
   {:catch}<p>Site quota unavailable. Keep a separate download.</p>{/await}
   {#if current?.ready}
    <p>{entries.length} of 8 copies · {Math.ceil(entries.reduce((n,r)=>n+r.bytes,0)/1000)} kB of project data. Browser storage limits vary.</p>
-   <button onclick={()=>run(()=>download(current!.exportCurrent()))}>Download current project</button>
+   <button onclick={()=>protectedSave(()=>download(current!.exportCurrent()))}>Download current project</button>
    <p>Includes committed edits even if automatic recovery is paused. Stored copies below may be older.</p>
-   <button aria-pressed={enabled} onclick={()=>run(toggle)}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
+   <button aria-pressed={enabled} onclick={()=>enabled?run(toggle):protectedSave(toggle)}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
   {/if}
   {#if paused}<button onclick={()=>run(()=>current?.stop())}>Keep old copy and stop</button>{/if}
   {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
@@ -65,7 +70,7 @@
     <b>{suite.packages.find(p=>p.meta.id===row.app)?.meta.name??row.app} · {row.document.slice(0,8)}</b>
     <p>{new Date(row.at).toLocaleString()} · {Math.ceil(row.bytes/1000)} kB</p>
     <button disabled={suite.busy} onclick={()=>run(()=>void suite.openProject(stored(row)))}>Open a copy</button>
-    <button disabled={suite.busy} onclick={()=>run(()=>download(stored(row)))}>Download stored copy</button>
+    <button disabled={suite.busy} onclick={()=>protectedSave(()=>download(stored(row)))}>Download stored copy</button>
     <button disabled={suite.busy} onclick={()=>run(()=>remove(row))}>Delete copy</button>
    </div>
   {:else}<p>No recovery copies yet.</p>{/each}

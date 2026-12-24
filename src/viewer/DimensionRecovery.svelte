@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {saveAccess} from './save-access'
   import { onDestroy,untrack } from 'svelte'
   import type { Part,SavedDimension } from '../sdk'
   import { dimensionBackup } from './dimension-backup'
@@ -10,6 +11,7 @@
   let backup=$state.raw<Awaited<ReturnType<typeof dimensionBackup>>>()
   let enabled=$state(false),pending=$state(false),exists=$state(false)
   let status=$state(''),error=$state('')
+  const permit=saveAccess(()=>{enabled=false})
   function failed(e:unknown) {
     enabled=false
     status=''
@@ -73,7 +75,7 @@
             <button disabled={busy} onclick={recover}>Restore list</button>
             <button disabled={busy} onclick={remove}>Delete local copy</button>
           {/if}
-          <button disabled={busy} onclick={()=>enabled=true}>{exists && rows.length?'Replace copy and autosave':'Enable autosave'}</button>
+          <button disabled={busy} onclick={()=>permit(()=>enabled=true)}>{exists && rows.length?'Replace copy and autosave':'Enable autosave'}</button>
         {/if}
       </div>
     {/if}

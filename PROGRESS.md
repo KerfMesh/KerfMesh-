@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v92 · Signed-in saves, guest activity and recent registrations
+
+- The [hosted save check](site/worker.mjs) requires a verified Google or ChatGPT session. Guests can edit. The [save prompt](src/workspace/save-invite.ts) no longer offers a guest download. Project saving, recovery downloads and preset saving use the gate. Hosted save checks fail closed when the service is unreachable. Standalone and local SDK hosts retain local saving.
+- [Owner analytics](site/analytics.mjs) adds estimated guest browsers per day, guest hits, blocked attempts and the 50 latest registrations in the selected period with signup time and provider only. The guest cookie contains just the date. There is no historical guest breakdown. See [metrics and limits](site/README.md).
+- 164 focused checks and both builds passed with the Interior entry at 30,428 compressed bytes. A browser fixture verified a direct signed-in download followed by a blocked guest save after logout and checked the new report. Real provider sign-in and the live owner view remain unverified. The 17 existing checklist items remain open. This release includes the v91 toolbar and supersedes its guest save behavior before public deployment.
+
 ### v91 · Session-aware saves and profile menu
 
 - The hosted workspace mounts [Profile](src/workspace/Profile.svelte) on the active toolbar. The menu shows session status, account and privacy links, sign-out for authenticated visitors and analytics for the managed owner only. Account pages keep the project open in its original tab.

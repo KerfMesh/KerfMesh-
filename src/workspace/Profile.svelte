@@ -56,7 +56,7 @@
      <b>{$session.owner?'Site owner':$session.member?'KerfMesh member':'Signed in'}</b>
      <div>Connected with {$session.provider}</div>
     {:else}
-     <b>Guest</b><div>Projects save to this device</div>
+     <b>Guest</b><div>Sign in to save your work</div>
     {/if}
    </div>
    {#if !checking}

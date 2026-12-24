@@ -1,16 +1,16 @@
 import type {session} from './access'
 import './save-invite.css'
 
-export function invite(save:()=>void,signal:AbortSignal,status:typeof session,done:()=>void){
+export function invite(save:()=>void,signal:AbortSignal,status:typeof session,authorize:()=>Promise<boolean>,done:()=>void){
  const box=document.createElement('dialog')
  box.className='km-invite'
  box.setAttribute('aria-labelledby','km-invite-title')
  box.innerHTML=`<header><strong>KerfMesh</strong><button type="button" aria-label="Cancel save">×</button></header>
- <h2 id="km-invite-title">Save your project</h2>
+ <h2 id="km-invite-title">Sign in to save</h2>
  <p role="status"></p>
  <a href="/account" rel="noopener noreferrer" target="_blank">Sign up or sign in <span aria-hidden="true">↗</span></a>
- <small>Choose a sign-in method in the new tab, then return here to save.</small>
- <button type="button" class="local">Save without signing up</button>
+ <small>Return to this tab after signing in.</small>
+ <button type="button" class="local" hidden>Continue</button>
  <small>Files save to your device. There is no cloud backup.</small>`
  const stop=new AbortController()
  const local=box.querySelector<HTMLButtonElement>('.local')!
@@ -23,21 +23,30 @@ export function invite(save:()=>void,signal:AbortSignal,status:typeof session,do
   box.remove()
   done()
  }
+ const heading=box.querySelector('h2')!
  const unwatch=status.subscribe(state=>{
   if(finished)return
   const guest=state?.provider===null
-  box.querySelector('p')!.textContent=guest?'Sign in or create an account in a new tab. Your design stays open.':
-   state?.provider?'Signed in. Your project is ready to save.':'Account unavailable. You can save to your device.'
+  heading.textContent=guest?'Sign in to save':state?.provider?'Ready to save':'Check your connection'
+  box.querySelector('p')!.textContent=guest?'You can edit as a guest. Sign in in a new tab to save without losing your work.':
+   state?.provider?'You’re signed in. Continue to finish saving.':'We couldn’t verify your sign-in. Your work is still open.'
   box.querySelector('a')!.hidden=!guest
   box.querySelector('small')!.hidden=!guest
-  local.textContent=guest?'Save without signing up':'Save to device'
+  local.hidden=guest
+  local.textContent=state?.provider?'Continue':'Try again'
   if(!guest)local.focus()
  })
  stop.signal.addEventListener('abort',unwatch,{once:true})
  signal.addEventListener('abort',finish,{once:true,signal:stop.signal})
  box.addEventListener('cancel',finish)
  box.querySelector('button')!.onclick=finish
- local.onclick=()=>{if(!finished){finish();save()}}
+ local.onclick=async()=>{
+  if(finished||local.disabled)return
+  local.disabled=true
+  const allowed=await authorize()
+  local.disabled=false
+  if(!finished&&allowed){finish();save()}
+ }
  document.body.append(box)
  box.showModal()
 }

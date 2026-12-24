@@ -1,7 +1,7 @@
 <script lang="ts">
  import {onDestroy} from 'svelte'
- import type {Provider,Catalog} from '../sdk/studio'
- let {catalog,provider,changed}:{catalog:Catalog;provider:Provider;changed:()=>void}=$props()
+ import {requestSave,type Studio,type Provider,type Catalog} from '../sdk/studio'
+ let {host,catalog,provider,changed}:{host:Studio;catalog:Catalog;provider:Provider;changed:()=>void}=$props()
  let input:HTMLInputElement
  let pending=$state(false),message=$state(''),review=$state.raw<{count:number;updates?:string[];apply():void}>()
  let alive=true
@@ -41,11 +41,11 @@
  <input type="file" hidden accept=".kmlib,.json" bind:this={input} onchange={()=>{
   const file=input.files?.[0];input.value='';if(file)void run(file)
  }}/>
- <button disabled={pending} onclick={()=>void run()}>Back up presets</button>
+ <button disabled={pending} onclick={()=>requestSave(host,()=>void run())}>Back up presets</button>
  <button disabled={pending} onclick={()=>input.click()}>Review backup</button>
  {#if review?.count}
   {#each review.updates??[] as change}<p>{change}</p>{/each}
-  <button onclick={merge}>{review.updates?.length?'Apply':'Add'} {review.count} presets</button><button onclick={()=>review=undefined}>Cancel</button>
+  <button onclick={()=>requestSave(host,merge)}>{review.updates?.length?'Apply':'Add'} {review.count} presets</button><button onclick={()=>review=undefined}>Cancel</button>
  {/if}
  {#if pending||message}<p role="status">{pending?'Reading library…':message}</p>{/if}
 </details>

@@ -109,8 +109,8 @@
   <button onclick={()=>add(node.level)}>Add room</button>
   <button disabled={model.levels.length>=4} onclick={()=>add(model.levels.length)}>Add level</button>
   <span class="grow"></span>
-  <button onclick={()=>download('Room.kmspace',JSON.stringify(node.space))}>Export room</button>
-  <button onclick={schedule}>Room CSV</button><button onclick={report}>Cost report</button>
+  <button onclick={()=>requestSave(host,()=>download('Room.kmspace',JSON.stringify(node.space)))}>Export room</button>
+  <button onclick={()=>requestSave(host,schedule)}>Room CSV</button><button onclick={()=>requestSave(host,report)}>Cost report</button>
  </div>
  {#if review}
   {const r=$derived(review.space)}

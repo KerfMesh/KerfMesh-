@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {requestSave,type Studio} from '../../sdk/studio'
  import type {Snippet} from 'svelte'
  import type {Field} from '../../sdk/studio'
  import {product} from './stock'
@@ -6,8 +7,8 @@
  import {money,precision,download} from './format'
  import {rateFile,shortlist,type Review} from './pricing'
  import {csv,inventory,finishOptions} from './quote'
- let {doc,part,params,field,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
-  doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
+ let {host,doc,part,params,field,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
+  host:Studio;doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
   choose:(id:string,value:string)=>void
   applyRates:(review:Review,snapshot:Design,revision:number)=>void
   rates:boolean;draft:boolean;signal:AbortSignal
@@ -38,7 +39,7 @@
    catch(e){error=(e as Error).message}
  }
  function exportReport(kind:'estimate'|'inventory'){
-   download('Room-'+kind+'.csv',kind==='estimate'?csv(doc):inventory(doc))
+   requestSave(host,()=>download('Room-'+kind+'.csv',kind==='estimate'?csv(doc):inventory(doc)))
  }
  const comparison=$derived(part&&part.kind!=='Object'?finishOptions(doc,part):undefined)
 </script>
@@ -83,7 +84,7 @@
      <div class="rateActions">
       <input hidden type="file" multiple accept=".kmr,.json" bind:this={picker} onchange={load}/>
       <button disabled={draft} onclick={()=>picker?.click()}>Import rates</button>
-      <button disabled={draft} onclick={()=>download('Room-rates.kmr',rateFile(doc))}>Save rates</button>
+      <button disabled={draft} onclick={()=>requestSave(host,()=>download('Room-rates.kmr',rateFile(doc)))}>Save rates</button>
      </div>
      <small>Compare up to five rate cards at once. Verify each supplier and date.</small>
      {#if cards.length>1}

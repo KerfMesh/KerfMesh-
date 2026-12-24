@@ -633,14 +633,14 @@
        {#if part.link}
         <p>{doc.parts.filter(p=>p.link===part?.link).length} linked · Shared size and finish. Independent placement and physics.</p>
        {:else}<small>Linked copies share size and finish in this room.</small>{/if}
-       <button class="wide" disabled={busyEdit} onclick={()=>loadShelf(part)}>Save to my components</button>
+       <button class="wide" disabled={busyEdit} onclick={()=>requestSave(host,()=>loadShelf(part))}>Save to my components</button>
        <button class="wide" aria-expanded={manage} onclick={()=>{manage=!manage;if(manage)void loadShelf()}}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
        {#if manage}
         {#key part}
          {#await import('./Groups.svelte')}
           <p role="status">Loading…</p>
          {:then groups}
-          <groups.default {doc} {part} {shelf} resolve={async(id,signal)=>await host.catalog.resolve(savedProvider,id,signal) as import('./shelf').Saved|undefined} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
+          <groups.default {host} {doc} {part} {shelf} resolve={async(id,signal)=>await host.catalog.resolve(savedProvider,id,signal) as import('./shelf').Saved|undefined} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
          {:catch}<p role="alert">Could not load presets. Close and retry.</p>{/await}
         {/key}
        {/if}
@@ -688,7 +688,7 @@
       <p>Loading estimate…</p>
      {:then budget}
       {#key revision}
-       <budget.default {doc} {part} {params} {field} {revision} {applyRates} choose={edit} bind:rates draft={busyEdit} signal={host.signal}/>
+       <budget.default {host} {doc} {part} {params} {field} {revision} {applyRates} choose={edit} bind:rates draft={busyEdit} signal={host.signal}/>
       {/key}
      {:catch}
       <p role="alert">Budget unavailable. Reopen the panel to retry.</p>

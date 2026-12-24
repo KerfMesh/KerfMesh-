@@ -227,7 +227,7 @@
       {#if loading}<p role="status">{loading} {#if loading.startsWith('Refresh')}<button onclick={()=>retry++}>Retry</button>{/if}</p>{/if}
       {#each ctx?.catalog.transferable()??[] as provider (provider)}
        {#await import('./LibraryFile.svelte') then transfer}
-        <transfer.default catalog={ctx!.catalog} {provider} changed={()=>suite.version++}/>
+        <transfer.default host={ctx!} catalog={ctx!.catalog} {provider} changed={()=>suite.version++}/>
        {:catch}<p role="alert">Library transfer unavailable.</p>{/await}
       {/each}
       <div class="tabs">

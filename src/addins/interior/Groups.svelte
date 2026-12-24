@@ -1,11 +1,12 @@
 <script lang="ts">
+ import {requestSave,type Studio} from '../../sdk/studio'
  import {adopt,linkMatches,matches,members,reviewPreset} from './groups'
  import type {Item,Design} from './design'
  import type {Saved,Shelf} from './shelf'
  import {money} from './format'
  import {onDestroy} from 'svelte'
- let {doc,part,shelf,resolve,busy,select,transact,changed}:{
-  doc:Design;part:Item;shelf?:Shelf;resolve:(id:string,signal:AbortSignal)=>Promise<Saved|undefined>;busy:boolean;select:(id:string)=>void
+ let {host,doc,part,shelf,resolve,busy,select,transact,changed}:{
+  host:Studio;doc:Design;part:Item;shelf?:Shelf;resolve:(id:string,signal:AbortSignal)=>Promise<Saved|undefined>;busy:boolean;select:(id:string)=>void
   transact:(fn:(d:Design)=>void)=>void;changed:()=>void
  }=$props()
  let message=$state(''),latest=$state.raw<Saved>(),price=$state<number|null>()
@@ -63,7 +64,7 @@
  <p>Saved preset · v{part.definition.version} · {part.definition.id.slice(0,8)}</p>
  <button class="wide" disabled={busy||checking} onclick={()=>void check()}>{checking?'Checking…':'Check for update'}</button>
  {#if latest?.version===part.definition.version}
-  <button class="wide" disabled={busy} onclick={()=>act(revise)}>Save new preset version</button>
+  <button class="wide" disabled={busy} onclick={()=>requestSave(host,()=>act(revise))}>Save new preset version</button>
  {:else if latest}
   <p>v{latest.version} · {latest.recipe.finish} · {latest.recipe.width} × {latest.recipe.depth} × {latest.recipe.height} m</p>
   {#if price!==undefined}

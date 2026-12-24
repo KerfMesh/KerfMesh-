@@ -8,8 +8,8 @@ test('hosted saves check current authentication, ignore stale responses and stop
  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document})
  const {offerAccount,session,refreshSession}=await import('../src/workspace/access.ts')
  const pending=[]
- t.mock.method(globalThis,'fetch',url=>{
-  assert.equal(url,'/api/session')
+ t.mock.method(globalThis,'fetch',(url,options)=>{
+  assert.equal(url,options.method==='POST'?'/api/save-check':'/api/session')
   return new Promise(resolve=>pending.push((provider,member=false)=>resolve(Response.json({provider,member,owner:false}))))
  })
  const events=[]
@@ -33,7 +33,7 @@ test('hosted saves check current authentication, ignore stale responses and stop
  assert.equal(saves,2)
  save()
  const login=refreshSession()
- pending[3](null)
+ pending[3]('ChatGPT')
  pending[4]('ChatGPT')
  await login
  await tick()
@@ -46,4 +46,15 @@ test('hosted saves check current authentication, ignore stale responses and stop
  await tick()
  assert.equal(saves,3)
  assert.equal(events.length,4)
+ const oldWindow=globalThis.window
+ t.after(()=>{if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window})
+ // CSS modules are unavailable in this Node environment. Failure to load
+ // the dialog must never fall through to the protected callback.
+ for(const provider of [null,'unknown']){
+  const notified=new Promise(resolve=>{globalThis.window={alert:resolve}})
+  offerAccount(()=>saves++,new AbortController().signal)
+  pending.at(-1)(provider)
+  assert.match(await notified,/Sign in to save/)
+  assert.equal(saves,3)
+ }
 })

@@ -11,16 +11,19 @@ export const session={
   return ()=>{listeners.delete(notify)}
  }
 }
-async function readSession(count:boolean):Promise<Session|undefined>{
+function validSession(data:Session|null):Session|undefined{
+ if(data&&(data.provider===null||data.provider==='Google'||data.provider==='ChatGPT'))
+  return {provider:data.provider,member:data.member===true,owner:data.owner===true}
+}
+async function readSession(count:boolean|'save'):Promise<Session|undefined>{
  try{
-  const r=await fetch(count?'/api/visit':'/api/session',{
+  const r=await fetch(count==='save'?'/api/save-check':count?'/api/visit':'/api/session',{
    method:count?'POST':'GET',headers:{'X-KerfMesh':'1'},mode:'same-origin',
    cache:'no-store',referrerPolicy:'origin',signal:AbortSignal.timeout(3000)
   })
-  const data=r.ok?await r.json():null
-  if(data&&(data.provider===null||data.provider==='Google'||data.provider==='ChatGPT'))
-   return {provider:data.provider,member:data.member===true,owner:data.owner===true}
- }catch{/* A local save must remain possible when the service is offline. */}
+  if(count==='save'&&r.status===401)return {member:false,provider:null,owner:false}
+  return r.ok?validSession(await r.json()):undefined
+ }catch{/* Unknown status does not grant save access. */}
 }
 export function refreshSession(count=false):Promise<Session|undefined>{
  // An earlier workspace boot or save can finish after a tab returns from login.
@@ -48,15 +51,27 @@ export function offerAccount(save:()=>void,signal:AbortSignal){
  opening=true
  const done=()=>{opening=false}
  const proceed=()=>{done();if(!signal.aborted)save()}
- void refreshSession().then(async state=>{
+ async function authorize(){
+  const check=readSession('save')
+  latest=check
+  const state=await check
+  if(latest===check){
+   current=state
+   for(const notify of listeners)notify(current)
+  }else await latest
+  return !!state?.provider&&state.provider===current?.provider
+ }
+ void authorize().then(async allowed=>{
   if(signal.aborted){done();return}
-  if(!state||state.provider){proceed();return}
+  if(allowed){proceed();return}
   try{
    const {invite}=await import('./save-invite')
    if(signal.aborted){done();return}
-   if(current?.provider===null){invite(save,signal,session,done);return}
-  }catch{/* Invitation unavailable. Keep local saving available. */}
-  proceed()
+   invite(save,signal,session,authorize,done)
+  }catch{
+   done()
+   if(!signal.aborted)window.alert('Sign in to save. Check your connection and try again. Your work is still open.')
+  }
  })
 }
 

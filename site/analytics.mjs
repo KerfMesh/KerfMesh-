@@ -10,24 +10,44 @@ export async function recordOpen(db,key){
  return true
 }
 const dateKey=ms=>new Date(ms).toISOString().slice(0,10)
+// Every guest receives the same date stamp. No visitor identifier or account link.
+export async function guestActivity(request,db,response,visit,now=Date.now()){
+ const local=now+330*60000,day=dateKey(local)
+ const stamp='__Host-km-guest-day='+day
+ const seen=request.headers.get('Cookie')?.split(/;\s*/).includes(stamp)
+ const first=visit&&!seen
+ await db.prepare('INSERT INTO guest_activity(day_ist,browsers,hits,blocked) VALUES (?,?,?,?) ON CONFLICT(day_ist) DO UPDATE SET browsers=browsers+excluded.browsers,hits=hits+excluded.hits,blocked=blocked+excluded.blocked')
+  .bind(day,Number(first),Number(visit),Number(!visit)).run()
+ if(first){
+  const seconds=Math.ceil((86400000-local%86400000)/1000)
+  response.headers.append('Set-Cookie',stamp+'; Max-Age='+seconds+'; Secure; HttpOnly; SameSite=Lax; Path=/')
+ }
+ return response
+}
 const number=n=>Number(n).toLocaleString('en-IN')
 const ratio=(n,d)=>d?(100*n/d).toFixed(2)+'%':'—'
 const label=key=>new Date(key+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
 export async function report(db,range,instant=Date.now()){
  const n=range==='7'?7:range==='90'?90:30
  const now=instant+330*60000
- const days=Array.from({length:n},(_,i)=>({key:dateKey(now-(n-1-i)*86400000),hits:0,joins:0,opens:0}))
+ const days=Array.from({length:n},(_,i)=>({key:dateKey(now-(n-1-i)*86400000),hits:0,joins:0,opens:0,browsers:0,guestHits:0,blocked:0}))
  const start=days[0].key,end=days[n-1].key
  const query=sql=>db.prepare(sql).bind(start,end)
- const [visits,joins,opens,totals]=await db.batch([
+ const [visits,joins,opens,totals,guests,recent]=await db.batch([
   query('SELECT day_ist AS day,hits FROM daily_visits WHERE day_ist BETWEEN ? AND ?'),
   query("SELECT date(joined_at,'+330 minutes') AS day,count(*) AS joins FROM members WHERE joined_at>=datetime(?,'-330 minutes') AND joined_at<datetime(?,'+1 day','-330 minutes') GROUP BY day"),
   query('SELECT day_ist AS day,app,opens FROM application_opens WHERE day_ist BETWEEN ? AND ?'),
-  db.prepare('SELECT count(*) AS users FROM members')
+  db.prepare('SELECT count(*) AS users FROM members'),
+  query('SELECT day_ist AS day,browsers,hits,blocked FROM guest_activity WHERE day_ist BETWEEN ? AND ?'),
+  query(`SELECT datetime(joined_at,'+330 minutes') AS joined,
+    CASE WHEN substr(site_user_id,1,4)='gis:' THEN 'Google' ELSE 'ChatGPT' END AS provider
+    FROM members WHERE joined_at>=datetime(?,'-330 minutes') AND joined_at<datetime(?,'+1 day','-330 minutes')
+    ORDER BY joined_at DESC LIMIT 50`)
  ])
  const dates=new Map(days.map(d=>[d.key,d]))
  for(const r of visits.results)dates.get(r.day).hits=r.hits
  for(const r of joins.results)dates.get(r.day).joins=r.joins
+ for(const r of guests.results)Object.assign(dates.get(r.day),{browsers:r.browsers,guestHits:r.hits,blocked:r.blocked})
  const apps=new Map()
  for(const row of opens.results){
   if(!applications.has(row.app))continue
@@ -36,7 +56,7 @@ export async function report(db,range,instant=Date.now()){
   apps.set(name,(apps.get(name)??0)+row.opens)
  }
  const sum=key=>days.reduce((a,d)=>a+d[key],0)
- return {days,start,end,users:totals.results[0].users,hits:sum('hits'),joins:sum('joins'),opens:sum('opens'),
+ return {days,start,end,recent:recent.results,users:totals.results[0].users,hits:sum('hits'),guestHits:sum('guestHits'),blocked:sum('blocked'),joins:sum('joins'),opens:sum('opens'),
   ranked:[...apps].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 }
 const analyticsCSS=`
@@ -66,7 +86,8 @@ export function dashboard(data,headers,settings){
  const card=(title,value,note)=>`<article><p>${title}</p><strong>${value}</strong><small>${note}</small></article>`
  const chart=days.map(d=>`<div title="${d.key} · ${d.hits} hits" style="height:${d.hits?Math.max(1,d.hits/peak*100):0}%"></div>`).join('')
  const list=ranked.map(([name,count])=>`<div class="row"><span>${name}</span><b>${number(count)} <small>· ${Math.round(count/opens*100)}%</small></b></div><div class="track"><div style="width:${count/ranked[0][1]*100}%"></div></div>`).join('')
- const rows=days.slice().reverse().map(d=>`<tr><td>${d.key}</td><td>${number(d.hits)}</td><td>${number(d.joins)}</td><td>${ratio(d.joins,d.hits)}</td><td>${number(d.opens)}</td></tr>`).join('')
+ const registrations=data.recent.map(r=>`<tr><td>${r.joined}</td><td>${r.provider}</td></tr>`).join('')
+ const rows=days.slice().reverse().map(d=>`<tr><td>${d.key}</td><td>${number(d.hits)}</td><td>${number(d.browsers)}</td><td>${number(d.guestHits)}</td><td>${number(d.blocked)}</td><td>${number(d.joins)}</td><td>${ratio(d.joins,d.hits)}</td><td>${number(d.opens)}</td></tr>`).join('')
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Owner analytics | KerfMesh</title><style>${analyticsCSS}</style>
 <header><div><div><strong>KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
@@ -76,7 +97,13 @@ export function dashboard(data,headers,settings){
 <div class="plots"><section><h2>Daily hits</h2><p>Peak of ${number(peak)} · ${number(Math.round(hits/days.length))} daily average</p>
 <div class="bars" role="img" aria-label="Hits per day. Exact values in daily breakdown.">${chart}</div><div class="ticks"><span>${label(start)}</span><span>${label(days[Math.floor(days.length/2)].key)}</span><span>${label(end)}</span></div></section>
 <section><h2>Most used applications</h2><p>${number(opens)} opens · Share of all opens</p><div class="rank">${list||'<p class="empty">No application opens recorded in this period.</p>'}</div></section></div>
-<details open><summary>Daily breakdown</summary><div class="scroll"><table><thead><tr><th>Date (IST)</th><th>Hits</th><th>Signups</th><th>Conversion</th><th>App opens</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+<section><h2>Guest activity</h2>
+<p>Estimated browsers per day. The same browser can count again tomorrow or after clearing cookies.</p>
+<div class="cards">${card('Guest browsers',number(days.at(-1).browsers),'Today · IST')}${card('Guest hits',number(data.guestHits),'Selected period')}${card('Guest share',ratio(data.guestHits,hits),'Of all page hits')}${card('Blocked saves',number(data.blocked),'Guest attempts')}</div>
+<p>Guest tracking starts with v92. Blocked saves count attempts, including retries. No guest names or identifiers are stored.</p></section>
+<details open><summary>Daily breakdown</summary><div class="scroll"><table><thead><tr><th>Date (IST)</th><th>Hits</th><th>Guest browsers</th><th>Guest hits</th><th>Blocked saves</th><th>Signups</th><th>Conversion</th><th>App opens</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+<details open><summary>Recent registrations</summary><p class="note">Latest 50 accounts in this period. A registration counts when someone chooses Create KerfMesh account. Names and email addresses are not collected.</p>
+${registrations?'<div class="scroll"><table><thead><tr><th>Signed up (IST)</th><th>Provider</th></tr></thead><tbody>'+registrations+'</tbody></table></div>':'<p class="empty">No registrations in this period.</p>'}</details>
 <p class="note">Hits include reloads. Conversion compares signups with page loads, so repeat visits affect the rate. A dash means zero hits. App opens count successful launches and switches from v90 onward. Earlier days have no app data. Dates before tracking began show zero recorded activity.</p>
 ${settings}<footer><a href="/account">Account</a><a href="/analytics?days=${days.length}">Refresh</a></footer></main></html>`,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin'}})
 }

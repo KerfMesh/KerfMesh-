@@ -114,6 +114,7 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
  assert.equal(r.status,200)
  const cookie=r.headers.getSetCookie().find(c=>c.startsWith('__Host-km-google=')).split(';')[0]
  assert.equal((await call('/analytics',{cookie})).status,401)
+ assert.equal((await post('/api/save-check',{cookie})).status,200)
  assert.match(await (await call('/account',{cookie})).text(),/Create KerfMesh account/)
  assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:false,provider:'Google',owner:false})
  assert.equal((await call('/google',{cookie})).headers.get('Location'),'/account')
@@ -140,4 +141,46 @@ test('profile controls follow verified sessions before and after registration',a
    assert.deepEqual(await (await call('/api/session',headers)).json(),{member:true,provider,owner:isOwner})
   }
  }
+})
+
+test('guest saves fail closed, count attempts independently and count date-stamped browsers once',async()=>{
+ const {call,post,sql,env}=fixture()
+ const path='/api/save-check'
+ assert.equal((await call(path)).status,405)
+ assert.equal((await post(path,{'X-KerfMesh':'0'})).status,400)
+ assert.equal((await post(path,{origin:'https://other.invalid'})).status,403)
+ const first=await post('/api/visit')
+ const stamp=first.headers.get('Set-Cookie')
+ assert.match(stamp,/^__Host-km-guest-day=\d{4}-\d{2}-\d{2}; Max-Age=\d+; Secure; HttpOnly; SameSite=Lax; Path=\/$/)
+ const cookie=stamp.split(';')[0]
+ assert.equal((await post('/api/visit',{cookie})).headers.get('Set-Cookie'),null)
+ await post('/api/visit',{cookie:'__Host-km-guest-day=2000-01-01'})
+ assert.equal((await post('/api/visit',owner)).headers.get('Set-Cookie'),null)
+ for(const credentials of [{cookie},{cookie:'__Host-km-google=invalid'}]){
+  const denied=await post(path,credentials)
+  assert.equal(denied.status,401)
+  assert.equal((await denied.json()).provider,null)
+ }
+ const signed=await post(path,user)
+ assert.equal(signed.status,200)
+ assert.deepEqual(await signed.json(),{member:false,provider:'ChatGPT',owner:false})
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM members').get().n,0)
+ const data=await report(env.DB,'7')
+ assert.deepEqual([data.hits,data.guestHits,data.days.at(-1).browsers,data.blocked],[4,3,2,2])
+ const html=await (await call('/analytics',owner)).text()
+ assert.match(html,/Guest browsers/)
+ assert.match(html,/Blocked saves<\/p><strong>2</)
+ assert.match(html,/No registrations in this period/)
+ assert.doesNotMatch(html,/__Host-km-guest-day/)
+})
+test('owner registration details show only signup time in IST and provider',async()=>{
+ const {call,sql}=fixture()
+ sql.exec("INSERT INTO members(site_user_id) VALUES('gis:neverpublish'),('private-account')")
+ const html=await (await call('/analytics',owner)).text()
+ assert.match(html,/Recent registrations/)
+ assert.match(html,/Signed up \(IST\)/)
+ assert.match(html,/\d\d:\d\d:\d\d<\/td><td>Google</)
+ assert.match(html,/\d\d:\d\d:\d\d<\/td><td>ChatGPT</)
+ assert.doesNotMatch(html,/neverpublish|private-account/)
+ assert.doesNotMatch(await (await call('/analytics',user)).text(),/Recent registrations/)
 })

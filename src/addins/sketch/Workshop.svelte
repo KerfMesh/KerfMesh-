@@ -81,9 +81,9 @@
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
  <button onclick={()=>requestSave(host,()=>download('kmsketch'))}>Save</button>
  <button disabled={!p.closed} aria-pressed={showSheet} onclick={()=>showSheet=!showSheet}>Drawing sheet</button>
- <button disabled={!p.closed} onclick={()=>download('svg')}>SVG</button>
- <button disabled={!p.closed} onclick={()=>download('json')}>CAD recipe</button>
- <button disabled={!p.closed} onclick={()=>download('stl')}>STL · mm</button></header>
+ <button disabled={!p.closed} onclick={()=>requestSave(host,()=>download('svg'))}>SVG</button>
+ <button disabled={!p.closed} onclick={()=>requestSave(host,()=>download('json'))}>CAD recipe</button>
+ <button disabled={!p.closed} onclick={()=>requestSave(host,()=>download('stl'))}>STL · mm</button></header>
  <div class="bar">
   <button onclick={()=>command({type:'clear'})}>New outline</button>
   <button onclick={()=>command({type:'sample'})}>Rectangle</button>
@@ -95,7 +95,7 @@
   {#if image}
    <section class="paper">
     <h2>Drawing sheet <small>500 × 400 mm</small></h2>
-    <div class="bar"><button onclick={()=>download('sheet')}>Sheet SVG</button><button onclick={()=>download('dxf')}>Sheet DXF</button>
+    <div class="bar"><button onclick={()=>requestSave(host,()=>download('sheet'))}>Sheet SVG</button><button onclick={()=>requestSave(host,()=>download('dxf'))}>Sheet DXF</button>
      <button onclick={()=>showSheet=false}>Back to sketch</button></div>
     <img src={image} alt="Dimensioned local profile, enlarged vertex B and transverse section A–A"/>
     <p>Detail B follows vertex 1. Line profile is a form tolerance note only. Edit the sheet in Parameters. Overlapping copies remain separate.</p>
