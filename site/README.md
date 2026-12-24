@@ -1,6 +1,8 @@
-# Hosted workspace · v90
+# Hosted workspace · v91
 
-The public editor is available without registration. Use **Save** to sign up or continue with a local file. **Apps → Account** also opens the [account page](https://kerfmesh.ideallily8192.chatgpt.site/account). Sign-in takes place in a separate tab so that the design remains in memory. Visitors can use ChatGPT or, once enabled, **Continue with Google** directly. Complete membership explicitly with **Create KerfMesh account**. Return to the original tab and choose **Save to device**. Future saves skip the invitation while the member is signed in.
+The public editor works without registration. Open **Profile** at the right of the top bar to check the current session. Guests can sign in with Google directly or use ChatGPT. Signed-in visitors see **My account**, **Privacy** and **Sign out**. Only the verified owner sees **Owner analytics**. The green dot indicates an authenticated session. **Apps → Account** also opens the [account page](https://kerfmesh.ideallily8192.chatgpt.site/account).
+
+On **Save**, only a confirmed guest receives a sign-in invitation. Choose **Save without signing up** or sign in in a separate tab, then return and select **Save to device**. A signed-in visitor skips the invitation even before selecting **Create KerfMesh account**. Registration is optional and still counted only on explicit join. The workspace checks the session on return, when opening Profile and before saving. Local saves remain available if the account service is unavailable.
 
 The [privacy page](https://kerfmesh.ideallily8192.chatgpt.site/privacy) describes what is recorded. Neither signup nor page counting uploads designs. No project backup, subscriber mailing list or email database is created.
 
@@ -29,4 +31,4 @@ Run the regular build first. The server-backed deployment uses a separate checko
 
 The hosted Vite page includes searchable metadata, structured WebApplication data, canonical and social tags, a sitemap and crawler instructions. Terms describe actual features. No search volume, indexing or rankings have been verified. Update absolute URLs when moving to a custom domain.
 
-Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs with Node 24 for the database and save-contract checks. Check the hosted guest download and cancel actions, sign in with a test identity, explicitly join, then verify that subsequent project saves skip the invitation. Verify the daily count separately. The standalone viewer and ordinary static builds work without calling the account service.
+Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs tests/profile91.test.mjs with Node 24 for the database and save-contract checks. Check the hosted guest download and cancel actions, sign in with a test identity, verify direct saving before and after joining, then sign out and verify that the invitation returns. Verify the daily count separately. The standalone viewer and ordinary static builds work without calling the account service.

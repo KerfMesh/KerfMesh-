@@ -58,7 +58,7 @@
  }
 </script>
 <div class="study">
- <header>
+ <header data-km-toolbar>
   <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
   <strong>{name}</strong>
   <button onclick={()=>host.open('Inputs')}>Inputs</button>

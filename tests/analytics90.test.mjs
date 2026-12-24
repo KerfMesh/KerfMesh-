@@ -115,8 +115,29 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
  const cookie=r.headers.getSetCookie().find(c=>c.startsWith('__Host-km-google=')).split(';')[0]
  assert.equal((await call('/analytics',{cookie})).status,401)
  assert.match(await (await call('/account',{cookie})).text(),/Create KerfMesh account/)
+ assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:false,provider:'Google',owner:false})
+ assert.equal((await call('/google',{cookie})).headers.get('Location'),'/account')
  await post('/api/join',{cookie})
- assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:true})
- assert.deepEqual(await (await call('/api/session',owner)).json(),{member:false})
+ assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:true,provider:'Google',owner:false})
+ assert.deepEqual(await (await call('/api/session',owner)).json(),{member:false,provider:'ChatGPT',owner:true})
  assert.match((await post('/api/google/logout',{cookie})).headers.get('Set-Cookie'),/Max-Age=0/)
+})
+
+test('profile controls follow verified sessions before and after registration',async()=>{
+ const {call,post,env}=fixture()
+ env.GOOGLE_CLIENT_ID=client
+ for(const [headers,provider,isOwner] of [[{},null,false],[user,'ChatGPT',false],[owner,'ChatGPT',true]]){
+  const r=await post('/api/visit',headers)
+  assert.match(r.headers.get('Cache-Control'),/no-store/)
+  assert.deepEqual(await r.json(),{member:false,provider,owner:isOwner})
+  const account=await (await call('/account',headers)).text()
+  assert.equal(account.includes('Continue with Google'),!provider)
+  assert.equal(account.includes('Continue with ChatGPT'),!provider)
+  assert.equal(account.includes('Owner analytics'),isOwner)
+  if(provider){
+   assert.equal((await call('/google',headers)).headers.get('Location'),'/account')
+   await post('/api/join',headers)
+   assert.deepEqual(await (await call('/api/session',headers)).json(),{member:true,provider,owner:isOwner})
+  }
+ }
 })

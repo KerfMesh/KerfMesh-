@@ -549,7 +549,7 @@
   else if (reviewing) toggleReview()
 }} />
 <main class={{ dark }}>
-  <header inert={!!pending || busy}>
+  <header data-km-toolbar inert={!!pending || busy}>
     <AppBar {navigation} />
     <div class="spacer"></div>
     <CommandPalette scope={commands} active={available} title="3D Viewer" />

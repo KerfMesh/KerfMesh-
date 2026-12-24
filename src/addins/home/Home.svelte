@@ -96,7 +96,7 @@
  const fmt=(v:number)=>+v.toFixed(2)
 </script>
 <div class="home">
- <header>
+ <header data-km-toolbar>
   <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
   <strong>Home Designer</strong><span class="grow"></span>
   <button onclick={()=>host.open('Inputs')}>Inputs</button>

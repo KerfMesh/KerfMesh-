@@ -6,6 +6,10 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v91 · Profile and guest saves
+
+The [hosted profile](src/workspace/Profile.svelte) follows the active application. A verified session skips the save invitation regardless of registration. Guest downloads remain available. The separate registration step keeps analytics comparable to v90.
+
 ### v90 · Owner analytics and direct Google sign-in
 
 [Owner reporting](site/README.md) covers daily traffic, registrations, signup conversion and application usage. The owner can enable direct Google sign-in with a public Web client ID. Verify the provider in a real browser after configuration. Existing checklist gates are unchanged.

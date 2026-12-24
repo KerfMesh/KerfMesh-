@@ -74,7 +74,7 @@
 </script>
 <svelte:window onkeydown={keys}/>
 <div class="lab">
- <header><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>KerfMesh　▦</button><b>Layout Lab</b>
+ <header data-km-toolbar><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>KerfMesh　▦</button><b>Layout Lab</b>
  <button onclick={()=>host.open('Library')}>Library</button><button onclick={()=>host.open('Inputs')}>Inputs</button>
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
  <button onclick={()=>requestSave(host,save)} disabled={!!ghost}>Save</button><button onclick={exportPlan} disabled={!!ghost}>Export SVG</button></header>

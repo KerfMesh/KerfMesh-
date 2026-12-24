@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v91 · Session-aware saves and profile menu
+
+- The hosted workspace mounts [Profile](src/workspace/Profile.svelte) on the active toolbar. The menu shows session status, account and privacy links, sign-out for authenticated visitors and analytics for the managed owner only. Account pages keep the project open in its original tab.
+- The [save flow](src/workspace/access.ts) checks for a signed-in provider independently of explicit membership. Only confirmed guests see the invitation. Session responses omit account identifiers and email. [Tests](tests/profile91.test.mjs) cover stale session responses, repeat clicks and disposal.
+- 145 focused tests and both builds passed. A browser fixture verified direct download for a signed-in visitor without membership, sign-out, guest prompts and the owner menu. Checked the toolbar at 360 px. Real provider login and logout remain unverified. The 17 existing checklist items remain open.
+
 ### v90 · Owner analytics and direct Google sign-in
 
 - [Owner reporting](site/analytics.mjs) shows 7, 30 or 90 days in IST. Conversion counts new memberships per 100 page hits. App rankings count successful activations beginning with v90. The [owner gate](site/worker.mjs) checks the managed identity before reading the database.

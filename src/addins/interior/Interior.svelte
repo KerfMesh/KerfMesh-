@@ -480,7 +480,7 @@
    <button onclick={()=>measuring=undefined}>Ruler unavailable · Return to manual editing</button>
   {/await}
  {/if}
- <div class="topline">
+ <div class="topline" data-km-toolbar>
   <button class="brand" aria-label="Apps and add-ins" onclick={()=>panel('Apps')}><Icon name="mesh" size={25}/> <span>KerfMesh</span></button>
   <div class="name">Interior Designer</div>
   <button aria-label="Undo design" disabled={!canUndo} onclick={()=>step(-1)}><Icon name="undo"/></button>

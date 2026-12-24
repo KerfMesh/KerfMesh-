@@ -86,7 +86,7 @@
   if (navigation.active && event.key === 'Escape' && !document.querySelector('dialog[open]')) commands.execute('clear')
 }} />
 <main class={["drawing", { dark: navigation.theme.dark }]}>
-  <header>
+  <header data-km-toolbar>
     <AppBar {navigation} />
     <div class="spacer"></div>
     <CommandPalette scope={commands} {active} title="2D Drawing" />

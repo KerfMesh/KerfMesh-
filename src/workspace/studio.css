@@ -223,3 +223,9 @@ article .inspect { border-radius: 14px; }
   .collapsed aside > .row { grid-column: 1/-1; width: 100%; justify-content: space-between; }
   .collapsed aside > .row > small { display: flex; }
 }
+/* Keep the hosted account control reachable at phone widths. */
+@media(max-width:480px){
+  html[data-km-service] .interior .topline .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  html[data-km-service] main header[data-km-toolbar]{overflow-x:auto;scrollbar-width:none}
+  html[data-km-service] main header[data-km-toolbar] .kmProfile{position:sticky;right:0;background:var(--bg);box-shadow:-4px 0 4px var(--bg)}
+}

@@ -1,11 +1,21 @@
 <script lang="ts">
- import {onDestroy} from 'svelte'
+ import {mount,unmount,onDestroy} from 'svelte'
+ import {hosted} from './access'
+ import Profile from './Profile.svelte'
  import type {Panel} from '../sdk/studio'
  import {entryLoader} from './entry-loader'
  import type {Suite} from './suite.svelte'
 
  let {suite}:{suite:Suite}=$props()
  type HubModule=typeof import('./Hub.svelte')
+ // Only the active application receives host account controls.
+ $effect(()=>{
+  if(!hosted)return
+  const target=suite.panels.get(suite.active)?.querySelector<HTMLElement>('[data-km-toolbar]')
+  if(!target)return
+  const profile=mount(Profile,{target})
+  return ()=>{void unmount(profile)}
+ })
  const backup=import.meta.glob<HubModule>('./Hub.svelte',{query:'?retry'})
  const load=entryLoader(()=>import('./Hub.svelte'),backup['./Hub.svelte'])
  const lifetime=new AbortController()
