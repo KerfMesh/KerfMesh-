@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v74 · Door and window suggestions from depth
+
+[Review and limitations](src/addins/interior/SPEC.md) and [synthetic depth checks](tests/openings74.test.ts). Added wall coverage, evidence beyond the measured plane, opt-in door/window placement, rotation and review undo, approximate dimension provenance and scan round trips. Tied wall bins now prefer directly measured samples. A generated 5 × 4 × 2.8 m room with a 0.9 × 2.1 m door and 1.6 × 1.2 m window reconstructed exactly on-axis. Coverage is not a measure of accuracy. No phone or camera hardware was tested.
+
+142 focused tests passed. Both distributions built with zero Svelte diagnostics. Browser preview covered no-depth fallback, local .kms import, choosing two openings, rotation, review undo, creating a room, checking dimensions, saving and restoring the previous design. Existing openings are excluded from purchasing. CAP-02 and physical validation remain open.
+
 ### v73 · Beam Lab and recovery identity
 
 [Beam Lab](src/addins/beam/SPEC.md) adds a lazy single-span workspace, material source and revision, section stresses, seat pressures, shear jumps, sag and equilibrium checks. Interior and Cabinet Studio share the model. The independent published third-point case agrees within 0.05% using exact section dimensions. It does not verify a supplier rating, a real installation or arbitrary structures. E10 and E31 are now Partial, with 29 Partial, 3 Planned, 2 Deferred, 1 Example and 0 Accepted overall. Checklist totals stay at 141 checked and 34 open.

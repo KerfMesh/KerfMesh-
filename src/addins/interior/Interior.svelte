@@ -67,13 +67,12 @@
     throw Error('Layout changed. Start again.')
    scanning=undefined;drawer=false;stagePiece(item)
  }
+ import {scanChanges} from './scan-openings'
  function acceptScan(layout?:DraftRoom,palette?:Palette){
    if(!scanning||busyEdit||(!layout&&!palette))throw Error('Room changed. Start another scan.')
-   const {width,depth,height}=layout?.room??doc.room
    scanCommit={layout,palette}
    try{
-    inputs.apply({...scanning,changes:layout?{'room.width':width,'room.depth':depth,'room.height':height,'room.openings':layout.room.openings,'room.decor':layout.room.decor}:
-     {'room.useColours':true}})
+    inputs.apply({...scanning,changes:scanChanges(layout,!!palette)})
     scanning=undefined
     if(layout){select('room',false);changeView('Room')}
    }finally{scanCommit=undefined}

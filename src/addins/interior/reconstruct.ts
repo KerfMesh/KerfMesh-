@@ -1,7 +1,8 @@
 import {make,emptyRoom,fits,validate,type Item,type Design,type Kind} from './design'
+import type {Aperture} from '../../sdk/apertures'
 import type {Survey,Bounds} from '../../sdk/survey'
 export type Palette={wallTone:string;floorTone:string}
-export type DraftRoom={room:Design['room'];parts:Item[];skipped:number}
+export type DraftRoom={room:Design['room'];parts:Item[];skipped:number;hints?:Aperture[];selectedHints?:number[]}
 function candidate(box:Bounds){
  const {width:w,depth:d,height:h,seat}=box
  let kind:Kind='Object',rotate=false
@@ -33,5 +34,6 @@ export function reconstruct(doc:Design,s:Survey):DraftRoom{
   record(p,at)
   try{validate({...d,parts:[...d.parts,p]});d.parts.push(p)}catch{/* outside the editable range */}
  }
- return {room:d.room,parts:d.parts,skipped:objects.length-d.parts.length}
+ const hints=s.room.review?.flatMap(w=>w.hints)??[]
+ return {room:d.room,parts:d.parts,skipped:objects.length-d.parts.length,...(hints.length?{hints}:{})}
 }

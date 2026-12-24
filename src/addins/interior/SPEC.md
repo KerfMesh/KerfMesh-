@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.16.0
+# INT-01 · Interior Designer 0.19.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -200,3 +200,11 @@ Budget shows a sheet allowance for proposed cabinets on 2440 × 1220 mm stock wi
 Choose Living room, edit Floor plan, then apply. A front or right notch adds two returns. A central column adds four interior faces and removes its footprint from the floor. Recess sides stay at least 0.5 m from adjacent walls. For centred cuts the opposite edge follows symmetrically. The same bounds drive planning, static clearance, movement and collision studies. The wall schedule shows metres, square metres and skirting with the doorway deducted. The room snapshot transfers a bounded set of conservative boxes to Duct Planner.
 
 Physics shows the selected item's first static tipping or sliding threshold for each plan direction, a separate limiting-axis calculation and five hypothetical drawer positions. The export includes force and moment residuals. The model assumes an unanchored rectangular base. Use independent verification for any real application. See [reference checks](../../../tests/room72.test.ts).
+
+## v74 · Reviewing openings
+
+Scan room uses a 100 mm grid on each aligned wall. Coverage means the fraction of grid cells with a near-wall sample, including the unobserved edge bands in the denominator. It cannot quantify accuracy. A gap alone yields no suggestion. The worker looks for contiguous cells containing repeated returns 0.22–2.5 m beyond a wall, rejects near-wall occlusion, and requires 70% interior fill plus sampled boundary strips. No pixels or raw point arrays enter the scan file. Low openings reaching the floor band are projected to the floor. These heuristics can miss glass, closed doors, furniture or an unobserved frame and can mistake a deep niche for an opening.
+
+Dashed marks show hypotheses. Rotate the scan to put a door on the back wall or a window on the left. Include or skip either, then confirm with Create room. Rotation resets the choices. Undo review restores the earlier orientation and choices. Merge retains the original architecture. Saving a .kms includes bounded suggestions, never authorizes them for the next import and never includes a budget. The editable .kmi retains accepted dimensions as approximate depth observations and excludes existing openings from purchases. Door swing direction is a default to inspect manually.
+
+[Tests](../../../tests/openings74.test.ts) exercise synthetic depth packets, clean and jittered sweeps, occlusion, pose changes, cost, save, merge and undo. Physical WebXR validation is outstanding.

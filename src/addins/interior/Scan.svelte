@@ -9,6 +9,8 @@
  import {mergeScan,matchScan,readScan,encodeScan,turnScan} from './scan-file'
  import {placementReview} from './placement-review'
  import {money,precision} from './format'
+ import ScanPlan from './ScanPlan.svelte'
+ import {applyHints} from './scan-openings'
  import Tracked from './Tracked.svelte'
  import type {Design,Item} from './design'
  import Icon from './Icon.svelte'
@@ -38,7 +40,7 @@
     return {draft:merged,added:merged.added.length,updated:merged.updated.length}
    }
    if(layout.room.depth>9||layout.room.width>10)return {error:'Rotate the plan to fit the supported room size.'}
-   return {draft:layout,added:layout.parts.length}
+   return {draft:applyHints(doc,layout),added:layout.parts.length}
   }catch(e){return {error:(e as Error).message}}
  })
  async function loadScan(){
@@ -203,6 +205,10 @@
    {:else if mode==='depth'}
     <p role="status">{hint}</p>
     <div class="row"><b>Floor {survey?.floor?'✓':'—'}</b><b>Walls {survey?.walls??0}/4</b><b>Ceiling {survey?.ceiling?'✓':'—'}</b></div>
+    {#if survey?.room?.review}
+     <div class="row">{#each survey.room.review as w}<small>{w.face} {Math.round(w.coverage*100)}%</small>{/each}</div>
+     <small>Sampled wall area · sweep low coverage walls again. This does not measure accuracy.</small>
+    {/if}
     {#if survey?.room}<p>{survey.room.objects.length} possible objects · Keep scanning to improve coverage.</p>
     {:else if survey?.walls===4&&survey.floor&&survey.ceiling}<p>Check coverage. Supported rooms span 2–10 m wide, 2–9 m deep and 2.1–5 m high.</p>{/if}
     <div class="row"><button onclick={back}>Cancel</button><button class="solid" disabled={!survey?.room} onclick={review}>Review scan</button></div>
@@ -210,20 +216,7 @@
     {#if layout}
      {const r=$derived(layout.room)}
      <h3>≈ {r.width} × {r.depth} × {r.height} m</h3>
-     <svg class="plan" role="img" aria-label="Proposed room plan" viewBox={'0 0 '+r.width+' '+r.depth}>
-      <rect width={r.width} height={r.depth} fill={palette?.floorTone??'#eeeae3'} stroke="#363635" stroke-width=".05"/>
-      {#if merging}
-       {#each doc.parts as original}
-        <rect x={original.x-original.width/2} y={original.z-original.depth/2} width={original.width} height={original.depth} transform={'rotate('+original.rotation+' '+original.x+' '+original.z+')'} fill="#8eacbd" stroke="#264557" stroke-width=".03"/>
-       {/each}
-      {/if}
-      {#each layout.parts as part,i}
-       <g transform={'translate('+part.x+' '+part.z+')'}>
-        <rect x={-part.width/2} y={-part.depth/2} width={part.width} height={part.depth} transform={'rotate('+part.rotation+')'} fill={merging&&replacements.includes(part.id)?'#226859':merging&&!result?.draft?.parts.some(p=>p.id===part.id)?'#bb6442':'#222'} rx=".05" />
-        <text y=".06" text-anchor="middle" fill="white" font-size=".2">{i+1}</text>
-       </g>
-      {/each}
-     </svg>
+     <ScanPlan {layout} {doc} {palette} {merging} {replacements} draft={result?.draft} {revise}/>
      <div class="row">
       {#if merging}
        {const turn=$derived(bestAlignment(doc,layout))}
@@ -252,7 +245,7 @@
        <button onclick={()=>layout&&revise({...layout,parts:layout.parts.filter(p=>p!==part)})}>Remove</button></div>
      {/each}
      {#if layout.skipped}<p>{layout.skipped} conflicting or unsupported shapes excluded.</p>{/if}
-     <p>{merging?'Keep existing edits.':'Replaces this layout.'} Furniture labels are tentative. Objects are editable and marked existing. Check dimensions and orientation. Add openings manually. Finishes and rates are placeholders. Undo restores the previous layout.</p>
+     <p>{merging?'Keep existing edits.':'Replaces this layout.'} Furniture labels are tentative. Objects are editable and marked existing. Check dimensions and orientation. Review openings or add them manually. Finishes and rates are placeholders. Undo restores the previous layout.</p>
      {#if available&&!palette}<button class="full" onclick={colours}>Scan wall and floor colours</button>{/if}
     {:else}<p>Keep the current room and furniture. Only surface colours will change.</p>{/if}
     {#if palette}

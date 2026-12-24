@@ -1,9 +1,10 @@
+import {reviewWalls,type WallReview} from './apertures'
 // Depth in metres along the optical axis. Transform each view sample into
 // a gravity-aligned reference space. No RGB buffers enter the depth worker.
 export type Point=[number,number,number]
 export type Bounds={x:number;z:number;width:number;depth:number;height:number;seat:boolean}
 export type Survey={frames:number;walls:number;floor:boolean;ceiling:boolean;
-  room?:{width:number;depth:number;height:number;objects:Bounds[]}}
+  room?:{width:number;depth:number;height:number;objects:Bounds[];review?:WallReview[]}}
 export function cloud(p:ArrayLike<number>,m:ArrayLike<number>,depth:(u:number,v:number)=>number){
  const out:number[]=[]
  for(let j=0;j<24;j++)for(let i=0;i<32;i++){
@@ -39,18 +40,23 @@ function align(points:Point[]){
 function plane(points:Point[],axis:number,sign:number){
  // Require spread along both other axes to reject poles and furniture edges.
  const bins=new Map<number,Set<number>>()
+ const primary=new Map<number,number>()
  for(const p of points){
   if(p[axis]*sign<(axis===1?.35:.45))continue
   const k=Math.round(p[axis]*10),cell=Math.floor(p[(axis+1)%3]*4)*256+Math.floor(p[(axis+2)%3]*4)
+  primary.set(k,(primary.get(k)??0)+1)
   for(const index of [k,k+(p[axis]*10>k?1:-1)]){
    if(!bins.has(index))bins.set(index,new Set())
    bins.get(index)!.add(cell)
   }
  }
  let peak=0,n=0
- for(const [k,cells] of bins)if(cells.size>n){peak=k;n=cells.size}
+ // Adjacent voting bins often tie on a clean, exactly aligned wall. Prefer
+ // the directly sampled bin so perpendicular wall edges cannot displace it.
+ const direct=(k:number)=>primary.get(k)??0
+ for(const [k,cells] of bins)if(cells.size>n||(cells.size===n&&direct(k)>direct(peak))){peak=k;n=cells.size}
  if(n<28)return
- const region=points.filter(p=>Math.abs(p[axis]-peak/10)<.1)
+ const region=points.filter(p=>Math.abs(p[axis]-peak/10)<=.100001)
  for(const i of [(axis+1)%3,(axis+2)%3]){
   const coords=region.map(p=>p[i])
   if(Math.max(...coords)-Math.min(...coords)<1.1)return
@@ -115,6 +121,7 @@ export class DepthMap {
   if(l===undefined||r===undefined||b===undefined||f===undefined||low===undefined||high===undefined||this.frames<12)return summary
   const width=cm(r-l),depth=cm(f-b),height=cm(high-low)
   if(width<2||width>10||depth<2||depth>9||height<2.1||height>5)return summary
-  return {...summary,room:{width,depth,height,objects:clusters(points,l,b,low,width,depth,height)}}
+  const review=reviewWalls(points,{left:l,back:b,bottom:low,width,depth,height})
+  return {...summary,room:{width,depth,height,review,objects:clusters(points,l,b,low,width,depth,height)}}
  }
 }

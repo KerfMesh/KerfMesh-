@@ -1,4 +1,5 @@
 import {emptyRoom,validate,fits,make,type Design,type Item} from './design'
+import {readHints,rotated} from './scan-openings'
 import type {DraftRoom} from './reconstruct'
 
 const dimensions=['width','depth','height'] as const
@@ -20,12 +21,12 @@ function clean(doc:Design,draft:DraftRoom){
   windowWidth:Math.min(2.36,room.depth-.6),windowHeight:Math.min(2,room.height-.55),doorHeight:Math.min(2.18,room.height-.1)})
  copy.parts=parts.map(p=>({...make(p.kind,p.x,p.z),...records(p),rotation:p.rotation,existing:true}))
  validate(copy)
- return {room:copy.room,parts:copy.parts,skipped:0}
+ return {room:copy.room,parts:copy.parts,skipped:0,...readHints(draft.hints,copy.room)}
 }
 export function encodeScan(d:Design,draft:DraftRoom){
- const {room,parts}=clean(d,draft)
+ const {room,parts,hints}=clean(d,draft)
  const dims=({width,depth,height,observations}:Design['room']|Item)=>({width,depth,height,observations})
- return JSON.stringify({format:'KerfMesh scan',version:1,unit:'m',room:dims(room),
+ return JSON.stringify({format:'KerfMesh scan',version:1,unit:'m',room:dims(room),hints,
   parts:parts.map(p=>({...dims(p),kind:p.kind,x:p.x,z:p.z,rotation:p.rotation}))})
 }
 export function readScan(d:Design,text:string):DraftRoom{
@@ -37,7 +38,7 @@ export function readScan(d:Design,text:string):DraftRoom{
 }
 export function turnScan(layout:DraftRoom):DraftRoom{
  const r=layout.room
- return {...layout,room:{...r,width:r.depth,depth:r.width,
+ return {...rotated(layout),room:{...r,width:r.depth,depth:r.width,
   observations:{...r.observations,width:r.observations!.depth,depth:r.observations!.width}},
   parts:layout.parts.map(p=>({...p,x:+(r.depth-p.z).toFixed(4),z:p.x,rotation:(p.rotation+90)%360}))}
 }

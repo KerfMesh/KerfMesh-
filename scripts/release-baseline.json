@@ -5,7 +5,7 @@
       "complexity": 12
     },
     "addins/interior/Interior.svelte": {
-      "lines": 726,
+      "lines": 725,
       "complexity": 45
     },
     "addins/interior/Tracked.svelte": {
@@ -793,11 +793,27 @@
       "analyzeMember",
       "memberCase",
       "normalizeMaterial"
+    ],
+    "sdk/apertures": [
+      "Aperture",
+      "Envelope",
+      "Face",
+      "WallReview",
+      "faces",
+      "reviewWalls"
+    ],
+    "sdk/survey": [
+      "Bounds",
+      "DepthMap",
+      "Point",
+      "Survey",
+      "cloud"
     ]
   },
   "imports": [
     "sdk/addin-project",
     "sdk/airflow",
+    "sdk/apertures",
     "sdk/beam-report",
     "sdk/beam-worker",
     "sdk/capture",
