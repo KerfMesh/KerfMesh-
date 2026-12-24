@@ -10,6 +10,7 @@ import {added,profileFields,priceFields,visible,crossSection,pricing} from './se
 import {hoodKeys,hoodDefaults,hoodSections,hoodReport,hoodVisible,selectSize} from './hood'
 import type {Changes} from '../../sdk/studio'
 import {transitionFields,transitionDefaults,transitionKeys,transitionVisible,transitionReport,choose} from './transition'
+import {jobKeys,jobSections,jobDefaults,jobReport,jobVisible} from './job'
 import manifest from './manifest'
 const legacy={width:6,depth:4,height:3,fromX:.5,fromZ:2,toX:5.5,toZ:2,level:2.45,diameter:250,gap:75,
  beam:'On',beamX:3,beamZ:2,beamW:.4,beamD:2,drop:.65,flow:750,darcy:.02,rho:1.2,elbow:.35,terminal:1,
@@ -17,11 +18,12 @@ const legacy={width:6,depth:4,height:3,fromX:.5,fromZ:2,toX:5.5,toZ:2,level:2.45
 const v2={...legacy,...added}
 const measured={task:'Duct run',straightLength:5,...hoodDefaults}
 const v3={...v2,...measured}
-export const extras={...measured,...transitionDefaults}
+const v4={...v3,...transitionDefaults}
+export const extras={...measured,...transitionDefaults,...jobDefaults}
 const defaults={...v2,...extras}
 const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
 export type V=typeof defaults
-const sections=[section('Design',['task','Design',['Duct run','By length','Hood sheets','Transition']]),
+const sections=[section('Design',['task','Design',['Duct run','By length','Hood sheets','Transition','Estimate']]),...jobSections,
  section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...transitionFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
@@ -85,6 +87,11 @@ function warnings(r:ReturnType<typeof run>){
 }
 const straightIds=new Set([profileFields,priceFields].flatMap(s=>s.fields.map(f=>f.id)))
 function display(id:string,v:Changes){
+ if(v.task==='Estimate')return jobVisible(id,v)
+ if(jobKeys.has(id))return false
+ return designFields(id,v)
+}
+function designFields(id:string,v:Changes){
  if(v.task==='Transition')return transitionVisible(id,v)
  if(transitionKeys.has(id))return false
  if(v.task==='Hood sheets')return hoodKeys.has(id)&&hoodVisible(id,v)
@@ -107,6 +114,7 @@ function straightReport(v:V):Report{
 }
 function calculate(d:StudyDoc):Report{
  const v=d.values as V
+ if(v.task==='Estimate')return jobReport(v)
  if(v.task==='Transition')return transitionReport(v)
  if(v.task==='Hood sheets')return hoodReport(v)
  if(v.task==='By length')return straightReport(v)
@@ -118,16 +126,20 @@ function calculate(d:StudyDoc):Report{
    ...r.segments.map(s=>[s.id,r.v.profile,r.profile.label,r.v.material,s.lengthM,r.profile.pipe?'':s.widthMm,
     r.profile.pipe?'':s.sheetM2,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:4,
+function migrate(values:Changes,from:number){
+ const prior=[legacy,v2,v3,v4][from-1]
+ const keys=Object.keys(prior)
+ if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
+ const tasks=['Duct run','Hood sheets','By length']
+ if(from===4)tasks.push('Transition')
+ if(from>=3&&!tasks.includes(String(values.task)))throw Error('Invalid legacy mode.')
+ return {...added,...extras,...values}
+}
+export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:5,
  select(id,value,values){
   return transitionKeys.has(id)?choose(id,value,values):selectSize(id,value,values)
  },
- migrateValues(values,from){
-  const keys=Object.keys(from===1?legacy:from===2?v2:v3)
-  if(from===3&&!['Duct run','Hood sheets','By length'].includes(String(values?.task)))throw Error('Invalid legacy mode.')
-  if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
-  return {...added,...extras,...values}
- },
+ migrateValues:migrate,
  presets:{'Straight run':{beam:'Off',fromZ:.5,toZ:.5},'Beam detour':{beam:'On',level:2.45,fromX:.5,toX:5.5,fromZ:2,toZ:2},'Lower run':{level:1.95}},
  importRoom:({plan:p})=>({width:p.width,depth:p.depth,height:p.height,level:+(p.height-.35).toFixed(4),
   fromX:.35,toX:p.width-.35,fromZ:p.depth*.4,toZ:p.depth*.4,beam:'Off',gap:75})}

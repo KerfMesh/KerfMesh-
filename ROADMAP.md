@@ -10,6 +10,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 [Hood, canopy and duct design](src/addins/duct/HOOD_CANOPY.md) · [Live 3D camera test](src/addins/duct/HOOD_CANOPY.md#live-3d-camera-placement) · [Competitor and SDK mapping](src/addins/duct/HOOD_CANOPY.md#competitor-benchmarks-and-reuse)
 
+**v97 · Partial D09 and D10.** [Estimate](src/addins/duct/SPEC.md#exhaust-estimate) combines purchased pipe with square or rectangular sheet duct and a priced adapter. [Checks](tests/duct97.test.ts) verify ₹5,130, takeouts, additional components, charges and withheld totals. Supplier revisions, an arbitrary connected network, external price verification and issued quotes remain open.
+
 **v96 · Partial D03, D07 and D11.** [Transition and panel drawings](src/addins/duct/SPEC.md#transition-and-panel-drawings) cover rectangular transitions with manual or copied sizes, aligned sides, 3D preview, nominal developments and SVG/DXF export. [T1 checks](tests/duct96.test.ts) cover mirrored constraints, surface areas and drawings. Associative connectors, fabrication allowances, external CAD checks and shop acceptance remain open.
 
 **v95 · Partial AR1 and D02.** [3D preview and camera](src/addins/duct/SPEC.md#3d-preview-and-live-placement) use the same metre-based geometry. [Tests](tests/duct95.test.ts) exercise the shared tracker with a simulated session. Verify walk-around drift, occlusion and alignment on a phone before closing AR1. Connected assemblies and persistent room alignment remain pending.

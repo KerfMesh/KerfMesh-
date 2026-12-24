@@ -1,6 +1,6 @@
-# Duct Planner 0.7.0
+# Duct Planner 0.8.0
 
-KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. A hood and a route are separate estimates.
+KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
 
 ## 3D preview and live placement
 
@@ -40,13 +40,24 @@ Use **Panel SVG** or **Panel DXF** to save the nominal developments with the exi
 
 [Focused checks](../../../tests/duct96.test.ts) cover T1, independent face area from the 3D mesh, negative offsets, a released lock, copy eligibility, reopening, circular cut entities and units. External CAD import and shop reconciliation are pending.
 
+## Exhaust estimate
+
+Select **Estimate → Scope**. By length uses the actual single-run length, including a length accepted from the camera. Pipe + sheet uses two separately measured spans. No run lets you estimate components alone. Add a canopy and an independent rectangular fitting as needed. The Estimate does not include the room route or its supports and elbows. No connection, service suitability or flow verification is implied.
+
+* Under **Mixed run**, set the sheet shape, both spans and the amount of each span occupied by the purchased round-to-rectangular adapter. Enter zero takeout for net measurements. At least 1 mm of each straight must remain. The round adapter is one purchased item. The optional developed rectangular fitting is additional and never substitutes for it.
+* **Section** and **Rates** share the current run inputs. Installation uses net straight metres. Material waste applies to purchased metres and developed area only. Hood and transition use their own shared Sheet settings. Known mass excludes the purchased adapter.
+* Under **Charges**, labour and delivery increase the base once. Discount reduces that sum, contingency applies to the remainder, then tax applies to the adjusted amount. Percentages support two decimal places. All rates are local examples, with no tax assumed. An empty selection or missing positive material or fitting rate withholds the total.
+* **Export CSV** lists each component, its quantity, billable unit, rate, amount, adjustments and total. **Export report** includes the inputs. Verify the draft before issuing a quotation. No supplier or customer receives anything automatically.
+
+**Try a mixed example** sets a 2 m purchased pipe at ₹900/m, a 3 m square duct with 300 mm sides, no seam, ₹800/m² sheet and one ₹450 adapter. The areas and costs give 3.6 m² of sheet and ₹5,130 total. Add the default H1 canopy for ₹9,128.12. Undo restores each previous choice. See [estimate checks](../../../tests/duct97.test.ts).
+
 ## Room layout
 
 **Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
 
 Open **Apps → Duct Planner**. The sample places a 250 mm duct at 2.45 m in a 6 × 4 × 3 m room. The 400 × 2000 mm beam drops 650 mm. The direct run intersects it. Two 90° bends give a 7.402 m centreline with a 75 mm clearance band and a further millimetre of separation. Lower the run or move an endpoint to compare alternatives.
 
-Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v4 project limit remains 64 KB. V3 opens with the same hood, length, task and room. V2 files retain the profile and price inputs. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
+Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v5 project limit remains 64 KB. V4 retains the transition dimensions and locks. V3 opens with the same hood, length, task and room. V2 files retain the profile and price inputs. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
 
 The solver considers level paths with up to two elbows. It checks bounding volumes along the centreline. A blocked result only establishes that no candidate cleared. Flexible ducts, branches, penetrations, detailed fitting geometry, supports carrying actual loads and jurisdiction-specific approvals remain open. Sheet mass uses an example density of 7850 kg/m³ and a longitudinal seam. Blank lengths are centreline allowances. Check actual bend takeouts and connections separately.
 

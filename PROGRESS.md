@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### v97 · Duct Planner 0.8.0
+
+[Estimate](src/addins/duct/SPEC.md#exhaust-estimate) uses the shared estimator for measured pipe, sheet, an adapter and optional components. The 140 focused tests include [the mixed price, takeouts, stock, charges and v4 migration](tests/duct97.test.ts). Browser checks confirmed ₹5,130 and ₹9,128.12 with the default hood. Undo removed the hood from scope. Mixed lengths are a takeoff only. The room route remains a separate study mode and does not verify a connected mixed assembly.
+
 ### v96 · Duct Planner 0.7.0
 
 [Transition and panel drawings](src/addins/duct/SPEC.md#transition-and-panel-drawings) share hood pricing, Inputs, 3D and the [Sketch drawing writer](src/sdk/drawing-output.ts). The 126 focused tests include [T1 and v3 migration](tests/duct96.test.ts). Browser checks verified the two aligned offsets, the mirrored 500 / 538.52 mm developments, identical ₹649.24 totals and undo. Corrected the outside-face identification of left and right hood panels. Size copy is a snapshot. Verify receiving CAD, tabs and allowances before fabrication.

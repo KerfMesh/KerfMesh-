@@ -7,6 +7,7 @@
  import Study from '../../sdk/ui/Study.svelte'
  import {scheduleCSV} from './hangers'
  import HoodSketch from './HoodSketch.svelte'
+ import Job from './Job.svelte'
  import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
@@ -30,6 +31,9 @@
 <Study {studio} {data} {spec}>
  {#snippet children(doc,set,revision,shown)}
   {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
+  {#if doc.values.task==='Estimate'}
+   <Job v={doc.values as V} {set}/>
+  {:else}
   <section class="preview">
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
@@ -112,6 +116,7 @@
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
   </section>
   <References result={r}/>
+  {/if}
   {/if}
  {/snippet}
 </Study>
