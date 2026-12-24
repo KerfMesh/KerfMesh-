@@ -277,3 +277,9 @@ rotated tensor. Parts CSV keeps one row per occurrence and retains preview
 warnings. Protect spreadsheet text and leave unavailable quantities blank.
 Test revision deltas and margin units separately for distances, angles
 and areas. A solver proximity warning applies only to native gaps.
+
+## Public SDK v1 and review boundary
+
+The [typed entry](public-v1.ts) defines the supported import surface. See [standalone templates](../../examples/sdk-v1/README.md) for the browser formats, grants, document versions and optional proposal adapter. The [packaged compatibility test](../../scripts/sdk-smoke.mjs) runs on every build and checks the browser and module exports, denied capabilities, unsupported versions, migration, isolation and disposal. For each deployment open Apps → SDK examples and load the hybrid file. Confirm the SDK version, load the v1 drawing, then preview a change. Approval must advance the document revision and Undo must restore the original width.
+
+The host creates a new review session per caller and binding. Only permitted document fields on the host allowlist enter its snapshot. The snapshot describes the versioned command tuples using JSON Schema 2020-12. Inputs additionally checks values, typed units, dependencies and expanded changes against the live document. Adapters receive a copy of the snapshot and an abort signal. They cannot apply edits. An approved transaction still goes through the original binding. [Review tests](../../tests/agent84.test.ts) cover revocation, atomic rejection, stale revisions, rate limits, replay and human approval. E22 remains responsible for hosted identity and execution.

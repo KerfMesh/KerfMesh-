@@ -6,6 +6,20 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### v84 · Five existing entries closed
+
+The open count fell from **34 to 29**. All checklist descriptions and their order are unchanged. Reproduce this comparison from the v84 commit with `node scripts/roadmap-audit.mjs c2d7b1c 5 HEAD`.
+
+| Original scope | Acceptance evidence |
+| --- | --- |
+| PHY-03 | [Reaction cases, source history and independent equilibrium checks](src/addins/interior/SPEC.md) |
+| Worker solvers and beam analysis | [Rigid body tests](tests/dynamics.test.ts), [beam verification and stress map](src/addins/beam/SPEC.md), [worker report](scripts/study-smoke.mjs) |
+| Duct Planner alpha | [Route, fitting and support schedules, fan estimates and two dated reference tables](src/addins/duct/SPEC.md) |
+| Public SDK | [Versioned API and offline examples](examples/sdk-v1/README.md), [built compatibility checks](scripts/sdk-smoke.mjs) |
+| Agent schema and validation | [Host-controlled proposals, approval and replay](tests/agent84.test.ts) |
+
+The [epic register](EPICS.md) tracks wider gates separately. Hardware qualification, professional certification and hosted agent execution remain outside these five increments.
+
 ### v83 · Cabinet, beam and duct studies
 
 - [x] PHY-03 · Compare end reactions, moment and sag for five [shelf load cases](src/addins/cabinet/SPEC.md).
@@ -182,7 +196,7 @@ This priority lane takes precedence over new Viewer-only features, while fixing 
 
   v79 speeds up [depth reports](tests/survey79.test.ts) and rejects wall strips mistaken for floors and ceilings. CAP-02 and CAP-04 still need device data, including sparse and obstructed surfaces.
 
-- [ ] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
+- [x] PHY-03 (E9/E10/E11): stability and support reaction checks, material provenance, load cases, independent validation.
 - [x] E27 / INT-01 (E28): independently packaged Interior Designer add-in, hybrid room and parametric cabinet demo with real shared physics, collision and local project round trip. No app-specific logic in platform core.
 - [x] COST-01 (E34/E11/E25/E28, P1 first add-in release): generic material quantity takeoff and versioned rate cards, live cost rollups by component/room/project, budget variance, material alternatives, waste and purchase units, local quote/report and save/reopen. Deliver alongside INT-01, before advanced manufacturing.
 - [ ] E29/E34: furniture/kitchen add-ins and manufacturing optimization; E30 Home Designer and E32 MEP reuse architectural entities and costing APIs.
@@ -314,8 +328,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] Solid containment, independent reference assemblies and validation of rotational estimates on industrial meshes.
 - [x] Versioned local body frames and general joint graph. Validate fixed, revolute and sliding constraints, driven motion, signed ratios, cycle conflicts and clearances on nested fixtures.
 - [ ] Introduce load cases, bearing restraints, friction pairs and solver diagnostics. Separate geometric interference, dynamic reactions and strength or fatigue assessment. Require reference cases and convergence evidence for each.
-- [ ] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
-- [ ] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
+- [x] Worker solver APIs, Rapier, validated beam statics and materials; results/heatmaps and engineering report provenance.
+- [x] Duct Planner alpha: room, routes, fittings, supports, airflow and verified rule packs. Engineering estimates are not certification.
 
 ## Cross-release epic E26 — Engineering Tool Friction
 
@@ -331,8 +345,8 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [ ] S26.4 — Verify handoff between supplier and shop-floor devices on a permitted assembly. Keep hosted collaboration subject to E19.
 
 ## v0.9 — SDK and release candidate (E15/E17/E18/E20/E22/E23)
-- [ ] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.
-- [ ] Agent-facing document schema and command validation; optional backend behind adapters, later Go gateway/Rust compute where needed.
+- [x] Public versioned API, examples, compatibility tests, app templates, local persistence/migrations, offline packaging and deployment verification.
+- [x] Agent-facing document schema and command validation; optional backend behind adapters, later Go gateway/Rust compute where needed.
 - [ ] Accessibility, performance budgets, security review, licensing evidence, validated golden scenarios, upgrade/rollback procedure.
 
 ## v1.0 — Production

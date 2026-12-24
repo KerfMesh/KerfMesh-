@@ -3,6 +3,7 @@
  import type {StudyDoc} from '../../sdk/studies'
  import type {MemberReport} from '../../sdk/member'
  import Checks from './Checks.svelte'
+ import Heatmap from './Heatmap.svelte'
  import Modes from './Modes.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {spec,solve,display as fmt} from './model'
@@ -53,6 +54,7 @@
    <p>Peak moment at {fmt(1000*r.bending.xM)} mm · peak deflection at {fmt(1000*r.sag.xM)} mm · peak shear {fmt(r.shearN)} N</p>
    <p>Resultant {fmt(r.forceN)} N {r.resultantM===null?'':'at '+fmt(1000*r.resultantM)+' mm from left'} · Diagram scaled to fit.</p>
   </div>
+  <Heatmap result={r}/>
   <Modes result={r}/>
   {#key revision}<Checks result={r} {revision} signal={studio.signal}/>{/key}
   <div class="card">
@@ -60,7 +62,7 @@
    <p>Peak bending stress {fmt(r.flexurePa/1e6)} MPa · Peak shear stress {fmt(r.shearPa/1e6)} MPa</p>
    <p>Mean seat pressure, left / right · {r.bearingPa?.map(n=>fmt(n/1e6)).join(' / ')} MPa</p>
    <p>{r.material.card.name} · {r.material.card.source} · rev {r.material.card.revision} · {fmt(r.massKg)} kg</p>
-   <p>Inputs and source are unverified. {r.limitations}</p>
+   <p>Confirm the selected material and loads before use. {r.limitations}</p>
    <details><summary>Numerical checks</summary>
     <p>Equilibrium residuals · {fmt(r.diagnostics.forceResidualN)} N and {fmt(r.diagnostics.momentResidualNm)} N·m</p>
     <p>Maximum difference from 128-interval curvature integration · {fmt(1000*r.diagnostics.gridErrorM)} mm</p>

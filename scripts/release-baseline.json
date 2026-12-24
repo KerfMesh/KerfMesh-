@@ -13,8 +13,8 @@
       "complexity": 17
     },
     "addins/interior/design.ts": {
-      "lines": 319,
-      "complexity": 82
+      "lines": 317,
+      "complexity": 75
     },
     "addins/interior/joints.ts": {
       "lines": 300,
@@ -334,6 +334,28 @@
     }
   },
   "api": {
+    "sdk/public-v1": [
+      "ApplicationHost",
+      "ApplicationMode",
+      "ApplicationRegistration",
+      "ApplicationRegistry",
+      "Binding",
+      "Catalog",
+      "Changes",
+      "DocumentAdapter",
+      "DocumentService",
+      "DocumentView",
+      "Entry",
+      "Field",
+      "Grant",
+      "Inputs",
+      "Manifest",
+      "ProposalAdapter",
+      "Studio",
+      "compatibility",
+      "reviewSession",
+      "sdkVersion"
+    ],
     "sdk/studio": [
       "Binding",
       "Catalog",
@@ -742,7 +764,10 @@
       "bearingStudy",
       "bendingModes",
       "conduction",
-      "convergence"
+      "convergence",
+      "materialRecord",
+      "nominalSteel",
+      "stressField"
     ],
     "sdk/beam-worker": [
       "studyBeam"

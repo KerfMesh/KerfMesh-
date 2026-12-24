@@ -153,16 +153,14 @@
  })
  const margins=$derived(part?clear(doc,part):0)
  function stop(){
-   job?.abort();job=undefined;cancelAnimationFrame(animation)
-   result=undefined;running=false;pose=undefined;status='';displaced=proposal=undefined
+   job?.abort();job=undefined;cancelAnimationFrame(animation);result=undefined;running=false;pose=undefined;status='';displaced=proposal=undefined
  }
  function resetStudy(){
    if(job||status){stop();scene?.update(doc)}
  }
  function pickTarget(id:string){
    if(draft){error='Apply or cancel your edits before switching components.';return}
-   resetStudy();selected=id;error='';picking=false;drawer=true
-   side?.scrollTo(0,0)
+   resetStudy();selected=id;error='';picking=false;drawer=true;side?.scrollTo(0,0)
  }
  function refresh(){
    manage=false;replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
@@ -393,7 +391,7 @@
        measure=kind+' · '+(distance*1000).toFixed(0)+' mm'
        scene?.update(withPiece(doc,displaced),undefined,undefined,more)
       }else{
-       const value=joint==='slide'?f.center[2]-study.body.center[2]:f.angle
+       const value=joint==='slide'?Math.max(0,Math.min(study.joint!.travel,f.center[2]-study.body.center[2])):f.angle
        pose={id,kind:joint!,value}
        measure=joint==='slide'?(value*1000).toFixed(1)+' mm':(value*180/Math.PI).toFixed(1)+'°'
        scene?.update(doc,undefined,pose,more)
@@ -467,6 +465,8 @@
     <select disabled={!!preview} data-field={f.id} value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}>
      {#each f.choices??[] as choice}<option>{choice}</option>{/each}
     </select>
+  {:else if f.type==='text'}
+    <input disabled={!!preview} data-field={f.id} maxlength="120" type="text" value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}/>
   {:else if f.type==='boolean'}
     <input disabled={!!preview} data-field={f.id} type="checkbox" checked={!!v} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
   {:else}

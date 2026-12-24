@@ -2,8 +2,8 @@
  import {diagnose} from './stability'
  import type {Item} from './design'
  import {download} from './format'
- let {part}:{part:Item}=$props()
- const study=$derived(diagnose(part)),weak=$derived(study.closed.weakest)
+ let {part,travel}:{part:Item;travel:number}=$props()
+ const study=$derived(diagnose(part,travel)),weak=$derived(study.closed.weakest)
  const scale=$derived(81/Math.max(1,part.pushForce,...study.closed.cases.map(c=>c.limitN)))
  const points=$derived(study.closed.cases.map(c=>{
   const a=c.degrees*Math.PI/180,r=c.limitN*scale
@@ -28,6 +28,7 @@
   <p>Hypothetical travel without collision limits. Check the drawer motion separately.</p>
  {/if}
  <p>Assumed uniform floor friction. No anchors, strength or dynamic impact. Direction can be non-unique.</p>
+ <p>Mass and friction · {study.contact.source??'No source provided'} · unverified. The export includes all five cases at {(travel*1000).toFixed(1)} mm extension. Unsupported reactions are withheld.</p>
  <button class="wide" onclick={()=>download('Support-envelope.json',JSON.stringify(study,null,2))}>Export support diagnostics</button>
 </details>
 <style>svg{width:100%;max-height:200px}</style>

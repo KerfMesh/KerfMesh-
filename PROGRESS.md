@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v84 · Five roadmap closures, 34 → 29 open
+
+Unlike v82 and v83, this release closes five existing [roadmap entries](ROADMAP.md). The [comparison script](scripts/roadmap-audit.mjs) checks all 215 original descriptions, order and prior statuses. From this revision, run `node scripts/roadmap-audit.mjs c2d7b1c 5 HEAD`. Broader epic exit gates are separate.
+
+- Interior Designer 0.25.0 records contact sources and exports the five current load cases. The [engineering tests](tests/engineering84.test.ts) compare a published tipping case and 1,056 independent equilibrium cases. The sample gave 235.4 N on each opposing edge under gravity.
+- Beam Lab 0.3.0 adds the signed stress map to the view and worker report. The reference steel preset matched both nominal values and displayed a peak magnitude of 8.3095 MPa. The worker reproduced the independent third-point case and six grid levels.
+- Duct Planner 0.3.0 pairs the sample route's two elbows with their losses. The example's fan estimate was 1,078.2 m³/h. Both dated extract tables opened and the bath rows retained the separate fan listing warning. See [scope and source editions](src/addins/duct/SPEC.md). Engineering estimates cannot certify a design.
+- [SDK 1.0.0](examples/sdk-v1/README.md) ships a module, browser bundle and three offline examples in both builds. In the managed preview, the hybrid template migrated a v1 drawing to 1,200 × 600 mm and restored a saved 900 × 450 mm document.
+- [Proposal review](tests/agent84.test.ts) enforces caller, binding, revision, unit and change limits. Preview left the panel at 900 mm, the separate approval changed it to 950 mm, and Undo restored 900 mm. No agent transport or autonomous execution is enabled.
+
+306 focused tests passed. Type checks, both builds, inventories, [SDK compatibility](scripts/sdk-smoke.mjs), beam, stock and survey worker checks passed. Interior used 30,387 bytes compressed with gzip -nc against the 30 KiB limit. The Three.js chunk warning remains. Keep v83 for preview rollback. The full scheduled matrix and device checks remain separate from these results.
+
 ### v83 · Stock comparisons, shelf cases, beam analysis and duct supports
 
 Five different [open entries](ROADMAP.md) gained software changes. Cabinet Studio 0.3.0 compares five shelf load cases and sheet purchase options. Beam Lab 0.2.0 adds three normalized bending modes and a cancellable grid comparison. Duct Planner 0.2.0 checks ceiling drops against obstacles and reports nominal straight steel weight per support. Saved study formats stay at v1. Cabinet Studio and Beam Lab now declare worker access.

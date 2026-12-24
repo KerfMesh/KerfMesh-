@@ -171,7 +171,7 @@
           if(f)void suite.openProject(f)
         }}/>
         <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
-        <small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
+        <a href="./sdk-v1/index.html" target="_blank" rel="noreferrer" style="color:inherit;padding:10px">SDK examples</a><small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
       </div>
       {#if extension}
        <section>

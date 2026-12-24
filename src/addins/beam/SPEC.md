@@ -1,4 +1,4 @@
-# Beam Lab 0.2.0
+# Beam Lab 0.3.0
 
 Use Apps → Beam Lab, or open a local `.kmbeam` study. An edit to span and load location can be made together through Inputs. All coordinates measure from the left support. Both pressures use the corresponding nominal contact area. Load positions are inactive when their force is zero. Save retains input units, original source text and revision. JSON includes the input document, SI model, response and comparison diagnostics. CSV contains stations including both sides of shear discontinuities.
 
@@ -19,3 +19,11 @@ The [Itasca 9.2 verification problem](https://docs.itascacg.com/itasca920/common
 Select Mode 1, 2 or 3 to see normalized vertical displacements at 97 equally spaced stations. Dots mark the supports and interior nodes. For mode n, the pinned uniform beam has shape sin(nπx/L) and frequency (nπ/L)² √(EI/ρA) / (2π). Compare the analytical value with the corresponding discrete second-difference eigenvalues at 24, 48 and 96 intervals. Report JSON includes all shapes and frequencies. Static payloads add no inertia here. The model omits damping, boundary compliance and forced response.
 
 Run convergence check launches a separate cancellable static integration. Six grids from 64 through 2048 intervals show the greatest displacement change at common stations and the absolute difference between each sampled peak and the analytical peak. The latter includes peak location sampling error. Download check saves JSON with document ID, revision, source, material issue, SI inputs and residuals. An edit, undo or redo clears the result. The regular report remains available without this optional worker check. Numerical agreement cannot validate material values or certify strength.
+
+## Stress map and reference material
+
+Select **Steel reference**. The nominal card pairs the [SCI modulus](https://steelconstruction.info/topics/design/steel-material-properties/) and [CFT design guide density](https://www.steelconstruction.info/images/archive/8/85/20140311164422%21CFT_Design_Guide_March_2014.pdf#page=85). Only the named revision with both SI values matches. Change either property and confirm the match disappears. The card carries no grade, allowable stress or strength rating.
+
+Longitudinal bending stress is −M y/I. Each station has nine ordinates from the top to bottom surface. The neutral axis is zero. The chart rescales with the maximum absolute stress. Compare **Third points** against the [independent solution](../../../tests/member73.test.ts) and [stress checks](../../../tests/engineering84.test.ts). The 30 kN m plateau gives opposite surface stresses of magnitude 18 MPa and the exact section gives 15.525 mm peak displacement.
+
+Run the convergence check and download its JSON. Check the revision, document, solver, six refinement levels, material provenance and stress grid. The [built worker check](../../../scripts/study-smoke.mjs) tests that payload. [Rigid body tests](../../../tests/dynamics.test.ts) exercise Rapier independently of the elastic calculation.

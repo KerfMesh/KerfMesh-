@@ -1,4 +1,4 @@
-import {bendingModes} from '../../sdk/beam-report'
+import {bendingModes,nominalSteel,stressField} from '../../sdk/beam-report'
 import {section,type StudyDoc,type Report,type StudySpec} from '../../sdk/studies'
 import {analyzeMember,type MemberInput} from '../../sdk/member'
 import manifest from './manifest'
@@ -33,11 +33,12 @@ function calculate(doc:StudyDoc):Report{
  if(r.sagRatio>.02)warnings.push('Large calculated displacement. Review the small-deflection assumption.')
  if(!r.forceN)warnings.push('No applied load. The resultant position is undefined.')
  const rows=r.rows.map(p=>[p.xM*1000,p.beforeN,p.afterN,p.bendingNm,p.downM*1000,p.slope*1000])
- return {details:{...r,vibration:bendingModes(r)},summary:[['Left',display(r.reactionsN[0])+' N'],['Right',display(r.reactionsN[1])+' N'],
+ return {details:{...r,stress:stressField(r),vibration:bendingModes(r)},summary:[['Left',display(r.reactionsN[0])+' N'],['Right',display(r.reactionsN[1])+' N'],
   ['Peak moment',display(r.bending.bendingNm)+' N·m'],['Peak sag',display(r.sag.downM*1000)+' mm']],
   warnings,rows:[['Position mm','Shear before N','Shear after N','Moment N·m','Sag mm','Slope mrad'],...rows]}
 }
 export const spec:StudySpec={manifest,defaults,sections,calculate,presets:{
+ 'Steel reference':{...defaults,...nominalSteel,span:2000,breadth:50,depth:100,loadA:1000,posA:1000},
  'Shelf':defaults,'Off-centre':{...defaults,loadA:120,posA:200,loadB:40,posB:720,uniform:45},
  'Third points':{...defaults,span:9000,breadth:1000,depth:100,seatA:50000,seatB:50000,
   density:7850,modulus:200,name:'Reference section',source:'Itasca 9.2 third points, density assumed',weight:'Exclude',

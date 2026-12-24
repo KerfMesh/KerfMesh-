@@ -33,7 +33,7 @@
  <p>Plan push {n(part.pushForce)} at {mm(r.heightM)}. Friction margin {n(r.frictionMargin)}.</p>
  {#if r.frictionMargin<0}<p class="warn">Push exceeds assumed static friction. Sliding can change the result.</p>{/if}
 {/if}
-{#if r.status==='inside'&&r.frictionMargin>=0}
+{#if r.status==='inside'&&r.frictionMargin>0}
  <p>Rear {n(r.along.left)} · Front {n(r.along.right)}<br/>Left {n(r.across.left)} · Right {n(r.across.right)}</p>
 {:else}
  <p class="warn">Two-sided static support cannot be assumed under this load.</p>
@@ -43,7 +43,7 @@
  <p>Combined centre Z offset {mm(r.comZ)}. Mass includes a 4 kg drawer. Payload adds to it.</p>
 {/if}
 <p>Illustrative static model. Offsets affect this estimate only. No anchors, impacts, open-door weight shift or strength checks. This is a separate static estimate. Actual stability is unverified.</p>
-<Support {part}/>
+<Support {part} {travel}/>
 <details class="alignBox"><summary>Compare all directions</summary>
  <p>Edge margin · Friction margin</p>
  {#each compareLoads(part,travel) as row}

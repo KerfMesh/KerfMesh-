@@ -1,3 +1,5 @@
+import {stressField} from './beam-field'
+export {stressField,materialRecord,nominalSteel} from './beam-field'
 import {convergence} from './beam-check'
 export {bendingModes,convergence} from './beam-check'
 import {analyzeMember,type MemberInput} from './member'
@@ -12,7 +14,10 @@ function resolveJob(job:BeamJob){
  return {revision:job.revision,analysis,study:analysis.study,
   material:{name:card.name,version:card.revision,densityKgM3,areaM2:analysis.areaM2}}
 }
-function requested(job:BeamJob){return 'refine' in job&&job.refine===true}
+function details(job:BeamJob,analysis?:ReturnType<typeof analyzeMember>){
+ if(!analysis||!('refine' in job)||job.refine!==true)return {}
+ return {refinement:convergence(analysis),stress:stressField(analysis)}
+}
 export function beamReport(input:BeamJob){
  const {material:m,study:s,revision,analysis}=resolveJob(structuredClone(input))
  if(!Number.isSafeInteger(revision)||revision<0||!m.name.trim()||!m.version.trim()||!positive(m.densityKgM3)||!positive(m.areaM2))
@@ -23,8 +28,7 @@ export function beamReport(input:BeamJob){
  if(!positive(firstHz))throw Error('Unsupported vibration model')
  const peakM=Math.max(...r.rows.map(row=>Math.abs(row.downM)))
  const bands=r.rows.filter((_,i)=>i%8===0).map(row=>({...row,relative:peakM?Math.abs(row.downM)/peakM:0}))
- const refinement=analysis&&requested(input)?convergence(analysis):undefined
- return {version:1,revision,refinement,material:m,study:s,analysis,solver:'KerfMesh beam 1',mode:'Simply supported uniform bare beam without added masses',
+ return {version:1,revision,...details(input,analysis),material:m,study:s,analysis,solver:'KerfMesh beam 1',mode:'Simply supported uniform bare beam without added masses',
   firstHz,peakM,bands,units:'SI',equilibrium:{forceN:r.forceResidualN,momentNm:r.momentResidualNm},
   reactionsN:[r.leftN,r.rightN],refinementM:r.differenceM,intervals:r.divisions,
   limitations:'Linear static bending and a separate first natural frequency estimate. No strength, fatigue or safety rating.'}

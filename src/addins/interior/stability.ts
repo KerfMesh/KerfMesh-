@@ -1,3 +1,4 @@
+import {evidence} from './contact'
 import {balance} from '../../sdk/stability'
 import type {Item} from './design'
 import type {Direction} from './push'
@@ -34,7 +35,18 @@ export function loadReport(p:Item,travel:number){
   .map(row=>row.join(',')).join('\r\n')
 }
 
-export function diagnose(p:Item){
+export function reactionsAt(p:Item,travel:number){
+ if(!Number.isFinite(travel)||travel<0||travel>(p.kind==='Cabinet'?(p.depth-.05)*.8:0)+1e-8)
+  throw Error('Check extension.')
+ return ([undefined,'Front','Back','Left','Right'] as const).map(direction=>{
+  const input=supportData(p,travel,direction),r=balance(input)
+  const usable=r.status==='inside'&&r.frictionMargin>0
+  return {direction:direction??'Weight',input,status:r.status,marginM:r.margin,frictionMarginN:r.frictionMargin,
+   reactionsN:usable?{x:[r.across.left,r.across.right],z:[r.along.left,r.along.right]}:null,
+   residuals:equilibrium(input)}
+ })
+}
+export function diagnose(p:Item,travelM=0){
  const input=supportData(p,0)
  const closed=envelope(input,p.pushForce)
  const travel=p.kind==='Cabinet'?Array.from({length:5},(_,i)=>{
@@ -43,6 +55,7 @@ export function diagnose(p:Item){
  }):[]
  const checks=(['Front','Back','Left','Right'] as const).map(direction=>({direction,...equilibrium(supportData(p,0,direction))}))
  return {version:1,id:p.id,component:p.kind,input,forceN:p.pushForce,closed,checks,travel,
+  contact:evidence(p),current:{travelM,cases:reactionsAt(p,travelM)},
   assumptions:{source:'Component inputs, illustrative defaults or local edits',finish:p.finish,payloadKg:p.load??0,
    contact:'Uniform floor friction, unanchored. No strength or impact rating.',angles:'Degrees from +X toward +Z'}}
 }

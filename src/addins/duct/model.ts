@@ -1,3 +1,4 @@
+import {checkRates,elbows} from './rules'
 import {hangers} from './hangers'
 import {section,type Report,type StudyDoc,type StudySpec} from '../../sdk/studies'
 import {airLoss,fanPoint} from '../../sdk/airflow'
@@ -69,7 +70,8 @@ export function run(doc:StudyDoc){
  const extra=segments.reduce((total,s)=>total+s.extra,0)
  const steelN=supports.reduce((total,p)=>total+p.steelN,0)
  const cost=supportsClear?pricing(v,massKg,route.bends,supports.length):undefined
- return {supportsClear,extra,steelN,v,obstacles,route,segments,massKg,supports,loss,fan,suggested,cost,assumptions:'Example 1. Constant Darcy and K, no leakage. Steel 7850 kg/m³. Centreline allowances only. No jurisdiction or approved design rules.'}
+ const rules=checkRates(air.flowM3s,fan,supportsClear),fittings=elbows(route.points,air,loss.dynamicPa)
+ return {rules,fittings,supportsClear,extra,steelN,v,obstacles,route,segments,massKg,supports,loss,fan,suggested,cost,assumptions:'Example 1. Constant Darcy and K, no leakage. Steel 7850 kg/m³. Centreline allowances only. Compare the specified reference editions separately.'}
 }
 function warnings(r:ReturnType<typeof run>){
  const w=[]

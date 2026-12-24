@@ -1,6 +1,7 @@
 <script lang="ts">
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
+ import References from './References.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {scheduleCSV} from './hangers'
  import {spec,run} from './model'
@@ -62,6 +63,7 @@
    </details>
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
   </section>
+  <References result={r}/>
  {/snippet}
 </Study>
 <style>

@@ -1,3 +1,4 @@
+import {physical,validContact,invalidateSource,contactField} from './contact'
 import {product} from './stock'
 import type {Product} from './collection/catalog'
 import {cutout,floorPlan,shapes} from '../../sdk/floor'
@@ -15,12 +16,7 @@ export type Kind=Product|Starter
 const sources=['Design','Tape','Laser']
 type Measurement={source:string;uncertainty:number;observations?:Record<string,Observation>}
 const manual=():Measurement=>({source:'Design',uncertainty:0})
-const massDefaults:Record<Starter,number>={Sofa:60,Cabinet:45,Planter:12,Bench:15,Chair:7,Object:15,Table:20}
-function physical(kind:Kind,load=3){
- const mass=product(kind)?.mass??massDefaults[kind as Starter]
- return {mass,friction:.45,duration:.4,offsetX:0,offsetZ:0,forceHeight:50,insetMm:kind==='Cabinet'?64:0,pushForce:Math.round(mass*7),...(kind==='Cabinet'?{load}:{})}
-}
-export type Item=Measurement & {link?:string;definition?:{id:string;version:string};mass:number;friction:number;duration:number;offsetX:number;offsetZ:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
+export type Item=Measurement & {contactSource:string;link?:string;definition?:{id:string;version:string};mass:number;friction:number;duration:number;offsetX:number;offsetZ:number;forceHeight:number;insetMm:number;pushForce:number;load?:number;existing:boolean;id:string;kind:Kind;rotation:number;x:number;z:number;width:number;height:number;depth:number;finish:string}
 export function make(kind:Kind,x:number,z:number,id=crypto.randomUUID() as string):Item {
   const [width,height,depth,finish]=product(kind)?.preset??presets[kind as Starter]
   return {...manual(),...physical(kind),existing:false,id,kind,rotation:0,x,z,width,height,depth,finish}
@@ -123,7 +119,7 @@ export function fields(d:Design):Field[]{
   if(p.kind!=='Object')fs.push({id:p.id+'.existing',target:p.id,type:'boolean',unit:'',label:'Existing · exclude cost',path:['Interior',...path]})
   measured(p.id,path)
   const simulation=['Simulation',...path]
-  fs.push(num(p.id+'.mass','Mass','kg',p.kind==='Cabinet'?5:2,500,simulation,.1),
+  fs.push(contactField(p,simulation),num(p.id+'.mass','Mass','kg',p.kind==='Cabinet'?5:2,500,simulation,.1),
     num(p.id+'.pushForce','Push force','N',0,1500,simulation,1),
     num(p.id+'.duration','Push duration','s',.05,1.5,simulation,.05),
     num(p.id+'.friction','Friction coefficient','',0,1.5,simulation,.01),
@@ -170,6 +166,7 @@ export function read(d:Design,id:string){const a=owner(d,id);return a.obj[a.key]
 export const measurable=(f:Field)=>f.unit==='m'&&!/\.(x|z)$/.test(f.id)
 export function change(d:Design,v:Changes,capture?:{id:string;reading:Observation}){
  if(d.parts.some(p=>p.link))v=linkedEdits(fields(d),v)
+ invalidateSource(d.parts,v)
  for(const [id,val] of Object.entries(v)){
    const a=owner(d,id),subject=a.obj as unknown as Measurement
    if(subject.observations&&a.obj[a.key]!==val){
@@ -226,11 +223,7 @@ export function validate(d:Design){
         o.metres!==read(d,id)||o.quality!=='approximate'||o.uncertaintyM!==null)throw Error('Invalid camera reading')
    }
  }
- for(const f of schema){
-  const v=read(d,f.id)
-  if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
-    throw Error('Invalid '+f.label)
- }
+ for(const f of schema)checkValue(f,read(d,f.id))
  const r=d.room
  if(!Number.isInteger(r.referenceMm))throw Error('Use whole millimetres for the reference length.')
  for(const color of [r.wallTone,r.floorTone])if(typeof color!=='string'||(color!==''&&!/^#[0-9a-f]{6}$/.test(color)))throw Error('Invalid surface colour')
@@ -316,4 +309,9 @@ export function quote(d:Design){
  }
  return estimate(list,{version:1,currency:'INR',date:d.date,source:d.pricing.source,rates:table},
   {installation:Math.round(d.installation*100),discount:d.discount,contingency:d.contingency,labor:Math.round(d.labor*100),delivery:Math.round(d.delivery*100),tax:d.tax,target:Math.round(d.budget*100)})
+}
+function checkValue(f:Field,v:Changes[string]){
+ if(f.type==='text'){if(!validContact(v))throw Error('Check mass and friction source.');return}
+ if(f.type==='number'?typeof v!=='number'||!Number.isFinite(v)||v<f.min!||v>f.max!:f.type==='boolean'?typeof v!=='boolean':!f.choices!.includes(String(v))||typeof v!=='string')
+  throw Error('Invalid '+f.label)
 }

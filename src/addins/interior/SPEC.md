@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.24.0
+# INT-01 · Interior Designer 0.25.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -262,3 +262,11 @@ Material allowances use the largest rectangular face of each panel for 18 mm ply
 - In Camera ruler, choose Compare another reading and mark the same endpoints again. The change uses the original AR lengths when available. Camera lengths and the applied latest reading are rounded to 10 mm. Repetition checks consistency only. Switching dimensions clears the comparison.
 - In scan review, Match by size compares nominal width, depth and height across the 36 built-ins, including a quarter turn. Each difference must be within 120 mm and 16% of nominal. Inspect up to three alternatives and confirm type and facing. A turn swaps the local width and depth along with their measurement records. Undo review restores the earlier classification. Sizes alone cannot establish identity.
 - Scan room → Check scans against tape or laser accepts a review limit from 1 to 500 whole mm. Use at least three independently timed scans of the same room, axes and method. Each axis uses the largest observed absolute error plus the declared reference uncertainty. Unknown uncertainty blocks a positive result. The review summary omits room dimensions, dates and individual readings. Always check dimensions on site before fabrication. Device accuracy remains unverified.
+
+## PHY-03 · Static contact and independent validation
+
+Select a component and open **Physics**. Record the mass and floor friction source and revision together (up to 120 characters). Older documents open without a declaration. Save and reopen, then change the mass, friction, dimensions or finish. The declaration clears unless explicitly supplied again with that edit. Undo restores it. A declaration records provenance only.
+
+Under **Push limits by direction**, export support diagnostics. In addition to the closed envelope, the JSON records the current extension, component definition, mass, friction, gravity, finish and source. Inspect weight alone and four directed pushes. The two perpendicular pairs are edge resultants, not four independent feet. The report withholds reactions at loss of support or friction. No impact, anchor, structural capacity or safety conclusion follows.
+
+The [worked statics example](https://batch.libretexts.org/print/Letter/Finished/eng-91439/Full.pdf#page=125) gives a 588 N weight. With a 1.5 m lever arm and a 3 m push height, the balance point is 294 N. Sliding would require 364.56 N at the stated friction. The [tests](../../../tests/engineering84.test.ts) bracket the tipping threshold and independently sum world-coordinate moments about four edges in 1,056 cases with offsets, rotation and directional loads.
