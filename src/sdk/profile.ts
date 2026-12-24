@@ -1,11 +1,16 @@
+import {sketchPath,triangulateSketch,type SketchCurve} from './sketch-path'
+export {sketchPath,type SketchCurve} from './sketch-path'
 import type {DocumentAdapter} from './documents'
 import type {SheetPoint} from './sheet'
 export type Plane='XY'|'YZ'|'ZX'
 export type Profile={id:string;plane:Plane;gridM:number;points:SheetPoint[];closed:boolean;
- rules:Rule[];features:Extrude[]}
+ curves?:SketchCurve[];rules:Rule[];features:Extrude[]}
 export type Rule={kind:'horizontal'|'vertical'|'width'|'height';a:number;b:number;metres?:number}
 type Extrude={id:string;depthM:number;count:number;pitchM:number}
-type Command={type:'point';point:SheetPoint}|{type:'constrain';rule:Rule}|{type:'close'}|
+export type ProfileCommand=
+ {type:'plane';plane:Plane}|{type:'move';index:number;point:SheetPoint}|
+ {type:'curve';curve:SketchCurve}|{type:'line';edge:number}|{type:'update';feature:Extrude}|
+ {type:'point';point:SheetPoint}|{type:'constrain';rule:Rule}|{type:'close'}|
  {type:'extrude';feature:Extrude}|{type:'dimension';index:number;metres:number}|{type:'remove';id:string}
 const valid=(n:number)=>Number.isFinite(n)&&Math.abs(n)<=100
 function checkRule(r:Rule,p:SheetPoint[]){
@@ -24,35 +29,64 @@ function regenerate(d:Profile){
   set.add(key);d.points[r.b][axis]=coordinate
  }
 }
-const cross=(a:SheetPoint,b:SheetPoint,c:SheetPoint)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
-function convex(p:SheetPoint[]){
- if(p.length<3)throw Error('At least three points required')
- for(let i=0;i<p.length;i++){
-  const next=(i+1)%p.length
-  for(let k=0;k<p.length;k++)if(k!==i&&k!==next&&cross(p[i],p[next],p[k])<=1e-10)
-    throw Error('Use a convex counterclockwise profile without collinear edges')
- }
+function snapped(d:Profile,p:SheetPoint){
+ if(!valid(p.x)||!valid(p.y))throw Error('Invalid sketch point')
+ const snap=(v:number)=>Math.round(v/d.gridM)*d.gridM
+ return {x:snap(p.x),y:snap(p.y)}
 }
-export const profileAdapter:DocumentAdapter<Profile,Command>={
- format:'kerfmesh.profile',version:1,
+function validateSketch(d:Profile){
+ if(typeof d.closed!=='boolean'||!Array.isArray(d.points)||!Array.isArray(d.rules)||!Array.isArray(d.features))throw Error('Invalid sketch')
+ const path=sketchPath(d)
+ if(d.closed)triangulateSketch(path.points)
+ const copies=d.features.reduce((n,f)=>n+f.count,0)
+ if(copies*path.points.length>65536)throw Error('Pattern exceeds mesh budget')
+}
+function changeCurve(d:Profile,edge:number,c?:SketchCurve){
+ const remaining=(d.curves??[]).filter(r=>r.edge!==edge)
+ if(c)remaining.push(c)
+ else if(remaining.length===(d.curves??[]).length)throw Error('Missing curve')
+ d.curves=remaining
+}
+function checkFeatures(d:Profile){
+  if(!d.closed&&d.features.length)throw Error('Open profile')
+  if(new Set(d.features.map(f=>f.id)).size!==d.features.length)throw Error('Duplicate feature')
+  for(const f of d.features)if(typeof f.id!=='string'||!f.id||!valid(f.depthM)||f.depthM<=0||!Number.isInteger(f.count)||
+    f.count<1||f.count>32||!valid(f.pitchM)||f.count>1&&f.pitchM<=0)throw Error('Invalid extrusion')
+}
+export const profileAdapter:DocumentAdapter<Profile,ProfileCommand>={
+ format:'kerfmesh.profile',version:2,
+ migrate(value,from){
+  const draft=value as Profile
+  if(from!==1||!draft||draft.curves!==undefined)throw Error('Invalid legacy profile')
+  return {...draft,curves:[]}
+ },
  validate(d){
-  if(!d.id||!['XY','YZ','ZX'].includes(d.plane)||!valid(d.gridM)||d.gridM<1e-6||
+  if(typeof d.id!=='string'||!d.id||!['XY','YZ','ZX'].includes(d.plane)||!valid(d.gridM)||d.gridM<1e-6||
     d.points.length>128||d.rules.length>256||d.features.length>16||
     d.points.some(p=>!valid(p.x)||!valid(p.y)))throw Error('Invalid sketch')
+  checkFeatures(d)
   const rebuilt=structuredClone(d)
   regenerate(rebuilt)
   if(rebuilt.points.some((p,i)=>p.x!==d.points[i].x||p.y!==d.points[i].y))throw Error('Unsatisfied constraint')
-  if(d.closed)convex(d.points)
-  if(new Set(d.features.map(f=>f.id)).size!==d.features.length)throw Error('Duplicate feature')
-  for(const f of d.features)if(!d.closed||!f.id||!valid(f.depthM)||f.depthM<=0||!Number.isInteger(f.count)||
-    f.count<1||f.count>32||!valid(f.pitchM)||f.count>1&&f.pitchM<=0)throw Error('Invalid extrusion')
+  validateSketch(d)
  },
  apply(d,c){
   switch(c.type){
    case 'point':{
     if(d.closed)throw Error('Closed profile')
-    const snap=(v:number)=>Math.round(v/d.gridM)*d.gridM
-    d.points.push({x:snap(c.point.x),y:snap(c.point.y)});break
+    d.points.push(snapped(d,c.point));break
+   }
+   case 'curve':changeCurve(d,c.curve.edge,c.curve);break
+   case 'line':changeCurve(d,c.edge);break
+   case 'plane':d.plane=c.plane;break
+   case 'move':{
+    if(!Number.isInteger(c.index)||!d.points[c.index])throw Error('Missing sketch point')
+    d.points[c.index]=snapped(d,c.point);regenerate(d);break
+   }
+   case 'update':{
+    const i=d.features.findIndex(f=>f.id===c.feature.id)
+    if(i<0)throw Error('Feature unavailable')
+    d.features[i]=c.feature;break
    }
    case 'constrain':d.rules.push(c.rule);regenerate(d);break
    case 'dimension':{
@@ -74,8 +108,10 @@ export const profileAdapter:DocumentAdapter<Profile,Command>={
 /** Stable face provenance by feature, occurrence and generating edge. Mesh only. */
 export function extrusions(d:Profile){
  profileAdapter.validate(d)
+ if(!d.features.length)return []
+ const {points:p,edges}=sketchPath(d),caps=triangulateSketch(p)
  return d.features.flatMap(f=>Array.from({length:f.count},(_,index)=>{
-  const p=d.points,n=p.length,id=JSON.stringify([d.id,f.id,index])
+  const n=p.length,id=JSON.stringify([d.id,f.id,index])
   const faces=new Map<string,number[]>()
   const vertex=(i:number)=>{
    const {x,y}=p[i%n],u=x+index*f.pitchM,v=y,w=i>=n?f.depthM:0
@@ -86,12 +122,12 @@ export function extrusions(d:Profile){
    for(const i of indices)data.push(...vertex(i))
    faces.set(key,data)
   }
-  for(let i=1;i<n-1;i++){
-   face('start',0,i+1,i);face('end',n,n+i,n+i+1)
+  for(const [a,b,c] of caps){
+   face('start',a,c,b);face('end',n+a,n+b,n+c)
   }
   for(let i=0;i<n;i++){
    const j=(i+1)%n
-   face('side-'+i,i,j,n+j,i,n+j,n+i)
+   face('side-'+edges[i],i,j,n+j,i,n+j,n+i)
   }
   return {id,faces,positions:new Float32Array([...faces.values()].flat())}
  }))

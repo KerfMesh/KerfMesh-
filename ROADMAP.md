@@ -2,7 +2,7 @@
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
-See the [v70 review of the first 40 open items](ROADMAP_REVIEW.md) for closure evidence and remaining checks.
+See the [v70 review of the first 40 open items](ROADMAP_REVIEW.md) for closure evidence and remaining checks. [Profile tests](tests/profile.test.ts) cover the SDK sketch commands. The interactive editor remains open.
 
 ## Delivery order
 

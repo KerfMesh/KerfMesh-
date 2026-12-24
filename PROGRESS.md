@@ -2,6 +2,19 @@
 
 ## Main branch
 
+### v70 SDK follow-up · Sketch geometry
+
+Profile schema 2 preserves line, signed arc and cubic Bézier definitions.
+Version 1 files migrate with no curve overrides. Headless commands edit the
+plane, snapped vertices, dimensions, extrusion depth and pattern. One simple
+counterclockwise contour can be concave. Caps and intersection checks use
+a sampled mesh with 24 segments per curve, unsuitable for machining. The
+interactive authoring surface and general geometric constraint solver remain
+open. [Tests](tests/profile.test.ts) cover migration, curve controls, face IDs,
+volume, invalid commands, regeneration and undo. All 196 focused tests passed.
+Prebuild checked 217 source files. Import from the dedicated sdk/profile entry
+to keep the geometry sampler out of the default browser bundle.
+
 ### v70 · Shared document views, room budgets and joint studies
 
 The [40-entry review](ROADMAP_REVIEW.md) maps the first 40 unchecked v69

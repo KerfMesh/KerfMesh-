@@ -226,7 +226,7 @@
     },
     "sdk/profile.ts": {
       "lines": 300,
-      "complexity": 23
+      "complexity": 19
     },
     "sdk/project-cost.ts": {
       "lines": 300,
@@ -713,10 +713,13 @@
     "sdk/profile": [
       "Plane",
       "Profile",
+      "ProfileCommand",
       "Rule",
+      "SketchCurve",
       "extrusions",
       "profileAdapter",
-      "resolveFace"
+      "resolveFace",
+      "sketchPath"
     ]
   },
   "imports": [
