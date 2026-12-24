@@ -43,7 +43,7 @@ for(const spec of [cabinet,duct,assembly,climate]){
   const doc=openStudy(spec)
   assert.throws(()=>openStudy(spec,saveStudy(spec===duct?cabinet:duct,doc)))
   assert.throws(()=>openStudy(spec,' '.repeat(65000)))
-  for(const bad of [{version:2},{id:null},{values:{...doc.values,private:'ignored?'}},{values:[]}]){
+  for(const bad of [{version:Math.max(...spec.manifest.project!.versions)+1},{id:null},{values:{...doc.values,private:'ignored?'}},{values:[]}]){
    assert.throws(()=>openStudy(spec,JSON.stringify({...JSON.parse(saveStudy(spec,doc)),...bad})))
   }
   for(const changes of Object.values(spec.presets)){

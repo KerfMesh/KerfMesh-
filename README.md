@@ -29,7 +29,7 @@ The standalone build remains the offline Viewer.
 
 Use **Apps → Cabinet Studio** (`?app=kerfmesh.cabinet`) for editable cabinet elevations, doors, sheet layouts, deflection estimates, costs and an Interior preset. See [Cabinet Studio](src/addins/cabinet/SPEC.md).
 
-Use **Apps → Duct Planner** (`?app=kerfmesh.duct`) for a single horizontal run with editable obstructions, support schedule, airflow and estimates. In Interior Designer choose **Living room → Send to Duct Planner → Export room snapshot**, then **Import room** in Duct Planner. See [Duct Planner](src/addins/duct/SPEC.md).
+Use **Apps → Duct Planner** (`?app=kerfmesh.duct`) to price round pipe by length or round, square and rectangular sheet duct by area or weight. Choose Section and Rates, then edit the route and export the estimate. In Interior Designer choose **Living room → Send to Duct Planner → Export room snapshot**, then **Import room** in Duct Planner. See [Duct Planner](src/addins/duct/SPEC.md).
 
 Interior Designer 0.18.0 adds two notched floor plans, a central column, wall schedules and directional push limits in Physics. [All 50 changes and limits](ROADMAP_V72.md).
 

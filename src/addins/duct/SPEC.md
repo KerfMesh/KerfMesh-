@@ -1,16 +1,33 @@
-# Duct Planner 0.3.0
+# Duct Planner 0.4.0
 
 **Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
 
 Open **Apps → Duct Planner**. The sample places a 250 mm duct at 2.45 m in a 6 × 4 × 3 m room. The 400 × 2000 mm beam drops 650 mm. The direct run intersects it. Two 90° bends give a 7.402 m centreline with a 75 mm clearance band and a further millimetre of separation. Lower the run or move an endpoint to compare alternatives.
 
-Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Endpoints and diameter start at example values. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v1 project limit is 64 KB.
+Import a local .kmspace file to use room dimensions, cut geometry and conservative furniture bounds. Import sets example endpoints and preserves the selected section. Check its clearance before import. The sample beam is disabled. Detach removes snapshot constraints and obstacles but retains dimensions. Import is undoable and independent of later room edits. Save the result as .kmduct and reopen it from Apps. The v2 project limit remains 64 KB. Existing v1 files open as round sheet with their previous diameter, thickness and rates.
 
 The solver considers level paths with up to two elbows. It checks bounding volumes along the centreline. A blocked result only establishes that no candidate cleared. Flexible ducts, branches, penetrations, detailed fitting geometry, supports carrying actual loads and jurisdiction-specific approvals remain open. Sheet mass uses an example density of 7850 kg/m³ and a longitudinal seam. Blank lengths are centreline allowances. Check actual bend takeouts and connections separately.
 
 Loss uses constant Darcy friction and local K coefficients. The illustrative fan curve uses shutoff pressure times one minus the squared ratio of flow to free flow. Diameter candidates depend only on a speed target. This model excludes leakage, transitions, elevation changes and networks. Estimates carry no regulatory or fabrication approval.
 
 [Tests](../../../tests/studies72.test.ts) cover room transfer, beam routes, blockages, pressure terms and a reference fan intersection.
+
+## Pipe and sheet pricing
+
+Choose **Straight run** for a 5 m example in the initial room. Adjust inlet and outlet coordinates in **Route**, or tap the plan in Set inlet and Set outlet modes. Length follows the routed centreline, including detours. Each study has one profile and material.
+
+| Section | Quantity | Price input |
+| --- | --- | --- |
+| Round pipe | Purchased length in metres. Enter the supplier mass per metre separately for support weight. | ₹/m |
+| Round sheet | Circumference plus total seam, multiplied by length | ₹/m² or ₹/kg |
+| Square sheet | Four times the side plus total seam, multiplied by length | ₹/m² or ₹/kg |
+| Rectangular sheet | Twice the sum of width and height plus total seam, multiplied by length | ₹/m² or ₹/kg |
+
+Use **Section** to set size, material label and thickness or pipe mass. **Rates** controls density and pricing. Changing a label leaves the physical properties and rates unchanged. Verify them against the supplier. For sheet mass use net m² × thickness in metres × density in kg/m³. The shared estimator converts ₹/kg into a rate per m² rounded to paise. Extra stock increases only the material purchase. Elbows and supports are priced individually. Optional installation uses the centreline length before waste. **Export estimate CSV** gives the cost breakdown. **Export CSV** gives quantities by segment. A blocked route or support withholds the estimate.
+
+The [regression cases](../../../tests/duct93.test.ts) use example rates only. With 300 × 200 mm sheet duct, 25 mm combined seam and no waste, 5 m consumes 5.125 m². At ₹800/m² plus three ₹300 supports the estimate is ₹5,000. A square 300 mm section needs 6.125 m². At ₹900/m, 5 m of purchased pipe plus the same supports costs ₹5,400. Taxes, machine-specific allowances and exact fabrication lengths are outside this estimate.
+
+Plan width and vertical clearance follow separate dimensions. Rectangular flow uses nominal width × height and hydraulic diameter 2wh/(w+h). Verify clear sizes, insulation, fitting coefficients and actual fan data independently. Nominal wall thickness is used in the mass estimate only.
 
 ## Ceiling support review
 

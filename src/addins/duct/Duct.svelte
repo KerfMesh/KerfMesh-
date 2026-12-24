@@ -1,6 +1,7 @@
 <script lang="ts">
  import type {Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
+ import Takeoff from './Takeoff.svelte'
  import References from './References.svelte'
  import Study from '../../sdk/ui/Study.svelte'
  import {scheduleCSV} from './hangers'
@@ -20,6 +21,7 @@
   {const v=$derived(r.v)}
   {const route=$derived(r.route)}
   {const points=$derived(route.points.map(([x,,z])=>x+','+z).join(' '))}
+  <Takeoff result={r}/>
   <section>
    <div class="views" role="group" aria-label="View controls"><b>Plan · {v.width} × {v.depth} m</b>
    {#each ['Inspect','Set inlet','Set outlet'] as option}
@@ -37,8 +39,8 @@
     {#each r.obstacles as o}
      <rect x={o.min[0]} y={o.min[2]} width={o.max[0]-o.min[0]} height={o.max[2]-o.min[2]} fill={route.blockers.includes(o.id)?'#da8a68':'#bac0c6'} stroke="#777" stroke-width=".012"><title>{o.id} · {o.min[1]}–{o.max[1]} m</title></rect>
     {/each}
-    <polyline {points} fill="none" stroke="#6e8c9833" stroke-width={(v.diameter+2*v.gap)/1000}/>
-    <polyline {points} fill="none" stroke={route.resolved?'#325a63':'#a53f20'} stroke-width={v.diameter/1000}/>
+    <polyline {points} fill="none" stroke="#6e8c9833" stroke-width={(r.profile.width+2*v.gap)/1000}/>
+    <polyline {points} fill="none" stroke={route.resolved?'#325a63':'#a53f20'} stroke-width={r.profile.width/1000}/>
     {#each r.supports as p}<circle cx={p.x} cy={p.z} r=".043" fill={p.blockers.length?'#fb935c':'white'} stroke="#242a2a" stroke-width=".014"><title>{p.id} · {p.steelN.toFixed(1)} N · {p.blockers.join(', ')||'Candidate'}</title></circle>{/each}
     {#each route.points as p,i}<circle cx={p[0]} cy={p[2]} r=".085" fill="#181b21"/>
      {#if i===0||i===route.points.length-1}<text x={p[0]} y={p[2]-.19} text-anchor="middle" font-size=".15" fill="#121519">{i?'OUT':'IN'}</text>{/if}
@@ -50,15 +52,17 @@
    <b>Airflow at demand</b>
    <p>Straight {r.loss.straightPa.toFixed(2)} Pa · fittings and terminal {r.loss.fittingsPa.toFixed(2)} Pa</p>
    {#if r.fan}<p>Example fan curve intersects at {(r.fan.flowM3s*3600).toFixed(1)} m³/h and {r.fan.pressurePa.toFixed(1)} Pa.</p>{/if}
-   {#if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
+   {#if !r.profile.round}
+    <p>Clear area {r.profile.areaM2.toFixed(4)} m² · hydraulic diameter {(r.profile.hydraulicM*1000).toFixed(1)} mm. Check elbow coefficients for this profile.</p>
+   {:else if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
    {:else}<p>No candidate diameter meets this speed target.</p>{/if}
   </section>
   <section>
    <b>Ceiling supports · {r.supportsClear?'Candidate':'Unresolved'}</b>
-   <p>{r.supports.length} drops · {r.steelN.toFixed(1)} N straight steel weight. Each drop takes an equal length of its section. Check fittings, hanger sizes and ceiling capacity separately.</p>
+   <p>{r.supports.length} drops · {r.steelN.toFixed(1)} N straight material weight. Each drop takes an equal length of its section. Check fittings, hanger sizes and ceiling capacity separately.</p>
    <button disabled={!r.supportsClear} onclick={()=>exportSchedule(r)}>Export support schedule</button>
    <details open={!r.supportsClear}><summary>Support schedule · nominal ceiling drops</summary>
-    {#each r.supports as p}<p>{p.id} · X {p.x.toFixed(3)} m · Z {p.z.toFixed(3)} m · drop {p.dropM.toFixed(3)} m · {p.tributaryM.toFixed(3)} m of steel · {p.steelN.toFixed(1)} N
+    {#each r.supports as p}<p>{p.id} · X {p.x.toFixed(3)} m · Z {p.z.toFixed(3)} m · drop {p.dropM.toFixed(3)} m · {p.tributaryM.toFixed(3)} m of run · {p.steelN.toFixed(1)} N
      {#if p.blockers.length}<strong>Blocked by {p.blockers.join(', ')}</strong>{/if}</p>{/each}
    </details>
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>

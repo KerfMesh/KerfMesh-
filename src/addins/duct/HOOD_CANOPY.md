@@ -1,6 +1,6 @@
 # Duct Planner · Hood and canopy design
 
-**Design draft 0.2 · 24 December 2026** · [Current capabilities](SPEC.md) · [Engineering acceptance](../../../EPICS.md) · DUCT-01 · E12–E14 · E32
+**Design draft 0.3 · 25 December 2026** · [Current capabilities](SPEC.md) · [Engineering acceptance](../../../EPICS.md) · DUCT-01 · E12–E14 · E32
 
 A designer should be able to survey a kitchen once, place a canopy over the cooking line, route its exhaust around a beam and see how a change affects fit, airflow and cost. The same design should work from manual measurements on a desktop or from a reviewed room scan on a phone.
 
@@ -26,7 +26,7 @@ Use the existing Inputs tree, for example **Duct Planner → H1 → Collar C1 �
 
 **Available today at [v92](https://github.com/KerfMesh/KerfMesh-/commit/f7df202e0403c1f1e459f1a20d24d0eaa6a42adf).** In Interior Designer, review the room, then use **Living room → Send to Duct Planner → Export room snapshot**. In **Apps → Duct Planner**, choose **Import room**. The [snapshot](../../sdk/room-exchange.ts) carries a metre-based plan, room ID, revision, conservative obstacle boxes and optional openings. Duct uses the plan cut and boxes for the route. It disables the sample beam. An opening is not authorization for a penetration. Later Interior edits require a fresh snapshot.
 
-The [Duct manifest](manifest.ts) currently declares 2D, Inputs and local files. Its [model](model.ts) previews a single level round run, up to two bends, ceiling supports, losses and a sample fan curve. Direct AR, roof risers, hood design and developed patterns below are proposed work. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
+The [Duct manifest](manifest.ts) currently declares 2D, Inputs and local files. Its [model](model.ts) previews one level run in round pipe or round, square or rectangular sheet, up to two bends, ceiling supports, losses and a sample fan curve. Direct AR, roof risers, hood design and developed patterns below are proposed work. Interior's [tracked and depth previews](../interior/SPEC.md) still need physical validation.
 
 ### Ownership and migration
 
@@ -127,6 +127,14 @@ Compare the system curve with a documented fan curve at compatible density and p
 
 ## 5 · Fabrication and cost
 
+### Pipe and sheet alternatives
+
+[Duct Planner 0.4.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
+
+**Mixed runs remain planned.** Give each segment a supply method, size, material, rate source and net cut length. Require a compatible transition where the shape changes. Count the transition once and remove its takeouts from adjoining straights. Do not charge a purchased pipe for sheet as well. Sample check with no waste or extras — 2 m of pipe at ₹900/m, 3 m of 300 mm square sheet duct at ₹800/m² with zero seam, and one ₹450 transition total ₹5,130.
+
+### Developed parts
+
 - Develop each planar panel in its own plane using true edge lengths. For H1 the sloping front has a developed height of `√(400² + 400²) = 565.69 mm`. Each end has a developed height of `√(400² + 300²) = 500.00 mm`. The four bare side panels total **3.3176 m²**. The separate top contributes **1.5600 m²** after the collar aperture. Both figures exclude allowances and internal parts.
 - Give every blank a stable part ID, material, thickness, finish direction, bend lines, seam, flange, relief and quantity. Apply the shop's validated bend data once. For a square-to-round transition, triangulate between corresponding profiles and check true lengths and closure. Keep offset halves distinct. Separate centreline route length, straight cut length and developed sheet area.
 - Produce plan, section, 3D view, fitting and support schedules, bill of materials, draft flat patterns and a calculation report from one revision. Use shared costing for purchased sheet, waste, filters, hangers, fittings, fan, labour and installation in INR with dated rates. Exclude existing equipment. Show unpriced rows. Compare the proposed cut list with a fabricator's independent takeoff before releasing shop drawings.
@@ -161,7 +169,7 @@ These six baseline scenarios remain required alongside the [full roadmap](../../
 | 5 · E14 | Airflow and review | Reproduce the 14.25 Pa subtotal within 0.01 Pa. A missing filter curve, unmatched fan or inapplicable rule must remain unresolved. Test a complete reference system independently. |
 | 6 · E13 | Fabrication review | Reconcile the H1 panel areas, seam allowances, cut lengths, parts, supports and cost with shop calculations. Check that reopening and a room revision regenerate consistent schedules. |
 
-**Persistence.** Keep existing `.kmduct` v1 studies readable. The [study reader](../../sdk/studies.ts) validates a fixed field set. Introduce a versioned migration before storing assemblies, anchors or evidence. A legacy run opens without an invented hood. Reject malformed IDs, non-finite geometry, oversized files and unsupported versions before applying changes. Honour the host's save permissions.
+**Persistence.** The [study reader](../../sdk/studies.ts) upgrades v1 round runs to v2 and validates the complete field set. Version future changes before storing mixed runs, assemblies, anchors or evidence. A legacy run opens without an invented hood. Reject malformed IDs, non-finite geometry, oversized files and unsupported versions before applying changes. Honour the host's save permissions.
 
 ### Competitor benchmarks and reuse
 

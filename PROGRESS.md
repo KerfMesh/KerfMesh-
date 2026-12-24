@@ -1,6 +1,10 @@
-# Progress and handoff · 24 December 2026
+# Progress and handoff · 25 December 2026
 
 ## Main branch
+
+### v93 · Duct Planner 0.4.0
+
+[Section and Rates](src/addins/duct/SPEC.md#pipe-and-sheet-pricing) price purchased pipe by length and sheet by area or weight. Supports, airflow and clearances reflect the selected shape. [Focused cases](tests/duct93.test.ts) cover a five-metre fixture, stock allowance, optional installation, rejected edits and v1 migration. 71 focused tests, the standalone and hosted builds and a short recovery exercise passed. Browser review checked profile changes, Undo and the ₹5,000 rectangular estimate. This is one level run, with sample rates. Mixed profiles, actual cut lengths, hood generation and live AR remain open.
 
 ### Design draft 0.2 · Duct Planner and shared AR
 

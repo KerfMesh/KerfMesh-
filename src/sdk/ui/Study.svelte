@@ -91,7 +91,7 @@
   </div>
   <div class="controls" role="region" aria-label="Parameters">
    <div class="tabs" role="group" aria-label="Parameter groups">{#each config.sections as s}<button aria-pressed={tab===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
-   {#each config.sections.find(s=>s.name===tab)!.fields as f (f.id)}
+   {#each config.sections.find(s=>s.name===tab)!.fields.filter(f=>config.visible?.(f.id,doc.values)??true) as f (f.id)}
     <label for={host.instance+'-'+f.id}>{f.label}
      {#if f.type==='text'}
       <input class="source" id={host.instance+'-'+f.id} maxlength="160" type="text" value={String(doc.values[f.id])} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}/>

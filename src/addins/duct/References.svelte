@@ -24,7 +24,7 @@
  <details>
   <summary>Elbow schedule · {result.fittings.length}</summary>
   {#each result.fittings as elbow}
-   <div>{elbow.id} · {elbow.inlet} → {elbow.outlet} · 90° · Ø{result.v.diameter} mm
+   <div>{elbow.id} · {elbow.inlet} → {elbow.outlet} · 90° · {result.profile.label}
     <p>X {elbow.x.toFixed(3)} m · Z {elbow.z.toFixed(3)} m · K {elbow.coefficient} · {elbow.lossPa.toFixed(2)} Pa</p>
    </div>
   {:else}<p>No elbows in this run.</p>{/each}

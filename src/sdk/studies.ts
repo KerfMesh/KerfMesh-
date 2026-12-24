@@ -8,6 +8,9 @@ export type Report={summary:Metric[];warnings:string[];rows:(number|string)[][];
 export type StudySpec={
  manifest:Manifest;sections:Section[];defaults:Changes;calculate:(doc:StudyDoc)=>Report
  presets:Record<string,Changes>
+ version?:number
+ migrateValues?:(values:Changes,from:number)=>Changes
+ visible?:(id:string,values:Changes)=>boolean
  importRoom?:(room:SpaceFile)=>Changes
 }
 export function section(name:string,...items:([string,string,string,number,number,number?]|[string,string,string[]])[]):Section{
@@ -38,7 +41,7 @@ function check(f:Field,v:unknown){
 }
 export type Edit={changes:Changes}|{room:SpaceFile|null}
 export function studyAdapter(spec:StudySpec):DocumentAdapter<StudyDoc,Edit>{
- return {format:spec.manifest.id,version:1,
+ return {format:spec.manifest.id,version:spec.version??1,
   validate(doc){
    if(typeof doc.id!=='string'||!/^[-a-z0-9]{3,60}$/.test(doc.id))throw Error('Invalid study identity.')
    const fields=registry(spec,doc.id)
@@ -63,16 +66,21 @@ export function studyAdapter(spec:StudySpec):DocumentAdapter<StudyDoc,Edit>{
 export function openStudy(spec:StudySpec,text?:string):StudyDoc{
  const adapter=studyAdapter(spec)
  if(text&&text.length>spec.manifest.project!.maxBytes)throw Error('File too large.')
- const raw=text===undefined?{id:crypto.randomUUID(),version:1,application:adapter.format,values:{...spec.defaults}}:JSON.parse(text)
- if(raw.application!==adapter.format||raw.version!==adapter.version)throw Error('Unsupported study version.')
- const {id,values}=raw
+ const raw=text===undefined?{id:crypto.randomUUID(),version:adapter.version,application:adapter.format,values:{...spec.defaults}}:JSON.parse(text)
+ if(raw.application!==adapter.format)throw Error('Unsupported study version.')
+ const id=raw.id
+ const values=raw.version===adapter.version?raw.values:upgrade(spec,raw.values,raw.version)
  const doc:StudyDoc={id,values}
  if(raw.room!==undefined)doc.room=readSpace(JSON.stringify(raw.room))
  adapter.validate(doc)
  return doc
 }
+function upgrade(spec:StudySpec,values:Changes,version:number){
+ if(!spec.migrateValues||!spec.manifest.project?.versions.includes(version))throw Error('Unsupported study version.')
+ return spec.migrateValues(values,version)
+}
 export function saveStudy(spec:StudySpec,doc:StudyDoc){
- return JSON.stringify({application:spec.manifest.id,version:1,...doc})
+ return JSON.stringify({application:spec.manifest.id,version:spec.version??1,...doc})
 }
 export function tableCSV(rows:Report['rows']){
  return rows.map(row=>row.map(n=>typeof n==='number'?String(+n.toFixed(6)):

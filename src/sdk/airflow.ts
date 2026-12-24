@@ -1,4 +1,5 @@
-export type AirCase={diameterM:number;lengthM:number;flowM3s:number;density:number;darcy:number;bends:number;elbowK:number;endK:number}
+/** For non-circular runs supply the actual free area and hydraulic diameter. */
+export type AirCase={diameterM:number;areaM2?:number;lengthM:number;flowM3s:number;density:number;darcy:number;bends:number;elbowK:number;endK:number}
 function valid(c:AirCase){
  if(![c.diameterM,c.lengthM,c.flowM3s,c.density,c.darcy].every(n=>Number.isFinite(n)&&n>0&&n<1e5)||
   !Number.isInteger(c.bends)||c.bends<0||c.bends>1000||![c.elbowK,c.endK].every(n=>Number.isFinite(n)&&n>=0&&n<=1e4))
@@ -7,7 +8,9 @@ function valid(c:AirCase){
 /** Incompressible, fixed Darcy friction factor and loss coefficients. */
 export function airLoss(c:AirCase){
  valid(c)
- const area=Math.PI*c.diameterM**2/4,speedMps=c.flowM3s/area
+ const area=c.areaM2??(Math.PI*c.diameterM**2/4)
+ if(!Number.isFinite(area)||area<=0)throw Error('Invalid free area.')
+ const speedMps=c.flowM3s/area
  const dynamicPa=c.density*speedMps**2/2
  const straightPa=dynamicPa*c.darcy*c.lengthM/c.diameterM,fittingsPa=dynamicPa*(c.bends*c.elbowK+c.endK)
  const totalPa=straightPa+fittingsPa
