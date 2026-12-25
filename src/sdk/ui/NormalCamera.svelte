@@ -1,6 +1,7 @@
 <script lang="ts">
  import {onMount,type Snippet} from 'svelte'
  import {matchScreen,type CameraProvider} from '../capture'
+ import {watchView,type ViewUpdate} from '../view-lock'
  import CameraBackdrop from './CameraBackdrop.svelte'
  import {orbit,type Vec} from '../spatial'
  import type {Field} from '../studio'
@@ -11,6 +12,22 @@
   fields:Field[];value:(id:string)=>number;edit:(id:string,n:number)=>void;children:Snippet
  }=$props()
  let canvas:HTMLCanvasElement
+ let video=$state.raw<HTMLVideoElement>(),tracking=$state.raw<ViewUpdate|{kind:'starting'}>()
+ let cancel:(()=>void)|undefined
+ const pinned=$derived(!!tracking&&tracking.kind!=='error')
+ function clearPin(){
+  cancel?.();cancel=undefined;tracking=undefined
+ }
+ function onVideo(source?:HTMLVideoElement){
+  clearPin();video=source
+ }
+ function pin(){
+  if(!video||marks||pinned)return
+  drag=undefined
+  tracking={kind:'starting'}
+  try{cancel=watchView(video,result=>tracking=result)}
+  catch{tracking={kind:'error',message:'View matching unavailable. Use manual alignment.'}}
+ }
  let problem=$state('')
  let painter=$state.raw<ReturnType<typeof orbit>>()
  let x=$state(0),y=$state(0),yaw=$state(.35),pitch=$state(.28),zoom=$state(1),roll=$state(0),turn=$state(false)
@@ -77,22 +94,43 @@
   init()
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
   return ()=>{
-   observer.disconnect();painter?.dispose()
+   clearPin();observer.disconnect();painter?.dispose()
    canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
   }
  })
 </script>
 <div class="manual">
- <CameraBackdrop {camera} {autoStart} {appLink}>
+ <CameraBackdrop {camera} {autoStart} {appLink} {onVideo}>
+  {#snippet tools()}
+   <div class="pin">
+    <button disabled={!!marks||!!problem} aria-pressed={pinned} onclick={()=>pinned?clearPin():pin()}>{pinned?'Unpin view':'Pin this view'}</button>
+    <div role="status">
+     {#if tracking?.kind==='matched'}View matched · Check alignment before measuring.
+     {:else if tracking?.kind==='searching'}Model hidden. Point back at the pinned view.
+     {:else if tracking?.kind==='starting'}Hold still while the camera finds details…
+     {:else if tracking?.kind==='error'}{tracking.message}
+     {:else if marks}Finish matching the corners before pinning.
+     {:else}Align the model, then pin. Include fixed details like a window or shelf.{/if}
+    </div>
+   </div>
+  {/snippet}
+  <div class="overlay" style:visibility={tracking?.kind==='searching'?'hidden':'visible'}
+    style:transform={tracking?.kind==='matched'?tracking.matrix:'none'}>
   <canvas bind:this={canvas} style:transform={'translate('+x*100+'%,'+y*100+'%) rotate('+roll+'deg) scale('+zoom+')'}></canvas>
+  </div>
+  {#if pinned}
+   <span>{tracking?.kind==='searching'?'Looking for original view':tracking?.kind==='matched'?'View matched':'Pinning…'}</span>
+  {:else}
   <button class="target" aria-label="Align 3D preview by dragging or using arrow keys" onpointerdown={begin}
     onpointermove={slide} onlostpointercapture={()=>drag=undefined} onkeydown={key}></button>
   {#if marks}
    <span>Tap the back {marks.length?'right':'left'} floor corner</span>
    {#if marks.length}<i style:left={'calc(50% + '+marks[0][0]+'px)'} style:top={'calc(50% + '+marks[0][1]+'px)'}></i>{/if}
   {:else}<span>{turn?'Drag to rotate':'Drag to move'} · {Math.round(zoom*100)}%</span>{/if}
+  {/if}
  </CameraBackdrop>
  {#if problem}<div role="status">{problem}</div>{/if}
+ {#if !pinned}
  <div class="bar">
   <button aria-pressed={!turn} onclick={()=>turn=false}>Move</button>
   <button aria-pressed={turn} onclick={()=>turn=true}>Rotate</button>
@@ -106,8 +144,9 @@
   <button aria-pressed={!!marks} onclick={()=>{marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
   <div role="status">{matchNote||'Rotate to face the back wall, then match its two floor corners.'}</div>
  {/if}
+ {/if}
  <b>{mesh.label}</b>
- <div>Screen preview only. Realign after moving your phone. Zoom is visual. Enter measured values below.</div>
+ <div> {#if video}View matching is approximate and works near the original viewpoint. The pin clears when the camera closes.{:else}Screen preview only. Align the model manually.{/if} Enter measured values below.</div>
  {#if fields.length}<div class="measures">
   {#each fields as f (f.id)}
    <label>{f.label} ({f.unit})
@@ -121,7 +160,12 @@
 <style>
  i{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#5bfcce;border:2px solid black}
  .manual{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;color:#252729;font:13px/1.46 system-ui;margin:10px 0}
- canvas,.target{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ .pin{display:flex;gap:10px;align-items:center;background:#eff4f3;padding:9px;border-radius:10px;flex-wrap:wrap}
+ .pin button{min-height:44px;background:#182123;color:white;flex:0 0 auto}
+ .pin button:disabled{opacity:.55}
+ .pin div{flex:1 1 130px}
+ .overlay{transform-origin:0 0;pointer-events:none}
+ canvas,.target,.overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
  button.target{touch-action:none;cursor:grab;background:transparent;border:0}
  .target:focus-visible{outline:3px solid white;outline-offset:-4px}
  span{position:absolute;pointer-events:none;left:9px;bottom:9px;padding:4px 9px;background:#141516d9;color:white;border-radius:8px}

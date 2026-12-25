@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.28.0
+# INT-01 · Interior Designer 0.29.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -68,13 +68,17 @@ not model tipping, strength, moving neighboring bodies or floor coverings.
 
 ## Manual camera placement
 
-Select **Place in camera** for an existing piece or **Camera** in a new placement preview. Without immersive tracking, the shared camera opens with a simplified solid built from the selected furniture recipe. Drag to align, rotate the view and adjust visual scale. Enter dimensions in metres, the centre offsets from the left and back walls and the rotation in degrees. Shared dimensions of linked copies remain editable in Design. Review position checks the modelled clearance. Choose Preview position, then Place to commit. Cancel discards the draft. Realign after moving the phone.
+Select **Place in camera** for an existing piece or **Camera** in a new placement preview. Without immersive tracking, the shared camera opens with a simplified solid built from the selected furniture recipe. Drag to align, rotate the view and adjust visual scale. Enter dimensions in metres, the centre offsets from the left and back walls and the rotation in degrees. Shared dimensions of linked copies remain editable in Design. Review position checks the modelled clearance. Choose Preview position, then Place to commit. Cancel discards the draft. Without a pin, realign after moving the phone.
 
 **Scan room** opens the same manual camera without depth support. Set the measured width, depth and height of the outer room bounds. Apply room dimensions validates the layout and preserves furniture and openings. Undo restores the earlier layout. This preview does not detect objects, calibrate a ruler or infer measurements from pixels.
 
+**Return to a pinned view without AR**. Align the model in live video. Include several distinct stationary details across the frame, such as shelves, door frames or a sign. Hold still, tap **Pin this view** and wait for **View matched**. Turn away and the model hides when the view no longer matches. Aim back from approximately the same spot and pause. KerfMesh shows the model again when it recognises the original view. Tap **Unpin view** to adjust the alignment or choose a different wall.
+
+Matching estimates screen position, tilt and scale. Large viewpoint changes, blank surfaces, repeating tiles, moving objects and lighting changes can prevent a match or cause misalignment. Check the position visually. No physical depth, hidden surfaces or true 3D camera pose are inferred. The pin is local to this open live preview and clears when the camera stops, the view size changes or the preview closes. No video or reference features enter the project file.
+
 **Using a phone without AR**. Allow camera access when prompted. If playback needs a gesture, tap **Play video**. Use **Retry camera** after changing permissions or closing a competing app. If an in-app browser blocks video, save the drawing and use **Copy link** in a standalone browser. The link opens the planner without unsaved edits. Reopen your saved project to continue.
 
-**Take photo** or **Choose photo** lets you align the 3D preview manually over a still image when live video is unavailable. The picker accepts JPEG, PNG or WebP up to 20 MB. Images are temporary and stay out of project files. Use **Remove photo** to clear the backdrop or **Start camera** to replace it with live video. Enter real measurements by hand. Zoom and drag only change the preview. Align again after moving the phone.
+**Take photo** or **Choose photo** lets you align the 3D preview manually over a still image when live video is unavailable. The picker accepts JPEG, PNG or WebP up to 20 MB. Images are temporary and stay out of project files. Use **Remove photo** to clear the backdrop or **Start camera** to replace it with live video. Enter real measurements by hand. Zoom and drag only change the preview. Use a live stream to pin a view.
 
 Video is local, silent and transient. Stopping the camera, hiding the page, switching apps and closing the preview release the stream. If access fails, manual inputs and 3D alignment remain available. An explicit AR denial leaves the normal camera as a separate choice.
 

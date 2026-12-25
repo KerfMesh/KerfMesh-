@@ -1,7 +1,7 @@
 <script lang="ts">
  import {onMount,onDestroy,type Snippet} from 'svelte'
  import {cameraHelp,previewVideo,type CameraProvider} from '../capture'
- let {camera,autoStart,appLink,children}:{children:Snippet;camera?:CameraProvider;autoStart:boolean;appLink:string}=$props()
+ let {camera,autoStart,appLink,children,onVideo,tools}:{onVideo:(v?:HTMLVideoElement)=>void;tools:Snippet;children:Snippet;camera?:CameraProvider;autoStart:boolean;appLink:string}=$props()
  let video:HTMLVideoElement
  let take=$state<HTMLInputElement>(),choose=$state<HTMLInputElement>()
  let request:AbortController|undefined
@@ -9,6 +9,7 @@
  let message=$state(''),photo=$state(''),copy=$state('')
  let attempt=0
  function release(){
+  onVideo()
   request?.abort();request=undefined
  }
  function stop(note='Camera paused.'){
@@ -22,7 +23,7 @@
   photo=''
  }
  function playing(){
-  clearPhoto();phase='live';message=''
+  clearPhoto();phase='live';message='';onVideo(video)
  }
  async function start(){
   if(document.hidden)return
@@ -90,6 +91,7 @@
   <button class="primary" onclick={start}>{phase==='failed'?'Retry camera':'Start camera'}</button>
  {/if}
 </div>
+{#if phase==='live'}{@render tools()}{/if}
 {#if message}<div role="status">{message}</div>{/if}
 {#if phase==='failed'}
  <div class="help">
@@ -114,7 +116,7 @@
 {@render children()}
 </div>
 <style>
- .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40dvh,430px)}
+ .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40svh,430px)}
  video,img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:12px}
  video{opacity:0}
  video.visible{opacity:1}

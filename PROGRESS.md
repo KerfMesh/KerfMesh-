@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v103 · Return to a pinned view without AR
+
+Duct Planner 0.11.0 and Interior Designer 0.29.0 share [Pin this view](src/sdk/ui/NormalCamera.svelte) for live normal camera placement. Align the model against a scene with distinct fixed features, tap the button and wait for View matched. The overlay hides on loss and returns after two consistent matches. A single [worker](src/sdk/view-match.worker.ts) starts on demand and uses the visible video crop at up to 320 pixels on the long side and 10 samples per second. A slow start or interrupted stream hides stale results. The reference is a set of local feature descriptors in memory, discarded on unpin, closing, resizing or stopping the camera. Project files, input history and measured dimensions are unchanged.
+
+54 focused checks passed including [six groups of registration and lifecycle tests](tests/view-match103.test.ts). In a simulated browser stream a tube and a cabinet disappeared on a different scene and returned on a translated and tilted view. The original view restored the duct alignment at 120% zoom. A blank scene failed the pin check. The simulation exposed an initial worker timeout, addressed with separate stale-frame handling and a regression test. Real phone accuracy and false matches in kitchens remain unverified. This is approximate visual alignment from a nearby viewpoint, without depth, cross-session recognition or a room-scale 3D anchor.
+
 ### v102 · Shared camera recovery
 
 [Normal camera placement](src/sdk/ui/CameraBackdrop.svelte) now distinguishes blocked access, missing video, busy hardware and blocked autoplay in Duct Planner and Interior Designer. The camera provider can relax video constraints once and supports browsers without AbortSignal.any. A local still photo can back the same editable 3D view. Browser links exclude project data. No tracking, depth or automatic measurements are inferred from normal video or photos.
