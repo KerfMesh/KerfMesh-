@@ -7,6 +7,7 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 ## Delivery order
 
 ### Shared camera placement · E12 and E13
+- [x] v107 adds [wall-based elbow selection](tests/elbow107.test.ts), tap direction in plan, turn preview in plan, 3D and camera, and one-step correction of an open horizontal elbow.
 - [x] v106 separates camera retry and photo controls on narrow screens, restores mobile hints and offers a browser link after a blocked request. See [camera recovery tests](tests/camera106.test.ts).
 - [x] v105 adds [tap and drag placement, elevation and hood checks](tests/mobile105.test.ts) to Duct Planner. Normal camera placement in both apps smooths small movements and retries [tilted views](tests/view-match103.test.ts) against the original pin.
 - [ ] Test physical phones in feature-poor shops, verify vertical support designs and add quarter-roll transitions and further hood outlet orientations.

@@ -1,8 +1,11 @@
 <script lang="ts">
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
+ import {aimWall,angle,type Preview} from './elbow'
+ import {vertical} from './site-fields'
  import {columnAt,grabColumn} from './column'
- let {s,placing,apply,select}:{s:Site;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let {s,placing,apply,select,turn,proposal}:{s:Site;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let tap:{id:number;x:number;y:number}|undefined
  let svg:SVGSVGElement,drag:{id:number;dx:number;dz:number}|undefined
  let preview=$state.raw<ReturnType<typeof columnAt>>(),warning=$state('')
  function local(e:PointerEvent){
@@ -14,7 +17,10 @@
   if(!e.isPrimary||e.button!==0||drag)return
   const {x,z,pad}=local(e)
   const grab=grabColumn(v,x,z,pad)
-  if(!grab&&!placing)return
+  if(!grab&&!placing){
+   if(turn)tap={id:e.pointerId,x:e.clientX,y:e.clientY}
+   return
+  }
   warning=''
   svg.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,...(grab??{dx:0,dz:0})}
@@ -27,10 +33,20 @@
   catch(err){warning=(err as Error).message;preview=undefined}
  }
  function cancel(e:PointerEvent){
+  tap=undefined
   if(drag?.id!==e.pointerId)return
   drag=undefined;preview=undefined
  }
+ function aim(e:PointerEvent){
+  const start=tap
+  tap=undefined
+  if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)return
+  const {x,z,pad}=local(e)
+  const dx=x-s.end[0],dz=z-s.end[2]
+  if(Math.hypot(dx,dz)>pad*.45)turn?.(aimWall(dx,dz))
+ }
  function finish(e:PointerEvent){
+  if(tap)return aim(e)
   if(drag?.id!==e.pointerId)return
   move(e)
   const drop=preview
@@ -39,6 +55,8 @@
  }
  const v=$derived(s.v),u=$derived(Math.min(680/v.width,380/v.depth))
  const w=$derived(v.width*u),d=$derived(v.depth*u)
+ const target=$derived(proposal?.site?.end)
+ const tint=$derived(proposal?.problem?'#b23a19':'#008575')
  const size=$derived(s.p.width*u/1000)
 </script>
 {#if placing}
@@ -50,8 +68,9 @@
  onpointercancel={cancel} onlostpointercapture={cancel} viewBox={'-38 -38 '+(w+76)+' '+(d+76)} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
  <rect width={w} height={d} fill="#f5f6f6" stroke="#283134" stroke-width="2"/>
  <text x={w/2} y="-15">Back wall · {v.width} m</text>
- <text transform={'translate(-15 '+d/2+') rotate(-90)'}>{v.depth} m</text>
- <text x={w/2} y={d+24}>Front</text>
+ <text transform={'translate(-15 '+d/2+') rotate(-90)'}>Left · {v.depth} m</text>
+ <text transform={'translate('+(w+23)+' '+d/2+') rotate(90)'}>Right wall</text>
+ <text x={w/2} y={d+24}>Front wall</text>
  {#each s.objects as o}
   {#if o.id!=='Column'}<rect x={o.min[0]*u} y={o.min[2]*u} width={(o.max[0]-o.min[0])*u} height={(o.max[2]-o.min[2])*u} fill="#bab7b2" stroke="#635f59"/>{/if}
  {/each}
@@ -74,6 +93,23 @@
  {/each}
  <circle cx={v.startX*u} cy={s.points[0][2]*u} r="6" fill="white" stroke="#212529" stroke-width="2"/>
  <circle cx={s.end[0]*u} cy={s.end[2]*u} r="6" fill="#2ac49a" stroke="#172421" stroke-width="2"/>
+ {#if turn&&!vertical(s.prior)}
+  <g transform={'translate('+s.end[0]*u+' '+s.end[2]*u+') rotate('+angle(s.prior)+')'}>
+   <path d="M-21 -10 L2 0 L-21 10 L-16 0Z" stroke="white" stroke-width="2.5" fill="#132f32"/>
+  </g>
+ {/if}
+ {#if target}
+  {const tx=$derived(Math.max(0,Math.min(w,target[0]*u)))}
+  {const tz=$derived(Math.max(0,Math.min(d,target[2]*u)))}
+  {#if vertical(v.nextWay)}
+   <circle cx={tx} cy={tz} r="18" fill={tint} stroke="white" stroke-width="2"/>
+   <path transform={'translate('+tx+' '+tz+') rotate('+(v.nextWay==='Up'?0:180)+')'} d="M0 11V-10M-8 -2L0 -10L8 -2" stroke="white" fill="none" stroke-width="4"/>
+  {:else}
+   <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width={Math.max(8,size)} opacity=".21"/>
+   <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width="6" stroke-dasharray="10 6"/>
+   <path transform={'translate('+tx+' '+tz+') rotate('+angle(v.nextWay)+')'} d="M-19 -13 L5 0 L-19 13 L-14 0Z" stroke="white" stroke-width="2" fill={tint}/>
+  {/if}
+ {/if}
  {#if preview||v.column==='On'}
   {const c=$derived(preview??v)}
   <g transform={'translate('+c.columnX*u+' '+c.columnZ*u+')'} class="handle">
@@ -89,5 +125,5 @@
  .placing,.handle{touch-action:none;cursor:crosshair}
  .handle{cursor:grab}
  svg{width:100%;height:auto;max-height:38svh;display:block;user-select:none;-webkit-touch-callout:none}
- text{font:600 17px system-ui;text-anchor:middle;fill:#19252a;paint-order:stroke;stroke:white;stroke-width:3px}
+ text{font:600 19px system-ui;text-anchor:middle;fill:#19252a;paint-order:stroke;stroke:white;stroke-width:3px}
 </style>

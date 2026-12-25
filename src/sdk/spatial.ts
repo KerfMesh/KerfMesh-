@@ -138,8 +138,10 @@ function software(canvas:HTMLCanvasElement){
    const back=(b.x-a.x)*(c.y-a.y)>(b.y-a.y)*(c.x-a.x)
    const n=new Vector3().fromArray(data,i+3).transformDirection(camera.matrixWorldInverse)
    if(back)n.negate()
-   const shade=(122+68*Math.max(0,light.dot(n))+48*Math.pow(Math.max(0,n.z),12)+22*n.y)*data[i+6]*(back?.70:1)
-   rasterize(image,depth,a,b,c,.89*shade,0,0,0,.96*shade,shade)
+   const tint=data[i+6]
+   const shade=(122+68*Math.max(0,light.dot(n))+48*Math.pow(Math.max(0,n.z),12)+22*n.y)*Math.abs(tint)*(back?.70:1)
+   if(tint<0)rasterize(image,depth,a,b,c,.2*shade,0,0,0,.93*shade,.82*shade)
+   else rasterize(image,depth,a,b,c,.89*shade,0,0,0,.96*shade,shade)
   }
   ctx.putImageData(image,0,0)
  }

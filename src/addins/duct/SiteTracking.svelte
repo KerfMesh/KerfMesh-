@@ -5,8 +5,8 @@
  import type {Changes} from '../../sdk/studio'
  import {reference,register,siteMesh,aim} from './site-mesh'
  import type {Site} from './site-plan'
- let {tracker,s,fallback,set,children}:{
-  tracker:Tracker;s:Site;fallback:(e:unknown)=>void;set:(changes:Changes)=>void;children:Snippet
+ let {tracker,s,proposal,fallback,set,children}:{
+  tracker:Tracker;s:Site;proposal?:Site;fallback:(e:unknown)=>void;set:(changes:Changes)=>void;children:Snippet
  }=$props()
  let root:HTMLDivElement,ctl:AbortController|undefined,timer:ReturnType<typeof setTimeout>,last=0
  let marks=$state.raw<Vec[]>([]),hit=$state.raw<Hit>(),live=$state(false),tracking=$state(false),error=$state('')
@@ -14,7 +14,7 @@
  const ready=$derived(marks.length===3)
  const geometry=$derived.by(()=>{
   if(!ready)return new Float32Array()
-  return register(siteMesh(s,false).data,marks)
+  return register(siteMesh(s,false,proposal).data,marks)
  })
  function reset(){marks=[];error='';hit=undefined}
  function stop(){

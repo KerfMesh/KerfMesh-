@@ -1,11 +1,12 @@
 <script lang="ts">
  import SitePlan from './SitePlan.svelte'
- import {available,selectTurn,turns} from './pipe-edit'
+ import {append,destination,jointAngle,oppositeTail,stageTurn,type Draft,type Preview} from './elbow'
+ import {available,turns} from './pipe-edit'
  import PipeSize from './PipeSize.svelte'
  import SizeInput from './SizeInput.svelte'
  import {directions,limit,vertical} from './site-fields'
  import {spec} from './model'
- import {extend,place,type Site} from './site-plan'
+ import {place,type Site} from './site-plan'
  import type {StudyDoc} from '../../sdk/studies'
  import type {Changes} from '../../sdk/studio'
  const tools=[
@@ -15,12 +16,12 @@
   ['Hood','M9 3H15V9L22 17V21H2V17L9 9ZM9 9H15M2 17H22'],
   ['Room','M10 21H3V3H21V21H17M3 11H10V3M10 21V15Q16 15 17 21']
  ]
- let {doc,s,set,plan,panel=$bindable()}:{panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
+ let {doc,s,set,plan,panel=$bindable(),draft=$bindable(),preview}:{draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
  const v=$derived(s.v)
  const all=spec.sections.flatMap(g=>g.fields)
- let problem=$state('')
+ let problem=$state(''),invalidTap=$state(false)
  function apply(changes:Changes){
-  try{problem='';set(changes)}catch(e){problem=(e as Error).message}
+  try{problem='';invalidTap=false;set(changes)}catch(e){problem=(e as Error).message}
  }
  function commit(changes:()=>Changes){
   try{apply(place(doc,changes()))}catch(e){problem=(e as Error).message}
@@ -33,12 +34,27 @@
  const ready=$derived(v.station==='Run')
  const last=$derived(s.prior)
  const choices=$derived(turns(s))
+ const flip=$derived(oppositeTail(doc,s))
+ const nextValues=$derived({...doc.values,nextLength:v.nextLength})
+ function pick(way:string){
+  try{problem='';invalidTap=false;draft=stageTurn(doc,s,way)}catch(e){invalidTap=true;problem=(e as Error).message}
+ }
+ function length(changes:Changes){
+  if(draft?.base===doc)draft={base:doc,changes:{...draft.changes,...changes}}
+  else apply(changes)
+ }
+ function lower(){
+  commit(()=>({ceilingGap:v.ceilingGap+clearance,nextLength:clearance/1000,nextWay:v.nextWay}))
+ }
  const selected=$derived(placed?choices.some(c=>c.way===v.nextWay):directions.includes(v.nextWay))
  const clearance=$derived(Math.ceil(Math.max(350,s.p.height*1.5)))
  const rise=$derived(vertical(v.nextWay))
- function choose(name:string){problem='';panel=name}
+ function choose(name:string){
+  if(name!=='Elbow'&&name!=='Pipe')draft=undefined
+  problem='';invalidTap=false;panel=name
+ }
  function join(bypass=false){
-  commit(()=>extend(s,bypass))
+  commit(()=>append(s,bypass))
   if(!problem)panel='Elbow'
  }
  function removeLast(){
@@ -67,9 +83,12 @@
   {/each}
  </div>
  {#if plan||panel==='Column'}
-  <SitePlan {s} placing={panel==='Column'} {apply} select={()=>choose('Column')}/>
+  <SitePlan {s} placing={panel==='Column'} {apply} select={()=>choose('Column')}
+   turn={panel==='Elbow'&&ready&&placed?pick:undefined} proposal={preview}/>
  {/if}
- {#if problem||s.issues.length}<div role="alert">{problem||s.issues[0]}</div>{/if}
+ {#if problem||s.issues.length||preview?.problem}
+  <div role="alert">{problem||s.issues[0]||preview?.problem}</div>
+ {/if}
  {#if panel==='Column'}
   <div class="bar">
    <b>{v.column==='On'?'Column centre':'Column size & position'}</b>
@@ -106,13 +125,18 @@
   {#if panel==='Pipe'}<PipeSize values={doc.values} set={apply}/>{/if}
   {#if ready}
    {#if placed&&panel==='Elbow'}
-    <div class="bar"><b>Choose a joint</b><small>S{placed} · {s.end[1].toFixed(3)} m high</small></div>
+    <div class="heading"><b>S{placed} heads toward the {destination(last).toLowerCase()}</b>
+     <small>{plan?'Tap the plan or choose a direction below.':'Choose a direction to preview it in the room.'} Turns follow the pipe.</small>
+    </div>
+    {#if flip&&!preview}
+     <button class="flip" onclick={()=>commit(()=>flip!.changes)}>Flip last elbow → {destination(flip.way)}</button>
+    {/if}
     <div class="joints" role="group" aria-label="Choose a joint">
      {#each choices as choice}
-      <button aria-pressed={v.nextWay===choice.way} onclick={()=>apply(selectTurn(s,choice.way))}>
-       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={choice.path}/></svg>
-       {choice.name}
-       <span>Toward {choice.way.toLowerCase()}</span>
+      <button aria-pressed={v.nextWay===choice.way} onclick={()=>pick(choice.way)}>
+       <svg aria-hidden="true" viewBox="0 0 24 24"><path transform={'rotate('+jointAngle(last,choice.way)+' 12 12)'} d={choice.path}/></svg>
+       {destination(choice.way)}
+       <span>{vertical(last)&&last!==choice.way?'90° elbow':choice.name}</span>
       </button>
      {/each}
      <button onclick={()=>choose('Hood')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={tools[3][1]}/></svg>Hood<span>Connect</span></button>
@@ -127,17 +151,23 @@
    {:else}
     <button onclick={()=>choose('Elbow')}>Choose a joint · {v.nextWay}</button>
    {/if}
+   {#if preview}
+    <div class={['previewLine',{blocked:!!preview.problem}]} role="status">
+     <b>{preview.problem?'Blocked':'Preview'} · {destination(v.nextWay)} · {v.nextLength} m</b>
+     <button onclick={()=>pick(last)}>Clear turn</button>
+    </div>
+   {/if}
    {#if v.nextWay==='Up'&&!vertical(last)&&available(s,'Up')<s.p.height/1000}
     <small>There is too little space for a second elbow above this pipe. Lower the run to continue horizontally.</small>
-    <button onclick={()=>commit(()=>({ceilingGap:v.ceilingGap+clearance,nextLength:clearance/1000}))}>Lower run by {clearance} mm and set rise</button>
+    <button onclick={lower}>Lower run by {clearance} mm and set rise</button>
    {/if}
    {#if rise}
     <small>{v.nextWay} · {available(s,v.nextWay)} m available. {v.nextWay==='Up'?'Increase ceiling gap in Room for more height.':'Check the hood outlet height before connecting.'}</small>
    {/if}
    <div class="bar">
-    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={doc.values} set={apply} delta={.1}/>
-    <button class="primary" disabled={placed>=limit||!selected} onclick={()=>join()}>
-     {placed?last===v.nextWay?'Join straight pipe':'Add elbow + pipe':'Place first pipe'}
+    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={nextValues} set={length} delta={.1}/>
+    <button class="primary" disabled={invalidTap||placed>=limit||!selected||!!preview?.problem} onclick={()=>join()}>
+     {placed?last===v.nextWay?'Join straight pipe':'Add elbow · '+destination(v.nextWay):'Place first pipe'}
     </button>
    </div>
    <div class="bar">
@@ -161,12 +191,17 @@
  <small>Endpoint · {s.end[0].toFixed(3)} m left offset · {s.end[2].toFixed(3)} m from back · {s.end[1].toFixed(3)} m high</small>
 </div>
 <style>
+ .heading{font-size:13px}
+ .previewLine{display:flex;align-items:center;justify-content:space-between;gap:6px;font:13px system-ui;color:#115a50;background:#e4f5f0;border-radius:8px;padding:2px 4px 2px 9px}
+ .previewLine.blocked{background:#fff1da;color:#783d0d}
+ .previewLine button{font-size:12px}
+ .flip{color:#15584e;border-color:#799e98}
  .joints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- .tabs button,.joints button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:72px;padding:6px 2px;font:600 13px system-ui}
+ .tabs button,.joints button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:65px;padding:6px 2px;font:600 13px system-ui}
  .tabs button{font-size:12px;min-height:58px}
  .tabs button[aria-pressed=true],.joints button[aria-pressed=true]{background:#162123;color:white;border-color:#162123}
- .joints span{font:11px system-ui;opacity:.88}
+ .joints span{font:12px system-ui;opacity:.88}
  .tabs svg,.joints svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
  .bar .primary{min-height:44px;flex:1 1 145px}
  .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;color:#1c2023;line-height:1.45}

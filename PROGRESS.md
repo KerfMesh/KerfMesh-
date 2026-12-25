@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v107 · Elbow direction and correction
+
+Duct Planner 0.13.0 rotates plan arrows to follow the incoming pipe, labels the destination wall and supports taps relative to the open end. The measured length controls the new span. The preview uses the placement calculation, highlights the new turn and pipe in 3D and the camera, and leaves saved geometry and totals alone. Invalid placements show a warning. The last open horizontal elbow can flip sides as one validated command. Vertical and equipment connections are excluded.
+
+56 focused tests passed, including [direction, correction, geometry and rendering checks](tests/elbow107.test.ts). The turn checks cover all four incoming headings and both sides. Camera projection stays approximate without AR. Both builds and SDK checks passed. Browser QA at 360 px confirmed wall taps in Plan, placement and flip in 3D and a preview over a simulated camera. Physical phone and tracked session validation remain open.
+
 ### v106 · Camera controls on narrow screens
 
 Duct Planner 0.12.1 and Interior Designer 0.29.2 share a camera panel with separate wrapping rows for video, browser and photo actions. Viewer sidebar layout rules were assigning both action groups to grid row four. The viewer’s dimming overlay and hidden footer hints are now scoped to their own containers. A failed camera request can report an explicit page policy restriction. No new permissions are requested automatically. The browser link carries no drawing or media.

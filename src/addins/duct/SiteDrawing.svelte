@@ -1,6 +1,7 @@
 <script lang="ts">
  import {untrack} from 'svelte'
  import {drawing,shopExample} from './site-plan'
+ import {editedSite,previewTurn,type Draft} from './elbow'
  import {siteMesh} from './site-mesh'
  import type {Changes,Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
@@ -11,9 +12,13 @@
  let {doc,set,studio}:{doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
- const s=$derived(drawing(doc))
+ let draft=$state.raw<Draft>()
+ const original=$derived(drawing(doc))
+ const s=$derived(editedSite(doc,original,draft))
+ const preview=$derived(panel==='Elbow'||panel==='Pipe'?previewTurn(doc,s):undefined)
+ const proposal=$derived(preview?.problem?undefined:preview?.site)
  const showExample=$derived(!s.parts.length&&!doc.room&&s.v.column==='Off')
- const geometry=$derived(siteMesh(s))
+ const geometry=$derived(siteMesh(s,true,proposal))
  function example(){
   set(shopExample(doc))
   view='3D';panel='Hood'
@@ -24,11 +29,11 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel/>
+ <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview}/>
 {/snippet}
 {#snippet tracked(fallback:(e:unknown)=>void)}
  {#key [s.v.width,s.v.depth,s.v.height].join('/')}
-  <SiteTracking tracker={studio.tracker!} {s} {fallback} {set}>{@render tools()}</SiteTracking>
+  <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} {set}>{@render tools()}</SiteTracking>
  {/key}
 {/snippet}
 <section data-km-compact>

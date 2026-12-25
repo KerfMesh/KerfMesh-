@@ -54,7 +54,10 @@ function routePoints(s:Site){
  }
  return points
 }
-function duct(m:Skin,s:Site){
+function previewTone(preview:boolean,remaining:number,standard:number){
+ return preview&&remaining===0?-1:standard
+}
+function duct(m:Skin,s:Site,preview:boolean){
  const points=routePoints(s)
  let start=points[0],horizontal:Vec=[1,0,0],short=false
  for(let i=1;i<points.length;i++){
@@ -63,8 +66,9 @@ function duct(m:Skin,s:Site){
   const turn=i+1<points.length?corner(points,i,s.p,horizontal):undefined
   const arc=turn?.arc??[]
   const b=arc[0]?.center??end
-  drawRun(m,{...section(s.p,horizontal,lift),a:start,b,length:span(start,b)})
-  for(let j=1;j<arc.length;j++)connect(m,turn!.shape,arc[j-1],arc[j],.87)
+  drawRun(m,{...section(s.p,horizontal,lift),a:start,b,length:span(start,b)},previewTone(preview,points.length-1-i,1))
+  const tone=previewTone(preview,points.length-2-i,.87)
+  for(let j=1;j<arc.length;j++)connect(m,turn!.shape,arc[j-1],arc[j],tone)
   if(turn?.short)short=true
   start=arc.at(-1)?.center??end
  }
@@ -87,20 +91,20 @@ function translate(data:Float32Array,offset:Vec){
  for(let i=0;i<data.length;i+=7)for(let j=0;j<3;j++)data[i+j]+=offset[j]
  return data
 }
-export function siteMesh(s:Site,showRoom=true){
+export function siteMesh(s:Site,showRoom=true,proposal?:Site){
  const mesh=new Skin(),{v,equipment:e}=s
  if(showRoom)frame(mesh,s)
  for(const {min:a,max:b} of s.objects){
   block(mesh,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[0]-a[0],b[1]-a[1],b[2]-a[2],.52)
  }
- const short=duct(mesh,s)
- supports(mesh,s);table(mesh,s)
+ const short=duct(mesh,proposal??s,!!proposal)
+ supports(mesh,proposal??s);table(mesh,s)
  if(!s.parts.length)block(mesh,s.end[0],s.level,s.end[2],.12,.12,.12,1.5)
  const body=mesh.finish(),hood=e?translate(canopyMesh(e.hood).data,e.shell.min):new Float32Array()
  const data=new Float32Array(body.length+hood.length)
  data.set(body);data.set(hood,body.length)
  return {data,center:[v.width/2,v.height/2,v.depth/2] as Vec,radius:Math.hypot(v.width,v.height,v.depth)/2,
-  label:s.parts.length?s.p.label+' · '+s.length+' m'+(short?' · short bend shown square':''):'Start marker · place the first section',
+  label:siteLabel(s,short,proposal),
   anchors:[[0,0,0],[v.width,0,0]] as [Vec,Vec]}
 }
 
@@ -132,4 +136,8 @@ export function aim(marks:Vec[],end:Vec,hit:Hit){
  const nextLength=Math.round(Math.max(Math.abs(dx),Math.abs(dz))*1000)/1000
  if(nextLength<.1||nextLength>30)throw Error('Aim at least 100 mm from the endpoint.')
  return {nextWay:along?(dx>0?'Right':'Left'):(dz>0?'Front':'Back'),nextLength}
+}
+
+function siteLabel(s:Site,short:boolean,proposal?:Site){
+ return proposal?'Preview · '+proposal.prior+' · '+proposal.v.nextLength+' m':s.parts.length?s.p.label+' · '+s.length+' m'+(short?' · short bend shown square':''):'Start marker · place the first section'
 }
