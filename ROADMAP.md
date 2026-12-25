@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] v110 · Publish a duct sheet area example and a measured room layout with direct links into the hosted planners. Include both guides in the sitemap.
+- [ ] Check discovery in the verified Search Console property and review referral traffic before expanding the guide library.
+
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 
 See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) and the [v70 review](ROADMAP_REVIEW.md). CAP-05 supports eight manual plan templates. General wall chains and camera hardware validation remain open. The [interactive editor](src/addins/sketch/SPEC.md) now uses the SDK profile commands.

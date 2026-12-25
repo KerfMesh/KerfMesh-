@@ -69,6 +69,8 @@
      <a href="/analytics" target="_blank" rel="noopener" onclick={close}>Owner analytics <span aria-hidden="true">↗</span></a>
     {/if}
    {/if}
+   <a href="/duct-planner/" target="_blank" rel="noopener" onclick={close}>Duct planning guide <span aria-hidden="true">↗</span></a>
+   <a href="/interior-designer/" target="_blank" rel="noopener" onclick={close}>3D room planning guide <span aria-hidden="true">↗</span></a>
    <a href="/privacy" target="_blank" rel="noopener" onclick={close}>Privacy <span aria-hidden="true">↗</span></a>
    {#if !checking&&$session?.provider}
     <div class="exit">

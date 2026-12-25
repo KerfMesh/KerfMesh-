@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v110 · Public planner guides
+
+Added static guides at /duct-planner/ and /interior-designer/ with worked examples, individual canonical URLs, WebPage metadata and direct launch links. Hosted Profile and the JavaScript fallback link to both. The sitemap includes three public URLs. The wildcard crawl rule stays open. Search indexing and recommendations remain unverified. No ads or tracking changes.
+
+Focused checks cover both guides, the public sitemap, hosted access, Profile and the epic register. Device and full regression checks remain separate.
+
 ### v109 · One-tap routing
 
 Duct Planner 0.15.0 uses one validated input command for a horizontal guide tap in Plan and 3D. The measured length, Add and Undo share one row. Horizontal shortcuts add directly, vertical controls and camera placement retain previews, and blocked paths remain editable. A cube opens the 3D view controls.
