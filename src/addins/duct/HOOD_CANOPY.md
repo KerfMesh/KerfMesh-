@@ -49,6 +49,8 @@ Do not import Interior internals from Duct or require Interior to be active. Kee
 
 ### Live 3D camera placement
 
+**v99 shared camera** · The normal camera uses the shared [placement controls](../../sdk/ui/CameraPlacement.svelte) and [video lifecycle](../../sdk/capture.ts). It displays existing 3D duct, canopy and transition geometry over live video. Enter measured sizes for the model and its estimate. Screen alignment is temporary and has no physical scale. The same controls accept furniture or room bounds from Interior Designer. Walk-around registration remains specific to tracked AR.
+
 **v95 status** · Manual 3D and in-session wall and ceiling placement of independent straight sections have been implemented. The following describes the full acceptance target, including hardware work, depth occlusion and room re-alignment that remain unverified or pending.
 
 **AR1 · Place a pipe and walk around it.** Open the live camera, choose a pipe or duct and tap a confirmed wall or ceiling. Pick the first point, trace the run, then set diameter or section, bends, finish and mounting gap. Preview brackets or hangers. Confirm once. Leave selection mode and keep the camera open. The pipe should look installed in the real room, even when the user aims at something else.

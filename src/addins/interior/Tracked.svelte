@@ -6,7 +6,8 @@
  import {distanceLine} from './align'
  import {floorPoint,measured,traced,locate,silhouette} from './tracked'
  import type {DraftRoom} from './reconstruct'
- let {tracker,doc,item,room,place,distance}:{
+ let {tracker,doc,item,room,place,distance,fallback}:{
+  fallback?:(e:unknown)=>void
   tracker:Tracker;doc:Design;item?:Item;room?:(layout:DraftRoom)=>void
   place?:(next:Item)=>void;distance?:(value:ReturnType<typeof measured>,details:ReturnType<typeof segment>)=>void
  }=$props()
@@ -75,8 +76,8 @@
   reset();live=true;rotation=item?.rotation??0
   const request=ctl=new AbortController()
   try{await follow(tracker,root,request.signal,receive)}
-  catch{
-   if(!request.signal.aborted){stop();problem='AR tracking unavailable or interrupted. Use manual editing or retry.'}
+  catch(e){
+   if(!request.signal.aborted){stop();fallback?.(e);problem='AR tracking unavailable or interrupted. Use manual editing or retry.'}
   }
  }
  onMount(()=>{

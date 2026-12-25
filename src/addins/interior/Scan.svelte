@@ -1,4 +1,6 @@
 <script lang="ts">
+ import ManualPlacement from './ManualPlacement.svelte'
+ import {mayFallback} from '../../sdk/capture'
  import {collection} from './stock'
  import {onMount} from 'svelte'
  import {requestSave,type Studio} from '../../sdk/studio'
@@ -68,7 +70,7 @@
   }catch{failure='Select a valid .kms scan in metres, up to 60 KB.'}
  }
  let dialog:HTMLDialogElement,overlay:HTMLDivElement,video:HTMLVideoElement
- let capable=$state<boolean>(),available=$state(false)
+ let capable=$state<boolean>(),available=$state(false),resume=$state(false)
  let mode=$state<'intro'|'depth'|'colour'|'review'>('intro')
  let stats=$state.raw<DepthReport>()
  let collecting=$state(false)
@@ -96,6 +98,7 @@
   }catch(e){
    if(ctl.signal.aborted)return
    back()
+   if(mayFallback(e)){capable=false;return}
    failure=(e as Error).name==='NotAllowedError'?'Access denied. Allow AR in browser settings or use manual dimensions.':
     'Depth scan unavailable or interrupted. Try again on a depth-enabled device, or scan colours and enter dimensions manually.'
   }
@@ -106,7 +109,7 @@
  }
  async function colours(){
   if(!studio.camera)return
-  failure=wall='';mode='colour';count=0
+  resume=true;failure=wall='';mode='colour';count=0
   const ctl=session=new AbortController()
   const failed=()=>{
    if(ctl.signal.aborted)return
@@ -158,7 +161,7 @@
  onMount(()=>{
   dialog.showModal()
   available=!!studio.camera&&!!navigator.mediaDevices?.getUserMedia
-  void supported().then(v=>capable=v&&!!studio.depth)
+  if(!item)void supported().then(v=>capable=v&&!!studio.depth)
   const hide=()=>{if(document.hidden&&session)back()}
   const leave=()=>back()
   document.addEventListener('visibilitychange',hide)
@@ -170,10 +173,10 @@
   }
  })
 </script>
-<dialog bind:this={dialog} onclose={close} aria-label="Scan room">
+<dialog bind:this={dialog} onclose={close} aria-label={item?'Camera placement':'Scan room'}>
  <div bind:this={overlay} class="scanOverlay">
   <div class="scanBody">
-   <div class="scanTop"><strong><Icon name="camera"/> {item?'AR placement':mode==='review'?'Review scan':'Scan room'}</strong><button onclick={close}>Close</button></div>
+   <div class="scanTop"><strong><Icon name="camera"/> {item?'Camera placement':mode==='review'?'Review scan':'Scan room'}</strong><button onclick={close}>Close</button></div>
    {#if item}
     {#if candidate}
      {const review=$derived(placementReview(doc,candidate))}
@@ -184,19 +187,10 @@
      <p>Centre {candidate.x} m from the left and {candidate.z} m from the back. Check the preview before placing.</p>
      <div class="row"><button onclick={()=>candidate=undefined}>Retry</button>
       <button class="solid" onclick={()=>{try{arrange(candidate!)}catch(e){failure=(e as Error).message}}}>Preview position</button></div>
-    {:else if capable&&studio.tracker}
-     <Tracked tracker={studio.tracker} {doc} {item} place={p=>candidate=p}/>
-    {:else}<p>{capable===undefined?'Checking AR support…':'AR unavailable. Drag the item in Plan view instead.'}</p>{/if}
+    {:else}
+     <ManualPlacement {studio} {doc} {item} {close} place={p=>candidate=p}/>
+    {/if}
    {:else if mode==='intro'}
-    <div class="illustration">
-     <svg viewBox="0 0 320 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
-      <path d="M52 80V32L155 9 266 35V83L164 119Z" fill="#fefefe"/>
-      <path d="M52 80L155 53 266 83M155 9V53M86 92L190 63M123 104L227 73M86 71L200 106M119 62L234 94" stroke="#c5c5bf"/>
-      <path d="M112 61V38L136 32V54L158 60V82M112 61L134 68V90M112 61V82M134 68L158 60 136 54Z" stroke-width="2"/>
-      <path d="M79 53Q161 23 240 54M89 62Q161 35 230 63M66 43Q161 10 253 44" stroke="#807e76" stroke-dasharray="3 4"/>
-      <path d="M34 36V15H55M265 15H286V36M34 94V115H55M265 115H286V94" stroke-width="2"/>
-     </svg>
-    </div>
     {#if capable===undefined}<p role="status">Checking AR support…</p>
     {:else if capable}
      <h3>Start near the centre</h3>
@@ -204,12 +198,12 @@
      <p>Requires tracked depth. Review approximate room dimensions and suggested objects before replacing your layout.</p>
      <small>Tracking stays on this device. Saving a scan shares room geometry and measurement times. Verify sizes manually.</small>
      <button class="solid" onclick={scan}>Start room scan</button>
+     <button class="full" onclick={()=>capable=false}>Use normal camera</button>
     {:else}
-     <h3>Depth scanning unavailable</h3>
-     <p>This browser can’t start tracked AR. Automatic walls and furniture need a compatible phone with WebXR depth. You can still enter dimensions in Design.</p>
+     <ManualPlacement {studio} {doc} {close} autoStart={!resume}/>
     {/if}
     {#if capable&&studio.tracker}
-     <Tracked tracker={studio.tracker} {doc} room={value=>{layout=value;back()}}/>
+     <Tracked tracker={studio.tracker} {doc} fallback={e=>{if(mayFallback(e))capable=false}} room={value=>{layout=value;back()}}/>
     {/if}
     <RoomShell {doc} {accept}/>
     <input hidden type="file" accept=".kms" bind:this={scanFile} onchange={loadScan}/>
@@ -283,8 +277,6 @@
  .full,.solid{width:100%;margin:6px 0}
  .row .solid{width:auto;flex:1}
  dialog button.solid,dialog button.solid:hover:enabled{background:#19191a;color:white}
- .illustration{margin:14px 0;background:#f5f5f2;border-radius:10px;padding:8px}
- svg{display:block;width:100%;max-height:22dvh}
  h3{font-size:16px;margin:16px 0 8px}
  p{line-height:1.5;color:#474749;margin:9px 0}
  small{display:block;color:#606064;margin-top:9px}

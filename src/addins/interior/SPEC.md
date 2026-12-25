@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.27.0
+# INT-01 · Interior Designer 0.28.0
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -65,6 +65,14 @@ Other occurrences are static boxes. The final placement excludes penetration,
 rounds toward the starting position to a millimetre and requires explicit
 acceptance. Use measured masses for comparisons. This approximation does
 not model tipping, strength, moving neighboring bodies or floor coverings.
+
+## Manual camera placement
+
+Select **Place in camera** for an existing piece or **Camera** in a new placement preview. Without immersive tracking, the shared camera opens with a simplified solid built from the selected furniture recipe. Drag to align, rotate the view and adjust visual scale. Enter dimensions in metres, the centre offsets from the left and back walls and the rotation in degrees. Shared dimensions of linked copies remain editable in Design. Review position checks the modelled clearance. Choose Preview position, then Place to commit. Cancel discards the draft. Realign after moving the phone.
+
+**Scan room** opens the same manual camera without depth support. Set the measured width, depth and height of the outer room bounds. Apply room dimensions validates the layout and preserves furniture and openings. Undo restores the earlier layout. This preview does not detect objects, calibrate a ruler or infer measurements from pixels.
+
+Video is local, silent and transient. Stopping the camera, hiding the page, switching apps and closing the preview release the stream. If access fails, manual inputs and 3D alignment remain available. An explicit AR denial leaves the normal camera as a separate choice.
 
 ## CAP-01 · Camera ruler
 

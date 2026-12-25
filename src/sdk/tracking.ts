@@ -75,15 +75,16 @@ export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,up
  let hits:XRHitTestSource|undefined,ended=false,model:TrackedLayer|undefined
  const samples:Hit[]=[]
  const completed=new Promise<void>((resolve,reject)=>{
-  const stop=(problem:boolean)=>{
+  const stop=(problem:boolean,exit=false)=>{
    if(ended)return
    ended=true
    try{hits?.cancel()}catch{/* runtime may already have ended */}
-   if(problem)reject(Error('Tracking stopped. Try again in better light.'))
+   if(exit)reject(new DOMException('Tracking closed.','AbortError'))
+   else if(problem)reject(Error('Tracking stopped. Try again in better light.'))
    else resolve()
   }
-  session.addEventListener('end',()=>stop(true),{once:true})
-  session.addEventListener('visibilitychange',()=>{if(session.visibilityState==='hidden')stop(true)})
+  session.addEventListener('end',()=>stop(true,true),{once:true})
+  session.addEventListener('visibilitychange',()=>{if(session.visibilityState==='hidden')stop(true,true)})
   signal.addEventListener('abort',()=>stop(false),{once:true})
   const gl=document.createElement('canvas').getContext('webgl2',{alpha:true,xrCompatible:true})
   if(!gl||!session.domOverlayState||!session.requestHitTestSource){stop(true);return}

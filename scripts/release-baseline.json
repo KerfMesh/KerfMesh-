@@ -922,6 +922,7 @@
     "sdk/survey",
     "sdk/tracking",
     "sdk/turn",
+    "sdk/ui/CameraPlacement.svelte",
     "sdk/ui/ComponentTray.svelte",
     "sdk/ui/Study.svelte",
     "sdk/ui/records"

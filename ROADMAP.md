@@ -6,6 +6,11 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ## Delivery order
 
+### Shared camera placement · E12 and E13
+
+- [x] v99 adds [automatic normal camera selection](src/sdk/ui/CameraPlacement.svelte), manual inputs and 3D alignment to both add-ins. Screen movement and zoom stay separate from project dimensions. [Focused checks](tests/camera99.test.ts) cover capability selection, media cleanup, drafts and solids.
+- [ ] On physical phones check rear-camera permission, portrait/landscape changes, interruption and recovery. Try a browser without WebXR and one that reports AR but lacks hit testing. Validate world tracking separately under AR1.
+
 ### Duct Planner
 
 [Hood, canopy and duct design](src/addins/duct/HOOD_CANOPY.md) · [Live 3D camera test](src/addins/duct/HOOD_CANOPY.md#live-3d-camera-placement) · [Competitor and SDK mapping](src/addins/duct/HOOD_CANOPY.md#competitor-benchmarks-and-reuse)

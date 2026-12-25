@@ -1,0 +1,128 @@
+<script lang="ts">
+ import {onMount,type Snippet} from 'svelte'
+ import {previewVideo,type CameraProvider} from '../capture'
+ import {orbit,type Vec} from '../spatial'
+ import type {Field} from '../studio'
+ let {camera,model,fields,value,edit,children,autoStart}:{
+  autoStart:boolean
+  camera?:CameraProvider;model:()=>{data:Float32Array;center:Vec;radius:number;label:string}
+  fields:Field[];value:(id:string)=>number;edit:(id:string,n:number)=>void;children:Snippet
+ }=$props()
+ let canvas:HTMLCanvasElement,video:HTMLVideoElement
+ let request:AbortController|undefined
+ let status=$state(''),problem=$state(''),active=$state(false)
+ let painter=$state.raw<ReturnType<typeof orbit>>()
+ let x=$state(0),y=$state(0),yaw=$state(.35),pitch=$state(.28),zoom=$state(1),roll=$state(0),turn=$state(false)
+ let drag:{id:number;x:number;y:number}|undefined
+ const mesh=$derived(model())
+ function stop(message='Camera paused.'){
+  request?.abort();request=undefined;status=message;active=false
+ }
+ async function start(){
+  if(!camera||document.hidden){stop('Camera unavailable. Manual editing is available.');return}
+  stop('Opening camera…');active=true
+  const ctl=request=new AbortController()
+  try{
+   await previewVideo(camera,video,ctl.signal,()=>stop('Camera disconnected.'))
+   if(request===ctl)status=''
+  }catch{
+   if(request===ctl)stop('Camera unavailable. Check permission or continue manually.')
+  }
+ }
+ function paint(){
+  try{painter?.render(mesh.data,mesh.center,mesh.radius,yaw,pitch,1)}
+  catch{problem='3D preview unavailable. You can still edit dimensions.'}
+ }
+ $effect(paint)
+ function reset(){x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=false}
+ const limit=(n:number,max:number)=>Math.min(max,Math.max(-max,n))
+ function move(dx:number,dy:number){
+  if(turn){yaw-=dx*5;pitch=limit(pitch+dy*5,1.55)}
+  else{x=limit(x+dx,.48);y=limit(y+dy,.48)}
+ }
+ function begin(e:PointerEvent & {currentTarget:HTMLButtonElement}){
+  if(!e.isPrimary||e.button!==0)return
+  e.currentTarget.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ }
+ function slide(e:PointerEvent & {currentTarget:HTMLButtonElement}){
+  if(!drag||e.pointerId!==drag.id)return
+  move((e.clientX-drag.x)/e.currentTarget.clientWidth,(e.clientY-drag.y)/e.currentTarget.clientHeight)
+  drag.x=e.clientX;drag.y=e.clientY
+ }
+ function key(e:KeyboardEvent){
+  const shift:Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}
+  const d=shift[e.key]
+  if(d){e.preventDefault();move(d[0]*.025,d[1]*.025)}
+ }
+ function input(f:Field,node:HTMLInputElement){
+  if(node.reportValidity())edit(f.id,node.valueAsNumber)
+  // A host command can reject the value. Re-read after its reactive update.
+  queueMicrotask(()=>node.value=String(value(f.id)))
+ }
+ onMount(()=>{
+  const observer=new ResizeObserver(paint)
+  function init(){
+   try{painter=orbit(canvas);problem='';observer.observe(canvas)}
+   catch{problem='3D drawing unavailable.'}
+  }
+  function lost(e:Event){e.preventDefault();painter=undefined;problem='Graphics paused.'}
+  function hide(){if(document.hidden)stop()}
+  function leave(){stop()}
+  init();if(autoStart)void start();else stop()
+  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
+  document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',leave)
+  return ()=>{
+   stop();observer.disconnect();painter?.dispose()
+   canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
+   document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave)
+  }
+ })
+</script>
+<div class="manual">
+ <div class="bar"><b>Normal camera · Manual</b>
+  <button onclick={()=>active?stop():start()}>{active?'Stop camera':'Retry camera'}</button>
+ </div>
+ <div class="stage">
+  <video muted autoplay playsinline bind:this={video}></video>
+  <canvas bind:this={canvas} style:transform={'translate('+x*100+'%,'+y*100+'%) rotate('+roll+'deg) scale('+zoom+')'}></canvas>
+  <button class="target" aria-label="Align 3D preview by dragging or using arrow keys" onpointerdown={begin}
+    onpointermove={slide} onlostpointercapture={()=>drag=undefined} onkeydown={key}></button>
+  <span>{turn?'Drag to rotate':'Drag to move'} · {Math.round(zoom*100)}%</span>
+ </div>
+ {#if status||problem}<div role="status">{status} {problem}</div>{/if}
+ <div class="bar">
+  <button aria-pressed={!turn} onclick={()=>turn=false}>Move</button>
+  <button aria-pressed={turn} onclick={()=>turn=true}>Rotate</button>
+  <button aria-label="Roll left" onclick={()=>roll-=5}>↶</button>
+  <button aria-label="Roll right" onclick={()=>roll+=5}>↷</button>
+  <button aria-label="Zoom out" onclick={()=>zoom=Math.max(.2,zoom/1.2)}>−</button>
+  <button aria-label="Zoom in" onclick={()=>zoom=Math.min(4,zoom*1.2)}>+</button>
+  <button onclick={reset}>Reset</button>
+ </div>
+ <b>{mesh.label}</b>
+ <div>Screen preview only. Realign after moving your phone. Zoom is visual. Enter measured values below.</div>
+ <div class="measures">
+  {#each fields as f (f.id)}
+   <label>{f.label} ({f.unit})
+    <input type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
+     value={value(f.id)} onchange={e=>input(f,e.currentTarget)}/>
+   </label>
+  {/each}
+ </div>
+ {@render children()}
+</div>
+<style>
+ .manual{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;color:#252729;font:13px/1.46 system-ui;margin:10px 0}
+ .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40dvh,430px)}
+ video,canvas,.target{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ .stage .target{touch-action:none;cursor:grab;background:transparent;border:0}
+ .target:focus-visible{outline:3px solid white;outline-offset:-4px}
+ span{position:absolute;pointer-events:none;left:9px;bottom:9px;padding:4px 9px;background:#141516d9;color:white;border-radius:8px}
+ .bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.bar b{margin-right:auto}
+ button,input{font:inherit;color:#222;background:white;border:1px solid #b8bbbe;border-radius:8px;min-height:41px;box-sizing:border-box;padding:7px 9px}
+ button{cursor:pointer;min-width:36px;font-weight:550;justify-content:center}
+ button[aria-pressed=true]{background:#202224;color:white;border-color:#202224}
+ .measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
+ input{display:block;width:100%;min-width:0;margin-top:4px;font-size:16px}
+</style>

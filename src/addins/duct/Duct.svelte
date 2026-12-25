@@ -38,11 +38,10 @@
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
     {#each ['2D','3D preview'] as option}
-     <button aria-pressed={view===option||(option==='2D'&&view==='Camera'&&!isRun)} onclick={()=>view=option}>{option}</button>
+     <button aria-pressed={view===option} onclick={()=>view=option}>{option}</button>
     {/each}
-    {#if isRun}
-     <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>Place in camera</button>
-    {:else}
+    <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>Place in camera</button>
+    {#if !isRun}
      <button onclick={()=>patterns(doc.values as V,'svg')}>Panel SVG</button>
      <button onclick={()=>patterns(doc.values as V,'dxf')}>Panel DXF</button>
     {/if}
@@ -51,10 +50,10 @@
     {#await import('./Orbit.svelte')}<p>Loading preview…</p>
     {:then module}<module.default {doc}/>
     {:catch}<p role="alert">Preview unavailable. Reopen to retry.</p>{/await}
-   {:else if shown&&view==='Camera'&&isRun}
+   {:else if shown&&view==='Camera'}
     {#await import('./Live.svelte')}<p>Loading camera tools…</p>
     {:then module}
-     {#key revision}<module.default v={doc.values as V} tracker={studio.tracker} {set}/>{/key}
+     <module.default {doc} {revision} {studio} {set} {isRun} leave={()=>{if(view==='Camera')view='2D'}}/>
     {:catch}<p role="alert">Camera tools unavailable. Use manual measurements.</p>{/await}
    {/if}
   </section>

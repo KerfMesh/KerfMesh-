@@ -257,7 +257,7 @@
      }else{
        const original=doc.parts.find(i=>i.id===p.id)!
        const changes:Record<string,number>={}
-       for(const key of ['rotation','x','z'] as const)if(p[key]!==original[key])changes[p.id+'.'+key]=p[key]
+       for(const key of ['rotation','x','z','width','height','depth'] as const)if(p[key]!==original[key])changes[p.id+'.'+key]=p[key]
        if(Object.keys(changes).length)inputs.apply(inputs.propose(changes))
        else cancel()
      }
@@ -545,7 +545,7 @@
      <div class="placingBar" role="status">Opening placement controls… <button onclick={cancel}>Cancel</button></div>
     {:then controls}
      <controls.default {preview} {valid} {previewChange} {impact} {warning} {findSpace} {cancel} {move}
-       ar={host.tracker&&navigator.xr?()=>openScan(true):undefined} turn={()=>rotate(90)} place={()=>place()}/>
+       ar={()=>openScan(true)} turn={()=>rotate(90)} place={()=>place()}/>
     {:catch}
      <div class="placingBar" role="alert">Placement tools unavailable.
       <button onclick={cancel}>Cancel</button><button disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
@@ -622,8 +622,8 @@
         <picker.default selected={part.kind} {swap} {thumbnail} disabled={busyEdit}/>
        {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
       {/if}
-      {#if host.tracker&&navigator.xr}
-       <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Position in AR</button>
+      {#if host.camera||host.tracker}
+       <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Place in camera</button>
       {/if}
       {#if part.kind!=='Object'}
        <div class="controlrow">

@@ -33,3 +33,26 @@ export async function openCamera(signal:AbortSignal,media=navigator.mediaDevices
   signal.addEventListener('abort',release,{once:true})
   return stream
 }
+
+// Capability checks are hints. Some runtimes advertise AR but lack hit tests.
+export async function placementMode(tracked:boolean,probe:()=>Promise<boolean>){
+  try{if(tracked&&await probe())return 'tracked'}catch{/* fall through */}
+  return 'manual'
+}
+export function mayFallback(error:unknown){
+  const name=(error as Error | undefined)?.name
+  return name!=='NotAllowedError'&&name!=='SecurityError'&&name!=='AbortError'
+}
+
+// The provider owns stream release on abort. Never attach a late result.
+export async function previewVideo(open:CameraProvider,video:HTMLVideoElement,signal:AbortSignal,ended:()=>void){
+  const stream=await open(signal)
+  signal.throwIfAborted()
+  const track=stream.getVideoTracks()[0]
+  if(!track||track.readyState==='ended')throw Error('Camera stopped.')
+  track.addEventListener('ended',ended,{once:true,signal})
+  video.srcObject=stream
+  signal.addEventListener('abort',()=>{if(video.srcObject===stream)video.srcObject=null},{once:true})
+  await video.play()
+  signal.throwIfAborted()
+}

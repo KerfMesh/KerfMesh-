@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v99 · Shared manual camera placement
+
+Duct Planner 0.9.0 and Interior Designer 0.28.0 use the same [on-demand camera view](src/sdk/ui/CameraPlacement.svelte). Open Place in camera, Camera during furniture placement, or Scan room. If AR is unavailable, the normal camera opens with manual fields and a 3D overlay. Measured values flow through project validation. Screen alignment is temporary. There is no world anchor or occlusion in normal camera mode. Linked dimensions remain in Design.
+
+119 focused tests passed, including [video lifecycle, capability, measurement and transparent rendering checks](tests/camera99.test.ts). Production builds and both SDK distribution checks passed. Interior entry compressed to 30,429 bytes against 30,720. A simulated browser stream exercised the duct and canopy controls, a 3.75 m section at 120% zoom, a 1.17 m cabinet height through confirmation, and room width application. Screenshot capture timed out. Verify the live composite, permissions and orientation changes on phones. Physical AR tracking remains an open hardware check.
+
 ### v98 · Duct Planner 0.8.1
 
 The plan now precedes the estimate and shows segment lengths. On phones the parameters and additional tools can collapse. Browser checks at 320, 390 and 550 CSS pixels included the hosted profile control, mode changes and expanded inputs. The [50,000-case audit](src/addins/duct/SPEC.md#quantity-and-drawing-audit) found a one-paisa overcharge at an exact pack boundary in case 13,073. The [estimator](src/sdk/estimate.ts) now accounts for floating-point noise at whole packs and rounds the integer price product once. The rerun passed with 225,000 faces and 6,250 circular openings. 145 focused tests passed, including the [boundary regressions](tests/duct98.test.ts). The lifecycle exerciser now includes mixed estimate and transition histories.
