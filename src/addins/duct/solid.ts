@@ -45,7 +45,7 @@ function ring(r:Size,station:Ring){
   return {point,normal:add(add([0,0,0],u,nx),v,ny)}
  })
 }
-function connect(mesh:Skin,r:Size,first:Ring,last:Ring,tone:number){
+export function connect(mesh:Skin,r:Size,first:Ring,last:Ring,tone:number){
  const a=ring(r,first),b=ring(r,last)
  for(let i=0;i<a.length;i++){
   const j=(i+1)%a.length
@@ -60,8 +60,8 @@ export function drawRun(mesh:Skin,r:Run3,tone=1){
  connect(mesh,r,{center:r.a,axis},{center:r.b,axis},tone)
 }
 // Nominal quarter turns. Do not change centreline estimates or claim a fabrication radius.
-export function bend(a:Vec,p:Vec,b:Vec,width:number):Ring[]{
- const radius=Math.min(width*1.25,span(a,p)*.4,span(p,b)*.4)
+export function bend(a:Vec,p:Vec,b:Vec,width:number,endFraction=.4):Ring[]{
+ const radius=Math.min(width*1.25,span(a,p)*.4,span(p,b)*endFraction)
  if(radius<=width/2)return []
  const u=unit(add(p,a,-1)),v=unit(add(b,p,-1))
  if(Math.abs(dot(u,v))>.0001)return []
@@ -71,13 +71,13 @@ export function bend(a:Vec,p:Vec,b:Vec,width:number):Ring[]{
   return {center:add(add(center,u,radius*s),v,-radius*c),axis:add(add([0,0,0],u,c),v,s)}
  })
 }
-function path(mesh:Skin,points:Vec[],p:Profile){
+export function path(mesh:Skin,points:Vec[],p:Profile,finalFraction=.4){
  const shape:Size={wide:p.width/1000,high:p.height/1000,round:p.round,out:[0,1,0]}
  let prev=points[0],short=false
  for(let i=1;i<points.length;i++){
   const end=i===points.length-1
-  const arc=end?[]:bend(points[i-1],points[i],points[i+1],shape.wide)
-  if(!end&&!arc.length)short=true
+  const arc=end?[]:bend(points[i-1],points[i],points[i+1],shape.wide,i===points.length-2?finalFraction:.4)
+  if(!end&&!arc.length&&Math.abs(dot(unit(add(points[i],prev,-1)),unit(add(points[i+1],points[i],-1))))<.5)short=true
   const b=arc[0]?.center??points[i]
   drawRun(mesh,{...shape,a:prev,b,length:span(prev,b)})
   for(let j=1;j<arc.length;j++)connect(mesh,shape,arc[j-1],arc[j],.88)

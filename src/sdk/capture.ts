@@ -56,3 +56,16 @@ export async function previewVideo(open:CameraProvider,video:HTMLVideoElement,si
   await video.play()
   signal.throwIfAborted()
 }
+
+// The overlay is centred on the viewport. Align two projected points with
+// two screen taps, without changing camera perspective or model coordinates.
+type Pair=[number,number]
+export function matchScreen(a:Pair,b:Pair,u:Pair,v:Pair){
+ const len=(p:Pair,q:Pair)=>Math.hypot(q[0]-p[0],q[1]-p[1])
+ const angle=(p:Pair,q:Pair)=>Math.atan2(q[1]-p[1],q[0]-p[0])
+ const zoom=len(u,v)/len(a,b),theta=angle(u,v)-angle(a,b)
+ if(![...a,...b,...u,...v].every(Number.isFinite)||len(u,v)<32||len(a,b)<12||zoom<.15||zoom>10)
+  throw Error('Choose two distinct corners or rotate the view to face the back wall.')
+ const c=Math.cos(theta)*zoom,s=Math.sin(theta)*zoom
+ return {zoom,roll:theta*180/Math.PI,x:u[0]-c*a[0]+s*a[1],y:u[1]-s*a[0]-c*a[1]}
+}

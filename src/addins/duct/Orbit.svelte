@@ -3,8 +3,8 @@
  import {orbit} from '../../sdk/spatial'
  import type {StudyDoc} from '../../sdk/studies'
  import {scene} from './solid'
- let {doc}:{doc:StudyDoc}=$props()
- const model=$derived(scene(doc))
+ let {doc,geometry}:{doc:StudyDoc;geometry?:ReturnType<typeof scene>}=$props()
+ const model=$derived(geometry??scene(doc))
  let canvas:HTMLCanvasElement
  let yaw=$state(.46),pitch=$state(.47),zoom=$state(1),message=$state('')
  let painter=$state.raw<ReturnType<typeof orbit>>()

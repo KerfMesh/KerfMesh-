@@ -1,11 +1,11 @@
 <script lang="ts">
  import {onMount,type Snippet} from 'svelte'
- import {previewVideo,type CameraProvider} from '../capture'
+ import {matchScreen,previewVideo,type CameraProvider} from '../capture'
  import {orbit,type Vec} from '../spatial'
  import type {Field} from '../studio'
  let {camera,model,fields,value,edit,children,autoStart}:{
   autoStart:boolean
-  camera?:CameraProvider;model:()=>{data:Float32Array;center:Vec;radius:number;label:string}
+  camera?:CameraProvider;model:()=>{data:Float32Array;center:Vec;radius:number;label:string;anchors?:[Vec,Vec]}
   fields:Field[];value:(id:string)=>number;edit:(id:string,n:number)=>void;children:Snippet
  }=$props()
  let canvas:HTMLCanvasElement,video:HTMLVideoElement
@@ -34,14 +34,34 @@
   catch{problem='3D preview unavailable. You can still edit dimensions.'}
  }
  $effect(paint)
- function reset(){x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=false}
+ function reset(){marks=undefined;matchNote='';x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=false}
  const limit=(n:number,max:number)=>Math.min(max,Math.max(-max,n))
  function move(dx:number,dy:number){
   if(turn){yaw-=dx*5;pitch=limit(pitch+dy*5,1.55)}
-  else{x=limit(x+dx,.48);y=limit(y+dy,.48)}
+  else{x=limit(x+dx,5);y=limit(y+dy,5)}
+ }
+ type Pair=[number,number]
+ let marks=$state.raw<Pair[]>(),matchNote=$state('')
+ function anchor(e:PointerEvent & {currentTarget:HTMLButtonElement}){
+  if(!marks||!mesh.anchors)return
+  const r=e.currentTarget.getBoundingClientRect()
+  const tap:Pair=[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2]
+  if(!marks.length){marks=[tap];return}
+  function projected(p:Vec):Pair{
+   const q=painter?.project(p)
+   if(!q)throw Error('Rotate to face the back wall.')
+   return [(q[0]-.5)*r.width,(q[1]-.5)*r.height]
+  }
+  try{
+   const fit=matchScreen(projected(mesh.anchors[0]),projected(mesh.anchors[1]),marks[0],tap)
+   x=fit.x/r.width;y=fit.y/r.height;roll=fit.roll;zoom=fit.zoom
+   matchNote='Two corners aligned on screen. Check the other corners and adjust the view.'
+  }catch(e){matchNote=(e as Error).message}
+  marks=undefined
  }
  function begin(e:PointerEvent & {currentTarget:HTMLButtonElement}){
   if(!e.isPrimary||e.button!==0)return
+  if(marks){anchor(e);return}
   e.currentTarget.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
@@ -88,7 +108,10 @@
   <canvas bind:this={canvas} style:transform={'translate('+x*100+'%,'+y*100+'%) rotate('+roll+'deg) scale('+zoom+')'}></canvas>
   <button class="target" aria-label="Align 3D preview by dragging or using arrow keys" onpointerdown={begin}
     onpointermove={slide} onlostpointercapture={()=>drag=undefined} onkeydown={key}></button>
-  <span>{turn?'Drag to rotate':'Drag to move'} · {Math.round(zoom*100)}%</span>
+  {#if marks}
+   <span>Tap the back {marks.length?'right':'left'} floor corner</span>
+   {#if marks.length}<i style:left={'calc(50% + '+marks[0][0]+'px)'} style:top={'calc(50% + '+marks[0][1]+'px)'}></i>{/if}
+  {:else}<span>{turn?'Drag to rotate':'Drag to move'} · {Math.round(zoom*100)}%</span>{/if}
  </div>
  {#if status||problem}<div role="status">{status} {problem}</div>{/if}
  <div class="bar">
@@ -96,23 +119,28 @@
   <button aria-pressed={turn} onclick={()=>turn=true}>Rotate</button>
   <button aria-label="Roll left" onclick={()=>roll-=5}>↶</button>
   <button aria-label="Roll right" onclick={()=>roll+=5}>↷</button>
-  <button aria-label="Zoom out" onclick={()=>zoom=Math.max(.2,zoom/1.2)}>−</button>
-  <button aria-label="Zoom in" onclick={()=>zoom=Math.min(4,zoom*1.2)}>+</button>
+  <button aria-label="Zoom out" onclick={()=>zoom=Math.max(.15,zoom/1.2)}>−</button>
+  <button aria-label="Zoom in" onclick={()=>zoom=Math.min(10,zoom*1.2)}>+</button>
   <button onclick={reset}>Reset</button>
  </div>
+ {#if mesh.anchors}
+  <button aria-pressed={!!marks} onclick={()=>{marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
+  <div role="status">{matchNote||'Rotate to face the back wall, then match its two floor corners.'}</div>
+ {/if}
  <b>{mesh.label}</b>
  <div>Screen preview only. Realign after moving your phone. Zoom is visual. Enter measured values below.</div>
- <div class="measures">
+ {#if fields.length}<div class="measures">
   {#each fields as f (f.id)}
    <label>{f.label} ({f.unit})
     <input type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
      value={value(f.id)} onchange={e=>input(f,e.currentTarget)}/>
    </label>
   {/each}
- </div>
+ </div>{/if}
  {@render children()}
 </div>
 <style>
+ i{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#5bfcce;border:2px solid black}
  .manual{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;color:#252729;font:13px/1.46 system-ui;margin:10px 0}
  .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40dvh,430px)}
  video,canvas,.target{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

@@ -1,3 +1,5 @@
+import {siteDefaults,siteSections,siteVisible} from './site-fields'
+import {siteReport} from './site-plan'
 import {checkRates,elbows} from './rules'
 import {hangers} from './hangers'
 import {section,type Report,type StudyDoc,type StudySpec} from '../../sdk/studies'
@@ -19,11 +21,12 @@ const v2={...legacy,...added}
 const measured={task:'Duct run',straightLength:5,...hoodDefaults}
 const v3={...v2,...measured}
 const v4={...v3,...transitionDefaults}
-export const extras={...measured,...transitionDefaults,...jobDefaults}
+const v5={...v4,...jobDefaults}
+export const extras={...measured,...transitionDefaults,...jobDefaults,...siteDefaults}
 const defaults={...v2,...extras}
 const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
 export type V=typeof defaults
-const sections=[section('Design',['task','Design',['Duct run','By length','Hood sheets','Transition','Estimate']]),...jobSections,
+const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,...jobSections,
  section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...transitionFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
@@ -87,6 +90,8 @@ function warnings(r:ReturnType<typeof run>){
 }
 const straightIds=new Set([profileFields,priceFields].flatMap(s=>s.fields.map(f=>f.id)))
 function display(id:string,v:Changes){
+ if(v.task==='Site drawing')return siteVisible(id,v)
+ if(Object.hasOwn(siteDefaults,id))return false
  if(v.task==='Estimate')return jobVisible(id,v)
  if(jobKeys.has(id))return false
  return designFields(id,v)
@@ -114,6 +119,7 @@ function straightReport(v:V):Report{
 }
 function calculate(d:StudyDoc):Report{
  const v=d.values as V
+ if(v.task==='Site drawing')return siteReport(d)
  if(v.task==='Estimate')return jobReport(v)
  if(v.task==='Transition')return transitionReport(v)
  if(v.task==='Hood sheets')return hoodReport(v)
@@ -127,15 +133,16 @@ function calculate(d:StudyDoc):Report{
     r.profile.pipe?'':s.sheetM2,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
 function migrate(values:Changes,from:number){
- const prior=[legacy,v2,v3,v4][from-1]
+ const prior=[legacy,v2,v3,v4,v5][from-1]
  const keys=Object.keys(prior)
  if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
  const tasks=['Duct run','Hood sheets','By length']
- if(from===4)tasks.push('Transition')
+ if(from>=4)tasks.push('Transition')
+ if(from===5)tasks.push('Estimate')
  if(from>=3&&!tasks.includes(String(values.task)))throw Error('Invalid legacy mode.')
  return {...added,...extras,...values}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:5,
+export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:6,
  select(id,value,values){
   return transitionKeys.has(id)?choose(id,value,values):selectSize(id,value,values)
  },

@@ -1,3 +1,4 @@
+import {siteDefaults} from '../src/addins/duct/site-fields'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openStudy,saveStudy,studyAdapter} from '../src/sdk/studies'
@@ -72,7 +73,7 @@ test('millimetre drawings preserve four or five closed panel loops plus circular
 test('v3 hood studies upgrade and malformed files or invalid transitions are rejected',()=>{
  const d=openStudy(spec);Object.assign(d.values,{task:'Hood sheets',hoodRise:510})
  const old=JSON.parse(saveStudy(spec,d));old.version=3
- for(const key of [...transitionKeys,...jobKeys])delete old.values[key]
+ for(const key of [...transitionKeys,...jobKeys,...Object.keys(siteDefaults)])delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  old.values.task='Transition'
  assert.throws(()=>openStudy(spec,JSON.stringify(old)))

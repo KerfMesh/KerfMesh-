@@ -1,0 +1,111 @@
+import {Skin,add,cross,unit,type Vec} from '../../sdk/spatial'
+import {axes,span,type Hit} from '../../sdk/tracking'
+import {bend,canopyMesh,connect,drawRun,path} from './solid'
+import type {Site} from './site-plan'
+
+function block(m:Skin,x:number,y:number,z:number,w:number,h:number,d:number,tone=1){
+ if(Math.min(w,h,d)<.0001)return
+ const p=Array.from({length:8},(_,i):Vec=>[x+((i&1)-.5)*w,y+(((i>>1)&1)-.5)*h,z+((i>>2)-.5)*d])
+ for(const [a,b,c,e] of [[0,2,3,1],[4,5,7,6],[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3]])
+  m.quad(p[a],p[b],p[c],p[e],tone)
+}
+function frame(m:Skin,s:Site){
+ const {width:w,height:h,depth:d}=s.v
+ for(const i of [0,1])for(const j of [0,1]){
+  block(m,w/2,i*h,j*d,w,.012,.012,.68)
+  block(m,i*w,h/2,j*d,.012,h,.012,.68)
+  block(m,i*w,j*h,d/2,.012,.012,d,.68)
+ }
+ block(m,0,.05,0,.1,.1,.1,1.4)
+ block(m,w,.05,0,.1,.1,.1,1.4)
+}
+function table(m:Skin,s:Site){
+ const {v,equipment:e}=s
+ if(!e?.bench)return
+ const x=s.end[0],z=(e.bench.max[2]+e.bench.min[2])/2
+ const w=v.benchWidth/1000,d=v.benchDepth/1000,h=v.benchHeight/1000
+ for(const i of [-1,1])for(const j of [-1,1])
+  block(m,x+i*(w/2-.055),h/2,z+j*(d/2-.055),.045,h,.045,.78)
+ block(m,x,.15,z,w-.09,.035,d-.09,.78)
+ block(m,x,h-.025,z,w,.05,d,1.2)
+ block(m,x,h+.055,z,.8*w,.11,.82*d,.5)
+ for(let i=-9;i<=9;i++)block(m,x+i*w*.04,h+.13,z,.014,.04,d*.8,1.15)
+}
+function duct(m:Skin,s:Site){
+ const {p,points,end,equipment:e}=s
+ if(!e)return path(m,points,p)
+ const from=points.at(-2)!,to:Vec=[end[0],e.top,end[2]]
+ // The vertical leg ends at an outlet, so no second bend needs a takeout there.
+ const arc=bend(from,end,to,p.height/1000,.8)
+ const horizontal=[...points.slice(0,-1),arc[0]?.center??end]
+ const short=path(m,horizontal,p,.65)
+ const out=unit(cross(unit(add(end,from,-1)),[0,1,0]))
+ const size={wide:p.height/1000,high:p.width/1000,round:p.round,out}
+ for(let j=1;j<arc.length;j++)connect(m,size,arc[j-1],arc[j],.87)
+ const a=arc.at(-1)?.center??end
+ drawRun(m,{...size,a,b:to,length:span(a,to)})
+ return short||!arc.length
+}
+function supports(m:Skin,s:Site){
+ for(const l of s.parts)for(const r of l.supports){
+  if(r.blockers.length)continue
+  const across=l.a[0]===l.b[0]
+  const w=s.p.width/1000+.08
+  const h=r.dropM+s.p.height/1000
+  for(const i of [-1,1]){
+   const offset=i*(w/2-.014)
+   block(m,r.x+(across?offset:0),s.v.height-h/2,r.z+(across?0:offset),.014,h,.014,.65)
+  }
+  block(m,r.x,s.v.height-h-.012,r.z,across?w:.03,.024,across?.03:w,.7)
+ }
+}
+function translate(data:Float32Array,offset:Vec){
+ for(let i=0;i<data.length;i+=7)for(let j=0;j<3;j++)data[i+j]+=offset[j]
+ return data
+}
+export function siteMesh(s:Site,showRoom=true){
+ const mesh=new Skin(),{v,equipment:e}=s
+ if(showRoom)frame(mesh,s)
+ for(const {min:a,max:b} of s.objects){
+  block(mesh,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[0]-a[0],b[1]-a[1],b[2]-a[2],.52)
+ }
+ const short=duct(mesh,s)
+ supports(mesh,s);table(mesh,s)
+ if(!s.parts.length)block(mesh,s.end[0],s.level,s.end[2],.12,.12,.12,1.5)
+ const body=mesh.finish(),hood=e?translate(canopyMesh(e.hood).data,e.shell.min):new Float32Array()
+ const data=new Float32Array(body.length+hood.length)
+ data.set(body);data.set(hood,body.length)
+ return {data,center:[v.width/2,v.height/2,v.depth/2] as Vec,radius:Math.hypot(v.width,v.height,v.depth)/2,
+  label:s.parts.length?s.p.label+' · '+s.length+' m'+(short?' · short bend shown square':''):'Start marker · place the first section',
+  anchors:[[0,0,0],[v.width,0,0]] as [Vec,Vec]}
+}
+
+export function reference(marks:Vec[],hit:Hit,width:number,depth:number){
+ if(hit.up<.94||!hit.point.every(Number.isFinite))throw Error('Aim at a level floor corner.')
+ const next=[...marks,hit.point]
+ if(next.length===1)return next
+ const f=axes(next[0],next[1])
+ if(Math.abs(f.width-width)>.12)throw Error('Back wall differs by over 120 mm. Check its width and mark again.')
+ if(next.length===3&&span(f.local(next[2]),[0,0,depth])>.12)
+  throw Error('Front left differs by over 120 mm. Check the room or restart.')
+ return next
+}
+export function register(data:Float32Array,marks:Vec[]){
+ if(marks.length!==3)return new Float32Array()
+ const f=axes(marks[0],marks[1]),copy=data.slice()
+ const origin=f.world([0,0,0])
+ for(let i=0;i<data.length;i+=7){
+  copy.set(f.world([data[i],data[i+1],data[i+2]]),i)
+  copy.set(add(f.world([data[i+3],data[i+4],data[i+5]]),origin,-1),i+3)
+ }
+ return copy
+}
+
+// Project a measured point to the nearest plan axis, for review before placement.
+export function aim(marks:Vec[],end:Vec,hit:Hit){
+ const p=axes(marks[0],marks[1]).local(hit.point)
+ const dx=p[0]-end[0],dz=p[2]-end[2],along=Math.abs(dx)>=Math.abs(dz)
+ const nextLength=Math.round(Math.max(Math.abs(dx),Math.abs(dz))*1000)/1000
+ if(nextLength<.1||nextLength>30)throw Error('Aim at least 100 mm from the endpoint.')
+ return {nextWay:along?(dx>0?'Right':'Left'):(dz>0?'Front':'Back'),nextLength}
+}

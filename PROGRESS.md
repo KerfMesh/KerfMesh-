@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v100 · Duct Planner 0.10.0
+
+[Site drawing](src/addins/duct/SPEC.md#site-drawing) stores a connected run in room coordinates, with elbow joins, paired ceiling rods, column routing, a vertical hood connection and a grill table. File format 6 reads versions 1–5. Tracking uses three floor references on each visit. The normal camera supports a two-point screen adjustment. The shop example loads in one undoable command.
+
+128 focused checks passed, including [nine site cases](tests/duct100.test.ts). Both builds, SDK checks and the 395-source architecture check passed. Interior entry gzip is 30,442 bytes. The browser rejected a crossing, routed around a column, attached equipment and retained four spans during two-point matching. The preview browser had no camera. Physical site accuracy, occlusion, structural design and fabrication validation remain open. One profile, one level, one manually entered column and 24 horizontal sections are supported.
+
 ### v99 · Shared manual camera placement
 
 Duct Planner 0.9.0 and Interior Designer 0.28.0 use the same [on-demand camera view](src/sdk/ui/CameraPlacement.svelte). Open Place in camera, Camera during furniture placement, or Scan room. If AR is unavailable, the normal camera opens with manual fields and a 3D overlay. Measured values flow through project validation. Screen alignment is temporary. There is no world anchor or occlusion in normal camera mode. Linked dimensions remain in Design.

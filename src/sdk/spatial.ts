@@ -1,7 +1,7 @@
 import {rasterize} from './software'
 import {PerspectiveCamera,ShapeUtils,Vector2,Vector3} from 'three'
 import type {XYZ} from './contracts'
-import type {LayerFactory} from './tracking'
+import {projection,type LayerFactory} from './tracking'
 
 export type Vec=XYZ
 export function add(a:Vec,b:Vec,s=1):Vec{return [a[0]+s*b[0],a[1]+s*b[1],a[2]+s*b[2]]}
@@ -149,6 +149,7 @@ export function orbit(canvas:HTMLCanvasElement){
  const renderer=gl?surfaceRenderer(gl):undefined,camera=new PerspectiveCamera()
  const fallback=gl?undefined:software(canvas)
  return {dispose:()=>renderer?.dispose(),
+  project:(point:Vec)=>projection(camera.matrixWorldInverse.elements,camera.projectionMatrix.elements)(point),
   render(mesh:Float32Array,target:Vec,radius:number,yaw:number,pitch:number,zoom:number){
    const width=canvas.clientWidth,height=canvas.clientHeight
    if(!width||!height)return

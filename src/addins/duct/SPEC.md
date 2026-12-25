@@ -1,4 +1,23 @@
-# Duct Planner 0.9.0
+# Duct Planner 0.10.0
+
+## Site drawing
+
+Open **Site drawing** to create a connected exhaust layout. **Try shop example** fills an empty 6 × 4 × 3 m room with a 250 mm round section, four horizontal spans around a column, five candidate support pairs, a vertical drop, a hood and a grill table. Undo restores the previous settings. The example is illustrative.
+
+1. Set **Room, start and supports**. The origin is the back-left floor corner. X points right, Z points towards the front and Y points up. Set the first centre from the left, rear edge gap to the back wall, clear gap above the duct and maximum support interval. Check the room dimensions before matching.
+2. Select **Place in camera**. In AR mark back left, back right and front left on the floor. The measured width and independent front-left position must each agree within 120 mm. This rejection threshold is a consistency check only. Measurements are never scaled to force a fit. Exit and match again if the scene drifts. **Use aimed length** projects a stable surface mark onto the nearest plan axis for review. Check the proposed length before placing.
+3. Without AR, face the back wall and rotate the preview to the same perspective. Choose **Match room corners**. Tap the back-left and back-right floor corners on video. The two taps adjust screen translation, rotation and scale only. Check the other corners. Repeat after moving the phone. This mode uses manual measurements.
+4. Choose the common profile and measured span, then **Place first section**. Continue straight or turn 90° with a new direction. Enter the column centre and sizes and choose **Add column**. Aim beyond it or enter the distance to a point beyond it. **Route around obstacle** tries the shared single-lane planner and applies all new spans in one undoable edit. If blocked, join shorter sections around it. **Placed spans** in the parameter panel edits previous measurements.
+5. Set the hood and bench dimensions. **Place hood at end** creates the vertical connection and matches the aperture to the selected profile. **Add grill table** centres the worktop under the hood. Plan, 3D and camera views share the same measured drawing.
+6. **Save** downloads a version 6 .kmduct project after sign-in on the hosted site. **Apps → Open project** reopens the drawing. Choose **Site drawing → Place in camera** and align the corners again. Room coordinates and design parameters persist. Video, screen transforms and session poses are discarded. Versions 1–5 open with an empty site layout.
+
+### Scope and checks
+
+A drawing holds one constant profile, up to 24 connected orthogonal horizontal spans at one elevation, one manually entered column plus imported obstacles, and one optional hood and grill station. The site layout is separate from the automatic two-endpoint Duct run and its example beam. Shared room dimensions, section and rate changes affect both. The site outlet follows the duct, independent of the standalone Hood sheets aperture controls.
+
+Supports use the existing spacing calculation on each straight section. The 3D view shows two nominal rods and a rail at each candidate position. The mounting schedule lists the centre coordinates and nominal drop to the duct underside. Capacity, fasteners, bend takeouts, installation clearances, actual structural attachment points and cooking-system compliance require independent review. Geometry checks use conservative axis-aligned envelopes. Physical objects do not occlude the overlay.
+
+The preliminary total uses nominal centreline metres, including the drop, and applies the project sheet or pipe rates, bend prices, support-set rates, installation allowance and hood plate costs. The grill table is a reference object with no price. Duct and hood blank quantities are shown in m². No fabrication allowance is inferred from screen scale. See [automated cases](../../../tests/duct100.test.ts).
 
 KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section, **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
 
@@ -12,7 +31,7 @@ Select **3D preview** to rotate and zoom a sheet run, a route or the open canopy
 
 Drag to position the model. Select Rotate and drag to change the viewpoint. Use the curved arrows to match an inclined run and + or − to scale the view. Reset restores alignment. Realign after moving the phone. This mode has no surface detection, world lock or camera-derived measurements. Stop camera leaves the manual editor available. If camera permission is denied, continue on a neutral background.
 
-**Tracked AR** is an experimental straight-run tool in **Duct run** and **By length**. It does not position the complete routed design. Choose the profile in Section. Set surface clearance in Duct run → Route. On a supported device open Place in camera, read the dimensions, then tap Start live camera. The session needs immersive WebXR, hit testing, a DOM overlay and WebGL2. Other devices retain manual entry and a rotatable preview with a software fallback.
+**Standalone tracked AR** is an experimental straight-run tool in **Duct run** and **By length**. It does not position the complete routed design. Choose the profile in Section. Set surface clearance in Duct run → Route. On a supported device open Place in camera, read the dimensions, then tap Start live camera. The session needs immersive WebXR, hit testing, a DOM overlay and WebGL2. Other devices retain manual entry and a rotatable preview with a software fallback.
 
 1. Hold the centre mark steady on a wall or the underside of a ceiling. Confirm the detected surface and tap **Mark start**.
 2. Aim at the other end on the same flat surface. Review the green preview, then tap **Place section**. Walk around it, look away and return. Undo removes the pending start first or the last placed section. Add up to 24 sections with the same profile and clearance.

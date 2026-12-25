@@ -49,6 +49,8 @@ Do not import Interior internals from Duct or require Interior to be active. Kee
 
 ### Live 3D camera placement
 
+**v100 · Connected site drawing** · [Field workflow and constraints](SPEC.md#site-drawing). Room coordinates now survive save and reopen. Matching uses three measured floor marks in tracked AR or two visual references on the normal camera. A single drawing includes ceiling support pairs, column detours, the hood connection and a grill table. Automatic room recognition, measured drift on physical hardware, multi-branch routing and attachment design remain open.
+
 **v99 shared camera** · The normal camera uses the shared [placement controls](../../sdk/ui/CameraPlacement.svelte) and [video lifecycle](../../sdk/capture.ts). It displays existing 3D duct, canopy and transition geometry over live video. Enter measured sizes for the model and its estimate. Screen alignment is temporary and has no physical scale. The same controls accept furniture or room bounds from Interior Designer. Walk-around registration remains specific to tracked AR.
 
 **v95 status** · Manual 3D and in-session wall and ceiling placement of independent straight sections have been implemented. The following describes the full acceptance target, including hardware work, depth occlusion and room re-alignment that remain unverified or pending.

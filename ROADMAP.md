@@ -13,6 +13,11 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ### Duct Planner
 
+**v100 · Connected site drawing** · [Shop workflow](src/addins/duct/SPEC.md#site-drawing) and [tests](tests/duct100.test.ts).
+
+- [x] Join measured spans, turn around a column, generate support pairs, attach a hood and grill table, reopen the layout and realign the camera.
+- [ ] Validate drift and repeatability in occupied rooms on physical devices. Check complex obstacles, actual attachments, manufacturer bend dimensions, transitions and branched runs separately.
+
 [Hood, canopy and duct design](src/addins/duct/HOOD_CANOPY.md) · [Live 3D camera test](src/addins/duct/HOOD_CANOPY.md#live-3d-camera-placement) · [Competitor and SDK mapping](src/addins/duct/HOOD_CANOPY.md#competitor-benchmarks-and-reuse)
 
 **v98 · D07, D09 and D11 validation.** [50,000-case drawing and quantity audit](src/addins/duct/SPEC.md#quantity-and-drawing-audit) compares generated geometry and billed material. Mobile testing covered plan access, settings and tool navigation. Device AR and shop validation are separate acceptance gates.

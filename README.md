@@ -1,5 +1,7 @@
 # KerfMesh platform
 
+**[Duct Planner](https://kerfmesh.ideallily8192.chatgpt.site/) → Site drawing → Try shop example**. Rotate the complete 3D layout or open Place in camera. For your own drawing, set the room and support spacing, join measured spans around a column, then place the hood and grill table. [Reopen and align a saved project](src/addins/duct/SPEC.md#site-drawing).
+
 **Camera placement** · [Duct Planner](https://kerfmesh.ideallily8192.chatgpt.site/) → Place in camera. In [Interior Designer](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.interior), select furniture → Place in camera, tap Camera during placement or choose Scan room. When AR is unavailable, enter measured dimensions and align the 3D preview on the live video. Moving the phone requires realignment. Camera access is optional.
 
 [Hosted accounts and Google setup](site/README.md) · [Owner analytics](https://kerfmesh.ideallily8192.chatgpt.site/analytics) · Open Profile in the top bar to manage sign-in. Guests can edit. Hosted project saves require sign-in. [Account](https://kerfmesh.ideallily8192.chatgpt.site/account) · [Privacy](https://kerfmesh.ideallily8192.chatgpt.site/privacy)

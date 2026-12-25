@@ -76,7 +76,7 @@ test('v1 opening keeps round dimensions and original rates, v2 round-trips profi
  assert.throws(()=>openStudy(spec,JSON.stringify(legacy)))
  const v2=study({profile:'Square sheet',material:'GI',installRate:80})
  const saved=saveStudy(spec,v2)
- assert.equal(JSON.parse(saved).version,5)
+ assert.equal(JSON.parse(saved).version,6)
  const old=JSON.parse(saved)
  old.version=2
  for(const key of Object.keys(extras))delete old.values[key]
