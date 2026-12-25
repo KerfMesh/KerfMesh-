@@ -1,0 +1,74 @@
+dialog.kmAgent {
+ --paper:#fff;--ink:#17191e;--dim:#626974;--line:#e5e7eb;--well:#f3f4f6;--edge:#cdd1d8;--pad:21px;
+ position:fixed;inset:auto 22px 22px auto;margin:0;padding:0;width:min(416px,96vw);max-width:100vw;
+ height:min(660px,94dvh);max-height:96dvh;overflow:hidden;color-scheme:light;
+ background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:22px;
+ box-shadow:0 16px 72px #0a111e35,0 3px 8px #0a111e12;font:14px/1.45 system-ui,sans-serif
+}
+dialog.kmAgent.dark {--paper:#191b1f;--ink:#f5f6f7;--dim:#b2b9c4;--line:#33363d;--well:#272a30;--edge:#555b67;color-scheme:dark}
+dialog.kmAgent[open] {display:flex;flex-direction:column}
+dialog.kmAgent,dialog.kmAgent * {box-sizing:border-box}
+dialog.kmAgent::backdrop {background:#11152138}
+dialog.kmAgent:focus {outline:none}
+dialog.kmAgent :focus-visible {outline:2px solid var(--ink);outline-offset:-2px}
+dialog.kmAgent :is(.agentTop,.pair,.modes,button,summary,.metric,.providers) {display:flex;align-items:center;gap:8px}
+dialog.kmAgent :is(.pair,.metric) {justify-content:space-between}
+dialog.kmAgent .agentTop {padding:18px var(--pad) 16px;gap:10px}
+dialog.kmAgent .mark {display:grid;place-items:center;background:var(--ink);color:var(--paper);border-radius:12px;width:39px;height:39px;flex:none}
+dialog.kmAgent h2 {font:660 17px/1.25 system-ui;margin:0;letter-spacing:-.55px}
+dialog.kmAgent small {display:block;color:var(--dim);font:450 12px/1.45 system-ui;letter-spacing:normal}
+dialog.kmAgent button {min-height:40px;padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font:560 13px/1.35 system-ui;letter-spacing:normal;color:var(--ink);background:transparent}
+dialog.kmAgent .square {width:36px;min-height:36px;flex:none;padding:0;justify-content:center;color:var(--dim)}
+dialog.kmAgent .push {margin-left:auto}
+dialog.kmAgent button:hover:enabled {background:var(--well);color:var(--ink)}
+dialog.kmAgent .modes {margin:0 var(--pad);background:var(--well);padding:4px;border-radius:12px;gap:4px}
+dialog.kmAgent .modes button {flex:1;justify-content:center;min-height:36px;color:var(--dim);border-radius:9px}
+dialog.kmAgent .modes button[aria-pressed=true] {color:var(--ink);background:var(--paper);box-shadow:0 1px 5px #10172319;font-weight:650}
+dialog.kmAgent .agentFeed {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:22px var(--pad) 14px;overflow-wrap:anywhere}
+dialog.kmAgent h3 {font:650 21px/1.28 system-ui;letter-spacing:-.74px;margin:4px 0 8px}
+dialog.kmAgent h4 {font:630 15px system-ui;margin:20px 0 9px}
+dialog.kmAgent p {font:14px/1.5 system-ui;color:var(--dim);margin:0 0 15px}
+dialog.kmAgent .ideas {display:grid;gap:6px}
+dialog.kmAgent .ideas button {min-height:46px;padding:10px 12px;gap:11px;text-align:left;background:var(--well);letter-spacing:-.1px}
+dialog.kmAgent .ideas button:hover:enabled {box-shadow:inset 0 0 0 1px var(--edge)}
+dialog.kmAgent .ideas span {flex:1}
+dialog.kmAgent svg {flex:none}
+dialog.kmAgent .ideas svg {color:var(--dim)}
+dialog.kmAgent .metric {padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+dialog.kmAgent b {font-weight:620;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+dialog.kmAgent .agentFoot {padding:12px var(--pad) 18px;max-height:57%;overflow:auto}
+dialog.kmAgent .agentFoot>small {text-align:center;margin-top:10px}
+dialog.kmAgent form {border:1px solid var(--edge);border-radius:16px;padding:12px;background:var(--paper);box-shadow:0 2px 8px #0a101709}
+dialog.kmAgent form:focus-within {border-color:var(--dim);box-shadow:0 0 0 3px var(--well)}
+dialog.kmAgent textarea {display:block;width:100%;resize:none;color:inherit;background:none;outline:none;border:0;padding:2px;margin:0 0 7px;font:16px/1.4 system-ui}
+dialog.kmAgent textarea::placeholder {color:var(--dim)}
+dialog.kmAgent form small {display:flex;align-items:center;gap:6px}
+dialog.kmAgent button.go {background:var(--ink);color:var(--paper);justify-content:center}
+dialog.kmAgent button.go:enabled:hover {opacity:.85}
+dialog.kmAgent button:disabled {opacity:.46;cursor:default}
+dialog.kmAgent .providers {flex-wrap:wrap;gap:6px;margin-bottom:10px}
+dialog.kmAgent .providers button {background:var(--well)}
+dialog.kmAgent .providers a {color:inherit}
+dialog.kmAgent p[role=alert] {color:#a02b14;background:#fff2ec;border-radius:10px;padding:10px;margin-bottom:10px}
+dialog.kmAgent details {display:block;position:static;box-shadow:none;background:none;color:inherit;min-width:0;width:auto;height:auto;padding:0;margin:0;border:0;border-top:1px solid var(--line)}
+dialog.kmAgent summary {cursor:pointer;padding:14px 2px;list-style:none;gap:12px;font-weight:570}
+dialog.kmAgent summary::-webkit-details-marker {display:none}
+dialog.kmAgent summary span {flex:1}
+dialog.kmAgent details[open] summary svg:last-child {transform:rotate(180deg)}
+dialog.kmAgent .blank {padding:48px 0;text-align:center;color:var(--dim)}
+@media(max-width:540px){
+ dialog.kmAgent {inset:auto 0 0;width:100%;height:min(700px,95dvh);border:0;border-radius:22px 22px 0 0;--pad:16px}
+ dialog.kmAgent .agentFoot {padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ dialog.kmAgent .agentTop {gap:5px}
+ dialog.kmAgent h2 {font-size:16px}
+ dialog.kmAgent .mark {margin-right:4px}
+ dialog.kmAgent button {padding-inline:9px;min-height:44px}
+ dialog.kmAgent .square {min-height:42px}
+}
+@media(max-height:500px){
+ dialog.kmAgent {height:98dvh;max-height:98dvh;overflow-y:auto}
+ dialog.kmAgent .agentTop {padding-block:6px}
+ dialog.kmAgent .agentFeed {min-height:120px;padding-block:5px}
+ dialog.kmAgent .agentFoot {max-height:none;padding-block:6px}
+ dialog.kmAgent textarea {height:36px}
+}

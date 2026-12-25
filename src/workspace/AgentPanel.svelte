@@ -1,12 +1,23 @@
 <script lang="ts">
- import {onMount} from 'svelte'
+ import {onMount,untrack,tick} from 'svelte'
  import {hosted} from './access'
  import type {AgentVocabulary,Inputs} from '../sdk/studio'
+ import Icon from '../sdk/ui/Glyph.svelte'
  import {command,promptBinding} from './agent'
- let {inputs,profile,app,name,close}:{inputs:Inputs;profile:AgentVocabulary;app:string;name:string;close:()=>void}=$props()
- let dialog:HTMLDialogElement,box:HTMLTextAreaElement
+ import {advise,appliedPlan,journal,clearJournal,record,type Answer,type Plan} from './agent-insights'
+ import {deviceReady,translateOnDevice} from './device-agent'
+ import './assistant.css'
+
+ let {inputs,profile,app,name,dark,close}:{
+  inputs:Inputs;profile:AgentVocabulary;app:string;name:string;dark:boolean;close:()=>void
+ }=$props()
+ let dialog:HTMLDialogElement,box=$state<HTMLTextAreaElement>(),feed:HTMLDivElement
+ let mode=$state<'Agent'|'Command'>('Agent'),history=$state(false),device=$state(false)
  let prompt=$state(''),notice=$state(''),busy=$state(false),source=$state('')
- let preview=$state.raw<ReturnType<typeof command>>()
+ let preview=$state.raw<Plan>(),answer=$state.raw<Answer>()
+ let entries=$state.raw(untrack(()=>journal(inputs)))
+ let focus=$state(untrack(()=>entries[0]?.focus))
+ const ideas=$derived(mode==='Agent'?profile.ideas??profile.examples:profile.examples)
  type Status={providers:string[];remaining:number;limit:number;signedIn:boolean}
  let status=$state.raw<Status>()
  const life=new AbortController()
@@ -16,23 +27,49 @@
   if(!hosted)return
   try{
    const r=await fetch('/api/agent',{cache:'no-store',mode:'same-origin',signal:life.signal})
-   if(r.ok)status=await r.json()
-  }catch{/* Local editing is independent of the network. */}
+   if(!r.ok)return
+   const info=await r.json()
+   if(Array.isArray(info?.providers))status=info
+  }catch{/* Commands remain local when the connection is unavailable. */}
  }
  onMount(()=>{
   dialog.showModal()
-  box.focus()
+  if(matchMedia('(pointer:fine)').matches)box?.focus()
+  else dialog.focus()
   void refresh()
+  void deviceReady().then(ready=>{if(!life.signal.aborted)device=ready})
   return ()=>{life.abort();job?.abort();dialog.close()}
  })
  function change(text:string){
-  job?.abort();job=undefined;busy=false;preview=undefined;notice=''
+  job?.abort();job=undefined;busy=false;preview=undefined;answer=undefined;notice=''
   prompt=field.set(text)
  }
+ function reset(){
+  change('')
+  feed.scrollTop=0
+  box?.focus()
+ }
  function local(){
-  preview=undefined;notice='';source='Local'
-  try{preview=command(inputs,profile,prompt)}
-  catch(e){notice=(e as Error).message}
+  change(prompt)
+  source='Local'
+  try{
+   const result=mode==='Agent'?advise(inputs,profile,prompt,focus):command(inputs,profile,prompt)
+   if('rows' in result)preview=result
+   else{
+    answer=result;focus=result.focus;prompt=field.set('')
+    entries=record(inputs,result,source)
+   }
+   box?.blur()
+  }catch(e){notice=(e as Error).message}
+  feed.scrollTop=0
+ }
+ async function cloud(provider:string,signal:AbortSignal){
+  const response=await fetch('/api/agent',{method:'POST',mode:'same-origin',cache:'no-store',
+   headers:{'Content-Type':'application/json','X-KerfMesh':'1'},
+   body:JSON.stringify({app,provider,prompt}),signal})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error||'Service unavailable. Use a local example.')
+  return result.command
  }
  async function remote(provider:string){
   change(prompt)
@@ -40,98 +77,133 @@
   busy=true
   try{
    const scope=inputs.propose({})
-   const response=await fetch('/api/agent',{method:'POST',mode:'same-origin',cache:'no-store',
-    headers:{'Content-Type':'application/json','X-KerfMesh':'1'},
-    body:JSON.stringify({app,provider,prompt}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(22000)])})
-   const result=await response.json()
-   if(controller.signal.aborted)return
-   if(!response.ok)throw Error(result.error||'Service unavailable. Use a local example.')
+   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(22000)])
+   const text=provider==='Device'?await translateOnDevice(profile,prompt,signal):await cloud(provider,signal)
+   signal.throwIfAborted()
    inputs.preview(scope)
    source=provider
-   preview=command(inputs,profile,result.command,provider)
+   preview=command(inputs,profile,text,provider)
+   feed.scrollTop=0
   }catch(e){if(!controller.signal.aborted)notice=(e as Error).message}
   finally{if(job===controller){busy=false;job=undefined;void refresh()}}
  }
  function apply(){
-  try{preview?.apply();close()}
-  catch(e){preview=undefined;notice=(e as Error).message}
+  if(!preview)return
+  try{
+   preview.apply()
+   entries=record(inputs,appliedPlan(preview),source,true)
+   close()
+  }catch(e){preview=undefined;notice=(e as Error).message}
+ }
+ async function toggleHistory(){
+  history=!history
+  await tick()
+  feed.scrollTop=0
  }
 </script>
-<dialog bind:this={dialog} aria-labelledby="agent-name" oncancel={close}>
- <div class="heading"><strong id="agent-name">KerfMesh Assistant</strong><button class="close" aria-label="Close assistant" onclick={close}>×</button></div>
- <p class="app">{name}</p>
- <form onsubmit={e=>{e.preventDefault();if(!busy&&prompt.trim())local()}}>
-  <label for="km-prompt">What would you like to change?</label>
-  <textarea id="km-prompt" bind:this={box} rows="2" maxlength="200" value={prompt} placeholder={profile.examples[0]}
-    oninput={e=>change(e.currentTarget.value)}
-    onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}></textarea>
-  {#if !preview}
-   <div class="examples">{#each profile.examples as example}
-    <button type="button" onclick={()=>{change(example);local()}}>{example}</button>
-   {/each}</div>
-   <div class="row">
-    <small>Local commands · No daily limit</small>
-    {#if busy}<button type="button" onclick={()=>change(prompt)}>Cancel request</button>
-    {:else}<button class="primary" disabled={!prompt.trim()}>Preview</button>{/if}
+<dialog class={['kmAgent',{dark}]} bind:this={dialog} aria-labelledby="agent-name" oncancel={close}>
+ <div class="agentTop">
+  <span class="mark"><Icon name="spark" size={22}/></span>
+  <div><h2 id="agent-name">KerfMesh Assistant</h2><small>{name}</small></div>
+  <button class="square push" aria-label={history?'Back to assistant':'History'} title={history?'Back':'History'} disabled={busy} onclick={toggleHistory}>
+   <Icon name={history?'back':'history'} size={20}/>
+  </button>
+  <button class="square" aria-label="Close assistant" title="Close" onclick={close}><Icon name="close" size={20}/></button>
+ </div>
+ {#if !history}
+  <div class="modes" role="group" aria-label="Assistant mode">
+   {#each ['Command','Agent'] as tab}
+    <button aria-pressed={mode===tab} onclick={()=>{if(mode!==tab){change(prompt);mode=tab==='Agent'?'Agent':'Command';feed.scrollTop=0}}}>
+     <Icon name={tab==='Agent'?'spark':'command'} size={17}/>{tab}
+    </button>
+   {/each}
+  </div>
+ {/if}
+ <div class="agentFeed" bind:this={feed}>
+  {#if history}
+   <div class="pair"><h3>History</h3>
+    {#if entries.length}<button onclick={()=>{clearJournal(inputs);entries=[];focus=undefined}}><Icon name="clear" size={15}/>Clear history</button>{/if}
+   </div>
+   <p>{inputs.track?'Last 20 answers and applied edits for this open design. Cleared on reload.':'History is off in Inputs.'}</p>
+   {#each entries as entry}
+    <details>
+     <summary><Icon name={entry.applied?'check':'edit'}/><span>{entry.title}
+      <small>{entry.applied?'Applied':'Answer'} · {entry.source} · {new Date(entry.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></span>
+      <Icon name="down" size={16}/></summary>
+     {@render report(entry.lines)}
+    </details>
+   {:else}<div class="blank"><Icon name="history" size={28}/><h4>No activity yet</h4></div>{/each}
+  {:else if preview}
+   <small>{source} · {name}</small>
+   <h3>Review changes</h3>
+   {#each preview.rows as row}
+    <div class="metric"><span>{row.field.path.at(-1)} · {row.field.label}</span>
+     <b>{row.from===row.to?row.to:row.from+' → '+row.to} {row.field.unit}</b></div>
+   {/each}
+   {#if preview.compare.length}
+    <h4>Calculated results</h4>
+    {@render report(preview.compare)}
+   {/if}
+   <p>Check the values before applying. Use Undo in {name} to reverse the edit.</p>
+  {:else if answer}
+   <small>From this design</small><h3>{answer.title}</h3>
+   {@render report(answer.lines)}
+   {#if answer.focus}<p>Ask another question or refer to this input as “it”.</p>{/if}
+   <button onclick={reset}><Icon name="plus"/>New request</button>
+  {:else}
+   <h3>{mode==='Agent'?'What would you like to do?':'Enter a design command'}</h3>
+   <p>{mode==='Agent'?'Ask about this design or plan a change. You review every edit.':'Use a name, value and unit. Join edits with “and” to preview them together.'}</p>
+   <div class="ideas">
+    {#each ideas as idea,index}
+     <button disabled={busy} onclick={()=>{change(idea);local()}}>
+      <Icon name={mode==='Command'?'command':['edit','search','ruler','Inputs'][index]??'spark'}/>
+      <span>{idea}</span><Icon name="arrow" size={16}/>
+     </button>
+    {/each}
    </div>
   {/if}
- </form>
- {#if busy}<p role="status">Interpreting command…</p>{/if}
- {#if notice}<p role="alert">{notice}</p>{/if}
- {#if preview}
-  <h3>{source} · Review changes</h3>
-  {#each preview.rows as row}
-   <div class="line"><span>{row.field.path.at(-1)} · {row.field.label}</span><b>{row.from===row.to?row.to:row.from+' → '+row.to} {row.field.unit}</b></div>
-  {/each}
-  {#if preview.compare.length}
-   <h3>Calculated results</h3>
-   {#each preview.compare as [label,value]}<div class="line"><span>{label}</span><b>{value}</b></div>{/each}
-  {/if}
-  <div class="row"><button onclick={()=>{change(prompt);box.focus()}}>Edit command</button>
-   {#if preview.rows.some(row=>row.from!==row.to)}
-    <button class="primary" onclick={apply}>Apply changes</button>
-   {:else}<b>Already set</b>{/if}
+ </div>
+ {#snippet report(lines:[string,string][])}
+  {#each lines as [label,value]}<div class="metric"><span>{label}</span><b>{value}</b></div>{/each}
+ {/snippet}
+ {#if !history}
+  <div class="agentFoot">
+   {#if preview}
+    <div class="pair">
+     <button onclick={async()=>{change(prompt);await tick();box?.focus()}}><Icon name="Design" size={16}/>Edit command</button>
+     {#if preview.rows.some(r=>r.from!==r.to)}
+      <button class="go" onclick={apply}><Icon name="check"/>Apply changes</button>
+     {:else}<b>Already set</b>{/if}
+    </div>
+   {:else}
+    {#if notice}<p role="alert">{notice}</p>{/if}
+    {#if mode==='Agent'&&(device||status?.providers.length)}
+     <div class="providers">
+      {#if device}<button disabled={busy||!prompt.trim()} onclick={()=>remote('Device')}><Icon name="device"/>On-device AI</button>{/if}
+      {#if status?.providers.length}
+       {#if status.signedIn}
+        {#each status.providers as provider}
+         <button disabled={busy||!prompt.trim()||!status.remaining} onclick={()=>remote(provider)}><Icon name="cloud"/>Ask {provider}</button>
+        {/each}
+        <small>{status.remaining} of {status.limit} left today. Only your request and app type go to the selected provider.</small>
+       {:else}<a href="/account" target="_blank" rel="noopener">Sign in for cloud AI</a>{/if}
+      {/if}
+     </div>
+    {/if}
+    <form onsubmit={e=>{e.preventDefault();if(!busy&&prompt.trim())local()}}>
+     <textarea id="km-prompt" aria-label="Design request" bind:this={box} rows="2" maxlength="200" value={prompt}
+      placeholder={mode==='Command'?profile.examples[0]:answer?'Ask a follow-up…':'Ask about your design…'}
+      oninput={e=>change(e.currentTarget.value)}
+      onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}></textarea>
+     <div class="pair">
+      <small><Icon name="device" size={15}/>Local · Unlimited</small>
+      {#if busy}<button type="button" onclick={()=>change(prompt)}>Cancel request</button>
+      {:else}<button class="go" disabled={!prompt.trim()}>{mode==='Command'?'Preview':'Ask'}<Icon name="send" size={16}/></button>{/if}
+     </div>
+    </form>
+    {#if busy}<small role="status">Interpreting your request…</small>
+    {:else if mode==='Agent'&&!status?.providers.length}<small>Local tools active · Cloud AI unavailable</small>{/if}
+   {/if}
   </div>
-  {#if preview.rows.some(row=>row.from!==row.to)}<small>Use Undo in {name} to reverse this edit.</small>{/if}
- {:else if status?.providers?.length}
-  <section>
-   <h3>Cloud interpretation</h3>
-   <small>Only the command and app name go to the provider you choose. Leave out private information.</small>
-   {#if status.signedIn}
-    <p>{status.remaining} of {status.limit} requests left today · Shared capacity applies</p>
-    {#each status.providers as provider}
-     <button disabled={busy||!prompt.trim()||!status.remaining} onclick={()=>remote(provider)}>Ask {provider}</button>
-    {/each}
-   {:else}<p><a href="/account" target="_blank" rel="noopener">Sign in</a> to use cloud interpretation.</p>{/if}
-  </section>
- {:else}
-  <small>Commands run on this device. Cloud interpretation is unavailable.</small>
  {/if}
 </dialog>
-<style>
- dialog{box-sizing:border-box;position:fixed;margin:auto;padding:22px;width:min(480px,calc(100vw - 20px));max-height:90dvh;overflow:auto;color:#19191b;background:white;color-scheme:light;border:1px solid #ddd;border-radius:20px;box-shadow:0 18px 64px #0003;font:14px/1.4 system-ui,sans-serif}
- dialog::backdrop{background:#10121770}
- .heading,.row,.line{display:flex;gap:10px;justify-content:space-between;align-items:center}
- strong{font-size:21px;letter-spacing:-.8px}
- .app{margin:0 0 20px;color:#606366}
- textarea{box-sizing:border-box;border:1px solid #bbb;border-radius:11px;width:100%;font:16px/1.4 system-ui;color:#151617;background:#fafafa;padding:12px;margin:7px 0;resize:vertical}
- .examples{display:flex;flex-wrap:wrap;gap:6px}
- button{font:600 14px system-ui;cursor:pointer;color:inherit;background:white;border:1px solid #ddd;min-height:40px;border-radius:10px;padding:8px 12px}
- .examples button{font-size:13px;font-weight:500;min-height:35px;padding:7px 10px}
- button:hover{background:#efefef}
- .close{color:#171819;background:#f1f2f3;font-size:22px;border:none;line-height:1}
- .primary{background:#161719;color:white;border-color:#161719}
- .primary:hover{background:#353637}
- button:disabled{opacity:.5;cursor:default}
- .row{margin:17px 0 10px}
- small{color:#55585a;font:13px/1.45 system-ui;letter-spacing:normal}
- section{display:block}
- section button{display:inline-flex;margin-right:6px}
- section,.line{border-top:1px solid #e6e6e6;padding:8px 0}
- h3{font-size:15px;margin:12px 0 7px}
- .line b{text-align:right;font-weight:600}
- [role=alert]{color:#902417}
- a{color:inherit}
- :focus-visible{outline:2px solid #305aa0;outline-offset:2px}
- @media(max-width:410px){dialog{padding:15px}.row{flex-wrap:wrap}}
-</style>

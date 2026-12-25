@@ -19,7 +19,7 @@
  import {angle,nearest,align,duplicate,addCopy,unlink,withPiece,type Side} from './layout'
  import type {Shelf} from './shelf'
  import {libraryKey} from './library-key'
- import Icon from './Icon.svelte'
+ import Icon from '../../sdk/ui/Glyph.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
  import type {InteriorStart} from './feature-start'
@@ -171,9 +171,13 @@
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
   host.recovery?.bind(doc.id,()=>serialize(doc))
-  inputs=host.bind({document:doc.id,summary:()=>{
+  inputs=host.bind({document:doc.id,summary:v=>{
      if(busyEdit||scanning||measuring)throw Error('Finish the active edit before using the assistant.')
-     return []
+     const copy=structuredClone(doc);change(copy,v)
+     const area=quantities(copy),cost=quote(copy).total
+     return [['Floor area',precision(area.floor)+' m²'],['Wall area',precision(area.wall)+' m²'],
+      ['Room estimate',money(cost)],['Target budget',money(copy.budget*100)],
+      ...(cost===null?[]:[['Budget balance',money(copy.budget*100-cost)] as [string,string]])]
     },revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
     validate:v=>{
      if(scanCommit)return
@@ -491,7 +495,7 @@
   <button aria-label="Undo design" disabled={!canUndo} onclick={()=>step(-1)}><Icon name="undo"/></button>
   <button aria-label="Redo design" disabled={!canRedo} onclick={()=>step(1)}><Icon name="redo"/></button>
   <div class="grow"></div>
-  <button class="inputBtn" aria-label="Inputs" onclick={()=>panel('Inputs')}><Icon name="inputs"/><span>Inputs</span></button>
+  <button class="inputBtn" aria-label="Inputs" onclick={()=>panel('Inputs')}><Icon name="Inputs"/><span>Inputs</span></button>
   <button aria-label="Open" onclick={()=>file.click()}><Icon name="folder"/><span>Open</span></button>
   <input type="file" hidden accept=".kmi,.json" bind:this={file} onchange={()=>open(file.files?.[0])}/>
   <button class="paper" disabled={!!draft||!!preview} onclick={save}><Icon name="save"/>Save{doc!==saved?' •':''}</button>
@@ -547,13 +551,13 @@
     </div>
    {:else if preview}
     {#await import('./PlacementBar.svelte')}
-     <div class="placingBar" role="status">Opening placement controls… <button onclick={cancel}>Cancel</button></div>
+     <div class="placingBar" role="status">Opening placement controls… <button onclick={cancel}><Icon name="close" size={15}/>Cancel</button></div>
     {:then controls}
      <controls.default {preview} {valid} {previewChange} {impact} {warning} {findSpace} {cancel} {move}
        ar={()=>openScan(true)} turn={()=>rotate(90)} place={()=>place()}/>
     {:catch}
      <div class="placingBar" role="alert">Placement tools unavailable.
-      <button onclick={cancel}>Cancel</button><button disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
+      <button onclick={cancel}><Icon name="close" size={15}/>Cancel</button><button disabled={!valid} onclick={()=>place()}>{previewChange?'Confirm swap':'Place'}</button>
      </div>
     {/await}
    {/if}
@@ -578,13 +582,13 @@
   </div>
   <div class={['inspector',{drawer}]}>
    <div class="sections">
-    {#each ['Design','Physics','Budget'] as t}<button aria-pressed={tab===t} onclick={()=>setTab(t)}>{t}</button>{/each}
+    {#each ['Design','Physics','Budget'] as t}<button aria-pressed={tab===t} onclick={()=>setTab(t)}><Icon name={t} size={16}/>{t}</button>{/each}
     <button class="collapse" aria-label={drawer?'Collapse tools':'Expand tools'} onclick={()=>drawer=!drawer} aria-expanded={drawer}><Icon name={drawer?'down':'up'}/></button>
    </div>
    <div class="options" bind:this={side}>
     {#if tab==='Design'}
      <div class="eyebrow"><Icon name="layers" size={16}/> Scene <small>{doc.parts.length} objects</small>
-      <button class="newRoom" disabled={busyEdit} aria-expanded={manualMenu} onclick={()=>manualMenu=!manualMenu}>New room</button>
+      <button class="newRoom" disabled={busyEdit} aria-expanded={manualMenu} onclick={()=>manualMenu=!manualMenu}><Icon name="plus" size={14}/>New room</button>
      </div>
      {#if manualMenu}
       <div class="manualMenu">
@@ -613,13 +617,13 @@
      {#if part}
       <div class="controlrow">
        <button aria-label="Rotate left" disabled={!!draft||running} onclick={()=>rotate(-90)}>−90°</button>
-       <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}>Reset</button>
+       <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}><Icon name="history" size={15}/>Reset</button>
        <button aria-label="Rotate right" disabled={!!draft||running} onclick={()=>rotate(90)}>+90°</button>
       </div>
       <div class="controlrow">
-       <button disabled={busyEdit} onclick={()=>arrange(part!)}>Move</button>
-       <button disabled={busyEdit} title="New independent copy (D)" onclick={()=>attempt(()=>arrange(duplicate(doc,part!)))}>Duplicate</button>
-       <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}>Replace</button>
+       <button disabled={busyEdit} onclick={()=>arrange(part!)}><Icon name="Move" size={15}/>Move</button>
+       <button disabled={busyEdit} title="New independent copy (D)" onclick={()=>attempt(()=>arrange(duplicate(doc,part!)))}><Icon name="duplicate" size={15}/>Duplicate</button>
+       <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}><Icon name="swap" size={15}/>Replace</button>
       </div>
       {#if replacing}
        {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
@@ -628,17 +632,17 @@
        {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
       {/if}
       {#if host.camera||host.tracker}
-       <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}>Place in camera</button>
+       <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}><Icon name="camera" size={15}/>Place in camera</button>
       {/if}
       {#if part.kind!=='Object'}
        <div class="controlrow">
-        <button disabled={busyEdit} title="Shift+D" onclick={()=>attempt(()=>arrange(duplicate(doc,part!,true)))}>Linked copy</button>
+        <button disabled={busyEdit} title="Shift+D" onclick={()=>attempt(()=>arrange(duplicate(doc,part!,true)))}><Icon name="link" size={15}/>Linked copy</button>
         {#if part.link}<button disabled={busyEdit} onclick={()=>transact(d=>unlink(d,selected))}>Unlink</button>{/if}
        </div>
        {#if part.link}
         <p>{doc.parts.filter(p=>p.link===part?.link).length} linked · Shared size and finish. Independent placement and physics.</p>
        {:else}<small>Linked copies share size and finish in this room.</small>{/if}
-       <button class="wide" disabled={busyEdit} onclick={()=>requestSave(host,()=>loadShelf(part))}>Save to my components</button>
+       <button class="wide" disabled={busyEdit} onclick={()=>requestSave(host,()=>loadShelf(part))}><Icon name="save" size={15}/>Save to my components</button>
        <button class="wide" aria-expanded={manage} onclick={()=>{manage=!manage;if(manage)void loadShelf()}}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
        {#if manage}
         {#key part}
@@ -702,11 +706,11 @@
    </div>
    {#if draft}
     <div class="pending">Proposed · {staged?.label}
-     <div class="controlrow"><button onclick={cancel}>Cancel</button>
-     <button class="primaryKM" onclick={()=>attempt(()=>inputs.apply(draft!))}>Apply changes</button></div>
+     <div class="controlrow"><button onclick={cancel}><Icon name="close" size={15}/>Cancel</button>
+     <button class="primaryKM" onclick={()=>attempt(()=>inputs.apply(draft!))}><Icon name="check" size={15}/>Apply changes</button></div>
     </div>
    {:else}
-    <button class="summary" onclick={()=>setTab('Budget')}>Room estimate <b>{money(total.total)} ↗</b></button>
+    <button class="summary" onclick={()=>setTab('Budget')}>Room estimate <b>{money(total.total)}</b></button>
    {/if}
   </div>
  </div>

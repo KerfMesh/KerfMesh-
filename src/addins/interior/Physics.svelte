@@ -6,7 +6,7 @@
  import type {Pose} from './scene'
  import {directions,type Direction} from './directions'
  import {precision} from './format'
- import Icon from './Icon.svelte'
+ import Icon from '../../sdk/ui/Glyph.svelte'
  let {doc,images,providerId,part,selected,targetName,params,field,draft,running,proposal,result,pose,displaced,status,
   picking=$bindable(),pickTarget,test,resetStudy,applyPosition}:{
   doc:Design;images:Record<string,string>;providerId:string;part?:Item;selected:string;targetName:string

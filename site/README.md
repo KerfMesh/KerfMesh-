@@ -52,7 +52,11 @@ Edit the examples in `scripts/feature-pages.mjs` and diagrams in `scripts/featur
 
 ## KerfMesh Assistant · v113
 
-Choose **AI** in either planner. Preview runs locally, including when signed out. Examples open a preview. Separate multiple settings with “and”. The examples and measurement aliases live in each add-in’s agent.ts. An existing object can be addressed by its unique type or by its numbered name, e.g. “rotate sofa 2 to 180 degrees”. The assistant edits existing inputs only. New components and routing operations are outside the current vocabulary.
+Open the sparkle button at the bottom right of either planner. **Agent** starts with local design tools. Ask for a design summary, read a current input or request a relative change. After asking “What is the room width?” try “Increase it by 10 cm”. **Command** previews explicit edits locally, including when signed out. The clock opens **History**, limited to the last 20 answers and applied edits per open design in memory. Clear the list there or reload. Raw prompts are excluded.
+
+On-device AI is offered only when the browser reports its language model is already available. It runs on request, does not download a model, and proposes commands through the same local validation and review. The default Ask action uses local rules. Cloud requests require a separate provider button.
+
+Separate multiple settings with “and”. The examples and measurement aliases live in each add-in’s agent.ts. An existing object can be addressed by its unique type or by its numbered name, e.g. “rotate sofa 2 to 180 degrees”. The assistant edits existing inputs only. New components and routing operations are outside the current vocabulary.
 
 Cloud interpretation requires the server-backed site, a verified session and D1 migration 0007. Cloudflare deployments can use a Workers AI binding named `AI`. On the existing Sites host, set `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_AI_TOKEN` in the production environment and redeploy. Use a Workers AI inference token scoped to the intended Workers Free account. Never place a token in the client, Git or a user prompt. The model is `@cf/openai/gpt-oss-20b` on Cloudflare. Keep the account on Workers Free to avoid paid overages. Workers AI enforces an account-wide daily neuron budget.
 

@@ -1,5 +1,6 @@
 import type {AgentVocabulary} from '../../sdk/studio'
 export default {
+ ideas:["Design summary","What is the room width?","Increase ceiling height by 10 cm","Room 6 by 5 m with a budget of ₹1,80,000"],
  examples:['Room 6 × 5 m','Ceiling height 3 m','Budget ₹180000','Discount 5%','Door width 90 cm'],
  fields:{width:'room.width',depth:'room.depth',height:'room.height','room width':'room.width','room depth':'room.depth',
   'room length':'room.depth','room height':'room.height','ceiling height':'room.height','door width':'room.doorWidth',

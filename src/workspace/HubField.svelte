@@ -1,6 +1,6 @@
 <script lang="ts">
  import type {Field,Inputs,Value} from '../sdk/studio'
- import Icon from './HubIcon.svelte'
+ import Icon from '../sdk/ui/Glyph.svelte'
 
  let {field,live,value,usage,showUsage,edit,pin,locate}:{
    field:Field; live:Value; value:Value; usage:ReturnType<Inputs['usage']>; showUsage:boolean

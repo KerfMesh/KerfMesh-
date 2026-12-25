@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] v115 · Add Command and Agent tabs, design insights, follow-up adjustments, per-design session history and a bottom-right launcher. Share line icons and input styling across planner controls.
+- [ ] Verify on-device inference on a compatible browser with the model installed.
+
 - [x] v114 · Simplify the shared Inputs editor, Apps launcher and component library on phones and desktop. Keep source navigation, units, reviewed changes and history accessible.
 
 - [x] v113 · Add a shared assistant with local measurements, reviewed changes, Undo, optional provider buttons and server-enforced cloud limits for Interior Designer and Duct Planner.

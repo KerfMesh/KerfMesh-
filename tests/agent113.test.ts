@@ -14,7 +14,7 @@ function room(){
  const inputs=new Inputs('interior',{document:d.id,revision:()=>rev,fields:()=>fields(d),read:k=>read(d,k),
   validate:v=>{const next=structuredClone(d);change(next,v);validate(next)},
   commit:v=>{change(d,v);rev++},undo(){},redo(){},locate(){}},()=>true)
- return {d,ask:(text:string)=>command(inputs,interior,text)}
+ return {d,inputs,ask:(text:string)=>command(inputs,interior,text)}
 }
 function planner(){
  const d=openStudy(spec)
@@ -69,4 +69,86 @@ test('prompt field is private, bounded, never stored or exposed through Inputs',
  assert.equal(p.set('budget 123'),'budget 123')
  assert.deepEqual(inputs.describe().fields,[])
  assert.throws(()=>p.set('a'.repeat(201)))
+})
+
+import {advise,appliedPlan,clearJournal,journal,record} from '../src/workspace/agent-insights'
+import {deviceReady,translateOnDevice} from '../src/workspace/device-agent'
+
+test('assistant reads live fields and follows a scoped relative edit with real units',()=>{
+ const {inputs,d}=room()
+ const answer=advise(inputs,interior,'What is the room width?')
+ assert.ok('lines' in answer);assert.equal(answer.focus,'room.width')
+ assert.deepEqual(answer.lines[0],['Width','5.6 m'])
+ const plan=advise(inputs,interior,'Increase it by 10%',answer.focus)
+ assert.ok('rows' in plan)
+ assert.equal(d.room.width,5.6)
+ plan.apply()
+ assert.equal(d.room.width,6.16)
+ const next=advise(inputs,interior,'Reduce it by 16 cm',appliedPlan(plan).focus)
+ assert.ok('rows' in next);next.apply()
+ assert.equal(d.room.width,6)
+ assert.throws(()=>advise(inputs,interior,'Increase it by 10%'))
+ assert.throws(()=>advise(inputs,interior,'Increase it by 1 m','prices.Plant'))
+ assert.throws(()=>advise(inputs,interior,'Increase height by 1 kg'))
+ assert.throws(()=>advise(inputs,interior,'Decrease width by 20 m'))
+})
+test('compound design requests and rupee groupings keep one atomic review',()=>{
+ const {inputs,d}=room()
+ const plan=advise(inputs,interior,interior.ideas[3])
+ assert.ok('rows' in plan)
+ assert.equal(plan.rows.length,3)
+ plan.apply()
+ assert.deepEqual([d.room.width,d.room.depth,d.budget],[6,5,180000])
+ const amount=advise(inputs,interior,'Make the budget 2.5 lakh')
+ assert.ok('rows' in amount);amount.apply();assert.equal(d.budget,250000)
+ assert.throws(()=>advise(inputs,interior,'budget ₹1,5'))
+ assert.throws(()=>advise(inputs,interior,'change width to 6 m and delete all'))
+})
+test('agent reads planner metrics and validates relative updates and changed revisions',()=>{
+ const {inputs,d,ask}=planner()
+ const answer=advise(inputs,duct,'Design summary')
+ assert.ok('lines' in answer)
+ assert.ok(answer.lines.some(([key])=>key==='Estimate'))
+ const plan=advise(inputs,duct,'Can you increase the diameter by 2.5 cm?')
+ assert.ok('rows' in plan)
+ assert.equal(plan.rows.find(row=>row.field.id==='diameter')?.to,275)
+ ask('diameter 300 mm').apply()
+ assert.throws(()=>plan.apply())
+ assert.equal(d.values.diameter,300)
+ for(const idea of duct.ideas)assert.ok(advise(inputs,duct,idea))
+})
+test('history retains only bounded reviewed details for this live binding',()=>{
+ const first=room().inputs,other=room().inputs
+ for(let i=0;i<25;i++)record(first,{title:'Report '+i,lines:[]},'Local')
+ assert.equal(journal(first).length,20)
+ assert.equal(journal(first)[0].title,'Report 24')
+ assert.deepEqual(journal(other),[])
+ clearJournal(first);assert.deepEqual(journal(first),[])
+ first.history(false)
+ assert.deepEqual(record(first,{title:'Width',lines:[]},'Local'),[])
+})
+test('browser AI runs only when installed, with isolated sessions and bounded commands',async t=>{
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'LanguageModel')
+ t.after(()=>{if(previous)Object.defineProperty(globalThis,'LanguageModel',previous);else Reflect.deleteProperty(globalThis,'LanguageModel')})
+ let available='downloadable',created=0,destroyed=0,reply='budget 150000'
+ Object.defineProperty(globalThis,'LanguageModel',{configurable:true,value:{
+  availability:async()=>available,create:async()=>{created++;return {prompt:async()=>reply,destroy(){destroyed++}}}
+ }})
+ const run=()=>translateOnDevice(interior,'Set my budget',new AbortController().signal)
+ assert.equal(await deviceReady(),false);await assert.rejects(run);assert.equal(created,0)
+ available='available'
+ assert.equal(await run(),'budget 150000')
+ reply='NONE';await assert.rejects(run)
+ assert.equal(destroyed,2)
+})
+
+test('agent distinguishes dimension questions and follow-ups from changes',()=>{
+ const {inputs,d}=room()
+ const size=advise(inputs,interior,'What are my room dimensions?')
+ assert.ok('lines' in size)
+ assert.deepEqual(size.lines.map(row=>row[1]),['5.6 m','4.4 m','2.85 m'])
+ const set=advise(inputs,interior,'Make it 6 m','room.width')
+ assert.ok('rows' in set);set.apply()
+ assert.equal(d.room.width,6)
+ assert.throws(()=>advise(inputs,interior,'Make it 6 m'))
 })

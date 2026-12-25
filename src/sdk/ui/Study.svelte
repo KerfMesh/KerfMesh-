@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Icon from './Glyph.svelte'
  import {onMount,untrack,tick,type Snippet} from 'svelte'
  import {requestSave,type Studio,type Changes} from '../studio'
  import {DocumentService} from '../documents'
@@ -74,11 +75,13 @@
 </script>
 <div class={["study",{modes:!!mode}]}>
  <header data-km-toolbar>
-  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Apps</button>
+  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><Icon name="Apps" size={16}/> Apps</button>
   <strong>{name}</strong>
-  <button class="action" onclick={()=>host.open('Inputs')}>Inputs</button>
-  <button class="action" onclick={()=>step(-1)}>Undo</button><button class="action" onclick={()=>step(1)}>Redo</button>
-  <button class="action" onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}>Save</button>
+  <div class="studyActions">
+  <button class="action" onclick={()=>host.open('Inputs')}><Icon name="Inputs" size={16}/>Inputs</button>
+  <button class="action" onclick={()=>step(-1)}><Icon name="undo" size={16}/>Undo</button><button class="action" onclick={()=>step(1)}><Icon name="redo" size={16}/>Redo</button>
+  <button class="action" onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}><Icon name="save" size={16}/>Save</button>
+  </div>
  </header>
  <div class="rail">
   {#if mode?.choices}
@@ -92,14 +95,14 @@
   {#each Object.entries(config.presets) as [title,c]}<button onclick={()=>set(c)}>{title}</button>{/each}
   {#if config.importRoom}
    <input hidden type="file" accept=".kmspace" bind:this={picker} onchange={load}/>
-   <button onclick={()=>picker.click()}>Import room</button>
+   <button onclick={()=>picker.click()}><Icon name="folder" size={16}/>Import room</button>
    {#if doc.room}<span>Room {doc.room.id.slice(0,8)} · revision {doc.room.revision}</span>
     <button onclick={()=>perform(()=>view.commit(snap.revision,[{room:null}]))}>Detach room</button>{/if}
   {/if}
   {/if}
   <span class="spacer"></span>
-  <button onclick={()=>download('csv',tableCSV(report.rows))}>Export CSV</button>
-  <button onclick={()=>download('json',JSON.stringify({version:config.manifest.version,revision:snap.revision,model:doc,report},null,2))}>Export report</button>
+  <button onclick={()=>download('csv',tableCSV(report.rows))}><Icon name="download" size={16}/>Export CSV</button>
+  <button onclick={()=>download('json',JSON.stringify({version:config.manifest.version,revision:snap.revision,model:doc,report},null,2))}><Icon name="download" size={16}/>Export report</button>
   </div>
  </div>
  {#if message}<div class="notice" role="alert">{message}</div>{/if}
@@ -117,7 +120,7 @@
   <div class={["controls",{expanded}]} role="region" aria-label="Parameters">
    {#if mode}
     <button class="mobile edit" aria-expanded={expanded} onclick={()=>expanded=!expanded}>
-     {expanded?'Hide settings':'Edit dimensions & rates'}<span>{current.name} {expanded?'−':'+'}</span>
+     <Icon name="Inputs" size={16}/>{expanded?'Hide settings':'Edit dimensions & rates'}<span>{current.name} {expanded?'−':'+'}</span>
     </button>
    {/if}
    <div class="controlBody">
@@ -166,7 +169,7 @@
  table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}
  td,th{border-bottom:1px solid #eee;padding:8px}
  @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}label span{flex-wrap:nowrap}}
- .extras,.controlBody{display:contents}.mobile{display:none}
+ .extras,.controlBody,.studyActions{display:contents}.mobile{display:none}
  @media(max-width:800px){
   .modes .mobile{display:flex;align-items:center;justify-content:center}
   .modes header{gap:4px;padding:5px 8px}
@@ -178,7 +181,7 @@
   .modes .extras.tools button{padding:5px 9px}
   .modes .desk{gap:8px}.modes .controls{padding:0;min-width:0}
   .modes .mobile.edit{width:100%;justify-content:space-between;padding:8px 12px;font-weight:600;border:none}
-  .modes .edit span{color:#325c60;font-weight:500}
+  .modes .edit span{margin-left:auto;color:#325c60;font-weight:500}
   .modes .controlBody{display:block;padding:6px 12px 10px}
   .modes .numbers{padding:10px 12px;gap:7px 12px;justify-content:flex-start}
   .modes .numbers div{flex:1 1 25%;min-width:0;overflow-wrap:anywhere}
@@ -189,7 +192,7 @@
  @media(max-width:540px){
   .modes header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
   .modes header strong{grid-column:2/4;text-align:center;margin:0}
-  .modes header button{justify-content:center}.modes header .action{grid-row:2}
+  .modes header button{justify-content:center}
   .modes header :global(.kmProfile){grid-column:4;grid-row:1}
  }
  @media(max-width:374px){
@@ -207,8 +210,8 @@
  /* Keep actions distinct from mode selection without outlining every button. */
  .study header button,.study .rail>button{display:inline-flex;align-items:center;gap:6px;border:0;font-size:13px;font-weight:550}
  .study header strong{display:block}
- .study header button:last-of-type{background:#fafafa;color:#17181a;font-weight:650}
- .study header button:last-of-type:hover{background:#e4e6e9}
+ .study header .action:last-of-type{background:#fafafa;color:#17181a;font-weight:650}
+ .study header .action:last-of-type:hover{background:#e4e6e9}
  .study .rail>button:not([aria-pressed=true]){color:#505761}
  .study .rail>button.mobile{display:none}
  @media(max-width:800px){
@@ -218,5 +221,21 @@
   .modes .rail>button:nth-child(-n+3){grid-column:span 4}
   .modes header button{font-size:13px}
   .modes header{padding-block:6px}
+ }
+ @media(min-width:801px){
+  .study .extras{display:flex;flex:1 0 100%;gap:6px;align-items:center;flex-wrap:wrap}
+  .study .extras button{display:inline-flex;align-items:center;gap:5px;font:520 12px system-ui;border:none;background:#f3f4f6}
+  .study .extras button:hover:enabled{background:#e1e5ea}
+  .study header :global(.kmProfile){margin-left:8px}
+ }
+ @media screen and (max-width:800px){
+  .study.modes{height:calc(100dvh - 56px - env(safe-area-inset-bottom))}
+  .modes .studyActions{
+   position:fixed;inset:auto 0 0;z-index:70;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+   background:white;color:#202329;border-top:1px solid #dee1e6;padding:5px 59px calc(6px + env(safe-area-inset-bottom)) 4px
+  }
+  .modes header .studyActions .action{display:flex;flex-direction:column;justify-content:center;gap:2px;
+   font-size:11px;line-height:1.15;padding:2px 0;background:white;color:#272c32}
+  .modes header .studyActions .action:hover:enabled{background:#eef0f3;color:#17181a}
  }
 </style>

@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v115 · KerfMesh design assistant and planner control refresh
+
+Both planners offer a bottom-right sparkle launcher. Command prepares explicit field edits. Agent reads the current document and can answer dimension questions, calculate a summary, interpret relative changes and resolve a follow-up against one eligible input. Changes still require E22 review, explicit Apply and a current binding. History keeps the last 20 structured answers and applied edits in memory per binding, omitting raw prompts. An already available browser language model can translate a request on explicit selection. The on-device and cloud paths share the command validator.
+
+Duct Planner has mobile bottom actions beside the assistant. Interior Designer adds live area, cost and budget calculations in review. The inspectors, shared library and navigation use a common line icon component. Only that new UI import was added to the SDK import allowlist. Performance and source limits are unchanged.
+
+111 focused tests passed, including mocked AI providers, history isolation, units, revisions, validation and normal Undo. The standalone and hosted builds, SDK examples and 30,059-byte compressed Interior entry passed. The [browser checks](tests/workspace_panel.py) cover both planners at 320, 390 and 1280 px. Real browser-model inference, physical phones and the scheduled full regression remain unverified. Cloud credentials were unavailable. Local mode is limited to registered design inputs and supported requests.
+
 ### v114 · Shared workspace panels and mobile planner controls
 
 Updated the on-demand Apps, Inputs and Library panel for both planners. Inputs starts with all registered fields, retains the expandable source tree, and shows units alongside editable values. Usage counts appear in Frequent. Pin and Locate have named icon buttons. Switches keep a touch area around a compact indicator. The review strip shows proposed changes before Apply. Search no longer takes focus when opening the panel on touch screens. Library pagination stays in the results flow, and workspaces without a library grant skip catalog refresh. The narrowest Interior toolbar prioritizes direct Inputs access over the app title. Duct mode selection uses two rows on phones.

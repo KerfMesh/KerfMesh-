@@ -221,3 +221,41 @@
  .interior .hud .scanEntry svg{display:block}
  .interior .hud .scanEntry{padding:10px}
 }
+
+/* Use a consistent editor surface for the design, physics and budget inspectors. */
+.interior .inspector .parameter{font-weight:500;line-height:1.35;border-bottom:1px solid #eceef0;min-height:46px;margin:0;padding:5px 0;overflow-wrap:anywhere}
+.interior .parameter :is(input,select){background:#f3f4f6;border:1px solid transparent;border-radius:9px;font-size:14px;min-height:36px;color:#191b1f}
+.interior .parameter select{appearance:auto;cursor:pointer;text-overflow:ellipsis}
+.interior .parameter input:focus,.interior .parameter select:focus{background:white;outline:2px solid #383d45;outline-offset:-2px}
+.interior .parameter input[type=checkbox]{appearance:none;cursor:pointer;display:grid;align-items:center;justify-items:center;padding:0;width:46px;margin:0;background:none}
+.interior .parameter input[type=checkbox]::before,.interior .parameter input[type=checkbox]::after{content:"";grid-area:1/1;width:38px;height:22px;background:#cdd1d6;border-radius:22px}
+.interior .parameter input[type=checkbox]::after{background:white;box-shadow:0 1px 3px #0003;width:16px;height:16px;transform:translateX(-8px)}
+.interior .parameter input:checked::before{background:#1b1e22}
+.interior .parameter input:checked::after{transform:translateX(8px)}
+.interior .inspector .sections button{gap:5px;font-size:12px;min-width:0}
+.interior .inspector .sections{gap:2px;padding-inline:8px}
+.interior .summary,.interior .pending{padding-right:82px;min-height:75px;flex-wrap:wrap}
+.interior .summary b{font-size:14px}
+.interior .options{scroll-padding-bottom:76px}
+@media(max-width:900px) and (min-height:521px), (max-width:900px) and (orientation:portrait){
+ .interior .inspector{height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+ .interior .inspector:not(.drawer) .sections{padding-right:61px}
+ .interior .inspector .sections button{padding-inline:2px}
+ .interior .inspector .sections .collapse{flex:0 0 32px}
+ .interior .summary,.interior .pending{padding-right:66px;min-height:58px}
+ .interior .parameter :is(input,select){min-height:44px;font-size:16px}
+}
+@media(max-width:359px), (max-height:520px) and (orientation:landscape){
+ .interior .inspector .sections button:not(.collapse) svg{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .interior .inspector .sections button{font-size:11px;padding-inline:2px}
+ .interior .inspector .options{padding-bottom:66px}
+}
+.interior .inspector .controlrow button{font-size:12px;gap:4px;min-width:0;padding-inline:3px}
+.interior .inspector .options>.controlrow button:not(.primaryKM),.interior .inspector .options>.wide:not(.primaryKM){background:#f3f4f6;border-color:transparent}
+.interior .inspector .options>.controlrow button:enabled:hover,.interior .inspector .options>.wide:enabled:hover{background:#e5e7eb;color:#191b1f}
+@media(max-height:520px) and (orientation:landscape){
+ .interior .inspector .controlrow button svg{display:none}
+ .interior .inspector .controlrow{flex-wrap:wrap}
+}

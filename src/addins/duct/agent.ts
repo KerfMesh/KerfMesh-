@@ -37,6 +37,7 @@ function shape(v:Changes,current:unknown){
  }
 }
 export default {
+ ideas:["Design summary","What is the diameter?","Increase diameter by 25 mm","Length 8 m with diameter 315 mm"],
  examples:['Diameter 315 mm','Length 8 m and diameter 250 mm','Rectangular duct 400 × 250 mm','Hood 2700 × 1200 × 450 mm','Airflow 900 m³/h'],
  fields:{diameter:'diameter','duct diameter':'diameter',length:'straightLength','duct length':'straightLength',
   'duct width':'ductWidth','duct height':'ductHeight','hood length':'hoodLength','hood depth':'hoodDepth',

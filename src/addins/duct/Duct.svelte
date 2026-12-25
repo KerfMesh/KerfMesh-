@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Icon from '../../sdk/ui/Glyph.svelte'
  import PipeSize from './PipeSize.svelte'
  import {patternFile} from './patterns'
  import {requestSave,type Studio} from '../../sdk/studio'
@@ -51,9 +52,9 @@
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
     {#each ['2D','3D preview'] as option}
-     <button aria-pressed={view===option} onclick={()=>view=option}>{option}</button>
+     <button aria-pressed={view===option} onclick={()=>view=option}><Icon name={option==='2D'?'edit':'mesh'} size={15}/>{option}</button>
     {/each}
-    <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>{isRun?'Preview in camera':'Place in camera'}</button>
+    <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}><Icon name="camera" size={15}/>{isRun?'Preview in camera':'Place in camera'}</button>
     {#if !isRun}
      <button onclick={()=>patterns(doc.values as V,'svg')}>Panel SVG</button>
      <button onclick={()=>patterns(doc.values as V,'dxf')}>Panel DXF</button>
@@ -151,4 +152,7 @@
   .plan p{font-size:13px;margin:6px 0}
  }
  @media(max-width:475px){.plan b{width:100%;padding:4px}}
+ .views button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+ @media(max-width:440px){.views button{padding-inline:5px;font-size:12px}}
+ @media(max-width:359px){.views button :global(svg){display:none}}
 </style>

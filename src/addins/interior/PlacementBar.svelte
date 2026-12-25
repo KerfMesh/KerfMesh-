@@ -1,5 +1,5 @@
 <script lang="ts">
- import Icon from './Icon.svelte'
+ import Icon from '../../sdk/ui/Glyph.svelte'
  import {precision} from './format'
  import type {Item} from './design'
  let {preview,valid,previewChange,impact,warning,ar,turn,move,cancel,place,findSpace}:{

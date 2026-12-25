@@ -236,3 +236,32 @@ article .inspect { border-radius: 14px; }
   .interior .topline .name{display:none}
   .interior .topline .inputBtn{display:inline-flex}
 }
+
+/* Shared engineering controls retain their own units and validation. */
+.study .desk{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.study .controls .tabs{gap:3px;padding-bottom:10px}
+.study .controls .tabs button{font:550 12px system-ui;border:0;background:#f2f4f6;min-width:0;padding-inline:10px}
+.study .controls .tabs button[aria-pressed=true]{background:#191b1e}
+.study .controls label{margin:0;padding-block:7px;min-height:44px;border-bottom:1px solid #eceef0;font-weight:500;overflow-wrap:anywhere}
+.study .controls label span{display:flex;align-items:center;gap:2px;border-radius:9px;background:#f3f4f6;padding-right:9px;flex:none}
+.study .controls label span small{font:500 12px system-ui;letter-spacing:0}
+.study .controls label :is(input,select),.study .desk input[type=number]:not(.step input),.study .desk select{
+ background:#f3f4f6;color:#181b20;border-color:transparent;border-radius:9px;min-height:37px;font-variant-numeric:tabular-nums}
+.study .controls label span input[type=number]{width:84px;padding-inline:9px;appearance:textfield;max-width:none}
+.study .controls label select{max-width:56%;text-overflow:ellipsis}
+.study .desk input[type=number]::-webkit-inner-spin-button{appearance:none}
+.study .desk :is(input,select):focus-visible,.study .desk .step:focus-within{outline:2px solid #424750;outline-offset:-2px}
+.study .desk .step input:focus-visible{outline:none}
+.study .desk .step{background:#f3f4f6;border:1px solid #e5e7eb;overflow:hidden}
+.study .desk .step button{background:#e9ecf0;border-radius:8px;font-weight:500}
+.study .desk .step button:hover:enabled{background:#d8dce1}
+.study header button svg,.study .rail button svg{flex:none}
+@media(max-width:800px){
+ .study .desk :is(select,input[type=number],input[type=text]){min-height:44px;font-size:16px}
+ .study .controls .edit{display:flex;align-items:center;gap:7px}
+ .study.modes header button.action{gap:5px;padding-inline:3px}
+}
+@media(max-width:355px){.study.modes header button.action{font-size:12px;gap:3px}}
+@media print{.study .desk{padding-bottom:0}}
+
+@media(max-width:800px){.study.modes .desk{padding-bottom:12px}}

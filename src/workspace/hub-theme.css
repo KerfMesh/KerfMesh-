@@ -159,3 +159,6 @@ dialog.kmHub .search input {min-height:44px}
   dialog.kmHub .editor :is(input:not([type=checkbox]),select) {padding-left:6px;font-size:13px}
   dialog.kmHub .bottom {gap:2px}
 }
+dialog.kmHub .catalogRow button[aria-pressed=true] svg {fill:currentColor}
+dialog.kmHub .catalogRow .tabs button {padding-inline:9px;font-size:12px}
+dialog.kmHub .catalogRow .tabs .go {width:100%}

@@ -20,7 +20,7 @@
  import {applyHints} from './scan-openings'
  import Tracked from './Tracked.svelte'
  import type {Design,Item} from './design'
- import Icon from './Icon.svelte'
+ import Icon from '../../sdk/ui/Glyph.svelte'
  let {studio,doc,accept,close,item,arrange}:{studio:Studio;doc:Design;item?:Item;arrange:(p:Item)=>void;accept:(layout?:DraftRoom,palette?:Palette)=>void;close:()=>void}=$props()
  let scanFile=$state<HTMLInputElement>()
  let survey=$state.raw<Survey>(),layout=$state.raw<DraftRoom>(),palette=$state.raw<Palette>()

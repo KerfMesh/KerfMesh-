@@ -1,7 +1,6 @@
 <script lang="ts">
  import {hosted,session,refreshSession} from './access'
 
- let {ask}:{ask?:()=>void}=$props()
  let trigger=$state<HTMLButtonElement>()!,root:HTMLDivElement
  let open=$state(false),checking=$state(false),failed=$state(false)
  let top=$state(0)
@@ -41,7 +40,6 @@
 </script>
 <svelte:window onpointerdowncapture={outside} onfocusincapture={outside} onkeydowncapture={escape} onresize={close}/>
 <div class="kmProfile" bind:this={root}>
- {#if ask}<button class="agent-button" aria-label="KerfMesh Assistant" title="KerfMesh Assistant" onclick={()=>{close();ask?.()}}>AI</button>{/if}
  {#if hosted}
  <button class="avatar" aria-label="Profile" title="Profile" bind:this={trigger}
   aria-expanded={open} aria-controls={open?'km-profile-panel':undefined} onclick={toggle}>
@@ -93,9 +91,6 @@
  {/if}
 </div>
 <style>
- .kmProfile .agent-button{display:grid;place-items:center;min-width:34px;width:34px;min-height:34px;height:34px;border:1px solid #ffffff2b;background:#ffffff12;color:white;border-radius:9px;font:650 13px system-ui;padding:0;cursor:pointer;margin-right:5px}
- .kmProfile .agent-button:enabled:hover{background:#ddd;color:#111}
- @media(max-width:440px){.kmProfile .agent-button{min-width:30px;width:30px;margin-right:2px}.kmProfile{padding-left:0}}
 
  .kmProfile{flex:none;margin-left:auto;padding-left:4px;display:flex;align-items:center}
  .kmProfile button.avatar{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;min-width:0;border-radius:50%;background:#ffffff10;color:#fff;border:1px solid #ffffff42;cursor:pointer}

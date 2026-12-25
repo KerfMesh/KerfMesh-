@@ -13,6 +13,9 @@ def serve(route):
     url = urlparse(route.request.url)
     if url.netloc != 'localhost:5439':
         return route.abort()
+    if url.path == '/api/agent':
+        assert route.request.method == 'GET'
+        return route.fulfill(json={'providers': [], 'limit': 10, 'remaining': 10, 'signedIn': False})
     if url.path.startswith('/api/'):
         return route.fulfill(json={'provider': None, 'member': False, 'owner': False})
     if url.path == '/':
@@ -22,6 +25,57 @@ def serve(route):
     if not file.is_relative_to(BUILD) or not file.is_file():
         return route.abort()
     return route.fulfill(path=file)
+
+
+def assistant(page, app, width, capture, fits):
+    launch = page.get_by_role('button', name='KerfMesh Assistant')
+    dialog = page.get_by_role('dialog', name='KerfMesh Assistant')
+    launch.wait_for()
+    position = launch.bounding_box()
+    assert position['x'] > width-85 and position['y'] > 725
+
+    def action(name):
+        return dialog.get_by_role('button', name=name, exact=True)
+
+    if width < 600:
+        if app == 'duct':
+            last_action = page.locator('.studyActions .action').last
+        else:
+            last_action = page.locator('.inspector .sections button').last
+        rect = last_action.bounding_box()
+        assert rect['x'] + rect['width'] <= position['x']
+    launch.click()
+    expect(action('Agent')).to_have_attribute('aria-pressed', 'true')
+    fits(dialog)
+    fits(dialog.locator('.agentFeed'))
+    capture('assistant')
+    action('Design summary').click()
+    expect(dialog).to_contain_text('Room estimate' if app == 'interior' else 'Estimate')
+    capture('insights')
+    action('New request').click()
+    action('What is the room width?' if app == 'interior' else 'What is the diameter?').click()
+    request = dialog.get_by_role('textbox')
+    request.fill('Increase it by 10 cm' if app == 'interior' else 'Increase it by 25 mm')
+    action('Ask').click()
+    expect(dialog).to_contain_text('5.7 m' if app == 'interior' else '275 mm')
+    capture('proposed')
+    action('Apply changes').click()
+    expect(dialog).not_to_be_visible()
+    launch.click()
+    action('History').click()
+    expect(dialog).to_contain_text('Applied')
+    expect(dialog.locator('details')).to_have_count(3)
+    capture('history')
+    action('Clear history').click()
+    expect(dialog).to_contain_text('No activity yet')
+    action('Back to assistant').click()
+    action('Command').click()
+    request.fill('budget 185000' if app == 'interior' else 'diameter 300 mm')
+    action('Preview').click()
+    expect(action('Apply changes')).to_be_visible()
+    action('Edit command').click()
+    action('Close assistant').click()
+    page.locator('[data-km-toolbar]').first.get_by_role('button', name='Undo design' if app == 'interior' else 'Undo', exact=True).click()
 
 
 def check(browser, app, width):
@@ -46,9 +100,18 @@ def check(browser, app, width):
         assert element.evaluate('el => el.scrollWidth <= el.clientWidth+1'), (app, width, element)
 
     try:
-        toolbar.get_by_role('button', name='KerfMesh Assistant').wait_for()
+        page.get_by_role('button', name='KerfMesh Assistant').wait_for()
         fits(toolbar)
         capture('toolbar')
+        assistant(page, app, width, capture, fits)
+        capture('workspace')
+        if phone:
+            opener = page.get_by_role('button', name='Expand tools' if app == 'interior' else 'Edit dimensions & rates')
+            opener.click()
+            controls = page.locator('.inspector .options' if app == 'interior' else '.controls .controlBody')
+            fits(controls)
+            capture('settings')
+            page.get_by_role('button', name='Collapse tools' if app == 'interior' else 'Hide settings').click()
         toolbar.get_by_role('button', name='Inputs', exact=True).click()
         panel.wait_for()
         expect(button('All inputs')).to_have_attribute('aria-pressed', 'true')

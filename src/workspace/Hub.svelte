@@ -1,6 +1,6 @@
 <script lang="ts">
   import './hub-theme.css'
-  import Icon from './HubIcon.svelte'
+  import Icon from '../sdk/ui/Glyph.svelte'
   import HubField from './HubField.svelte'
   import {hosted} from './access'
   import {untrack} from 'svelte'
@@ -184,7 +184,7 @@
           e.currentTarget.value=''
           if(f)void suite.openProject(f)
         }}/>
-        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder"/>Open project</button>
+        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder"/><Icon name="folder" size={16}/>Open project</button>
         <small role="status">{suite.busy?'Opening…':'Opens in a new workspace'}</small>
       </div>
       <details class="more">
@@ -235,7 +235,7 @@
             {#if ['Enabled','Running','Failed'].includes(state)}
               <button class="go" disabled={suite.busy} onclick={()=>suite.show(m.id)}>{suite.active===m.id?'Resume':state==='Failed'?'Retry':'Open'} {m.name}</button>
               {#if !m.builtin}
-                <button onclick={()=>suite.show(m.id,true)}>New instance</button>
+                <button onclick={()=>suite.show(m.id,true)}><Icon name="plus" size={16}/>New instance</button>
                 <button onclick={()=>suite.release(m)}>Disable</button>
               {:else}<small>Built into KerfMesh · always available</small>{/if}
             {:else if state==='Disabled'}<button onclick={()=>suite.release(m)}>Enable</button>{/if}
@@ -289,7 +289,7 @@
       <div class="tabs">
        <small role="status">{entries.length} {entries.length===1?'component':'components'}</small>
        {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=pageSize;configuring=undefined}}>Clear filters</button>{/if}
-       <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}>{grid?'List view':'Grid view'}</button>
+       <button class="end" aria-pressed={grid} onclick={()=>grid=!grid}> <Icon name={grid?'list':'Apps'} size={16}/>{grid?'List view':'Grid view'}</button>
       </div>
       <CatalogPager bind:end={limit} count={entries.length} turn={()=>configuring=undefined}/>
       <div class={['catalogList',{grid}]}>
@@ -310,11 +310,11 @@
            <div class="tabs">
             <button class="go" style:touch-action="none" title={provider.drag?'Drag into the workspace or click to preview':undefined}
               onpointerdown={e=>trackPlacement(e,ctx!.catalog,provider,item,close)}
-              onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}>Preview {item.name}</button>
+              onclick={()=>action(()=>{ctx!.catalog.preview(provider,item);close()})}><Icon name="eye" size={16}/>Preview {item.name}</button>
             {#if provider.configure}
-             <button aria-expanded={configuring?.item===item} onclick={()=>configuring=configuring?.item===item?undefined:{item,load:loadEditor(provider,item)}}>Configure</button>
+             <button aria-expanded={configuring?.item===item} onclick={()=>configuring=configuring?.item===item?undefined:{item,load:loadEditor(provider,item)}}><Icon name="Inputs" size={16}/>Configure</button>
             {/if}
-            <button aria-pressed={favorites.includes(key)} onclick={()=>pin(key)}>Favorite</button>
+            <button aria-pressed={favorites.includes(key)} onclick={()=>pin(key)}><Icon name="favorite" size={16}/>Favorite</button>
             {#if provider.remove}
              <button onclick={()=>{if(confirm('Remove this saved definition from this device? Placed copies will stay in your designs.'))action(()=>ctx!.catalog.remove(provider,item))}}>Remove saved</button>
             {/if}
@@ -360,9 +360,9 @@
         </div>
       {/if}
       <details class="more"><summary>Input history and export</summary>
-      <button onclick={downloadSchema}>Export schema</button>
+      <button onclick={downloadSchema}><Icon name="download" size={16}/>Export schema</button>
       <div class="tabs">
-        <button onclick={()=>action(()=>inputs?.clear())}>Clear history</button><small>Pins are kept</small>
+        <button onclick={()=>action(()=>inputs?.clear())}><Icon name="clear" size={16}/>Clear history</button><small>Pins are kept</small>
         {#key suite.version}<button onclick={()=>action(()=>inputs?.history(!inputs.track))}>History {inputs.track?'on':'off'}</button>{/key}
       </div>
       </details>

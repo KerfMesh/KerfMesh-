@@ -10,7 +10,10 @@
  type HubModule=typeof import('./Hub.svelte')
  type Assistant={panel:typeof import('./AgentPanel.svelte')['default'];profile:AgentVocabulary;inputs:Inputs;id:string;name:string}
  let assistant=$state.raw<Assistant>()
- let agentError=$state('')
+ let agentError=$state(''),opening=$state(false)
+ let ask=$state<()=>Promise<void>>()
+ let launcher=$state<HTMLButtonElement>()
+ function dismiss(){assistant=undefined;launcher?.focus({preventScroll:true})}
  // Only the active application receives host account controls.
  $effect(()=>{
   const active=suite.sessions.get(suite.active)
@@ -19,17 +22,19 @@
   const target=suite.panels.get(suite.active)?.querySelector<HTMLElement>('[data-km-toolbar]')
   if(!target)return
   let disposed=false
-  const ask=loader&&active?async()=>{
+  ask=loader&&active?async()=>{
+   opening=true
    try{
     const [module,profile]=await Promise.all([import('./AgentPanel.svelte'),loader()])
-    if(disposed)return
+    if(disposed||suite.page)return
     const inputs=active.studio.inputs
     if(!inputs)throw Error()
     assistant={panel:module.default,profile:profile.default,inputs,id:active.meta.id,name:active.meta.name}
    }catch{if(!disposed)agentError='Could not open the assistant. Please try again.'}
+   finally{if(!disposed)opening=false}
   }:undefined
-  const profile=mount(Profile,{target,props:{ask}})
-  return ()=>{disposed=true;assistant=undefined;agentError='';void unmount(profile)}
+  const profile=hosted?mount(Profile,{target}):undefined
+  return ()=>{disposed=true;ask=undefined;opening=false;assistant=undefined;agentError='';if(profile)void unmount(profile)}
  })
  $effect(()=>{
   if(!hosted)return
@@ -70,8 +75,16 @@
  }
 </script>
 <svelte:window onkeydowncapture={shortcut}/>
+{#if ask&&!suite.page&&!suite.busy}
+ <button class="kmLaunch" aria-label="KerfMesh Assistant" title="KerfMesh Assistant" aria-haspopup="dialog"
+  aria-expanded={!!assistant} bind:this={launcher} disabled={opening} onclick={ask}>
+  <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+   <path d="M10 3.5C11.6 10.1 12.3 11 19 13c-6.7 2-7.4 2.9-9 9.5C8.4 15.9 7.7 15 1 13c6.7-2 7.4-2.9 9-9.5ZM19 0c.7 3.3 1.2 3.8 4.5 4.5C20.2 5.2 19.7 5.7 19 9c-.7-3.3-1.2-3.8-4.5-4.5C17.8 3.8 18.3 3.3 19 0Z"/>
+  </svg>
+ </button>
+{/if}
 {#if assistant}
- <assistant.panel inputs={assistant.inputs} profile={assistant.profile} app={assistant.id} name={assistant.name} close={()=>assistant=undefined}/>
+ <assistant.panel inputs={assistant.inputs} profile={assistant.profile} app={assistant.id} name={assistant.name} dark={suite.theme.dark} close={dismiss}/>
 {:else if agentError}
  <div role="alert">{agentError}<button onclick={()=>agentError=''}>Close</button></div>
 {/if}
@@ -85,6 +98,15 @@
  <div role="status">Opening workspace…</div>
 {/if}
 <style>
+ button.kmLaunch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:85;
+  display:grid;place-items:center;box-sizing:border-box;width:50px;height:50px;padding:0;margin:0;cursor:pointer;
+  background:linear-gradient(145deg,#34373f,#101114 75%);color:white;border:1px solid #ffffff60;border-radius:50%;
+  box-shadow:0 0 0 3px #ffffffcb,0 4px 15px #16181f40}
+ button.kmLaunch:hover:enabled{background:#393d46;color:white}
+ button.kmLaunch:focus-visible{outline:2px solid #626977;outline-offset:4px}
+ @media(max-width:900px){button.kmLaunch{right:9px;bottom:calc(6px + env(safe-area-inset-bottom));width:44px;height:44px}}
+ @media print{button.kmLaunch{display:none}}
+
  div{position:fixed;inset:45% auto auto 50%;transform:translateX(-50%);z-index:160;padding:12px 20px;background:#fafafa;color:#191b1e;border:1px solid #ddd;border-radius:14px;font:14px system-ui;box-shadow:0 16px 80px #0003}
  button{font:inherit;margin:5px;padding:8px 12px;cursor:pointer}
 </style>
