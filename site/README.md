@@ -1,4 +1,4 @@
-# Hosted workspace · v92
+# Hosted workspace · v111
 
 The public editor works without registration. Open **Profile** at the right of the top bar to check the current session. Guests can sign in with Google directly or use ChatGPT. Signed-in visitors see **My account**, **Privacy** and **Sign out**. Only the verified owner sees **Owner analytics**. The green dot indicates an authenticated session. **Apps → Account** also opens the [account page](https://kerfmesh.ideallily8192.chatgpt.site/account).
 
@@ -6,18 +6,28 @@ The public editor works without registration. Open **Profile** at the right of t
 
 The restriction applies to the hosted workspace UI. Projects are local files. This cannot prevent copying local browser data. Standalone builds and third-party SDK hosts retain their independent save policies. The policy does not revoke previously downloaded files or already loaded versions of the editor.
 
-The [privacy page](https://kerfmesh.ideallily8192.chatgpt.site/privacy) describes what is recorded. Neither signup nor page counting uploads designs. No project backup, subscriber mailing list or email database is created.
+The [privacy page](https://kerfmesh.ideallily8192.chatgpt.site/privacy) describes what is recorded. Neither signup nor page counting uploads designs. Signed-in profile and activity details are stored for the owner. There is no cloud project backup or mailing list.
 
 ## Owner analytics
 
 Open [Owner analytics](https://kerfmesh.ideallily8192.chatgpt.site/analytics) with the hosting owner's ChatGPT account. Access requires a managed user ID and authenticated email matching the server-only KERFMESH_OWNER_EMAIL setting. Keep it aligned with ownership changes. An unset value denies access. Only run behind managed dispatch that removes caller-supplied identity headers. Google membership never grants owner access.
 
-The report covers the last 7, 30 or 90 Indian calendar days including today. It shows daily totals, an all-time registered account count and application rankings. Recent registrations lists signup time in IST and provider for up to 50 accounts in the period. No email, name or account identifier is displayed.
+The report covers the last 7, 30 or 90 Indian calendar days including today. It shows daily totals, an all-time registered account count and application rankings. Recent registrations lists signup time in IST and provider for up to 50 accounts in the period. The aggregate overview keeps personal attributes separate in the owner directory.
 
 - Hits count workspace boots reaching the counter since v89. Refreshes, test visits and JavaScript-capable crawlers can count. Blocked requests, offline loads, app switches, account pages, assets, browser cache restores and unactivated prerenders are excluded.
-- New signups count first explicit joins. Each provider has its own accounts. Signup conversion is new accounts per 100 hits in the same period. It can exceed 100 when people join directly, and is undefined with zero hits. No persistent visitor IDs are assigned.
+- New signups count first explicit joins. Each provider has its own accounts. Signup conversion is new accounts per 100 hits in the same period. It can exceed 100 when people join directly, and is undefined with zero hits. Guests receive no persistent identifier.
 - Guest activity begins in v92. Guest hits are signed-out page loads. Guest browsers are daily estimates. A first-party HTTP-only cookie contains the same calendar date for everyone and expires at midnight IST. Concurrent tabs, cookie blocking or clearing, and shared devices can affect counts. A single browser may count on multiple days. Blocked saves count rejected unauthenticated attempts at the save check, including retries. Service outages and malformed requests do not count.
 - Application opens count successful initial activations and switches, including switching back, starting in v90. Rank is by opens with share of total opens. Add new official application IDs to the allowlist in analytics.mjs. These aggregate counters are approximate and can include automated requests.
+
+## Users and activity
+
+Open [Users & activity](https://kerfmesh.ideallily8192.chatgpt.site/analytics/users) from Profile or Owner analytics. Use the owner’s ChatGPT sign-in. Protection applies to the HTML, Excel export and every account action. Names and emails are display data only. An email match from Google never grants access. Each provider identity is separate.
+
+- Registration is still optional. Existing memberships appear with the original registration time. Profile data comes from subsequent authenticated requests. Historical per-user activity cannot be recovered from the old anonymous counters.
+- Login counts measure browser sessions first observed since v111. The HTTP-only session marker is independent from authorization. A browser restart, simultaneous first requests, clearing cookies or reconnecting can change counts. Session restoration may suppress a count. Keep the running count and the latest 20 observed login times.
+- Application totals count initial activations and switches. A signed-in focused workspace also reports its current application each minute. The recent filter covers the last two minutes. Use Refresh to check again. A last app can be present without an open if sign-in occurred after the app launched. No document IDs or project content are included.
+- Expand Activity & account to see usage or change access. Block prevents the account from saving through hosted controls and joining. It cannot prevent public browsing, editing as a guest, or using a different provider. The owner cannot block their own account. Free and Paid are owner-managed labels with no charges, renewal or feature restrictions.
+- Excel downloads include the selected filter, up to 1,000 users per file. Manage these as private files. Sign-in notices and the privacy page describe collection. Profile records and app totals persist until administratively removed.
 
 ## Enable direct Google sign-in
 
@@ -26,7 +36,7 @@ The report covers the last 7, 30 or 90 Indian calendar days including today. It 
 3. In Owner analytics under **Direct Google sign-in**, enter only the public Web client ID ending in `.apps.googleusercontent.com`. Select **Save client ID**. Never enter a secret. A valid hosting GOOGLE_CLIENT_ID overrides the saved value.
 4. In a signed-out browser, open **Account → Continue with Google**, finish sign-in and join once. Check repeat saves, logout and owner denial. Verify the audience and publishing status in Google Cloud before launch.
 
-Only the direct sign-in page loads Google Identity Services. The server checks the signed token against Google's keys, issuer, client, expiry and login challenge. A secure HTTP-only cookie holds the Google ID token for at most one hour. The database stores only the provider-specific member ID and creation time. Google IDs derive from the client and subject, so changing clients changes membership keys. Review provider terms and privacy before commercial launch.
+Only the direct sign-in page loads Google Identity Services. The server checks the signed token against Google's keys, issuer, client, expiry and login challenge. A secure HTTP-only cookie holds the Google ID token for at most one hour. The directory stores the provider-specific ID, optional display name, Google email when email_verified is true, and account activity. Google IDs derive from the client and subject, so changing clients changes membership keys. Review provider terms and privacy before commercial launch.
 
 ## Build and release
 
@@ -34,4 +44,4 @@ Run the regular build first. The server-backed deployment uses a separate checko
 
 The hosted Vite page includes searchable metadata, structured WebApplication data, canonical and social tags, a sitemap and crawler instructions. Terms describe actual features. No search volume, indexing or rankings have been verified. Update absolute URLs when moving to a custom domain.
 
-Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs tests/profile91.test.mjs with Node 24 for the database and save-contract checks. Check that hosted guest saves and recovery downloads are blocked and cancel keeps the project open, sign in with a test identity, verify direct saving before and after joining, then sign out and verify that the save restriction returns. Verify the daily count separately. The standalone viewer and ordinary static builds work without calling the account service.
+Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs tests/profile91.test.mjs tests/people111.test.mjs with Node 24 for the database and save-contract checks. Check that hosted guest saves and recovery downloads are blocked and cancel keeps the project open, sign in with a test identity, verify direct saving before and after joining, then sign out and verify that the save restriction returns. Verify the daily count separately. The standalone viewer and ordinary static builds work without calling the account service.

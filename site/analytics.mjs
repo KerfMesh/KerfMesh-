@@ -1,4 +1,4 @@
-const applications=new Map(Object.entries({
+export const applications=new Map(Object.entries({
  'kerfmesh.interior':'Interior Designer','kerfmesh.viewer':'Viewer','kerfmesh.drawing':'Drawing',
  'kerfmesh.home':'Home Designer','kerfmesh.assembly':'Assembly Lab','kerfmesh.beam':'Beam Lab',
  'kerfmesh.cabinet':'Cabinet Studio','kerfmesh.climate':'Climate Lab','kerfmesh.duct':'Duct Planner',
@@ -59,7 +59,7 @@ export async function report(db,range,instant=Date.now()){
  return {days,start,end,recent:recent.results,users:totals.results[0].users,hits:sum('hits'),guestHits:sum('guestHits'),blocked:sum('blocked'),joins:sum('joins'),opens:sum('opens'),
   ranked:[...apps].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 }
-const analyticsCSS=`
+export const analyticsCSS=`
 *{box-sizing:border-box}body{font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#202521;background:#f5f6f5;margin:0}
 main,header>div{max-width:1200px;margin:auto;padding:0 4vw}header{background:white;border-bottom:1px solid #dfe3e1}
 header>div,.flex,nav,.row,.ticks{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -91,7 +91,7 @@ export function dashboard(data,headers,settings){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Owner analytics | KerfMesh</title><style>${analyticsCSS}</style>
 <header><div><div><strong>KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
-<main><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
+<main><div class="flex" style="margin:18px 0"><nav aria-label="Owner tools"><a aria-current="page" href="/analytics">Overview</a><a href="/analytics/users">Users &amp; activity →</a></nav></div><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
 <nav aria-label="Reporting period">${[7,30,90].map(n=>`<a href="/analytics?days=${n}" ${n===days.length?'aria-current="page"':''}>${n} days</a>`).join('')}</nav></div>
 <div class="cards">${card('Page hits',number(hits),number(days.at(-1).hits)+' today')}${card('Registered users',number(users),'All time')}${card('New signups',number(joins),number(days.at(-1).joins)+' today')}${card('Signup conversion',ratio(joins,hits),'Signups per 100 hits')}</div>
 <div class="plots"><section><h2>Daily hits</h2><p>Peak of ${number(peak)} · ${number(Math.round(hits/days.length))} daily average</p>
@@ -102,7 +102,7 @@ export function dashboard(data,headers,settings){
 <div class="cards">${card('Guest browsers',number(days.at(-1).browsers),'Today · IST')}${card('Guest hits',number(data.guestHits),'Selected period')}${card('Guest share',ratio(data.guestHits,hits),'Of all page hits')}${card('Blocked saves',number(data.blocked),'Guest attempts')}</div>
 <p>Guest tracking starts with v92. Blocked saves count attempts, including retries. No guest names or identifiers are stored.</p></section>
 <details open><summary>Daily breakdown</summary><div class="scroll"><table><thead><tr><th>Date (IST)</th><th>Hits</th><th>Guest browsers</th><th>Guest hits</th><th>Blocked saves</th><th>Signups</th><th>Conversion</th><th>App opens</th></tr></thead><tbody>${rows}</tbody></table></div></details>
-<details open><summary>Recent registrations</summary><p class="note">Latest 50 accounts in this period. A registration counts when someone chooses Create KerfMesh account. Names and email addresses are not collected.</p>
+<details open><summary>Recent registrations</summary><p class="note">Latest 50 accounts in this period. A registration counts when someone chooses Create KerfMesh account. Open Users &amp; activity for sign-in and usage details.</p>
 ${registrations?'<div class="scroll"><table><thead><tr><th>Signed up (IST)</th><th>Provider</th></tr></thead><tbody>'+registrations+'</tbody></table></div>':'<p class="empty">No registrations in this period.</p>'}</details>
 <p class="note">Hits include reloads. Conversion compares signups with page loads, so repeat visits affect the rate. A dash means zero hits. App opens count successful launches and switches from v90 onward. Earlier days have no app data. Dates before tracking began show zero recorded activity.</p>
 ${settings}<footer><a href="/account">Account</a><a href="/analytics?days=${days.length}">Refresh</a></footer></main></html>`,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin'}})

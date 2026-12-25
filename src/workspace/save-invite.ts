@@ -26,6 +26,17 @@ export function invite(save:()=>void,signal:AbortSignal,status:typeof session,au
  const heading=box.querySelector('h2')!
  const unwatch=status.subscribe(state=>{
   if(finished)return
+  if(state?.blocked){
+   heading.textContent='Account blocked'
+   box.querySelector('p')!.textContent='This account cannot save. Your project is still open. Check your account or contact the site owner.'
+   const link=box.querySelector('a')!
+   link.hidden=false
+   link.textContent='My account ↗'
+   box.querySelector('small')!.hidden=true
+   local.hidden=true
+   return
+  }
+  box.querySelector('a')!.textContent='Sign up or sign in ↗'
   const guest=state?.provider===null
   heading.textContent=guest?'Sign in to save':state?.provider?'Ready to save':'Check your connection'
   box.querySelector('p')!.textContent=guest?'You can edit as a guest. Sign in in a new tab to save without losing your work.':

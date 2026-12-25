@@ -19,7 +19,7 @@
  $effect(()=>{
   if(!hosted)return
   return session.subscribe(state=>{
-   if(state?.provider)return
+   if(state?.provider&&!state.blocked)return
    for(const {studio} of suite.sessions.values()){
     if(studio.recovery?.active){studio.recovery.stop();suite.version++}
    }

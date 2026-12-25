@@ -52,6 +52,8 @@
    <div class="status" role="status">
     {#if checking}Checking account…
     {:else if !$session}Account unavailable
+    {:else if $session.blocked}
+     <b>Account blocked</b><div>Saving is disabled for this account</div>
     {:else if $session.provider}
      <b>{$session.owner?'Site owner':$session.member?'KerfMesh member':'Signed in'}</b>
      <div>Connected with {$session.provider}</div>
@@ -66,6 +68,7 @@
      <a href="/account" target="_blank" rel="noopener" onclick={close}>My account <span aria-hidden="true">↗</span></a>
     {/if}
     {#if $session?.owner}
+     <a href="/analytics/users" target="_blank" rel="noopener" onclick={close}>Users &amp; activity <span aria-hidden="true">↗</span></a>
      <a href="/analytics" target="_blank" rel="noopener" onclick={close}>Owner analytics <span aria-hidden="true">↗</span></a>
     {/if}
    {/if}

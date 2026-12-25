@@ -6,7 +6,7 @@
 
 **Camera placement** · [Duct Planner](https://kerfmesh.ideallily8192.chatgpt.site/) → Place in camera. In [Interior Designer](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.interior), select furniture → Place in camera, tap Camera during placement or choose Scan room. When AR is unavailable, enter measured dimensions and align the 3D preview on the live video. Moving the phone requires realignment. Camera access is optional.
 
-[Hosted accounts and Google setup](site/README.md) · [Owner analytics](https://kerfmesh.ideallily8192.chatgpt.site/analytics) · Open Profile in the top bar to manage sign-in. Guests can edit. Hosted project saves require sign-in. [Account](https://kerfmesh.ideallily8192.chatgpt.site/account) · [Privacy](https://kerfmesh.ideallily8192.chatgpt.site/privacy)
+[Hosted accounts and Google setup](site/README.md) · [Owner analytics](https://kerfmesh.ideallily8192.chatgpt.site/analytics) · [Users and activity](https://kerfmesh.ideallily8192.chatgpt.site/analytics/users) · Open Profile in the top bar to manage sign-in. Guests can edit. Hosted project saves require sign-in. [Account](https://kerfmesh.ideallily8192.chatgpt.site/account) · [Privacy](https://kerfmesh.ideallily8192.chatgpt.site/privacy)
 
 [Open Interior Designer](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.interior) → **Library +510**. Browse the [516 built-in components](COMPONENTS.md) or search for *globe lamp* or *twin basin drawers*. See the [ten product priorities](PRIORITIES.md) for the next releases.
 

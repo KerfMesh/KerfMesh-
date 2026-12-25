@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v111 · Owner user directory
+
+Hosted Profile and Analytics link to [Users and activity](site/README.md). D1 migration 0006 adds profiles, app totals and recent sign-ins while preserving existing memberships. Owner-only filtering, Excel download, block and unblock, and manual plan labels are available. The directory separates signup, observed login, last app and most-opened app. Guest tracking remains aggregate. No historical identity inference or payment processing.
+
+23 focused tests cover auth, analytics, owner access, management, exports, profile, SEO and epic references. Builds and SDK checks passed. The packaged Worker rendered sample data at a 360 px viewport and generated a workbook checked with openpyxl. Live provider sign-in and a physical device remain unverified.
+
 ### v110 · Public planner guides
 
 Added static guides at /duct-planner/ and /interior-designer/ with worked examples, individual canonical URLs, WebPage metadata and direct launch links. Hosted Profile and the JavaScript fallback link to both. The sitemap includes three public URLs. The wildcard crawl rule stays open. Search indexing and recommendations remain unverified. No ads or tracking changes.

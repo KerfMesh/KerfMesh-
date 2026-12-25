@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] v111 · Owner-only user directory, sessions, app usage, manual plan and access controls, native Excel export and privacy notice.
+- [ ] Verify production sign-in with each enabled provider and review retention before introducing paid billing.
+
 - [x] v110 · Publish a duct sheet area example and a measured room layout with direct links into the hosted planners. Include both guides in the sitemap.
 - [ ] Check discovery in the verified Search Console property and review referral traffic before expanding the guide library.
 

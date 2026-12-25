@@ -40,16 +40,17 @@ export async function verifyGoogle(token,client,nonce,keyFor=googleKey){
   !/^[a-f0-9-]{36}$/.test(claims.nonce)||nonce!==undefined&&claims.nonce!==nonce)return
  const digest=await crypto.subtle.digest('SHA-256',utf8.encode(client+'\n'+claims.sub))
  const id='gis:'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
- return {id,ttl:Math.min(3600,claims.exp-now)}
+ return {id,ttl:Math.min(3600,claims.exp-now),nonce:claims.nonce,
+  email:claims.email_verified===true?claims.email:null,name:claims.name}
 }
 export function hasGoogleToken(request){return !!field(request,googleToken)}
-export async function googleUser(request,client){
- try{return (await verifyGoogle(field(request,googleToken),client))?.id}
+export async function googleProfile(request,client){
+ try{return await verifyGoogle(field(request,googleToken),client)}
  catch{return undefined}
 }
 export function googleButton(client,page){
  const nonce=crypto.randomUUID()
- const response=page('Continue with Google',`<p>Sign in directly to KerfMesh. Your design stays on this device.</p>
+ const response=page('Continue with Google',`<p>The site owner can see your Google name, verified email, sign-in times and app activity. Your design stays on this device. <a href="/privacy">Privacy</a></p>
  <div id="signin"></div>
  <p role="status" id="result">Loading Google…</p>
  <a href="/account">Back to account</a>
@@ -78,7 +79,7 @@ export function googleButton(client,page){
  response.headers.append('Set-Cookie',cookie(challenge,nonce,600))
  return response
 }
-export async function exchangeGoogle(request,client,json){
+export async function exchangeGoogle(request,client,json,onVerified){
  const nonce=field(request,challenge)
  const deny=()=>json({error:'Sign-in failed'},401)
  if(!client||!nonce||!request.body||request.headers.get('X-KerfMesh')!=='1'||
@@ -96,6 +97,7 @@ export async function exchangeGoogle(request,client,json){
   const user=await verifyGoogle(credential,client,nonce)
   if(!user)return deny()
   const r=json({signedIn:true})
+  if(onVerified)await onVerified(user,r)
   r.headers.append('Set-Cookie',cookie(challenge,'',0))
   r.headers.append('Set-Cookie',cookie(googleToken,credential,user.ttl))
   return r

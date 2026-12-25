@@ -110,10 +110,15 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
   return post('/api/google',{'Content-Type':'application/json',cookie:challenge},JSON.stringify({credential:data+'.'+signature}))
  }
  for(const invalid of [{aud:'wrong'},{exp:now-1},{nonce:'other'},{iss:'other'}])assert.equal((await loginWith(invalid)).status,401)
- const r=await loginWith({})
+ const r=await loginWith({name:'Google Tester',email_verified:true})
+ const record=env.DB.prepare("SELECT display_name,email,login_count FROM user_profiles WHERE site_user_id LIKE 'gis:%'").first()
+ assert.deepEqual({...record},{display_name:'Google Tester',email:'admin@example.org',login_count:1})
  assert.equal(r.status,200)
- const cookie=r.headers.getSetCookie().find(c=>c.startsWith('__Host-km-google=')).split(';')[0]
+ const cookie=r.headers.getSetCookie().filter(c=>/^__Host-km-(google|login)=/.test(c)).map(c=>c.split(';')[0]).join('; ')
  assert.equal((await call('/analytics',{cookie})).status,401)
+ assert.equal((await call('/analytics/users',{cookie})).status,401)
+ assert.equal((await post('/api/open-app',{cookie,'X-KerfMesh-App':'kerfmesh.interior'})).status,200)
+ assert.match(await (await call('/analytics/users',owner)).text(),/Google Tester/)
  assert.equal((await post('/api/save-check',{cookie})).status,200)
  assert.match(await (await call('/account',{cookie})).text(),/Create KerfMesh account/)
  assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:false,provider:'Google',owner:false})
@@ -121,6 +126,7 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
  await post('/api/join',{cookie})
  assert.deepEqual(await (await call('/api/session',{cookie})).json(),{member:true,provider:'Google',owner:false})
  assert.deepEqual(await (await call('/api/session',owner)).json(),{member:false,provider:'ChatGPT',owner:true})
+ assert.equal(env.DB.prepare("SELECT login_count FROM user_profiles WHERE site_user_id LIKE 'gis:%'").first().login_count,1)
  assert.match((await post('/api/google/logout',{cookie})).headers.get('Set-Cookie'),/Max-Age=0/)
 })
 
@@ -155,7 +161,9 @@ test('guest saves fail closed, count attempts independently and count date-stamp
  const cookie=stamp.split(';')[0]
  assert.equal((await post('/api/visit',{cookie})).headers.get('Set-Cookie'),null)
  await post('/api/visit',{cookie:'__Host-km-guest-day=2000-01-01'})
- assert.equal((await post('/api/visit',owner)).headers.get('Set-Cookie'),null)
+ const signedCookies=(await post('/api/visit',owner)).headers.get('Set-Cookie')
+ assert.doesNotMatch(signedCookies,/__Host-km-guest-day/)
+ assert.match(signedCookies,/__Host-km-login=.*HttpOnly/)
  for(const credentials of [{cookie},{cookie:'__Host-km-google=invalid'}]){
   const denied=await post(path,credentials)
   assert.equal(denied.status,401)
