@@ -33,7 +33,7 @@ button,
 strong,
 nav,
 :where(main) label,
-.actions {
+:where(aside) > .actions {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -143,11 +143,11 @@ h2 {
   text-decoration: line-through;
   opacity: 0.6;
 }
-.actions {
+:where(aside) > .actions {
   padding: 14px 0;
   gap: 5px;
 }
-.actions button {
+:where(aside) > .actions button {
   border: 1px solid var(--line);
   flex: 1;
   white-space: nowrap;
@@ -239,7 +239,7 @@ footer {
   border-top: 1px solid var(--line);
   gap: 22px;
 }
-.overlay {
+:where(main) > .overlay {
   position: fixed;
   inset: 0;
   background: #0006;

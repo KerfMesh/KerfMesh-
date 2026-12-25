@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount,onDestroy,type Snippet} from 'svelte'
- import {cameraHelp,previewVideo,type CameraProvider} from '../capture'
+ import {cameraHelp,hostBlocksCamera,previewVideo,type CameraProvider} from '../capture'
  let {camera,autoStart,appLink,children,onVideo,tools}:{onVideo:(v?:HTMLVideoElement)=>void;tools:Snippet;children:Snippet;camera?:CameraProvider;autoStart:boolean;appLink:string}=$props()
  let video:HTMLVideoElement
  let take=$state<HTMLInputElement>(),choose=$state<HTMLInputElement>()
@@ -8,6 +8,7 @@
  let phase=$state<'paused'|'opening'|'live'|'play'|'failed'>('paused')
  let message=$state(''),photo=$state(''),copy=$state('')
  let attempt=0
+ const planner=$derived(new URL(appLink,location.origin).href)
  function release(){
   onVideo()
   request?.abort();request=undefined
@@ -16,7 +17,7 @@
   release();phase='paused';message=note
  }
  function failed(error:unknown){
-  release();phase='failed';message=cameraHelp(error)
+  release();phase='failed';message=cameraHelp(error,hostBlocksCamera(document))
  }
  function clearPhoto(){
   if(photo)URL.revokeObjectURL(photo)
@@ -69,9 +70,8 @@
   }finally{if(photo!==url)URL.revokeObjectURL(url)}
  }
  async function copyLink(){
-  const url=new URL(appLink,location.origin).href
-  try{await navigator.clipboard.writeText(url);copy='Link copied. Paste it into your browser.'}
-  catch{copy=url}
+  try{await navigator.clipboard.writeText(planner);copy='Link copied. Paste it into Chrome or Safari.'}
+  catch{copy=planner}
  }
  function hide(){if(document.hidden&&request)stop()}
  function leave(){if(request)stop()}
@@ -82,34 +82,40 @@
 </script>
 <svelte:document onvisibilitychange={hide}/>
 <svelte:window onpagehide={leave}/>
-<div class="actions">
- <b>{phase==='live'?'Live camera':photo?'Room photo':'Normal camera'} · Manual</b>
- {#if phase==='play'}<button class="primary" onclick={resume}>Play video</button>{/if}
- {#if phase==='opening'||phase==='live'||phase==='play'}
-  <button onclick={()=>stop()}>Stop camera</button>
- {:else}
-  <button class="primary" onclick={start}>{phase==='failed'?'Retry camera':'Start camera'}</button>
- {/if}
-</div>
-{#if phase==='live'}{@render tools()}{/if}
-{#if message}<div role="status">{message}</div>{/if}
-{#if phase==='failed'}
- <div class="help">
-  If you opened this inside an app, open the link in Chrome or Safari. Save your drawing before switching. The link opens the planner only.
-  <button onclick={copyLink}>Copy link</button>
-  {#if copy}<div role="status">{copy}</div>{/if}
+<div class="cameraControls">
+ <div class="cameraHeader">
+  <b>{phase==='live'?'Live camera':photo?'Room photo':'Normal camera'} · Manual</b>
+  {#if phase==='play'}<button class="cameraPrimary" onclick={resume}>Play video</button>{/if}
+  {#if phase==='opening'||phase==='live'||phase==='play'}
+   <button onclick={()=>stop()}>Stop camera</button>
+  {:else}
+   <button class="cameraPrimary" onclick={start}>{phase==='failed'?'Retry camera':'Start camera'}</button>
+  {/if}
  </div>
-{/if}
-{#if phase!=='live'&&phase!=='play'}
- <div class="actions">
+ {#if phase==='live'}{@render tools()}{/if}
+ {#if message}<div role="status">{message}</div>{/if}
+ {#if phase==='failed'}
+  <div class="cameraHelp">
+   <b>Using an in-app browser?</b>
+   <div>Save your drawing first. The link opens the planner without your edits. If video stays blocked, copy the link into Chrome or Safari.</div>
+   <div class="cameraChoices">
+    <a href={planner} target="_blank" rel="noopener noreferrer">Open in new tab</a>
+    <button onclick={copyLink}>Copy link</button>
+   </div>
+   {#if copy}<div class="copyResult" role="status">{copy}</div>{/if}
+  </div>
+ {/if}
+ {#if phase!=='live'&&phase!=='play'}
   <input hidden type="file" accept="image/*" capture="environment" bind:this={take} onchange={e=>loadPhoto(e.currentTarget)}/>
   <input hidden type="file" accept="image/jpeg,image/png,image/webp" bind:this={choose} onchange={e=>loadPhoto(e.currentTarget)}/>
-  <button onclick={()=>take?.click()}>Take photo</button>
-  <button onclick={()=>choose?.click()}>Choose photo</button>
-  {#if photo}<button onclick={()=>{attempt++;clearPhoto()}}>Remove photo</button>{/if}
- </div>
- <small>Place the 3D model over a still photo. The photo stays on this device and is left out of the drawing.</small>
-{/if}
+  <div class="cameraChoices">
+   <button onclick={()=>take?.click()}>Take photo</button>
+   <button onclick={()=>choose?.click()}>Choose photo</button>
+   {#if photo}<button onclick={()=>{attempt++;clearPhoto()}}>Remove photo</button>{/if}
+  </div>
+  <div class="photoNote">Align the 3D model on a photo without live video. The photo stays on this device and is excluded from the drawing.</div>
+ {/if}
+</div>
 <div class="cameraStage">
 <video muted playsinline class={{visible:phase==='live'}} bind:this={video}></video>
 {#if photo}<img src={photo} alt="Room used for manual placement"/>{/if}
@@ -120,11 +126,15 @@
  video,img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:12px}
  video{opacity:0}
  video.visible{opacity:1}
- .actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
- b{margin-right:auto}
- button{font:inherit;font-weight:550;min-height:42px;padding:7px 10px;border:1px solid #b8bbbe;border-radius:8px;background:white;color:#222;cursor:pointer}
- button.primary{background:#182123;color:white;border-color:#182123}
- .help{background:#f0f5f4;border-radius:8px;padding:9px;overflow-wrap:anywhere}
- .help button{margin-top:5px;display:block}
- small{font-size:12px;color:#535d60}
+ .cameraControls,.cameraHelp{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;font:13px/1.45 system-ui;letter-spacing:normal;overflow-wrap:anywhere}
+ .cameraHeader,.cameraChoices{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+ .cameraHeader b{flex:1 1 130px}
+ .cameraControls input[hidden]{display:none}
+ .cameraControls :is(button,a){min-height:44px;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;text-align:center;text-decoration:none;font:600 13px/1.35 system-ui;padding:8px;border:1px solid #b8bbbe;border-radius:8px;background:white;color:#192526;cursor:pointer}
+ .cameraChoices :is(button,a){flex:1 1 118px;align-self:stretch}
+ .cameraControls .cameraPrimary,.cameraControls .cameraPrimary:hover:enabled{background:#182123;color:white;border-color:#182123}
+ .cameraControls :is(button,a):hover{background:#e6eeec}
+ .cameraHelp{background:#eff4f3;border-radius:10px;padding:10px;gap:6px}
+ .copyResult{user-select:text}
+ .photoNote{font:12px/1.45 system-ui;color:#495253}
 </style>

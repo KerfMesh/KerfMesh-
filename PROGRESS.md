@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v106 · Camera controls on narrow screens
+
+Duct Planner 0.12.1 and Interior Designer 0.29.2 share a camera panel with separate wrapping rows for video, browser and photo actions. Viewer sidebar layout rules were assigning both action groups to grid row four. The viewer’s dimming overlay and hidden footer hints are now scoped to their own containers. A failed camera request can report an explicit page policy restriction. No new permissions are requested automatically. The browser link carries no drawing or media.
+
+94 focused tests passed, including [camera policy and CSS regressions](tests/camera106.test.ts). Both distributions and SDK checks passed. Browser QA at 360 px confirmed separate camera, browser and photo rows in both apps. Duct at 320 px also passed button bounds and a simulated retry into live video. Physical device permissions and native file pickers require device testing.
+
 ### v105 · Mobile duct routing and camera stability
 
 Duct Planner 0.12.0 has five touch tools, one active panel and a plan that accepts a column tap or drag. Camera and 3D modes keep their previews while the column plan opens. Coordinates can be entered in metres. The [site model](src/addins/duct/site-plan.ts) supports up and down elbows, horizontal continuation, schedule elevations, level-specific rod lengths and a top hood connection that only adds the remaining drop. Low ceilings can require lowering the run. Vertical supports, rectangular quarter-roll transitions and alternative hood ports remain open.

@@ -96,10 +96,10 @@ aside > h2 span { overflow: hidden; display: -webkit-box; -webkit-box-orient: ve
 .tree .leaf .eye:hover { color: white; }
 .tree .leaf .off { opacity: .6; }
 .tree .leaf::before { content: ''; position: absolute; left: 14px; height: 100%; width: 1px; background: var(--line); }
-.actions { padding: 12px 0 15px; gap: 5px; }
-.actions button { padding: 9px 5px; gap: 5px; font-size: 12px; background: #24262b; }
-.actions button:disabled { opacity: .65; color: #c1c5cf; }
-.actions button svg { width: 15px; height: 15px; }
+:where(aside) > .actions { padding: 12px 0 15px; gap: 5px; }
+:where(aside) > .actions button { padding: 9px 5px; gap: 5px; font-size: 12px; background: #24262b; }
+:where(aside) > .actions button:disabled { opacity: .65; color: #c1c5cf; }
+:where(aside) > .actions button svg { width: 15px; height: 15px; }
 .details { padding-top: 15px; }
 .details .summary p { font-size: 14px; margin: 12px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat { font-size: 12px; margin-bottom: 13px; }
@@ -141,7 +141,7 @@ article .inspect { border-radius: 14px; }
 .drawing .inspectors .holes button[aria-pressed=true] { background: white; }
 .drawing .inspectors .holes button:hover:not([aria-pressed=true]), .drawing .clear:hover:enabled { background: #35383e; }
 @container (max-width: 240px) {
-  .actions button svg { display: none; }
+  :where(aside) > .actions button svg { display: none; }
   .details .row div { font-size: 10px; }
 }
 @container (max-width: 760px) {
@@ -184,8 +184,8 @@ article .inspect { border-radius: 14px; }
   .details .row div { padding: 3px; margin-top: 3px; }
   .part-search input { padding: 7px 0; font-size: 14px; }
   .tree button.branch { padding-block: 6px; }
-  .actions { padding: 3px 0 0; }
-  .actions button { padding: 8px 3px; }
+  :where(aside) > .actions { padding: 3px 0 0; }
+  :where(aside) > .actions button { padding: 8px 3px; }
 }
 @media (max-width: 380px) {
   header { gap: 1px; padding-inline: 5px; }
@@ -198,12 +198,12 @@ article .inspect { border-radius: 14px; }
   aside > h2 { margin: 4px 28px 9px 0; font-size: 15px; }
   aside > h2 svg { width: 22px; height: 25px; }
   .summary .stat, .part-search { margin-bottom: 4px; }
-  .actions, .details { padding-block: 6px; }
-  .actions button { padding-block: 6px; }
+  :where(aside) > .actions, .details { padding-block: 6px; }
+  :where(aside) > .actions button { padding-block: 6px; }
 }
 @media (max-height: 520px) {
   header { height: 50px; }
-  aside > .row > small, .actions button svg { display: none; }
+  aside > .row > small, :where(aside) > .actions button svg { display: none; }
   footer { padding-block: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {

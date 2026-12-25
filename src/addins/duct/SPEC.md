@@ -1,4 +1,4 @@
-# Duct Planner 0.12.0
+# Duct Planner 0.12.1
 
 ## Site drawing
 
@@ -45,7 +45,7 @@ Select **3D preview** and drag to orbit, slide two fingers to pan, or pinch to z
 
 Matching estimates screen position, tilt and scale. Large viewpoint changes, blank surfaces, repeating tiles, moving objects and lighting changes can prevent a match or cause misalignment. Check the position visually. No physical depth, hidden surfaces or true 3D camera pose are inferred. The pin is local to this open live preview and clears when the camera stops, the view size changes or the preview closes. No video or reference features enter the project file.
 
-**Using a phone without AR**. Allow camera access when prompted. If playback needs a gesture, tap **Play video**. Use **Retry camera** after changing permissions or closing a competing app. If an in-app browser blocks video, save the drawing and use **Copy link** in a standalone browser. The link opens the planner without unsaved edits. Reopen your saved project to continue.
+**Using a phone without AR**. Allow camera access when prompted. If playback needs a gesture, tap **Play video**. Use **Retry camera** after changing permissions or closing a competing app. If an in-app browser blocks video, save the drawing before switching. Try **Open in new tab**, or choose **Copy link** and paste it into Chrome or Safari. A page that forbids the camera can still offer the system photo picker. The link opens the planner without unsaved edits. Reopen your saved project to continue.
 
 **Take photo** or **Choose photo** lets you align the 3D preview manually over a still image when live video is unavailable. The picker accepts JPEG, PNG or WebP up to 20 MB. Images are temporary and stay out of project files. Use **Remove photo** to clear the backdrop or **Start camera** to replace it with live video. Enter real measurements by hand. Zoom and drag only change the preview. Use a live stream to pin a view.
 

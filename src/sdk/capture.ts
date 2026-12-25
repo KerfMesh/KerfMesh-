@@ -37,10 +37,19 @@ export function cameraSignal(view:AbortSignal,host:AbortSignal){
   host.addEventListener('abort',release)
   return joined.signal
 }
-export function cameraHelp(error:unknown){
+// Embedded hosts may deny the camera regardless of the site's permission.
+// Only use a definite denial as a hint after a failed camera request.
+type CameraPolicy={allowsFeature:(name:string)=>boolean}
+export function hostBlocksCamera(doc:Document){
+  const policies=doc as Document&{permissionsPolicy?:CameraPolicy;featurePolicy?:CameraPolicy}
+  try{return (policies.permissionsPolicy??policies.featurePolicy)?.allowsFeature('camera')===false}
+  catch{return false}
+}
+export function cameraHelp(error:unknown,blockedByHost=false){
+  if(blockedByHost)return 'Live camera blocked by this page. Open the planner in your browser or use a photo here.'
   switch((error as Error|undefined)?.name){
    case 'NotAllowedError':case 'SecurityError':
-    return 'Camera access blocked. Allow camera access for this site and your browser, then retry.'
+    return 'Camera access blocked. Allow the browser to use your camera, allow this site, then retry.'
    case 'NotReadableError':case 'AbortError':
     return 'Camera could not start. Close other camera apps and retry.'
    case 'NotFoundError':case 'OverconstrainedError':
