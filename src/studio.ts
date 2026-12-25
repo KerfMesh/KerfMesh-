@@ -3,7 +3,7 @@ import { entryLoader } from './workspace/entry-loader'
 import { ProjectError } from './sdk/addin-project'
 import { startup } from './workspace/startup'
 import { mount, unmount } from 'svelte'
-import type { Manifest,Entry } from './sdk/studio'
+import type { Manifest,Entry,AgentLoader } from './sdk/studio'
 import { Suite } from './workspace/suite.svelte'
 import PanelHost from './workspace/PanelHost.svelte'
 import './viewer/style.css'
@@ -31,7 +31,11 @@ const modules=import.meta.glob<Entry>('./addins/*/entry.ts')
 // A distinct local entry specifier avoids reusing a failed module-map key.
 const alternates=import.meta.glob<Entry>('./addins/*/entry.ts',{query:'?retry'})
 const manifests=import.meta.glob<Manifest>('./addins/*/manifest.ts',{eager:true,import:'default'})
+const vocabularies=import.meta.glob<{default:import('./sdk/studio').AgentVocabulary}>('./addins/*/agent.ts')
+const agents=new Map<string,AgentLoader>()
 for(const [path,meta] of Object.entries(manifests)) {
+  const vocabulary=vocabularies[path.replace('/manifest.ts','/agent.ts')]
+  if(vocabulary)agents.set(meta.id,vocabulary)
   const key=path.replace('/manifest.ts','/entry.ts')
   const load=entryLoader(modules[key],alternates[key])
   suite.add({meta,mount:async({target},studio,project)=>{
@@ -41,6 +45,6 @@ for(const [path,meta] of Object.entries(manifests)) {
     return entry.openProject(target,studio,project)
   }})
 }
-const hub=mount(PanelHost,{target:root,props:{suite}})
+const hub=mount(PanelHost,{target:root,props:{suite,agents}})
 void suite.show(startup(location.search,suite.packages.filter(p=>suite.status(p.meta)==='Enabled').map(p=>p.meta.id)))
 if(import.meta.hot)import.meta.hot.dispose(()=>{void suite.workspace.close();void unmount(hub)})

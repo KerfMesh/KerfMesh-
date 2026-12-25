@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] v113 · Add a shared assistant with local measurements, reviewed changes, Undo, optional provider buttons and server-enforced cloud limits for Interior Designer and Duct Planner.
+- [ ] Verify a live Workers AI call with the account binding and signed-in user. Qualify model translations, run locks and quota exhaustion with production telemetry.
+
 - [x] v112 · Add six Interior Designer and five Duct Planner pages, open the relevant view or calculation from each and include all eleven pages in the public sitemap.
 
 - [x] v111 · Owner-only user directory, sessions, app usage, manual plan and access controls, native Excel export and privacy notice.

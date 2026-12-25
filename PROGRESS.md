@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v113 · KerfMesh Assistant for both planners
+
+The new on-demand AI button loads the current add-in's command vocabulary. It prepares model-validated input proposals through E22, asks for separate Apply, and preserves normal Undo. Duct previews include the study results and warnings. Local prompts are private and have no daily quota. Cloudflare Workers AI and optional OpenAI use the [authenticated server](site/agent.mjs) with explicit opt-in, 10 attempts per user and 150 total per UTC day. See the [setup and limits](site/README.md). D1 migration 0007 adds counters. Adjusted the existing v112 budget assertion so missing totals fail the test and pass strict type checking.
+
+62 focused checks passed, including SQL quota enforcement and mocked binding, REST and optional OpenAI transports. Browser fixtures at 360 and 1300 px previewed, applied and undid an 8 m duct with 315 mm diameter and a 6 × 5 m room with a ₹185,000 target. Both rejected repeated no-op edits in the UI. Verified SDK smoke tests, public and hosted builds, and a 30,606-byte compressed Interior entry. Cloud provider credentials were absent. Live inference, physical phones and the full scheduled regression suite remain unverified. No automatic edits, autonomous object creation or route geometry editing.
+
 ### v112 · Feature pages for both planners
 
 Six Interior Designer and five Duct Planner pages link to built-in tools and editable examples. Both planner guides link to their respective pages. The public sitemap lists the homepage, two guides and eleven feature pages. See [regeneration instructions](site/README.md) and [launch tests](tests/feature112.test.ts).

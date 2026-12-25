@@ -171,7 +171,10 @@
  function step(direction:1|-1){history.move(direction);refresh()}
  function bind(){
   host.recovery?.bind(doc.id,()=>serialize(doc))
-  inputs=host.bind({document:doc.id,revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
+  inputs=host.bind({document:doc.id,summary:()=>{
+     if(busyEdit||scanning||measuring)throw Error('Finish the active edit before using the assistant.')
+     return []
+    },revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
     validate:v=>{
      if(scanCommit)return
      const copy=structuredClone(doc);change(copy,v,observation);validate(copy)

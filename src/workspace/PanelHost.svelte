@@ -2,19 +2,34 @@
  import {mount,unmount,onDestroy} from 'svelte'
  import {hosted,session} from './access'
  import Profile from './Profile.svelte'
- import type {Panel} from '../sdk/studio'
+ import type {Panel,AgentLoader,AgentVocabulary,Inputs} from '../sdk/studio'
  import {entryLoader} from './entry-loader'
  import type {Suite} from './suite.svelte'
 
- let {suite}:{suite:Suite}=$props()
+ let {suite,agents}:{suite:Suite;agents:Map<string,AgentLoader>}=$props()
  type HubModule=typeof import('./Hub.svelte')
+ type Assistant={panel:typeof import('./AgentPanel.svelte')['default'];profile:AgentVocabulary;inputs:Inputs;id:string;name:string}
+ let assistant=$state.raw<Assistant>()
+ let agentError=$state('')
  // Only the active application receives host account controls.
  $effect(()=>{
-  if(!hosted)return
+  const active=suite.sessions.get(suite.active)
+  const loader=active&&agents.get(active.meta.id)
+  if(!hosted&&!loader)return
   const target=suite.panels.get(suite.active)?.querySelector<HTMLElement>('[data-km-toolbar]')
   if(!target)return
-  const profile=mount(Profile,{target})
-  return ()=>{void unmount(profile)}
+  let disposed=false
+  const ask=loader&&active?async()=>{
+   try{
+    const [module,profile]=await Promise.all([import('./AgentPanel.svelte'),loader()])
+    if(disposed)return
+    const inputs=active.studio.inputs
+    if(!inputs)throw Error()
+    assistant={panel:module.default,profile:profile.default,inputs,id:active.meta.id,name:active.meta.name}
+   }catch{if(!disposed)agentError='Could not open the assistant. Please try again.'}
+  }:undefined
+  const profile=mount(Profile,{target,props:{ask}})
+  return ()=>{disposed=true;assistant=undefined;agentError='';void unmount(profile)}
  })
  $effect(()=>{
   if(!hosted)return
@@ -55,6 +70,11 @@
  }
 </script>
 <svelte:window onkeydowncapture={shortcut}/>
+{#if assistant}
+ <assistant.panel inputs={assistant.inputs} profile={assistant.profile} app={assistant.id} name={assistant.name} close={()=>assistant=undefined}/>
+{:else if agentError}
+ <div role="alert">{agentError}<button onclick={()=>agentError=''}>Close</button></div>
+{/if}
 {#if hub}
  <hub.default {suite}/>
 {:else if failed&&suite.page}

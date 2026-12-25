@@ -1,7 +1,8 @@
 <script lang="ts">
- import {session,refreshSession} from './access'
+ import {hosted,session,refreshSession} from './access'
 
- let trigger:HTMLButtonElement,root:HTMLDivElement
+ let {ask}:{ask?:()=>void}=$props()
+ let trigger=$state<HTMLButtonElement>()!,root:HTMLDivElement
  let open=$state(false),checking=$state(false),failed=$state(false)
  let top=$state(0)
  function close(){open=false}
@@ -40,6 +41,8 @@
 </script>
 <svelte:window onpointerdowncapture={outside} onfocusincapture={outside} onkeydowncapture={escape} onresize={close}/>
 <div class="kmProfile" bind:this={root}>
+ {#if ask}<button class="agent-button" aria-label="KerfMesh Assistant" title="KerfMesh Assistant" onclick={()=>{close();ask?.()}}>AI</button>{/if}
+ {#if hosted}
  <button class="avatar" aria-label="Profile" title="Profile" bind:this={trigger}
   aria-expanded={open} aria-controls={open?'km-profile-panel':undefined} onclick={toggle}>
   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -87,8 +90,13 @@
    {#if failed}<div role="alert">Sign-out could not be confirmed. Check My account.</div>{/if}
   </div>
  {/if}
+ {/if}
 </div>
 <style>
+ .kmProfile .agent-button{display:grid;place-items:center;min-width:34px;width:34px;min-height:34px;height:34px;border:1px solid #ffffff50;background:#fff;color:#17181a;border-radius:10px;font:700 14px system-ui;padding:0;cursor:pointer;margin-right:5px}
+ .kmProfile .agent-button:enabled:hover{background:#ddd;color:#111}
+ @media(max-width:440px){.kmProfile .agent-button{min-width:30px;width:30px;margin-right:2px}.kmProfile{padding-left:0}}
+
  .kmProfile{flex:none;margin-left:auto;padding-left:4px;display:flex;align-items:center}
  .kmProfile button.avatar{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;min-width:0;border-radius:50%;background:#ffffff10;color:#fff;border:1px solid #ffffff42;cursor:pointer}
  .kmProfile button.avatar:is(:hover,[aria-expanded=true]){background:#ffffff26;color:white;border-color:#ffffffaa}

@@ -1,3 +1,4 @@
+import {agentRequest} from './agent.mjs'
 import {peopleFilter,peopleReport,observe,managePerson,recordUserApp,sitePerson} from './people.mjs'
 import {directory} from './directory.mjs'
 import {exportUsers} from './workbook.mjs'
@@ -49,7 +50,7 @@ const privacy=`<p>KerfMesh counts workspace page loads and application opens by 
  <p>Site sign-in uses ChatGPT or, when enabled, Google directly. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Each provider has a separate membership. Joining is optional and adds a registration date.</p>
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
- <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Sign in to save a project. Guest editing is available without signing in.</p>
+ <p>Local assistant commands stay on your device. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Sign in to save a project. Guest editing is available without signing in.</p>
  <p><a href="/account">Manage sign-in</a></p>`
 function identity(request){
  const h=request.headers
@@ -108,6 +109,16 @@ export default {
   if((path==='/'||path==='/index.html')&&(read||method==='HEAD')){
    return new Response(read?shell:null,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}})
+  }
+  if(path==='/api/agent'){
+   if(!read&&method!=='POST')return json({error:'Method not allowed'},405)
+   if(!read&&(h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1'))return json({error:'Invalid origin'},403)
+   try{
+    const google=hasGoogleToken(request)&&await googleProfile(request,await configuredClient(env))
+    const id=google?.id||identity(request)
+    if(id&&(await accessState(env.DB,id)).blocked)return json({error:'Account blocked.'},403)
+    return await agentRequest(request,env,id,json)
+   }catch{return json({error:'Assistant unavailable.'},503)}
   }
   if(path==='/privacy'&&read)return page('Privacy',privacy)
   if(['/analytics','/analytics/google','/analytics/users','/analytics/users/manage','/analytics/users.xlsx'].includes(path))return analytics(request,env)

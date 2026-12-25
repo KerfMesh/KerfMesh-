@@ -68,7 +68,7 @@ for(const [slug,key,expected] of interior)test(slug+' opens the intended view or
  })
  assert.equal(actions.join(' '),expected)
  if(key==='kitchen')assert.equal(initial.parts.length,5)
- if(key==='budget')assert.ok(quote(initial).total>0)
+ if(key==='budget')assert.ok((quote(initial).total??0)>0)
  if(key==='plan-2d'||key==='place')assert.equal(initial.parts.length,0)
 })
 for(const [slug,key,task,section,value] of duct)test(slug+' uses the planner calculation and correct controls',()=>{

@@ -55,6 +55,13 @@
   host.recovery?.bind(doc.id,()=>file)
   host.bind({document:doc.id,fields:()=>registry(config,doc.id),read:id=>doc.values[id],
    revision:()=>snap.revision,locate,undo:()=>step(-1),redo:()=>step(1),
+   summary:changes=>{
+    const before=config.calculate(doc),after=config.calculate({...doc,values:{...doc.values,...changes}})
+    const previous=new Map(before.summary)
+    const rows:[string,string][]=after.summary.map(([label,value])=>[label,previous.has(label)?previous.get(label)+' → '+value:value])
+    for(const message of after.warnings)rows.push(['Check',message])
+    return rows
+   },
    validate:changes=>{const copy=structuredClone(doc);model.apply(copy,{changes});model.validate(copy)},
    commit:changes=>view.commit(snap.revision,[{changes}])})
   view.subscribe(()=>{snap=view.snapshot();host.recovery?.changed();host.changed()})

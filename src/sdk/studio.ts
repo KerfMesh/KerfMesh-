@@ -3,7 +3,6 @@ import {permitted,groupEntries} from './input-groups'
 import {Discovery} from './discovery'
 import {linkedEdits} from './linked'
 import type { ApplicationManifest, ApplicationMode } from '../platform'
-
 export type Grant='inputs'|'library'|'worker'|'local-files'|'camera'|'contributions'
 export interface Manifest extends ApplicationManifest {
   project?:import('./addin-project').ProjectFormat
@@ -25,7 +24,9 @@ export interface Field {
   link?:string;scope?:'document'|'tool'|'preference';dependencies?:string[];trackable?:boolean
   choices?:string[]; sensitive?:boolean; permitted?:boolean; readonly?:boolean; description?:string
 }
+export type {AgentLoader,AgentVocabulary} from './agent-profile'
 export interface Binding {
+  summary?(changes:Changes):[string,string][]
   document:string
   revision():number
   fields():Field[]
@@ -135,6 +136,10 @@ export class Inputs {
     if (!this.schema().fields.some(f=>f.id===id)) throw Error('Unknown input')
     return this.source.read(id)
   }
+  summary(p:Proposal){
+    const rows=this.preview(p)
+    return this.source.summary?.(Object.fromEntries(rows.map(r=>[r.field.id,r.to])))??[]
+  }
   propose(changes:Changes):Proposal {
     this.require()
     const {document,revision}=this.schema()
@@ -181,7 +186,6 @@ export class Inputs {
   undo(){this.require();this.source.undo()}
   redo(){this.require();this.source.redo()}
 }
-
 export type {Definition,Provider}
 export class Catalog {
   private pages=new Discovery()
