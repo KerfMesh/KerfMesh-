@@ -8,6 +8,14 @@ Reject an edit that overlaps the sofa with the table. Reject files over
 200 KB, duplicate IDs, unsupported versions and unrecognized finishes.
 Projects are local files. No external assets, uploads or pricing calls.
 
+## Property controls
+
+Open Design and swipe the scene selector on a phone to switch between the room and furniture. Width, depth and height share a row. Position and rotation follow for furniture. Tap a finish swatch, snap angle, measurement source, floor plan, opening or hinge icon to stage a choice. Check the proposed estimate before applying. Cancel discards the proposal. Invalid proposals show the validation message and block Apply.
+
+The controls use the current input descriptors and document binding. Rotation snap remains a room setting even when reached from furniture. Physics pairs related simulation settings, and Budget groups prices and rates. Locate focuses the current choice or input. Run tests/interior_controls.py after building to check the responsive inspector.
+
+## Acceptance checks
+
 Test a 90° cabinet hinge and a 376 mm stroke within 0.01 rad or 1 mm
 for the reference design. A bench in the swept path must stop the hinge.
 Separate changing a pose from changing a design. Check the synthetic

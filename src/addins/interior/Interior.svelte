@@ -1,9 +1,9 @@
 <script lang="ts">
- import {showCut} from './cut-fields'
+ import type {Snippet} from 'svelte'
  import {additional} from './collection/size'
  import {collection,catalogPage} from './stock'
  import {onMount,untrack} from 'svelte'
- import {requestSave,type Studio,type Field,type Inputs,type Proposal,type Panel} from '../../sdk/studio'
+ import {requestSave,type Studio,type Inputs,type Proposal,type Panel} from '../../sdk/studio'
  import {Journal} from '../../sdk/space'
  import type {Result} from '../../sdk/dynamics'
  import {stage} from './draft'
@@ -143,6 +143,20 @@
  const busyEdit=$derived(!!draft||!!preview||running)
  const previewChange=$derived(!!preview&&doc.parts.some(p=>p.id===preview?.id&&p.kind!==preview?.kind))
  const params=$derived(fields(doc))
+ const inspector=()=>import('./InspectorFields.svelte')
+ $effect(()=>{
+  if(tab!=='Design')return
+  if(!selected||(!drawer&&matchMedia('(max-width:900px)').matches))return
+  const frame=requestAnimationFrame(()=>{
+   const active=side?.querySelector<HTMLElement>('.objectStrip [aria-pressed=true]')
+   const strip=active?.parentElement
+   if(active&&strip){
+    strip.scrollLeft=active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2
+    strip.scrollTop=active.offsetTop-(strip.clientHeight-active.offsetHeight)/2
+   }
+  })
+  return ()=>cancelAnimationFrame(frame)
+ })
  const canUndo=$derived.by(()=>{void revision;return history.canUndo})
  const canRedo=$derived.by(()=>{void revision;return history.canRedo})
  const staged=$derived(stage(doc,draft))
@@ -201,7 +215,7 @@
       else {selected=f.target;tab='Design'}
       drawer=true
       const ready=tab==='Physics'?import('./Physics.svelte'):tab==='Budget'?import('./Budget.svelte'):Promise.resolve()
-      void ready.then(()=>requestAnimationFrame(()=>side?.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus()),()=>{})
+      void Promise.all([ready,inspector()]).then(()=>requestAnimationFrame(()=>side?.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus()),()=>{})
     }})
  }
  function select(id:string,expand=true){
@@ -451,21 +465,12 @@
  })
 </script>
 <svelte:window onkeydown={keys}/>
-{#snippet field(f:Field)}
- {const v=$derived(draft?.changes[f.id]??read(doc,f.id))}
- <label class="parameter">{f.label}
-  {#if f.type==='choice'}
-    <select disabled={!!preview} data-field={f.id} value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}>
-     {#each f.choices??[] as choice}<option>{choice}</option>{/each}
-    </select>
-  {:else if f.type==='text'}
-    <input disabled={!!preview} data-field={f.id} maxlength="120" type="text" value={String(v)} onchange={e=>edit(f.id,e.currentTarget.value)}/>
-  {:else if f.type==='boolean'}
-    <input disabled={!!preview} data-field={f.id} type="checkbox" checked={!!v} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
-  {:else}
-    <span><input disabled={!!preview} data-field={f.id} type="number" min={f.min} max={f.max} step={f.step} value={Number(v)} oninput={e=>edit(f.id,e.currentTarget.valueAsNumber)}/><small>{f.unit}</small></span>
-  {/if}
- </label>
+{#snippet editor(mode:string,actions?:Snippet)}
+ {#await inspector()}
+  <p role="status">Loading properties…</p>
+ {:then view}
+  <view.default {mode} {params} {doc} {part} changes={draft?.changes} disabled={!!preview} {edit} {actions}/>
+ {:catch}<p role="alert">Properties unavailable. Reopen the panel to retry.</p>{/await}
 {/snippet}
 <div class={['interior',{night}]}>
  {#if scanning}
@@ -587,7 +592,7 @@
    </div>
    <div class="options" bind:this={side}>
     {#if tab==='Design'}
-     <div class="eyebrow"><Icon name="layers" size={16}/> Scene <small>{doc.parts.length} objects</small>
+     <div class="eyebrow sceneHead"><Icon name="layers" size={16}/> Scene <small>{doc.parts.length} objects</small>
       <button class="newRoom" disabled={busyEdit} aria-expanded={manualMenu} onclick={()=>manualMenu=!manualMenu}><Icon name="plus" size={14}/>New room</button>
      </div>
      {#if manualMenu}
@@ -599,15 +604,34 @@
        <button class="wide" onclick={()=>manual(false)}>Measure current room</button>
       </div>
      {/if}
-     <div class="sceneList">
+     <div class="sceneList objectStrip" role="group" aria-label="Select room or furniture">
       <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Room <small>{precision(areas.floor)} m²</small></button>
       {#each doc.parts as item,i}
-       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if thumbnail(item.kind)}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
+       <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if thumbnail(item.kind)}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}<span>{item.kind} {i+1}</span><small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}
      </div>
      <div class="eyebrow">{part?.kind??'Room'} properties
       {#if part}<small>{part.existing?'Existing':money(total.allocation.get(part.id)??0)}</small>{/if}
      </div>
+     {#snippet actions()}
+      <div class="controlrow">
+       <button aria-label="Rotate left" disabled={!!draft||running} onclick={()=>rotate(-90)}><Icon name="undo" size={16}/>90°</button>
+       <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}><Icon name="history" size={15}/>Reset</button>
+       <button aria-label="Rotate right" disabled={!!draft||running} onclick={()=>rotate(90)}><Icon name="redo" size={16}/>90°</button>
+      </div>
+      <div class="controlrow">
+       <button disabled={busyEdit} onclick={()=>arrange(part!)}><Icon name="Move" size={15}/>Move</button>
+       <button disabled={busyEdit} title="New independent copy (D)" onclick={()=>attempt(()=>arrange(duplicate(doc,part!)))}><Icon name="duplicate" size={15}/>Duplicate</button>
+       <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}><Icon name="swap" size={15}/>Replace</button>
+      </div>
+      {#if part&&replacing}
+       {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
+       {#await import('./Replacements.svelte') then picker}
+        <picker.default selected={part.kind} {swap} {thumbnail} disabled={busyEdit}/>
+       {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
+      {/if}
+     {/snippet}
+     {@render editor('Design',part?actions:undefined)}
      <button class="wide" disabled={busyEdit||!!measuring} onclick={openRuler}><Icon name="camera"/>Camera ruler</button>
      {#if !part}
       {#await import('./RoomReport.svelte') then roomReport}
@@ -615,22 +639,6 @@
       {:catch}<p role="alert">Room report unavailable. Try again.</p>{/await}
      {/if}
      {#if part}
-      <div class="controlrow">
-       <button aria-label="Rotate left" disabled={!!draft||running} onclick={()=>rotate(-90)}>−90°</button>
-       <button aria-label="Reset rotation" disabled={!!draft||running} onclick={()=>rotate(-(focus?.rotation??0))}><Icon name="history" size={15}/>Reset</button>
-       <button aria-label="Rotate right" disabled={!!draft||running} onclick={()=>rotate(90)}>+90°</button>
-      </div>
-      <div class="controlrow">
-       <button disabled={busyEdit} onclick={()=>arrange(part!)}><Icon name="Move" size={15}/>Move</button>
-       <button disabled={busyEdit} title="New independent copy (D)" onclick={()=>attempt(()=>arrange(duplicate(doc,part!)))}><Icon name="duplicate" size={15}/>Duplicate</button>
-       <button disabled={busyEdit} aria-expanded={replacing} onclick={()=>replacing=!replacing}><Icon name="swap" size={15}/>Replace</button>
-      </div>
-      {#if replacing}
-       {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
-       {#await import('./Replacements.svelte') then picker}
-        <picker.default selected={part.kind} {swap} {thumbnail} disabled={busyEdit}/>
-       {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
-      {/if}
       {#if host.camera||host.tracker}
        <button class="wide" disabled={busyEdit} onclick={()=>openScan(true)}><Icon name="camera" size={15}/>Place in camera</button>
       {/if}
@@ -659,29 +667,9 @@
         <button disabled={busyEdit} onclick={()=>arrange(align(doc,part!,direction))}>{direction}</button>
        {/each}</div>
       </details>
-      {@render field(params.find(f=>f.id==='snapAngle')!)}
-     {/if}
-     {#each params.filter(f=>f.target===selected&&!['Simulation','Budget'].includes(f.path[1])&&
-       (f.path[2]!=='Recess'||showCut(f.id,String(draft?.changes['room.shape']??doc.room.shape)))&&
-       ((draft?.changes['room.openings']??doc.room.openings)||!['room.openingType','room.hinge'].includes(f.id))&&
-       ((draft?.changes['room.openingType']??doc.room.openingType)!=='Window only'||(f.path[2]!=='Door'&&f.id!=='room.hinge'))&&
-       ((draft?.changes['room.openingType']??doc.room.openingType)!=='Door only'||f.path[2]!=='Window')&&
-       ((draft?.changes['room.openings']??doc.room.openings)||!['Door','Window'].includes(f.path[2]))&&
-       (f.id!=='room.useColours'||doc.room.wallTone)).sort((a,b)=>Number(/\.(source|uncertainty)$/.test(a.id))-Number(/\.(source|uncertainty)$/.test(b.id))) as f (f.id)}
-      {#if f.id.endsWith('.source')}<div class="eyebrow">Measurement record</div>
-       {#if (part??doc.room).observations}<p>Source and uncertainty below apply only to dimensions without a scan or ruler reading.</p>{/if}
-      {/if}
-      {#if f.id==='room.cutWidth'}<p>Leave 0.5 m beside the cut. Offsets start at the left or back wall. Staging rug omitted.</p>{/if}
-      {#if f.id==='room.doorWidth'}<div class="eyebrow">Back wall · Door</div>{/if}
-      {#if f.id==='room.windowWidth'}<div class="eyebrow">Left wall · Window</div>{/if}
-      {@render field(f)}
-      {const record=$derived((part??doc.room).observations?.[f.id.split('.')[1]])}
-      {#if record}<small>{record.source} · Approximate · {#if record.referenceM>0}{Math.round(record.referenceM*1000)} mm reference ·{/if} {new Date(record.at).toLocaleDateString()} · Uncertainty unknown</small>{/if}
-     {/each}
-     {#if part}
       <p>Nearest clearance · {precision(margins*1000)} mm to {clearance(doc,part).label}</p>
       <div class="controlrow">
-       <button disabled={busyEdit} onclick={()=>transact(d=>{unlink(d,selected);d.parts=d.parts.filter(i=>i.id!==selected)})}>Remove</button>
+       <button disabled={busyEdit} onclick={()=>transact(d=>{unlink(d,selected);d.parts=d.parts.filter(i=>i.id!==selected)})}><Icon name="clear" size={16}/>Remove</button>
       </div>
       <button class="wide" disabled={!!draft||!!preview} onclick={()=>setTab('Physics')}>Test {part.kind.toLowerCase()} physics →</button>
      {/if}
@@ -689,7 +677,7 @@
      {#await import('./Physics.svelte')}
       <p role="status">Loading physics…</p>
      {:then physics}
-      <physics.default {doc} {images} {providerId} {part} {selected} {targetName} {params} {field} draft={!!draft}
+      <physics.default {doc} {images} {providerId} {part} {selected} {targetName} {editor} draft={!!draft}
        {running} {proposal} {result} {pose} {displaced} {status} bind:picking {pickTarget} {test} {resetStudy} {applyPosition}/>
      {:catch}<p role="alert">Physics unavailable. Reopen the panel to retry.</p>{/await}
     {:else}
@@ -697,7 +685,7 @@
       <p>Loading estimate…</p>
      {:then budget}
       {#key revision}
-       <budget.default {host} {doc} {part} {params} {field} {revision} {applyRates} choose={edit} bind:rates draft={busyEdit} signal={host.signal}/>
+       <budget.default {host} {doc} {part} {editor} {revision} {applyRates} choose={edit} bind:rates draft={busyEdit} signal={host.signal}/>
       {/key}
      {:catch}
       <p role="alert">Budget unavailable. Reopen the panel to retry.</p>
@@ -705,9 +693,10 @@
     {/if}
    </div>
    {#if draft}
-    <div class="pending">Proposed · {staged?.label}
+    <div class="pending">
+     <span role="status">{staged?.valid?'Proposed · ':''}{staged?.label}</span>
      <div class="controlrow"><button onclick={cancel}><Icon name="close" size={15}/>Cancel</button>
-     <button class="primaryKM" onclick={()=>attempt(()=>inputs.apply(draft!))}><Icon name="check" size={15}/>Apply changes</button></div>
+     <button class="primaryKM" disabled={!staged?.valid} onclick={()=>attempt(()=>inputs.apply(draft!))}><Icon name="check" size={15}/>Apply changes</button></div>
     </div>
    {:else}
     <button class="summary" onclick={()=>setTab('Budget')}>Room estimate <b>{money(total.total)}</b></button>

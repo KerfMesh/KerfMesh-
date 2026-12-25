@@ -1,14 +1,13 @@
 <script lang="ts">
  import {requestSave,type Studio} from '../../sdk/studio'
  import type {Snippet} from 'svelte'
- import type {Field} from '../../sdk/studio'
  import {product} from './stock'
  import {quote,takeoff,type Item,type Design} from './design'
  import {money,precision,download} from './format'
  import {rateFile,shortlist,type Review} from './pricing'
  import {csv,inventory,finishOptions} from './quote'
- let {host,doc,part,params,field,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
-  host:Studio;doc:Design;part?:Item;params:Field[];field:Snippet<[Field]>;revision:number
+ let {host,doc,part,editor,revision,applyRates,choose,rates=$bindable(),draft,signal}:{
+  host:Studio;doc:Design;part?:Item;editor:Snippet<[string]>;revision:number
   choose:(id:string,value:string)=>void
   applyRates:(review:Review,snapshot:Design,revision:number)=>void
   rates:boolean;draft:boolean;signal:AbortSignal
@@ -55,6 +54,11 @@
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
           {#if total.missing.length}<p role="alert">Missing rates for {total.missing.join(', ')}. Totals are incomplete.</p>{/if}
+     <div class="eyebrow">Budget settings</div>
+     {@render editor('Budget')}
+     <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>
+     {#if rates}{@render editor('Rates')}{/if}
+     <p>Discount applies to materials and services. Contingency follows discount. Tax applies last. Excludes staging decor, lighting and curtains.</p>
      <details class="schemes" bind:open={schemes}>
       <summary>Room finish schemes</summary>
       {#if schemes}
@@ -138,19 +142,14 @@
        {/each}
       </details>
      {/each}
-     <div class="eyebrow">BUDGET SETTINGS</div>
-     {#each params.filter(f=>f.path[1]==='Budget') as f}{@render field(f)}{/each}
-     <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>
-     {#if rates}{#each params.filter(f=>f.path[1]==='Rates') as f}{@render field(f)}{/each}{/if}
-     <p>Discount applies to materials and services. Contingency follows discount. Tax applies last. Excludes staging decor, lighting and curtains.</p>
 <style>
  .schemes{padding:10px 0;border-block:1px solid #ddd;margin:10px 0;font-size:13px}
  .schemes summary{padding:6px 0;font-weight:600;font-size:14px}
  .schemes summary::before{margin-right:8px}
  @media print{.schemes{display:none}}
  .rateActions{display:flex;gap:6px}
- .rateActions button{flex:1;justify-content:center;border:1px solid #ccc;min-height:40px}
- section{background:#f5f5f4;padding:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+ .rateActions button{min-width:0;padding-inline:4px;white-space:normal;flex:1;justify-content:center;border:1px solid #ccc;min-height:40px}
+ section{display:block;background:#f5f5f4;padding:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
  .origin{overflow-wrap:anywhere}
  summary{cursor:pointer}
  summary::before{content:'+'}
@@ -162,7 +161,7 @@
  .supplier{white-space:normal!important;justify-content:space-between!important;text-align:left;overflow-wrap:anywhere}
  .supplier small{display:block}
  .finishes{padding:12px 0;border-block:1px solid #ddd;margin:12px 0}
- .finishes .wide{justify-content:space-between;text-align:right;margin:4px 0;font-size:14px}
+ .finishes .wide{white-space:normal;justify-content:space-between;text-align:right;margin:4px 0;font-size:14px}
  .finishes .wide[aria-pressed=true]{opacity:1}
  .finishes small{display:block;white-space:normal}
 </style>

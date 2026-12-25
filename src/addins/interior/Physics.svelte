@@ -1,16 +1,15 @@
 <script lang="ts">
  import type {Snippet} from 'svelte'
- import type {Field} from '../../sdk/studio'
  import type {Result} from '../../sdk/dynamics'
  import {clearance,hasDoor,type Design,type Item} from './design'
  import type {Pose} from './scene'
  import {directions,type Direction} from './directions'
  import {precision} from './format'
  import Icon from '../../sdk/ui/Glyph.svelte'
- let {doc,images,providerId,part,selected,targetName,params,field,draft,running,proposal,result,pose,displaced,status,
+ let {doc,images,providerId,part,selected,targetName,editor,draft,running,proposal,result,pose,displaced,status,
   picking=$bindable(),pickTarget,test,resetStudy,applyPosition}:{
   doc:Design;images:Record<string,string>;providerId:string;part?:Item;selected:string;targetName:string
-  params:Field[];field:Snippet<[Field]>;draft:boolean;running:boolean;proposal?:Item;result?:Result;pose?:Pose;displaced?:Item;status:string
+  editor:Snippet<[string]>;draft:boolean;running:boolean;proposal?:Item;result?:Result;pose?:Pose;displaced?:Item;status:string
   picking:boolean;pickTarget:(id:string)=>void;test:(kind:Pose['kind']|Direction)=>void;resetStudy:()=>void;applyPosition:()=>void
  }=$props()
  const studyGap=$derived(part?clearance(doc,displaced??part):undefined)
@@ -59,9 +58,7 @@
      {#if result}<p>{result.engine} · {result.hz} Hz · {result.frames.length} frames</p>{/if}
      {#if part}
       <div class="eyebrow">Simulation settings</div>
-      {#each params.filter(f=>f.path[1]==='Simulation'&&f.target===selected) as f (f.id)}
-       {@render field(f)}
-      {/each}
+      {@render editor('Physics')}
       <p>Illustrative mass and force. Push for {part.duration} s with friction {part.friction}. Only {targetName} slides. Rotation stays fixed. Other components act as obstacles.</p>
       {#if studyGap}<p>{displaced?'Preview':'Nearest'} clearance · {precision(Math.max(0,studyGap.gap)*1000)} mm to {studyGap.label}</p>{/if}
      {:else}

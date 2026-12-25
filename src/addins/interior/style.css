@@ -153,8 +153,8 @@
  .interior .atelier{flex-direction:row}
  .interior .stage{order:0}
  .interior .expanded [role=navigation]{display:flex}
- .interior .inspector{width:205px;height:100%;border-left:1px solid var(--rule)}
- .interior .inspector.drawer{position:static;width:205px;height:100%}
+ .interior .inspector{width:clamp(248px,34vw,280px);height:100%;border-left:1px solid var(--rule)}
+ .interior .inspector.drawer{position:static;width:clamp(248px,34vw,280px);height:100%}
  .interior .inspector:not(.drawer) .options{display:block}
  .interior .inspector:not(.drawer) .pending{display:block}
  .interior .options{padding:0 8px}
@@ -196,7 +196,7 @@
  .interior .sceneList small{font-size:11px}
 }
 .interior .targetCard{display:flex;width:100%;padding:9px 12px;gap:12px;background:#f6f5f2;border:1px solid var(--rule);justify-content:flex-start;text-align:left}
-.interior .targetCard span{display:grid;gap:4px;flex:1}
+.interior .targetCard span{min-width:0;white-space:normal;overflow-wrap:anywhere;display:grid;gap:4px;flex:1}
 .interior .targetCard b{font-size:15px}
 .interior .targetCard img{width:62px;height:47px;object-fit:contain}
 .interior .pushGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -226,7 +226,7 @@
 .interior .inspector .parameter{font-weight:500;line-height:1.35;border-bottom:1px solid #eceef0;min-height:46px;margin:0;padding:5px 0;overflow-wrap:anywhere}
 .interior .parameter :is(input,select){background:#f3f4f6;border:1px solid transparent;border-radius:9px;font-size:14px;min-height:36px;color:#191b1f}
 .interior .parameter select{appearance:auto;cursor:pointer;text-overflow:ellipsis}
-.interior .parameter input:focus,.interior .parameter select:focus{background:white;outline:2px solid #383d45;outline-offset:-2px}
+.interior .parameter input:focus{background:white;outline:1px solid #7e8791;outline-offset:-1px;box-shadow:0 0 0 3px #63728514}
 .interior .parameter input[type=checkbox]{appearance:none;cursor:pointer;display:grid;align-items:center;justify-items:center;padding:0;width:46px;margin:0;background:none}
 .interior .parameter input[type=checkbox]::before,.interior .parameter input[type=checkbox]::after{content:"";grid-area:1/1;width:38px;height:22px;background:#cdd1d6;border-radius:22px}
 .interior .parameter input[type=checkbox]::after{background:white;box-shadow:0 1px 3px #0003;width:16px;height:16px;transform:translateX(-8px)}
@@ -258,4 +258,40 @@
 @media(max-height:520px) and (orientation:landscape){
  .interior .inspector .controlrow button svg{display:none}
  .interior .inspector .controlrow{flex-wrap:wrap}
+}
+
+/* Keep the active room or object in reach above its measurements. */
+.interior .inspector .options{padding-inline:14px;scroll-padding-block:10px 22px}
+.interior .options .sceneHead{margin:7px 0}
+.interior .inspector .sceneHead button.newRoom{min-height:40px}
+.interior .objectStrip{display:flex;position:relative;gap:5px;overflow:auto;scrollbar-width:thin;scroll-snap-type:x proximity;padding:1px 0 4px}
+.interior .objectStrip button,.interior .objectStrip button:first-child{flex:none;width:auto;max-width:78%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 6px;justify-items:start;padding:5px 9px;min-height:48px;scroll-snap-align:center;background:#f4f5f6;font-size:12px;border-radius:10px}
+.interior .objectStrip :is(img,svg){grid-row:1/3;align-self:center}
+.interior .objectStrip button[aria-pressed=true]{background:#edeff1;box-shadow:inset 0 0 0 1px #343940}
+.interior .objectStrip button span,.interior .objectStrip button small{grid-column:2;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin:0}
+.interior .objectStrip button small{font-size:11px}
+.interior .objectStrip+.eyebrow{padding-top:0;border:none;margin:9px 0 8px;overflow-wrap:anywhere}
+.interior .inspector .parameter input[type=checkbox]{flex:none}
+.interior .pending{overflow-wrap:anywhere}
+.interior .inspector .wide{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:901px) and (min-height:521px){
+ .interior .objectStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:158px;scroll-snap-type:y proximity}
+ .interior .objectStrip button,.interior .objectStrip button:first-child{width:100%;max-width:none;min-width:0}
+}
+.interior .pending .controlrow button{min-height:42px}
+@media(max-width:900px) and (min-height:521px), (max-width:900px) and (orientation:portrait){
+ .interior .inspector.drawer{height:54dvh}
+ .interior .inspector.drawer:focus-within{min-height:min(330px,78dvh)}
+ .interior .inspector .options{padding-inline:12px}
+ .interior .inspector .summary,.interior .inspector .pending{padding-block:8px}
+ .interior .inspector .pending .controlrow{margin-top:5px}
+ .interior .inspector .pending .primaryKM{flex:1.5}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .interior .inspector .options{padding-inline:8px}
+ .interior .inspector .pending{padding:5px 64px 5px 8px}
+ .interior .inspector .pending .controlrow button{white-space:normal}
+ .interior .inspector .parameter input:not([type=checkbox]){font-size:16px;min-height:44px}
+ .interior .inspector .parameter input[type=checkbox]{width:44px}
+ .interior .inspector .pending .controlrow{margin-top:3px}
 }

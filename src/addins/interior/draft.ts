@@ -9,6 +9,6 @@ export function stage(doc:Design,draft?:Proposal){
   change(copy,draft.changes)
   validate(copy)
   const finishes=Object.keys(draft.changes).some(id=>id.endsWith('.finish'))
-  return {label:money(quote(copy).total),view:finishes?copy:undefined}
- }catch(e){return {label:(e as Error).message,view:undefined}}
+  return {valid:true,label:money(quote(copy).total),view:finishes?copy:undefined}
+ }catch(e){return {valid:false,label:(e as Error).message,view:undefined}}
 }

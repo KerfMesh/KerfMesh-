@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] v117 · Group related Interior properties, illustrate choices, and simplify mobile object selection, simulation and cost editing.
+
 - [x] v116 · Simplify chat focus, align pipe measurements and first direction arrows, and group the 3D and hood controls for phones.
 
 - [x] v115 · Add Command and Agent tabs, design insights, follow-up adjustments, per-design session history and a bottom-right launcher. Share line icons and input styling across planner controls.

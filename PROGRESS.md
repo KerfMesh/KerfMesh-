@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v117 · Interior Designer property controls
+
+Design now puts dimensions and position first, with a swipeable scene selector on mobile. Labelled controls illustrate floor plans, openings, hinges, snap angles, measurement sources and finish swatches. Physics and Budget share the responsive editor. The groups use existing registered fields with draft values, Apply, Cancel, Locate and Undo. Invalid proposals disable Apply. No new dependencies, pricing rules or file format changes.
+
+149 focused tests passed, including [binding coverage and conditional fields](tests/inspector117.test.ts). The [offline browser test](tests/interior_controls.py) passed at 320, 360 and 390 px in portrait, 800 px in landscape and 1280 px on desktop. Both builds and the SDK examples passed. The compressed Interior entry measured 29,165 bytes. Physical keyboards, phone hardware and the scheduled full regression remain unverified.
+
 ### v116 · Mobile drawing controls and chat focus
 
 The assistant uses a single rounded focus cue with regular text and a smaller composer in short viewports. In Site drawing, Pipe pairs diameter or side with length. Rectangle retains both section dimensions. Four labelled plan arrows select the first direction using the existing nextWay binding. Add and Undo remain separate actions. View controls group rotation, zoom and presets, and hood dimensions use two columns. No changes to drawing calculations, file formats or agent providers.
