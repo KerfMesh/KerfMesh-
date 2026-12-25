@@ -59,6 +59,21 @@ Run `node --import tsx scripts/duct-audit.mjs 50000` for deterministic generated
 
 The 50,000-case run covered 225,000 faces and 6,250 round openings. Maximum area differences were below 0.0000002 m² for DXF and 0.000015 m² for corrected display meshes. This is internal numerical verification. Receiving CAD compatibility, supplier prices and fabrication fit need independent review.
 
+## Validation on 25 December 2026
+
+[KerfMesh v98](https://github.com/KerfMesh/KerfMesh-/commit/0801a8eea7d9769996e877a02cc6a92f77a0f3e0) opened at the public root with Duct run selected. The plan showed 1.201, 5 and 1.201 m, totalling 7.402 m. The build completed with zero Svelte diagnostics and passed the SDK packaging and smoke checks. Interior entry size was 30,361 bytes compressed, within its 30 KiB limit. The focused run passed 145 tests. The scheduled full regression was outside this run.
+
+The [workspace exercise](../../../scripts/workspace-soak.mjs) used synthetic projects, two study views, undo and redo, checkpoint recovery, reopen and cleanup. Each cycle included Interior, Cabinet and Duct. The runs overlapped in time. Each started with the indicated revision.
+
+| Starting revision | Duration in seconds | Cycles | Project checks | Longest cycle |
+| --- | ---: | ---: | ---: | ---: |
+| [v94](https://github.com/KerfMesh/KerfMesh-/commit/62796c08d11ca814a65704f3872a73bb9eb9be50) including hood and straight modes | 3078 | 615 | 1845 | 421 ms |
+| v98 including transition and mixed estimates | 1450 | 483 | 1449 | 246 ms |
+
+Both processes exited successfully. The 3,294 checks included 1,098 Duct reopen comparisons. The isolated storage was empty after each project. These are repeated lifecycle tests, with no customer data or production saves.
+
+An offscreen Mesa OpenGL ES 3.2 check compiled the [spatial shaders](../../sdk/spatial.ts) and rendered the application meshes in 1,288 synthetic views. Cases included wall and ceiling runs, a hood, a rectangular fitting and the sample route. Each disappeared when the virtual camera turned away, returned to the same pixels at its original pose and occupied fewer pixels at greater distance. The browser test used the software fallback. Physical camera alignment, drift, occlusion and saved room relocalisation remain open.
+
 ## Room layout
 
 **Planned extension** · [Hood and canopy design](HOOD_CANOPY.md) covers [live 3D pipe placement on walls and ceilings](HOOD_CANOPY.md#live-3d-camera-placement), canopy sizing, offset fittings, network calculations, costing and shop drawings. See the [delivery roadmap](../../../ROADMAP.md#duct-planner). The following sections describe the current preview.
