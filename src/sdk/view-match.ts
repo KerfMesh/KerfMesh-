@@ -58,7 +58,20 @@ function corners(smooth:Uint8Array,w:number,h:number){
 function isCorner(score:Float32Array,s:number,i:number,w:number){
  return s>1000&&s>score[i-1]&&s>=score[i+1]&&s>score[i-w]&&s>=score[i+w]
 }
-function describe(candidates:number[],smooth:Uint8Array,w:number){
+// Cache two rotated reference descriptors to recognise a tilted phone on return.
+// All coordinates still refer to the original pin. Never update it from the live frame.
+function rotated(angle:number){
+ const c=Math.cos(angle),s=Math.sin(angle)
+ return samples.map((_,i)=>i%2?Math.round(s*samples[i-1]+c*samples[i]):Math.round(c*samples[i]-s*samples[i+1]))
+}
+const angles=[rotated(.245),rotated(-.245)]
+function variants(frame:Frame,ref:Feature[]){
+ const {width:w,height:h}=frame
+ const smooth=blur(frame.pixels,w,w*h)
+ const indices=ref.filter(({x,y})=>x>=14&&y>=14&&x<w-14&&y<h-14).map(({x,y})=>x+y*w)
+ return angles.map(pattern=>describe(indices,smooth,w,pattern))
+}
+function describe(candidates:number[],smooth:Uint8Array,w:number,pattern=samples){
  const used=new Uint8Array(smooth.length),out:Feature[]=[]
  for(const i of candidates){
   if(used[i])continue
@@ -66,7 +79,7 @@ function describe(candidates:number[],smooth:Uint8Array,w:number){
   const bits=new Int32Array(5)
   for(let j=0;j<160;j++){
    const p=4*j
-   if(smooth[i+samples[p]+w*samples[p+1]]>smooth[i+samples[p+2]+w*samples[p+3]])
+   if(smooth[i+pattern[p]+w*pattern[p+1]]>smooth[i+pattern[p+2]+w*pattern[p+3]])
     bits[j>>5]|=1<<(j&31)
   }
   out.push({x:i%w,y:Math.floor(i/w),bits})
@@ -179,6 +192,7 @@ function difference(a:Pose,b:Pose,w:number,h:number){
 }
 export class ViewMatcher {
  private reference?:Feature[]
+ private tilted:Feature[][]=[]
  private width=0
  private height=0
  private last?:Pose
@@ -189,13 +203,22 @@ export class ViewMatcher {
   if(!this.reference){
    // Check that this view can even match itself unambiguously.
    if(!register(correspond(features,features),w,h))return {kind:'weak'}
+   this.tilted=variants(frame,features)
    this.reference=features;this.width=w;this.height=h
    this.visible=true;this.last=identity
    return {kind:'matched',pose:identity}
   }
   if(this.width!==w||this.height!==h)throw Error('View dimensions changed')
-  const pose=register(correspond(this.reference,features),w,h)
+  let pose=register(correspond(this.reference,features),w,h)
+  if(!pose)pose=this.tryTilt(features)
   return this.accept(pose)
+ }
+ private tryTilt(features:Feature[]){
+  if(features.length<8)return
+  for(const ref of this.tilted){
+   const pose=register(correspond(ref,features),this.width,this.height)
+   if(pose&&Math.abs(pose.b)>.08)return pose
+  }
  }
  private accept(pose?:Pose):ViewResult{
   const delta=pose&&this.last?difference(this.last,pose,this.width,this.height):Infinity

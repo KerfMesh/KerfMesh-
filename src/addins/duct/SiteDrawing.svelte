@@ -6,17 +6,17 @@
  import type {StudyDoc} from '../../sdk/studies'
  import CameraPlacement from '../../sdk/ui/CameraPlacement.svelte'
  import Orbit from './Orbit.svelte'
- import SitePlan from './SitePlan.svelte'
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
  let {doc,set,studio}:{doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
  const s=$derived(drawing(doc))
  const showExample=$derived(!s.parts.length&&!doc.room&&s.v.column==='Off')
  const geometry=$derived(siteMesh(s))
  function example(){
   set(shopExample(doc))
-  view='3D'
+  view='3D';panel='Hood'
  }
  function update(changes:Changes){
   if(!studio.inputs)throw Error('Open this drawing before editing.')
@@ -24,45 +24,41 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools {doc} {s} set={update}/>
+ <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel/>
 {/snippet}
 {#snippet tracked(fallback:(e:unknown)=>void)}
  {#key [s.v.width,s.v.depth,s.v.height].join('/')}
   <SiteTracking tracker={studio.tracker!} {s} {fallback} {set}>{@render tools()}</SiteTracking>
  {/key}
 {/snippet}
-<section>
+<section data-km-compact>
  <div class="row">
   <strong>Site drawing</strong>
   {#each ['Plan','3D','Place in camera'] as label}
    <button aria-pressed={view===label} onclick={()=>view=label}>{label}</button>
   {/each}
  </div>
- {#if showExample&&view!=='Place in camera'}
-  <div class="row sample">
-   <button onclick={example}>Try shop example</button>
-   <p>Load a 6 × 4 m room with a column, hood and grill. Undo restores your settings.</p>
-  </div>
- {/if}
  {#if view==='Place in camera'}
   <CameraPlacement appLink="/?app=kerfmesh.duct&site=start" camera={studio.camera} tracked={studio.tracker?tracked:undefined}
    model={()=>geometry} fields={[]} value={id=>Number(doc.values[id])} edit={(id,n)=>set({[id]:n})}>
    {@render tools()}
   </CameraPlacement>
  {:else}
-  {#if view==='Plan'}
-   {@render tools()}
-   <SitePlan {s}/>
-  {:else}<Orbit {doc} {geometry}/>{/if}
-  <p>Endpoint · {s.end[0].toFixed(3)} m from left · {s.end[2].toFixed(3)} m from back · {s.level.toFixed(3)} m high</p>
-  {#if view==='3D'}{@render tools()}{/if}
+  {#if view==='3D'}<Orbit {doc} {geometry}/>{/if}
+  {@render tools()}
+ {/if}
+ {#if showExample&&view!=='Place in camera'}
+  <div class="row sample">
+   <button onclick={example}>Try shop example</button>
+   <p>Load a 6 × 4 m room with a column, hood and grill. Undo restores your settings.</p>
+  </div>
  {/if}
  {#if s.supports.length}
   <details>
    <summary>Mounting schedule · {s.supports.length} pairs of rods</summary>
-   <p>Candidate positions from the left and back walls. Nominal rod length to the underside of the duct is {s.v.ceilingGap+s.p.height} mm. Check fittings, brackets, fixings and load capacity on site.</p>
+   <p>Candidate positions from the left and back walls. Rod lengths include the duct height. Check fittings, brackets, fixings and load capacity on site.</p>
    {#each s.supports as h}
-    <p>{h.id} · X {h.x.toFixed(3)} m · Z {h.z.toFixed(3)} m · {h.blockers.length?'Blocked':'Check attachment'}</p>
+    <p>{h.id} · X {h.x.toFixed(3)} m · Z {h.z.toFixed(3)} m · {Math.round(h.dropM*1000+s.p.height)} mm · {h.blockers.length?'Blocked':'Check attachment'}</p>
    {/each}
   </details>
  {/if}
@@ -83,5 +79,5 @@
  button[aria-pressed=true]{background:#182123;color:#fff}
  p{margin:3px 0;color:#535d60;font:13px/1.5 system-ui}
  footer{background:#f2f5f4;padding:12px;border-radius:9px}
- @media(max-width:520px){strong{width:100%}button{flex:auto}section{padding:10px}}
+ @media(max-width:520px){strong{display:none}button{flex:auto}section{padding:8px;gap:8px}button{padding:6px;min-height:44px}}
 </style>

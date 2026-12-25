@@ -188,4 +188,13 @@
  @media(max-width:374px){
   .modes .rail button{font-size:12px}.modes .numbers{gap:8px}.modes b{font-size:14px}
  }
+ @media(max-width:800px){
+  .modes:has(:global([data-km-compact])) .rail{display:flex;flex-wrap:nowrap;overflow:auto}
+  .modes:has(:global([data-km-compact])) .rail button{white-space:nowrap;padding:6px 10px}
+  .modes:has(:global([data-km-compact])) .rail .tools{flex-wrap:nowrap}
+  .modes:has(:global([data-km-compact])) .desk{gap:8px}
+  .modes:has(:global([data-km-compact])) .controls{grid-row:auto}
+  .modes:has(:global([data-km-compact])) .numbers{display:grid;grid-template-columns:1fr .7fr .9fr 1.25fr;padding:7px 10px;gap:5px}
+  .modes:has(:global([data-km-compact])) .numbers b{font-size:13px}
+ }
 </style>

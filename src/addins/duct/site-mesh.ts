@@ -1,6 +1,6 @@
 import {Skin,add,cross,unit,type Vec} from '../../sdk/spatial'
 import {axes,span,type Hit} from '../../sdk/tracking'
-import {bend,canopyMesh,connect,drawRun,path} from './solid'
+import {bend,canopyMesh,connect,drawRun,type Profile} from './solid'
 import type {Site} from './site-plan'
 
 function block(m:Skin,x:number,y:number,z:number,w:number,h:number,d:number,tone=1){
@@ -31,20 +31,44 @@ function table(m:Skin,s:Site){
  block(m,x,h+.055,z,.8*w,.11,.82*d,.5)
  for(let i=-9;i<=9;i++)block(m,x+i*w*.04,h+.13,z,.014,.04,d*.8,1.15)
 }
+function section(p:Profile,horizontal:Vec,lift:boolean){
+ const out:Vec=lift?unit(cross(horizontal,[0,1,0])):[0,1,0]
+ return {wide:(lift?p.height:p.width)/1000,high:(lift?p.width:p.height)/1000,round:p.round,out}
+}
+function corner(points:Vec[],i:number,p:Profile,horizontal:Vec){
+ const a=points[i-1],end=points[i],b=points[i+1]
+ const lift=a[1]!==end[1]||end[1]!==b[1]
+ const shape=section(p,a[1]!==end[1]?unit(add(b,end,-1)):horizontal,lift)
+ const arc=bend(a,end,b,shape.wide,i===points.length-2?.8:.4)
+ return {shape,arc,short:!arc.length}
+}
+function routePoints(s:Site){
+ const points:Vec[]=[]
+ // Collinear entries share a single sweep, even when the outlet completes a drop.
+ const path=[...s.points]
+ if(s.equipment?.drop)path.push([s.end[0],s.equipment.top,s.end[2]])
+ for(const b of path){
+  const a=points.at(-2),p=points.at(-1)
+  if(a&&p&&Math.hypot(...cross(add(p,a,-1),add(b,p,-1)))<1e-10)points.pop()
+  points.push(b)
+ }
+ return points
+}
 function duct(m:Skin,s:Site){
- const {p,points,end,equipment:e}=s
- if(!e)return path(m,points,p)
- const from=points.at(-2)!,to:Vec=[end[0],e.top,end[2]]
- // The vertical leg ends at an outlet, so no second bend needs a takeout there.
- const arc=bend(from,end,to,p.height/1000,.8)
- const horizontal=[...points.slice(0,-1),arc[0]?.center??end]
- const short=path(m,horizontal,p,.65)
- const out=unit(cross(unit(add(end,from,-1)),[0,1,0]))
- const size={wide:p.height/1000,high:p.width/1000,round:p.round,out}
- for(let j=1;j<arc.length;j++)connect(m,size,arc[j-1],arc[j],.87)
- const a=arc.at(-1)?.center??end
- drawRun(m,{...size,a,b:to,length:span(a,to)})
- return short||!arc.length
+ const points=routePoints(s)
+ let start=points[0],horizontal:Vec=[1,0,0],short=false
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],end=points[i],lift=a[1]!==end[1]
+  if(!lift)horizontal=unit(add(end,a,-1))
+  const turn=i+1<points.length?corner(points,i,s.p,horizontal):undefined
+  const arc=turn?.arc??[]
+  const b=arc[0]?.center??end
+  drawRun(m,{...section(s.p,horizontal,lift),a:start,b,length:span(start,b)})
+  for(let j=1;j<arc.length;j++)connect(m,turn!.shape,arc[j-1],arc[j],.87)
+  if(turn?.short)short=true
+  start=arc.at(-1)?.center??end
+ }
+ return short
 }
 function supports(m:Skin,s:Site){
  for(const l of s.parts)for(const r of l.supports){

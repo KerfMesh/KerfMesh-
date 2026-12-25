@@ -154,3 +154,15 @@ test('sample only live video, limit pending work, ignore late replies and releas
   }
  }
 })
+
+test('tilted phone returns to the original reference after sustained loss',()=>{
+ for(const b of [.26,-.26]){
+  const model=new ViewMatcher(),ref=scene(376)
+  close(model.sample(ref),home)
+  assert.equal(model.sample(scene(912)).kind,'searching')
+  const pose={a:.965,b,x:160*.035+109*b,y:109*.035-160*b}
+  const back=moved(ref,pose)
+  assert.equal(model.sample(back).kind,'searching')
+  close(model.sample(back),pose)
+ }
+})

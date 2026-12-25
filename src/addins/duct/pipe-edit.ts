@@ -1,7 +1,8 @@
+import type {Changes} from '../../sdk/studio'
 import {openStudy,type StudyDoc} from '../../sdk/studies'
 import {spec} from './model'
-import {directions} from './site-fields'
-import {drawing,extend,place,shopExample} from './site-plan'
+import {directions,vertical} from './site-fields'
+import {drawing,extend,place,shopExample,type Site} from './site-plan'
 
 export const shapes=[
  {id:'Round pipe',label:'Round pipe',path:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0'},
@@ -35,4 +36,32 @@ export function launchDuct(query:string,text?:string):StudyDoc{
   doc.values.nextLength=1
  }
  return doc
+}
+
+
+const arrows=['M3 12H21L16 7M21 12L16 17','M12 3V21L7 16M12 21L17 16',
+ 'M21 12H3L8 7M3 12L8 17','M12 21V3L7 8M12 3L17 8']
+export function turns(s:Site){
+ if(!s.prior)return []
+ if(vertical(s.prior)){
+  const straight={name:'Straight',way:s.prior,path:arrows[s.prior==='Up'?3:1]}
+  // A rectangular riser retains its long axis. A further quarter-roll needs a transition.
+  const ways=directions.map((way,i)=>({name:way+' 90°',way,path:arrows[i]}))
+  return [straight,...ways.filter(({way})=>s.p.width===s.p.height||
+   (directions.indexOf(way)-directions.indexOf(s.heading))%2===0)]
+ }
+ return [...joints(s.prior),
+  {name:'Up 90°',way:'Up',path:'M2 19H11Q16 19 16 14V3M11 8L16 3L21 8'},
+  {name:'Down 90°',way:'Down',path:'M2 5H11Q16 5 16 10V21M11 16L16 21L21 16'}]
+}
+export function available(s:Site,way:string){
+ const room=way==='Up'?s.v.height-s.end[1]-s.p.height/2000:s.end[1]
+ return Math.max(0,Math.floor(room*1000+1e-6)/1000)
+}
+export function selectTurn(s:Site,way:string):Changes{
+ if(!vertical(way))return {nextWay:way}
+ const room=available(s,way)
+ const toHood=Math.round((s.end[1]-s.v.rimLevel-s.v.hoodRise/1000)*1000)/1000
+ const target=way==='Down'&&toHood>=.1?toHood:.5
+ return {nextWay:way,nextLength:Math.max(.1,Math.min(room,target))}
 }

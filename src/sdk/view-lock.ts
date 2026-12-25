@@ -8,7 +8,25 @@ export function videoCrop(vw:number,vh:number,w:number,h:number){
 export function viewMatrix(m:Pose,sx:number,sy:number){
  return 'matrix('+[m.a,m.b*sy/sx,-m.b*sx/sy,m.a,m.x*sx,m.y*sy].join(',')+')'
 }
-export type ViewUpdate={kind:'matched';matrix:string}|{kind:'searching'}|{kind:'error';message:string}
+export type ViewUpdate={kind:'matched';matrix:string;holding?:boolean}|{kind:'searching'}|{kind:'error';message:string}
+// Smooth only small errors in the displayed transform. During a brief
+// interruption hold the last pose without integrating motion or updating the pin.
+export function displayPose(){
+ let last:Pose|undefined,at=-Infinity
+ return (now:number,pose?:Pose)=>{
+  if(now-at>450)last=undefined
+  if(!pose)return last&&{pose:last,holding:true}
+  const prev=last
+  if(prev){
+   const change=Math.hypot(pose.x-prev.x,pose.y-prev.y,320*(pose.a-prev.a),320*(pose.b-prev.b))
+   const mix=Math.min(1,.28+change/10)
+   const blend=(key:keyof Pose)=>prev[key]+(pose![key]-prev[key])*mix
+   pose={a:blend('a'),b:blend('b'),x:blend('x'),y:blend('y')}
+  }
+  at=now;last=pose
+  return {pose,holding:false}
+ }
+}
 export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>void){
  const w=video.clientWidth,h=video.clientHeight,vw=video.videoWidth,vh=video.videoHeight
  const scale=320/Math.max(w,h)
@@ -21,6 +39,7 @@ export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>voi
  if(!ctx)throw Error('Preview unavailable')
  const worker=new Worker(new URL('./view-match.worker.ts',import.meta.url),{type:'module'})
  let busy=false,done=false,frameTime=-1,last=performance.now(),sent=last,waiting=false
+ const stable=displayPose()
  const timer=setInterval(sample,100)
  function close(){
   if(done)return
@@ -39,7 +58,7 @@ export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>voi
  function stalled(){
   const now=performance.now()
   if(busy&&now-sent>15000){fail('Matching timed out. Check the preview and pin again.');return true}
-  if(now-last>500&&!waiting){waiting=true;update({kind:'searching'})}
+  if(!waiting&&!stable(now)&&now-last>500){waiting=true;update({kind:'searching'})}
   return false
  }
  function sample(){
@@ -62,8 +81,11 @@ export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>voi
   if(data.kind!=='weak'&&performance.now()-sent>500)return
   waiting=false;last=performance.now()
   if(data.kind==='weak')fail('Too few distinct details. Include a door, shelf or sign and pin again.')
-  else if(data.kind==='searching')update(data)
-  else update({kind:'matched',matrix:viewMatrix(data.pose,w/width,h/height)})
+  else{
+   const visible=stable(last,data.kind==='matched'?data.pose:undefined)
+   if(visible)update({kind:'matched',holding:visible.holding,matrix:viewMatrix(visible.pose,w/width,h/height)})
+   else update({kind:'searching'})
+  }
  }
  worker.onerror=()=>fail()
  worker.onmessageerror=()=>fail()

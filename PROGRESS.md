@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v105 · Mobile duct routing and camera stability
+
+Duct Planner 0.12.0 has five touch tools, one active panel and a plan that accepts a column tap or drag. Camera and 3D modes keep their previews while the column plan opens. Coordinates can be entered in metres. The [site model](src/addins/duct/site-plan.ts) supports up and down elbows, horizontal continuation, schedule elevations, level-specific rod lengths and a top hood connection that only adds the remaining drop. Low ceilings can require lowering the run. Vertical supports, rectangular quarter-roll transitions and alternative hood ports remain open.
+
+Normal camera placement in both apps holds the last valid alignment briefly with a warning, smooths small shifts and checks rotated descriptors against the original view. The model still hides during sustained loss. Matching remains approximate and limited to one active preview. Check physical Android and iOS devices, low-texture ceilings, camera permission and drift on site.
+
+95 focused checks, both builds and SDK checks passed. At 360 px, a column tap and drag updated both coordinates, a 275 mm drop connected to the hood at 2.45 m and a simulated live view recovered after an obstruction and a tilted return. See [mobile and geometry checks](tests/mobile105.test.ts) and [synthetic camera tests](tests/view-match103.test.ts).
+
 ### v104 · Touch navigation
 
 Duct Planner 0.11.1 and Interior Designer 0.29.1 use [shared gestures](src/sdk/view-gestures.ts) to orbit with one finger and pan, zoom or twist with two in the normal camera and photo preview. Move remains available for one-finger placement. Pinning locks manual alignment. Duct 3D uses focal-length zoom and screen offsets to keep zoom centred between the fingers. Interior Room and Lens accept twist within the existing camera limits. Plan and Front stay upright. View motion makes no project edits.

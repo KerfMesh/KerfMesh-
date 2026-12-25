@@ -7,12 +7,13 @@ import {cutout} from '../../sdk/floor'
 import {canopy} from './hood'
 import {crossSection,pricing} from './section'
 import {hangers} from './hangers'
-import {directions,limit} from './site-fields'
+import {directions,limit,vertical} from './site-fields'
 import type {V} from './model'
 
 const delta=[[1,0],[0,1],[-1,0],[0,-1]]
 const round=(x:number)=>Math.round(x*1e6)/1e6
 function advance(a:XYZ,way:string,length:number):XYZ{
+ if(vertical(way))return [a[0],round(a[1]+(way==='Up'?length:-length)),a[2]]
  const [x,z]=delta[directions.indexOf(way)]
  return [round(a[0]+x*length),a[1],round(a[2]+z*length)]
 }
@@ -45,12 +46,13 @@ function outlet(v:V,way:string,p:ReturnType<typeof crossSection>){
  return canopy({...v,holeMode:p.round?'Round':'Rectangle',holeDia:p.width,holeOffset:0,holeFront:0,
   holeWidth:across?p.height:p.width,holeDepth:across?p.width:p.height})
 }
-function equipment(v:V,end:XYZ,way:string,p:ReturnType<typeof crossSection>){
+function equipment(v:V,end:XYZ,way:string,prior:string,p:ReturnType<typeof crossSection>){
  if(v.station==='Run')return
  if(!v.legCount)throw Error('Place a section before the hood.')
+ if(prior==='Up')throw Error('Turn horizontally before connecting down to the top outlet.')
  const hood=outlet(v,way,p)
- const top=v.rimLevel+hood.h/1000,drop=end[1]-top
- if(drop<=p.height/2000)throw Error('Lower the hood rim or reduce the ceiling gap to leave room for a drop.')
+ const top=v.rimLevel+hood.h/1000,drop=round(end[1]-top)
+ checkDrop(prior,drop,p.height)
  const z=end[2]+(hood.d/2-hood.back-hood.depth/2)/1000
  const shell=box('Hood',end[0],z,hood.l/1000,hood.d/1000,v.rimLevel,top)
  const bench=v.station==='Grill'?box('Grill table',end[0],z,v.benchWidth/1000,v.benchDepth/1000,0,v.benchHeight/1000+.15):undefined
@@ -58,9 +60,15 @@ function equipment(v:V,end:XYZ,way:string,p:ReturnType<typeof crossSection>){
  const neck=box('Drop',end[0],end[2],hood.cut!.w/1000,hood.cut!.d/1000,top,end[1])
  return {hood,shell,bench,neck,top,drop}
 }
-function spanData(a:XYZ,b:XYZ,i:number,v:V,objects:Obstruction[],p:ReturnType<typeof crossSection>){
- const lengthM=Math.hypot(b[0]-a[0],b[2]-a[2])
+function spanData(a:XYZ,b:XYZ,i:number,v:V,objects:Obstruction[],heading:string,p:ReturnType<typeof crossSection>){
+ const lengthM=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])
  const massKg=lengthM*p.kgM,id='S'+i
+ if(a[1]!==b[1]){
+  const across=heading==='Left'||heading==='Right'
+  const bounds=box(id,a[0],a[2],(across?p.height:p.width)/1000,(across?p.width:p.height)/1000,
+   Math.min(a[1],b[1]),Math.max(a[1],b[1])+(b[1]>a[1]?p.height/2000:0))
+  return {a,b,lengthM,id,bounds,supports:[],extra:0,resolved:true}
+ }
  const bounds=box(id,(a[0]+b[0])/2,(a[2]+b[2])/2,Math.abs(a[0]-b[0])+p.width/1000,
   Math.abs(a[2]-b[2])+p.width/1000,a[1]-p.height/2000,a[1]+p.height/2000)
  const supports=hangers({id,start:a,end:b,lengthM,massKg},{...v,level:a[1],sectionHeight:p.height},objects)
@@ -86,9 +94,22 @@ function checkStation(e:ReturnType<typeof equipment>,objects:Obstruction[],v:V,i
   for(const o of objects)if(touches(part,o))issues.push(part.id+' intersects '+o.id+'.')
  }
 }
+function headingAfter(prior:string,way:string,heading:string,p:ReturnType<typeof crossSection>){
+ if(vertical(way))return heading
+ if(vertical(prior)&&p.width!==p.height&&
+  (directions.indexOf(way)-directions.indexOf(heading))%2!==0)throw Error('A rectangular riser needs a transition for that turn.')
+ return way
+}
 function checkTurn(prior:string,way:string){
- if(prior&&Math.abs(directions.indexOf(way)-directions.indexOf(prior))===2)throw Error('Use two 90° elbows to reverse direction.')
- return prior&&prior!==way?1:0
+ if(!prior){
+  if(vertical(way))throw Error('Start with a horizontal pipe.')
+  return 0
+ }
+ const reverse=vertical(way)||vertical(prior)
+  ?vertical(way)&&vertical(prior)&&prior!==way
+  :Math.abs(directions.indexOf(way)-directions.indexOf(prior))===2
+ if(reverse)throw Error('Use two 90° elbows to reverse direction.')
+ return prior!==way?1:0
 }
 function quote(s:V,length:number,bends:number,count:number,issues:string[],hood=0){
  if(!length||issues.length)return
@@ -99,29 +120,32 @@ export function drawing(doc:StudyDoc){
  const level=v.height-(v.ceilingGap+p.height/2)/1000
  const points:XYZ[]=[[v.startX,level,(v.wallGap+p.width/2)/1000]]
  const parts:ReturnType<typeof spanData>[]=[]
- let bends=0,prior=''
+ let bends=0,prior='',heading=''
  for(let i=1;i<=v.legCount;i++){
   const way=String(doc.values['way'+i]),a=points.at(-1)!,b=advance(a,way,Number(doc.values['span'+i]))
   bends+=checkTurn(prior,way)
-  parts.push(spanData(a,b,i,v,objects,p));points.push(b);prior=way
+  heading=headingAfter(prior,way,heading,p)
+  parts.push(spanData(a,b,i,v,objects,heading,p));points.push(b);prior=way
  }
- const end=points.at(-1)!,equipmentSet=equipment(v,end,prior,p)
+ const end=points.at(-1)!,equipmentSet=equipment(v,end,heading,prior,p)
  const issues=verifyPath(parts,objects,v)
  checkStation(equipmentSet,objects,v,issues)
  const supports=parts.flatMap(s=>s.supports)
  const length=round(parts.reduce((n,s)=>n+s.lengthM,0)+(equipmentSet?.drop??0))
- if(equipmentSet)bends++
+ if(equipmentSet&&prior!=='Down')bends++
  const total=quote(v,length,bends,supports.length,issues,equipmentSet?.hood.total)
- return {v,p,level,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
+ return {v,p,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
 }
 export type Site=ReturnType<typeof drawing>
 function direction(a:XYZ,b:XYZ){
+ if(a[1]!==b[1])return b[1]>a[1]?'Up':'Down'
  if(a[0]!==b[0])return b[0]>a[0]?'Right':'Left'
  return b[2]>a[2]?'Front':'Back'
 }
 export function extend(s:Site,bypass=false){
  const {v,p,end,objects}=s
  if(v.station!=='Run')throw Error('Remove end equipment before extending.')
+ if(bypass&&vertical(v.nextWay))throw Error('Route around obstacles on a horizontal section.')
  const to=advance(end,v.nextWay,v.nextLength)
  const points=bypass?planPassage({...v,from:end,to,obstacles:objects,radiusM:p.width/2000,
    halfHeightM:p.height/2000,gapM:v.gap/1000}).points:[end,to]
@@ -130,7 +154,7 @@ export function extend(s:Site,bypass=false){
  for(const [i,b] of points.slice(1).entries()){
   const a=points[i]
   changes['way'+(++count)]=direction(a,b)
-  const length=round(Math.hypot(b[0]-a[0],b[2]-a[2]))
+  const length=round(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))
   if(length<.1)throw Error('Leave at least 100 mm for each section.')
   changes['span'+count]=length
  }
@@ -153,12 +177,16 @@ export function shopExample(doc:StudyDoc){
 }
 export function siteReport(doc:StudyDoc):Report{
  const s=drawing(doc)
- const rows:Report['rows']=[['Item','X m','Z m','End X m','End Z m','Length m','Supports','Sheet m²']]
- for(const l of s.parts)rows.push([l.id,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,l.lengthM*s.p.blankMm/1000])
+ const rows:Report['rows']=[['Item','X m','Z m','End X m','End Z m','Length m','Supports','Sheet m²','Start height m','End height m']]
+ for(const l of s.parts)rows.push([l.id,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,l.lengthM*s.p.blankMm/1000,l.a[1],l.b[1]])
  if(s.equipment){
-  rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,s.equipment.drop*s.p.blankMm/1000])
-  rows.push(['Hood',s.end[0],s.end[2],'','','','',s.equipment.hood.gross])
+  if(s.equipment.drop)rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,s.equipment.drop*s.p.blankMm/1000,s.end[1],s.equipment.top])
+  rows.push(['Hood',s.end[0],s.end[2],'','','','',s.equipment.hood.gross,s.v.rimLevel,s.equipment.top])
  }
  return {summary:[['Centreline',s.length+' m'],['Bends',String(s.bends)],['Supports',String(s.supports.length)],
   ['Estimate',s.total===undefined?'—':'₹'+s.total.toFixed(2)]],warnings:s.issues,rows,details:s}
+}
+function checkDrop(prior:string,drop:number,height:number){
+ if(prior==='Down'&&drop<0)throw Error('The pipe ends below the outlet. Shorten the drop or lower the hood rim.')
+ if(prior!=='Down'&&drop<=height/2000)throw Error('Lower the hood rim or reduce the ceiling gap to leave room for a drop.')
 }

@@ -104,8 +104,8 @@
    <div class="pin">
     <button disabled={!!marks||!!problem} aria-pressed={pinned} onclick={()=>pinned?clearPin():pin()}>{pinned?'Unpin view':'Pin this view'}</button>
     <div role="status">
-     {#if tracking?.kind==='matched'}View matched · Check alignment before measuring.
-     {:else if tracking?.kind==='searching'}Model hidden. Point back at the pinned view.
+     {#if tracking?.kind==='matched'}{tracking.holding?'Hold still · checking alignment…':'View matched · Check alignment before measuring.'}
+     {:else if tracking?.kind==='searching'}Point back at the pinned view, or unpin to show the model manually.
      {:else if tracking?.kind==='starting'}Hold still while the camera finds details…
      {:else if tracking?.kind==='error'}{tracking.message}
      {:else if marks}Finish matching the corners before pinning.
@@ -118,7 +118,7 @@
   <canvas bind:this={canvas} style:transform={'translate('+x*100+'%,'+y*100+'%) rotate('+roll+'deg) scale('+zoom+')'}></canvas>
   </div>
   {#if pinned}
-   <span>{tracking?.kind==='searching'?'Looking for original view':tracking?.kind==='matched'?'View matched':'Pinning…'}</span>
+   <span>{tracking?.kind==='searching'?'Looking for original view':tracking?.kind==='matched'?tracking.holding?'Checking view…':'View matched':'Pinning…'}</span>
   {:else}
   <button class="target" aria-label="Drag to adjust the view. Pinch to zoom, twist to turn or slide two fingers to move. Arrow keys also adjust the view." onpointerdown={begin}
     onpointermove={gestures.move} onpointerup={gestures.end} onpointercancel={gestures.end}
@@ -131,6 +131,13 @@
  </CameraBackdrop>
  {#if problem}<div role="status">{problem}</div>{/if}
  {#if !pinned}
+ {#if mesh.anchors}
+  <button aria-pressed={!!marks} onclick={()=>{gestures.clear();marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
+  <div role="status">{matchNote||'Rotate to face the back wall, then match its two floor corners.'}</div>
+ {/if}
+ {/if}
+ {#if !fields.length}{@render children()}{/if}
+ {#if !pinned}
  {#if !marks}<div class="hint">Pinch to zoom · Twist to turn · Slide two fingers to move</div>{/if}
  <div class="bar">
   <button aria-pressed={!turn} onclick={()=>turn=false}>Move</button>
@@ -141,10 +148,6 @@
   <button aria-label="Zoom in" onclick={()=>zoom=Math.min(10,zoom*1.2)}>+</button>
   <button onclick={reset}>Reset</button>
  </div>
- {#if mesh.anchors}
-  <button aria-pressed={!!marks} onclick={()=>{gestures.clear();marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
-  <div role="status">{matchNote||'Rotate to face the back wall, then match its two floor corners.'}</div>
- {/if}
  {/if}
  <b>{mesh.label}</b>
  <div> {#if video}View matching is approximate and works near the original viewpoint. The pin clears when the camera closes.{:else}Screen preview only. Align the model manually.{/if} Enter measured values below.</div>
@@ -156,7 +159,7 @@
    </label>
   {/each}
  </div>{/if}
- {@render children()}
+ {#if fields.length}{@render children()}{/if}
 </div>
 <style>
  i{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#5bfcce;border:2px solid black}
