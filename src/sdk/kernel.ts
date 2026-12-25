@@ -20,6 +20,8 @@ export type CadFormat = 'step' | 'iges'
 
 /** Display geometry in world metres. Each triangle indexes a face in this instance. */
 export interface TessellatedPart extends Part {
+  readonly surfaces?: readonly (AnalyticSurface|null)[]
+  readonly massShape?: KernelProperties["solid"]
   readonly placement?: { originM:XYZ; axes:[XYZ,XYZ,XYZ] }
   readonly boundaries?: readonly (number[]|null)[]
   readonly faceIds: readonly string[]

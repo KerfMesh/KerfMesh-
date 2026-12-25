@@ -334,6 +334,22 @@
     }
   },
   "api": {
+    "sdk/assembly-motion": [
+      "Load",
+      "MotionState",
+      "Review",
+      "Sweep",
+      "TessellatedPart",
+      "advance",
+      "inferMotion",
+      "location",
+      "motionParts",
+      "motionScene",
+      "reading",
+      "response",
+      "solveMotion",
+      "sweep"
+    ],
     "sdk/assembly": [
       "Block",
       "Instance",
@@ -886,6 +902,7 @@
     "sdk/airflow",
     "sdk/apertures",
     "sdk/assembly",
+    "sdk/assembly-motion",
     "sdk/beam-report",
     "sdk/beam-worker",
     "sdk/building",

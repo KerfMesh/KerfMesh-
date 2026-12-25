@@ -37,3 +37,11 @@ test('cyclic, duplicate, missing and over-budget graphs cannot label native face
     '#' + (i + 500) + "=NEXT_ASSEMBLY_USAGE_OCCURRENCE('x','','',#5,#31,$);").join('')
   assert.equal(products(bytes(fixture + extra), [5]), undefined)
 })
+
+test('legacy single-byte product labels retain accents alongside UTF-8 exports',()=>{
+ const text=fixture.replaceAll('Guide pin','Pièce témoin')
+ for(const encoding of ['latin1','utf8']){
+  const [root]=products(Buffer.from(text,encoding),[5])
+  assert.equal(root.children[0].name,'Pièce témoin')
+ }
+})

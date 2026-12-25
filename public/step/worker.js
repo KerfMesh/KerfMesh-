@@ -13,7 +13,7 @@ self.onmessage = async ({ data }) => {
     if (step) {
       const { oc, memory } = await engine()
       heap=memory
-      const { parts, previewWarning, omittedParts } = importModel(oc, step)
+      const { parts, previewWarning, omittedParts } = importModel(oc, step, data.motion === true)
       reply({ id, parts, previewWarning, omittedParts },
         parts.flatMap(part => [part.positions.buffer, part.triangleFaces.buffer]))
     } else if (data.partId) {

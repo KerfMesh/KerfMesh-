@@ -41,9 +41,14 @@ function label(value) {
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 100)
 }
 
+function stepText(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
+  catch { return new TextDecoder('windows-1252').decode(bytes) }
+}
+
 function graph(bytes) {
   const names = new Map(), links = new Map(), children = new Map(), seen = new Set()
-  for (const statement of statements(new TextDecoder().decode(bytes))) {
+  for (const statement of statements(stepText(bytes))) {
     const row = parse(statement)
     if (!row) continue
     const { id, type, fields: [code, name, target, parent, child] } = row

@@ -1,6 +1,12 @@
-# Progress and handoff · 25 December 2026
+# Progress and handoff · 26 December 2026
 
 ## Main branch
+
+### v118 · STEP assembly motion
+
+[Motion Lab](src/addins/motion/SPEC.md) uses the shared assembly-motion SDK. Open STEP or try the original four-bar assembly. Inference is provisional and has one independent drive. Contact dynamics, arbitrary mate recovery, multiple active drives and physical validation remain open.
+
+71 focused tests, both production builds and the SDK examples passed. [Packaged browser checks](tests/motion_lab.py) covered WebGL and software rendering, a force offset, the four-bar example and the private assembly. The private 93-solid reference produced 67 moving and 26 held parts. Four follower deltas agreed with the independent reference sweep within 0.001° at 720 half-degree positions, including reversed order with names and occurrence IDs replaced. This tests numerical consistency against the same inferred mechanical assumptions. It does not validate actual hardware. No private STEP data is bundled.
 
 ### v117 · Interior Designer property controls
 

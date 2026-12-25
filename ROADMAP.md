@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] v118 · [STEP Motion Lab](src/addins/motion/SPEC.md) · infer joint candidates, close supported loops and drive with gravity, forces and torque.
+- [ ] Extend motion studies with confirmed arbitrary mates, independent inputs and continuous contact checks.
+
 - [x] v117 · Group related Interior properties, illustrate choices, and simplify mobile object selection, simulation and cost editing.
 
 - [x] v116 · Simplify chat focus, align pipe measurements and first direction arrows, and group the 3D and hood controls for phones.

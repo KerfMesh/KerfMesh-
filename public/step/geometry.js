@@ -8,7 +8,7 @@ const faces = new Map()
 let oc
 export let properties
 
-export function importModel(kernel, bytes) {
+export function importModel(kernel, bytes, motion = false) {
   oc = kernel
 
   const path = '/fixture.step'
@@ -25,7 +25,13 @@ export function importModel(kernel, bytes) {
     try {
       const layout = assembly(oc, reader, root, bytes)
       properties = propertyReader(oc, layout)
-      return tessellate(oc, root, layout, faces)
+      const model = tessellate(oc, root, layout, faces)
+      if (motion && model.parts.length > 256) throw Error("Motion supports up to 256 parts. Export a smaller mechanism.")
+      if (motion) for (const part of model.parts) {
+        part.surfaces = part.faceIds.map(id => surface(oc, faces.get(id)))
+        part.massShape = properties(part.id).solid
+      }
+      return model
     }
     finally { root.delete() }
   } finally {

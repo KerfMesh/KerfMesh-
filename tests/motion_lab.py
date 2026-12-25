@@ -1,0 +1,98 @@
+"""Hosted bundle integration test. Route pinned OCCT files locally. No network."""
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+client = Path(os.getenv("KM_CLIENT", "hosted")).resolve()
+assets = Path(os.environ["KM_OCCT"]).resolve()
+sample = os.getenv("KM_STEP")
+shots = os.getenv("KM_SHOTS")
+
+
+def serve(route):
+    url = urlparse(route.request.url)
+    if url.hostname in ("raw.githubusercontent.com", "unpkg.com"):
+        file = Path(url.path).name
+        assert file in ("replicad_single.js", "replicad_single.wasm")
+        return route.fulfill(path=assets / file, headers={"Access-Control-Allow-Origin": "*"})
+    if url.hostname != "localhost":
+        return route.abort()
+    if url.path.startswith("/api/"):
+        return route.fulfill(json={"signedIn": False, "member": False, "owner": False})
+    file = (client / (url.path[1:] or "index.html")).resolve()
+    if file.is_relative_to(client) and file.is_file():
+        return route.fulfill(path=file)
+    return route.abort()
+
+
+def shot(name):
+    if shots:
+        page.screenshot(path=Path(shots) / (name + ".png"), timeout=30000)
+
+
+def loaded():
+    page.wait_for_selector(".ml-play, .motion-lab [role=alert]", timeout=230000)
+    print(page.locator(".motion-lab").inner_text()[:650], flush=True)
+    assert page.locator(".ml-play").is_visible()
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--disable-webgl" if os.getenv("KM_CPU") else "--enable-unsafe-swiftshader"])
+    page = b.new_page(viewport={"width": 390, "height": 800})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", serve)
+    try:
+        page.goto("http://localhost:5439/?app=kerfmesh.motion")
+        page.get_by_text("Try four-bar").wait_for()
+        shot("entry")
+        page.get_by_text("Try four-bar").click()
+        loaded()
+        expect(page.get_by_text("3 / 4", exact=True)).to_be_visible()
+        if os.getenv("KM_CPU"):
+            expect(page.get_by_text("CPU preview")).to_be_visible()
+        shot("sample")
+        page.get_by_role("button", name="Coast").click()
+        page.locator("input[id$='-fy']").fill("10")
+        page.locator("input[id$='-fy']").press("Tab")
+        page.locator("input[id$='-ox']").fill("200")
+        page.locator("input[id$='-ox']").press("Tab")
+        expect(page.locator(".ml-panel")).to_contain_text("Applied torque 2 N·m")
+        page.get_by_role("button", name="Coast").click()
+        page.locator("input[id$='-drive']").fill("0.00002")
+        page.locator("input[id$='-drive']").press("Tab")
+        page.get_by_role("button", name="Run", exact=True).click()
+        page.wait_for_function("document.querySelector('.ml-play b').innerText !== '0.0°'")
+        page.get_by_role("button", name="Pause", exact=True).click()
+        page.get_by_role("button", name="Reset position").click()
+        assert page.locator(".ml-play b").inner_text() == "0.0°"
+        page.locator(".ml-panel").evaluate("(element)=>element.scrollTop=0")
+        for w,h in [(320,670),(800,390),(1280,820)]:
+            page.set_viewport_size({"width":w, "height":h})
+            shot(str(w))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if sample:
+            page.locator(".motion-lab input[type=file]").set_input_files(sample)
+            loaded()
+            if os.getenv("KM_CHECK_SWASH"):
+                expect(page.get_by_text("67 / 93", exact=True)).to_be_visible()
+                page.get_by_role("slider", name="Drive position").fill("90")
+                for angle in ("+3.6°","-2.8°","+17.7°","-18.6°"):
+                    expect(page.get_by_text(angle, exact=True)).to_be_visible()
+            shot("assembly")
+            page.get_by_text("Follow driver").click()
+            page.get_by_text("Moving only").click()
+            page.get_by_role("button", name="Run", exact=True).click()
+            page.wait_for_function("document.querySelector('.ml-play b').innerText !== '90.0°'")
+            page.get_by_role("button", name="Pause", exact=True).click()
+            page.set_viewport_size({"width":360,"height":780})
+            shot("follow")
+        assert not errors, errors
+        print("Passed Motion Lab")
+    except Exception:
+        print(errors, page.locator("body").inner_text()[:500])
+        shot("failure")
+        raise
+    finally:
+        b.close()
