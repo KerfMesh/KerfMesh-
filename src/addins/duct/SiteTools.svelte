@@ -1,6 +1,6 @@
 <script lang="ts">
  import type {Snippet} from 'svelte'
- import type {Routes} from './guides'
+ import {addGuide,type Routes} from './guides'
  import SitePlan from './SitePlan.svelte'
  import {append,destination,jointAngle,oppositeTail,stageTurn,type Draft,type Preview} from './elbow'
  import {available,turns} from './pipe-edit'
@@ -18,7 +18,7 @@
   ['Hood','M9 3H15V9L22 17V21H2V17L9 9ZM9 9H15M2 17H22'],
   ['Room','M10 21H3V3H21V21H17M3 11H10V3M10 21V15Q16 15 17 21']
  ]
- let {doc,s,set,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
+ let {doc,s,set,undo,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{undo:()=>void;guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
  const v=$derived(s.v)
  const all=spec.sections.flatMap(g=>g.fields)
  let problem=$state(''),invalidTap=$state(false)
@@ -40,6 +40,21 @@
  const nextValues=$derived({...doc.values,nextLength:v.nextLength})
  function pick(way:string){
   try{problem='';invalidTap=false;draft=stageTurn(doc,s,way)}catch(e){invalidTap=true;problem=(e as Error).message}
+ }
+ function direct(way:string){
+  try{
+   apply(addGuide(doc,s,way))
+   if(!problem){draft=undefined;panel='Elbow'}
+  }catch(e){
+   if(!guides?.paths.some(p=>p.way===way&&p.blocked)){problem=(e as Error).message;return}
+   // Retain a failed choice for sizing and rerouting without editing the drawing.
+   draft={base:doc,changes:{nextWay:way,nextLength:v.nextLength}}
+   problem='';invalidTap=false
+  }
+ }
+ function rollback(){
+  draft=undefined;problem='';invalidTap=false
+  undo()
  }
  function length(changes:Changes){
   if(draft?.base===doc)draft={base:doc,changes:{...draft.changes,...changes}}
@@ -76,7 +91,6 @@
   {/each}
  </div>
 {/snippet}
-{@render orbit?.(pick)}
 <div class="tools">
  <div class="tabs" role="group" aria-label="Drawing tools">
   {#each tools as [name,path]}
@@ -85,12 +99,15 @@
    </button>
   {/each}
  </div>
+ {@render orbit?.(direct)}
  {#if plan||panel==='Column'}
   <SitePlan {s} placing={panel==='Column'} {apply} select={()=>choose('Column')}
-   {guides} turn={guides?pick:undefined} proposal={preview}/>
+   {guides} add={direct} turn={guides?pick:undefined} proposal={preview}/>
  {/if}
  {#if problem||s.issues.length||preview?.problem}
-  <div role="alert">{problem||s.issues[0]||preview?.problem}</div>
+  <div role="alert">{problem||s.issues[0]||preview?.problem}
+   {#if !problem&&preview?.problem.includes('leaves the room')} Shorten the pipe or turn away from the wall.{/if}
+  </div>
  {/if}
  {#if panel==='Column'}
   <div class="bar">
@@ -125,40 +142,56 @@
    <small>The table is excluded from pricing.</small>
   </details>
  {:else}
-  {#if panel==='Pipe'}<PipeSize values={doc.values} set={apply}/>{/if}
+  {#if panel==='Pipe'&&!placed}<PipeSize values={doc.values} set={apply}/>{/if}
   {#if ready}
-   {#if placed&&panel==='Elbow'}
-    <div class="heading"><b>S{placed} heads toward the {destination(last).toLowerCase()}</b>
-     <small>{guides?'Tap a dotted path or its label. × means blocked at this length.':'Choose a direction to preview it in the room.'} Turns follow the pipe.</small>
-    </div>
-    {#if flip&&last===v.nextWay}
-     <button class="flip" onclick={()=>commit(()=>flip!.changes)}>Flip last elbow → {destination(flip.way)}</button>
-    {/if}
-    <div class="joints" role="group" aria-label="Choose a joint">
-     {#each choices as choice}
-      <button aria-pressed={v.nextWay===choice.way} onclick={()=>pick(choice.way)}>
-       <svg aria-hidden="true" viewBox="0 0 24 24"><path transform={'rotate('+jointAngle(last,choice.way)+' 12 12)'} d={choice.path}/></svg>
-       {destination(choice.way)}
-       <span>{vertical(last)&&last!==choice.way?'90° elbow':choice.name}</span>
-      </button>
-     {/each}
-     <button onclick={()=>choose('Hood')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={tools[3][1]}/></svg>Hood<span>Connect</span></button>
-    </div>
-   {:else if !placed}
+   {#if !placed}
     <label>First direction
      <select value={v.nextWay} onchange={e=>apply({nextWay:e.currentTarget.value})}>
       {#each directions as way}<option>{way}</option>{/each}
      </select>
     </label>
     {#if panel==='Elbow'}<small>Place the first pipe to attach an elbow.</small>{/if}
-   {:else}
-    <button onclick={()=>choose('Elbow')}>Choose a joint · {v.nextWay}</button>
-   {/if}
-   {#if preview}
+   {:else if placed>=limit}
+    <small>24 sections placed. Remove a section to extend this run.</small>
+   {:else if preview}
     <div class={['previewLine',{blocked:!!preview.problem}]} role="status">
      <b>{preview.problem?'Blocked':'Preview'} · {destination(v.nextWay)} · {v.nextLength} m</b>
      {#if last!==v.nextWay}<button onclick={()=>pick(last)}>Clear turn</button>{/if}
     </div>
+   {:else}
+    <div class="hint" role="status">
+     <b>S{placed} · {destination(last)}</b>
+     <span>{guides?'Tap a path to add':'Select a joint, then Add'}</span>
+    </div>
+   {/if}
+   <div class="quick">
+    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={nextValues} set={length} delta={.1}/>
+    <button class="primary" disabled={invalidTap||placed>=limit||!selected||!!preview?.problem}
+     aria-label={placed?last===v.nextWay?'Add straight pipe':'Add elbow · '+destination(v.nextWay):'Place first pipe'} onclick={()=>join()}>
+     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M12 4V20"/></svg>Add
+    </button>
+    <button aria-label="Undo last edit" title="Undo last edit" onclick={rollback}>
+     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M3 10H15A6 6 0 0 1 21 16V20"/></svg>
+    </button>
+   </div>
+   {#if placed&&placed<limit&&panel==='Elbow'}
+    <div class="joints" role="group" aria-label="Choose a joint">
+     {#each choices as choice}
+      {const now=$derived(!!guides&&!vertical(choice.way))}
+      {const blocked=$derived(guides?.paths.some(p=>p.way===choice.way&&p.blocked))}
+      {const title=$derived((blocked?'Blocked':now?'Add':'Preview')+' · '+choice.name+' · '+destination(choice.way))}
+      <button aria-label={title} {title} class={{blocked}} aria-pressed={preview?choice.way===v.nextWay:undefined}
+       onclick={()=>now?direct(choice.way):pick(choice.way)}>
+       <svg aria-hidden="true" viewBox="0 0 24 24"><path transform={'rotate('+jointAngle(last,choice.way)+' 12 12)'} d={choice.path}/></svg>
+       {choice.name.replace(' 90°','')}
+      </button>
+     {/each}
+    </div>
+    {#if flip&&last===v.nextWay}
+     <button class="flip" onclick={()=>commit(()=>flip!.changes)}>Flip last elbow → {destination(flip.way)}</button>
+    {/if}
+   {:else if placed&&panel==='Pipe'}
+    <PipeSize values={doc.values} set={apply}/>
    {/if}
    {#if v.nextWay==='Up'&&!vertical(last)&&available(s,'Up')<s.p.height/1000}
     <small>There is too little space for a second elbow above this pipe. Lower the run to continue horizontally.</small>
@@ -167,12 +200,6 @@
    {#if rise}
     <small>{v.nextWay} · {available(s,v.nextWay)} m available. {v.nextWay==='Up'?'Increase ceiling gap in Room for more height.':'Check the hood outlet height before connecting.'}</small>
    {/if}
-   <div class="bar">
-    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={nextValues} set={length} delta={.1}/>
-    <button class="primary" disabled={invalidTap||placed>=limit||!selected||!!preview?.problem} onclick={()=>join()}>
-     {placed?last===v.nextWay?'Join straight pipe':'Add elbow · '+destination(v.nextWay):'Place first pipe'}
-    </button>
-   </div>
    <div class="bar">
     {#if s.objects.length&&!rise}<button onclick={()=>join(true)}>Route around obstacle</button>{/if}
     {#if placed}<button onclick={removeLast}>Remove last pipe</button>{/if}
@@ -194,21 +221,25 @@
  <small>Endpoint · {s.end[0].toFixed(3)} m left offset · {s.end[2].toFixed(3)} m from back · {s.end[1].toFixed(3)} m high</small>
 </div>
 <style>
- .heading{font-size:13px}
- .heading small{letter-spacing:normal}
+ .hint{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;font:12px/1.45 system-ui;color:#425857}
+ .hint b{color:#172625;font-size:13px}
+ .quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,25%) 44px;align-items:end;gap:6px}
+ .quick button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0;font:600 14px system-ui}
+ .quick svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .joints button.blocked::after{content:'×';position:absolute;right:3px;top:0;font-size:14px}
+ .joints button.blocked{position:relative;color:#94371b;background:#fff3ee;border-color:#eccabc}
+ .bar:empty{display:none}
  .previewLine{display:flex;align-items:center;justify-content:space-between;gap:6px;font:13px system-ui;color:#115a50;background:#e4f5f0;border-radius:8px;padding:2px 4px 2px 9px}
  .previewLine.blocked{background:#fff1da;color:#783d0d}
  .previewLine button{font-size:12px}
  .flip{color:#15584e;border-color:#799e98}
- .joints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .joints{display:grid;grid-auto-flow:column;grid-template-columns:minmax(56px,1.1fr);grid-auto-columns:minmax(0,1fr);gap:4px}
  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- .tabs button,.joints button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:65px;padding:6px 2px;font:600 13px system-ui}
- .tabs button{font-size:12px;min-height:58px}
+ .tabs button,.joints button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:48px;padding:4px 0;font:600 12px system-ui}
  .tabs button[aria-pressed=true],.joints button[aria-pressed=true]{background:#162123;color:white;border-color:#162123}
- .joints span{font:12px system-ui;opacity:.88}
- .tabs svg,.joints svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+ .tabs svg,.joints svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
  .bar .primary{min-height:44px;flex:1 1 145px}
- .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;color:#1c2023;line-height:1.45}
+ .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;color:#1c2023;line-height:1.45}
  .bar,.sizes{display:flex;align-items:end;flex-wrap:wrap;gap:7px}
  .bar b{margin-right:auto}.sizes,label{flex:1 1 108px;min-width:0}
  label{font:12px/1.5 system-ui}
@@ -218,6 +249,6 @@
  button:disabled{opacity:.42;cursor:default}
  details{border-top:1px solid #dce0e1}summary{font-weight:550;padding:10px 0 3px;cursor:pointer}
  .sizes+small{margin-top:8px}
- small{display:block;color:#545f63;font:12px/1.5 system-ui}
+ small{display:block;letter-spacing:normal;color:#545f63;font:12px/1.5 system-ui}
  [role=alert]{padding:9px;background:#fff1da;border-radius:6px;color:#783d0d}
 </style>

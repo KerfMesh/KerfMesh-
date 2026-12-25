@@ -6,13 +6,13 @@
  import RouteGuides from './RouteGuides.svelte'
  import {vertical} from './site-fields'
  import {columnAt,grabColumn} from './column'
- let {s,placing,apply,select,turn,proposal,guides}:{s:Site;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let {s,placing,apply,select,turn,proposal,guides,add}:{s:Site;add:(way:string)=>void;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
  let width=$state(0),height=$state(0)
  function guideAt(e:PointerEvent){
   const r=svg.getBoundingClientRect()
   return hitGuide(view,e.clientX-r.left,e.clientY-r.top)
  }
- let tap:{id:number;x:number;y:number}|undefined
+ let tap:{id:number;x:number;y:number;way?:string;source:Routes}|undefined
  let svg:SVGSVGElement,drag:{id:number;dx:number;dz:number}|undefined
  let preview=$state.raw<ReturnType<typeof columnAt>>(),warning=$state('')
  function local(e:PointerEvent){
@@ -25,8 +25,9 @@
   if(e.button!==0||drag)return
   const {x,z,pad}=local(e)
   const grab=grabColumn(v,x,z,pad)
-  if(!placing&&(!grab||guideAt(e))){
-   if(turn)tap={id:e.pointerId,x:e.clientX,y:e.clientY}
+  const way=guideAt(e)
+  if(!placing&&(!grab||way)){
+   if(turn)tap={id:e.pointerId,x:e.clientX,y:e.clientY,way,source:guides}
    return
   }
   warning=''
@@ -35,6 +36,7 @@
   move(e)
  }
  function move(e:PointerEvent){
+  if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9)tap=undefined
   if(drag?.id!==e.pointerId)return
   const {x,z}=local(e)
   try{preview=columnAt(v,x-drag.dx,z-drag.dz)}
@@ -50,7 +52,11 @@
   tap=undefined
   if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)return
   const hit=guideAt(e)
-  if(hit)return turn?.(hit)
+  if(start.source!==guides)return
+  if(hit||start.way){
+   if(hit&&hit===start.way)add(hit)
+   return
+  }
   const {x,z,pad}=local(e)
   const dx=x-s.end[0],dz=z-s.end[2]
   if(Math.hypot(dx,dz)>pad*.45)turn?.(aimWall(dx,dz))

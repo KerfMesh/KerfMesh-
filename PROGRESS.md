@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v109 · One-tap routing
+
+Duct Planner 0.15.0 uses one validated input command for a horizontal guide tap in Plan and 3D. The measured length, Add and Undo share one row. Horizontal shortcuts add directly, vertical controls and camera placement retain previews, and blocked paths remain editable. A cube opens the 3D view controls.
+
+67 focused tests passed, including [one-tap placement, undo, redo, save, new headings and obstructions](tests/quick109.test.ts). Both builds and SDK checks passed. Browser checks at 320 and 360 px covered immediate placement, edited length, blocked turns, manual Add, Undo and vertical preview. Physical phone testing remains open.
+
 ### v108 · Dotted paths in Plan and 3D
 
 Duct Planner 0.14.0 projects measured directions from the open end. Both views share the same placement validation, labels and hit testing. The 3D view uses the SDK orbit projector. Dotted options reflect room and obstruction limits. Changing the preview does not place a section or update the estimate. The current horizontal length survives a switch to Straight. Camera placement retains the single turn preview.

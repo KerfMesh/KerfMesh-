@@ -1,16 +1,24 @@
 import type {StudyDoc} from '../../sdk/studies'
 import type {Project} from '../../sdk/tracking'
 import type {XYZ} from '../../sdk/contracts'
-import {advance,type Site} from './site-plan'
-import {editedSite,previewTurn,stageTurn} from './elbow'
+import {advance,place,type Site} from './site-plan'
+import {append,previewTurn} from './elbow'
 import {turns} from './pipe-edit'
 import {limit,vertical} from './site-fields'
 
+// Guide placement and its visible dots always use the length in the stepper.
+function aimed(s:Site,way:string):Site{
+ return {...s,v:{...s.v,nextWay:way}}
+}
+export function addGuide(doc:StudyDoc,s:Site,way:string){
+ if(vertical(way)||!turns(s).some(t=>t.way===way))throw Error('Select an available path.')
+ return place(doc,append(aimed(s,way)))
+}
 // Resolve measured paths only when the drawing changes, never during orbit.
 export function routes(doc:StudyDoc,s:Site,chosen:boolean){
  if(!s.prior||s.v.station!=='Run'||s.v.legCount>=limit)return
  const paths=turns(s).filter(t=>!vertical(t.way)).map(({way,name})=>{
-  const option=editedSite(doc,s,stageTurn(doc,s,way))
+  const option=aimed(s,way)
   const preview=previewTurn(doc,option,true)!
   return {way,label:name.replace(' 90°',''),selected:chosen&&way===s.v.nextWay,
    blocked:!!preview.problem,end:advance(s.end,way,option.v.nextLength)}
@@ -36,14 +44,16 @@ function clampToView(a:Pixel,b:Pixel,w:number,h:number){
 // shallow viewing angle brings two projected directions together.
 function tagFor(start:Pixel,tip:Pixel,w:number,h:number,marks:Mark[]){
  const angle=Math.atan2(tip.y-start.y,tip.x-start.x)
- const r=clamp(distance(start,tip)+28,66,116)
+ const r=clamp(distance(start,tip)+28,72,116)
  const point=(a:number,d:number)=>({x:clamp(start.x+Math.cos(a)*d,36,w-36),
   y:clamp(start.y+Math.sin(a)*d,22,h-22)})
  let best=point(angle,r),score=Infinity
  for(const offset of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
   const p=point(angle+offset*Math.PI/6,r)
-  const overlap=marks.some(m=>Math.abs(m.tag.x-p.x)<70&&Math.abs(m.tag.y-p.y)<44)
-  const cost=(overlap?1000:0)+Math.max(0,56-distance(start,p))*5+Math.abs(offset)*18
+  const overlap=marks.some(m=>Math.abs(m.tag.x-p.x)<70&&Math.abs(m.tag.y-p.y)<44&&distance(m.tag,p)<67)
+  // Near a wall keep an axial tag in the available margin before
+  // deflecting it toward the incoming pipe or the other choices.
+  const cost=(overlap?1000:0)+Math.max(0,30-distance(start,p))*5+Math.abs(offset)*18
   if(cost<score){best=p;score=cost}
   if(!cost)break
  }

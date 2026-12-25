@@ -1,4 +1,4 @@
-# Duct Planner 0.14.0
+# Duct Planner 0.15.0
 
 ## Site drawing
 
@@ -6,8 +6,9 @@
 
 - **Pipe shape** shows Round pipe, Square, Rectangle and Round sheet. Type a dimension or use − and + in 25 mm steps. The selected profile and sizes apply to the whole connected run.
 - **Elbow** shows the heading of the open pipe and names each destination in the room. The smaller Left 90° and Right 90° labels follow the direction of travel along the pipe. When S1 runs towards the right wall, a left turn heads towards the back wall and a right turn heads towards the front wall. Turning the camera leaves the room directions fixed.
-- In **Plan** and **3D**, the open horizontal pipe shows dotted **Left**, **Straight** and **Right** options together. Tap a line or its label to select it. The end dot marks the measured reach, while a lighter dotted line leads to the label. The labels move apart in tight views. Rotate to separate overlapping projections. A vertical pipe offers the permitted horizontal wall directions instead.
-- **×** marks a blocked option for this length. Select it to see why. Change **Next pipe length** to recheck the options. Tapping another path preserves that horizontal length. A tap previews only. Choose **Join straight pipe** or **Add elbow** to apply the selection and update the estimate. The buttons below the drawing also offer vertical connections. Camera placement keeps the individual turn preview.
+- In **Plan** and **3D**, set **Next pipe length** in metres. Tap the dotted path, its label or a horizontal direction icon to immediately add one measured section. **Straight** extends the run. **Left** and **Right** include the elbow. The end dot marks the measured reach. If projections overlap, rotate the view. A vertical pipe shows the permitted horizontal wall directions.
+- **×** marks a blocked direction for the current length. Tap to check the reason, change the length, then tap again or use **Add**. The estimate only changes on a successful placement. The curved arrow beside Add undoes the last project edit.
+- **Add** remains available for manual placement. Tap empty plan space to preview a direction or use the Up and Down controls to set a vertical span. Camera controls retain preview before Add. The 3D cube opens view controls. Drag to rotate, pinch to zoom or slide two fingers to pan.
 - **Flip last elbow** moves the free horizontal end to the other side in one undoable edit, keeping the span length. An obstruction or room boundary can prevent the flip. Detach equipment before extending a finished run. Use **Resize an existing pipe** to adjust placed lengths.
 - **Duct run** and **By length** offer profile editing and standalone camera preview. Use Join pipes in Site drawing for a connected layout. It shares the profile and retains its own spans.
 

@@ -14,6 +14,11 @@
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
  let draft=$state.raw<Draft>()
+ const viewIcons:Record<string,string>={
+  Plan:'M3 3H21V21H3ZM3 12H10V3M13 21V14H17',
+  '3D':'M12 2L22 7.5V17L12 22L2 17V7.5ZM2 7.5L12 13L22 7.5M12 13V22',
+  'Place in camera':'M3 6H8L10 3H14L16 6H21V20H3ZM16 13A4 4 0 1 0 8 13A4 4 0 0 0 16 13'
+ }
  const original=$derived(drawing(doc))
  const s=$derived(editedSite(doc,original,draft))
  const routing=$derived(panel==='Elbow'||panel==='Pipe')
@@ -33,7 +38,7 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
+ <SiteTools undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
   orbit={view==='3D'?orbitView:undefined}/>
 {/snippet}
 {#snippet orbitView(pick:(way:string)=>void)}
@@ -48,7 +53,9 @@
  <div class="row">
   <strong>Site drawing</strong>
   {#each ['Plan','3D','Place in camera'] as label}
-   <button aria-pressed={view===label} onclick={()=>view=label}>{label}</button>
+   <button aria-label={label} aria-pressed={view===label} onclick={()=>view=label}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d={viewIcons[label]}/></svg>{label==='Place in camera'?'Camera':label}
+   </button>
   {/each}
  </div>
  {#if view==='Place in camera'}
@@ -83,6 +90,8 @@
 <style>
  section{background:white;border-radius:12px;padding:14px;min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
  .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .row:not(.sample) button{display:flex;align-items:center;justify-content:center;gap:5px;font:600 13px system-ui}
+ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
  .sample{align-items:center;background:#f0f5f4;border-radius:10px;padding:10px}
  .sample button{font-weight:600;border-color:#b0c9c7}.sample p{flex:1 1 190px}
  summary{cursor:pointer;font-weight:600;padding:8px 0}
