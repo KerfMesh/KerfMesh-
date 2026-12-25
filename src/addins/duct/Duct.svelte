@@ -1,4 +1,5 @@
 <script lang="ts">
+ import PipeSize from './PipeSize.svelte'
  import {patternFile} from './patterns'
  import {requestSave,type Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
@@ -40,13 +41,19 @@
     {:catch}<p role="alert">Unable to open drawing tools. Reload and try again.</p>{/await}
    {/if}
   {:else}
+  {#if isRun}
+   <section class="quick">
+    <PipeSize values={doc.values} {set}/>
+    <button class="join" onclick={()=>set({task:'Site drawing'})}>{doc.values.legCount?'Continue site drawing':'Join pipes in Site drawing'} →</button>
+   </section>
+  {/if}
   <section class="preview">
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
     {#each ['2D','3D preview'] as option}
      <button aria-pressed={view===option} onclick={()=>view=option}>{option}</button>
     {/each}
-    <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>Place in camera</button>
+    <button aria-pressed={view==='Camera'} onclick={()=>view='Camera'}>{isRun?'Preview in camera':'Place in camera'}</button>
     {#if !isRun}
      <button onclick={()=>patterns(doc.values as V,'svg')}>Panel SVG</button>
      <button onclick={()=>patterns(doc.values as V,'dxf')}>Panel DXF</button>
@@ -131,6 +138,9 @@
  {/snippet}
 </Study>
 <style>
+ .quick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}
+ .quick .join{font-weight:600;border-color:#a7b7b9;min-height:44px;background:#f1f6f5}
+
  .preview{padding:10px 16px}section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.5}svg{width:100%;height:clamp(240px,43vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}details{margin-top:10px}
  .spans{display:flex;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums}
  .spans strong{font:600 13px system-ui}.spans span{white-space:nowrap;background:#edf3f3;color:#213f42;padding:6px 9px;border-radius:5px;font-size:13px}

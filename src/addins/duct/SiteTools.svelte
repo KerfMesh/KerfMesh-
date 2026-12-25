@@ -1,4 +1,7 @@
 <script lang="ts">
+ import {joints} from './pipe-edit'
+ import PipeSize from './PipeSize.svelte'
+ import SizeInput from './SizeInput.svelte'
  import {directions,limit} from './site-fields'
  import {spec} from './model'
  import {extend,place,type Site} from './site-plan'
@@ -20,7 +23,15 @@
  }
  const placed=$derived(v.legCount)
  const ready=$derived(v.station==='Run')
- const last=$derived(doc.values['way'+placed])
+ const last=$derived(String(doc.values['way'+placed]))
+ const choices=$derived(joints(placed?last:v.nextWay))
+ const selected=$derived(choices.find(c=>c.way===v.nextWay))
+ function join(bypass=false){
+  commit(()=>extend(s,bypass))
+ }
+ function removeLast(){
+  apply({legCount:placed-1,nextWay:placed>1?doc.values['way'+(placed-1)]:last})
+ }
 </script>
 {#snippet sizes(ids:string[])}
  <div class="sizes">
@@ -41,35 +52,53 @@
   <span>{s.p.label} · {s.supports.length} support {s.supports.length===1?'set':'sets'}</span>
  </div>
  {#if problem}<div role="alert">{problem}</div>{/if}
+ <PipeSize values={doc.values} set={apply}/>
  {#if ready}
+  {#if placed}
+   <div class="bar"><b>Choose a joint</b><small>From the end of S{placed}</small></div>
+   <div class="joints" role="group" aria-label="Choose a joint">
+    {#each choices as choice}
+     <button aria-pressed={v.nextWay===choice.way} onclick={()=>apply({nextWay:choice.way})}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d={choice.path}/></svg>
+      {choice.name}
+      <span>Toward {choice.way.toLowerCase()}</span>
+     </button>
+    {/each}
+   </div>
+   {#if !selected}<small>Choose a joint here to avoid reversing the pipe.</small>{/if}
+  {:else}
+   <div class="bar">
+    <label>First direction
+     <select value={v.nextWay} onchange={e=>apply({nextWay:e.currentTarget.value})}>
+      {#each directions as way}<option>{way}</option>{/each}
+     </select>
+    </label>
+    <small>Place the first pipe to choose a joint.</small>
+   </div>
+  {/if}
   <div class="bar">
-   <label>Profile
-    <select value={v.profile} onchange={e=>apply({profile:e.currentTarget.value})}>
-     {#each all.find(f=>f.id==='profile')!.choices! as opt}<option>{opt}</option>{/each}
-    </select>
-   </label>
-   {@render sizes(['diameter','ductWidth','ductHeight'])}
-  </div>
-  <div class="bar">
-   {@render sizes(['nextLength'])}
-   <label>Direction
-    <select value={v.nextWay} onchange={e=>apply({nextWay:e.currentTarget.value})}>
-     {#each directions as way}<option>{way}</option>{/each}
-    </select>
-   </label>
-  </div>
-  <div class="bar">
-   <button class="primary" disabled={placed>=limit} onclick={()=>commit(()=>extend(s))}>
-    {placed&&last!==v.nextWay?'Add elbow + section':placed?'Join section':'Place first section'}
+   <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={doc.values} set={apply} delta={.1}/>
+   <button class="primary" disabled={placed>=limit||!selected} onclick={()=>join()}>
+    {placed?last===v.nextWay?'Join straight pipe':'Add elbow + pipe':'Place first pipe'}
    </button>
-   {#if s.objects.length}
-    <button onclick={()=>commit(()=>extend(s,true))}>Route around obstacle</button>
-   {/if}
-   {#if placed}<button onclick={()=>apply({legCount:placed-1})}>Remove last</button>{/if}
   </div>
-  <small>Directions follow the plan. Front points into the room. Changing profile resizes the whole run.</small>
+  {#if placed||s.objects.length}
+   <div class="bar">
+    {#if s.objects.length}<button onclick={()=>join(true)}>Route around obstacle</button>{/if}
+    {#if placed}<button onclick={removeLast}>Remove last pipe</button>{/if}
+   </div>
+  {/if}
  {:else}
   <div>Vertical drop {s.equipment!.drop.toFixed(3)} m · Hood {v.hoodLength} × {v.hoodDepth} mm · {s.equipment!.hood.gross.toFixed(3)} m² gross</div>
+  <small>To add a joint, remove the {v.station==='Grill'?'table and then the ':''}hood below. You can put it back at the new endpoint.</small>
+ {/if}
+ {#if placed}
+  <details>
+   <summary>Resize an existing pipe · {placed} placed</summary>
+   {#each s.parts as part,i}
+    <SizeInput id={'span'+(i+1)} label={part.id+' · '+doc.values['way'+(i+1)]} values={doc.values} set={apply} delta={.1}/>
+   {/each}
+  </details>
  {/if}
  <details>
   <summary>Room, start and supports · {v.width} × {v.depth} × {v.height} m</summary>
@@ -99,6 +128,12 @@
  </div>
 </div>
 <style>
+ .joints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .joints button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:72px;padding:6px 2px;font:600 13px system-ui}
+ .joints button[aria-pressed=true]{background:#162123;color:white;border-color:#162123}
+ .joints span{font:11px system-ui;opacity:.88}
+ .joints svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+ .bar .primary{min-height:44px;flex:1 1 145px}
  .tools{display:grid;gap:10px;color:#1c2023;line-height:1.45}
  .bar,.sizes{display:flex;align-items:end;flex-wrap:wrap;gap:7px}
  .bar b{margin-right:auto}.sizes,label{flex:1 1 108px;min-width:0}

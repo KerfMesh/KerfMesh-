@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v101 · Duct Planner 0.10.1
+
+[Pipe controls and practice drawing](src/addins/duct/SPEC.md#site-drawing) show the shape choices, bounded dimension adjustments, current span edits and relative straight or 90° joint options directly in Site drawing. A blank drawing requires a first pipe. The [practice link](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=join) starts with one editable tube. Files take precedence over link parameters. A shared section still applies to the full connected run.
+
+92 focused checks passed, including [joint, size, undo and launch cases](tests/duct101.test.ts). Svelte diagnostics found no errors or warnings. Physical camera and on-site validation remain open.
+
 ### v100 · Duct Planner 0.10.0
 
 [Site drawing](src/addins/duct/SPEC.md#site-drawing) stores a connected run in room coordinates, with elbow joins, paired ceiling rods, column routing, a vertical hood connection and a grill table. File format 6 reads versions 1–5. Tracking uses three floor references on each visit. The normal camera supports a two-point screen adjustment. The shop example loads in one undoable command.

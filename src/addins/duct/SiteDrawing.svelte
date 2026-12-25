@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {untrack} from 'svelte'
  import {drawing,shopExample} from './site-plan'
  import {siteMesh} from './site-mesh'
  import type {Changes,Studio} from '../../sdk/studio'
@@ -9,8 +10,9 @@
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
  let {doc,set,studio}:{doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
- let view=$state('Plan')
+ let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
  const s=$derived(drawing(doc))
+ const showExample=$derived(!s.parts.length&&!doc.room&&s.v.column==='Off')
  const geometry=$derived(siteMesh(s))
  function example(){
   set(shopExample(doc))
@@ -36,7 +38,7 @@
    <button aria-pressed={view===label} onclick={()=>view=label}>{label}</button>
   {/each}
  </div>
- {#if !s.parts.length&&!doc.room&&s.v.column==='Off'}
+ {#if showExample&&view!=='Place in camera'}
   <div class="row sample">
    <button onclick={example}>Try shop example</button>
    <p>Load a 6 × 4 m room with a column, hood and grill. Undo restores your settings.</p>
@@ -49,10 +51,11 @@
   </CameraPlacement>
  {:else}
   {#if view==='Plan'}
+   {@render tools()}
    <SitePlan {s}/>
   {:else}<Orbit {doc} {geometry}/>{/if}
   <p>Endpoint · {s.end[0].toFixed(3)} m from left · {s.end[2].toFixed(3)} m from back · {s.level.toFixed(3)} m high</p>
-  {@render tools()}
+  {#if view==='3D'}{@render tools()}{/if}
  {/if}
  {#if s.supports.length}
   <details>

@@ -1,12 +1,11 @@
 import {mount,unmount} from 'svelte'
 import type {Studio} from '../../sdk/studio'
-import {openStudy} from '../../sdk/studies'
+import {launchDuct} from './pipe-edit'
 import {ProjectError,type LocalProject} from '../../sdk/addin-project'
-import {spec} from './model'
 import Workspace from './Duct.svelte'
 
 export function activate(target:HTMLElement,studio:Studio,text?:string){
- const data=openStudy(spec,text)
+ const data=launchDuct(location.search,text)
  const instance=mount(Workspace,{target,props:{studio,data}})
  return ()=>unmount(instance)
 }

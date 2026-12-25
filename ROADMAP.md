@@ -13,6 +13,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 
 ### Duct Planner
 
+**v101 · Pipe controls** · Direct shape and size controls, straight or 90° relative joints, existing span lengths and a [one-pipe practice drawing](src/addins/duct/SPEC.md#site-drawing). [Focused checks](tests/duct101.test.ts) exercise supported combinations and project isolation. Mixed profiles and reducers in a connected run remain open.
+
 **v100 · Connected site drawing** · [Shop workflow](src/addins/duct/SPEC.md#site-drawing) and [tests](tests/duct100.test.ts).
 
 - [x] Join measured spans, turn around a column, generate support pairs, attach a hood and grill table, reopen the layout and realign the camera.
