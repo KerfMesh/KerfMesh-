@@ -1,4 +1,4 @@
-# Duct Planner 0.13.0
+# Duct Planner 0.14.0
 
 ## Site drawing
 
@@ -6,7 +6,8 @@
 
 - **Pipe shape** shows Round pipe, Square, Rectangle and Round sheet. Type a dimension or use − and + in 25 mm steps. The selected profile and sizes apply to the whole connected run.
 - **Elbow** shows the heading of the open pipe and names each destination in the room. The smaller Left 90° and Right 90° labels follow the direction of travel along the pipe. When S1 runs towards the right wall, a left turn heads towards the back wall and a right turn heads towards the front wall. Turning the camera leaves the room directions fixed.
-- Tap the plan on the desired side of the open end, or choose the destination button. A tap chooses direction only. Set the measured next length, check the dashed plan arrow or teal 3D and camera preview, then tap **Add elbow** with the destination name. A blocked route shows a warning. Clear turn returns to straight. Previewing a turn leaves geometry and the estimate unchanged until placement.
+- In **Plan** and **3D**, the open horizontal pipe shows dotted **Left**, **Straight** and **Right** options together. Tap a line or its label to select it. The end dot marks the measured reach, while a lighter dotted line leads to the label. The labels move apart in tight views. Rotate to separate overlapping projections. A vertical pipe offers the permitted horizontal wall directions instead.
+- **×** marks a blocked option for this length. Select it to see why. Change **Next pipe length** to recheck the options. Tapping another path preserves that horizontal length. A tap previews only. Choose **Join straight pipe** or **Add elbow** to apply the selection and update the estimate. The buttons below the drawing also offer vertical connections. Camera placement keeps the individual turn preview.
 - **Flip last elbow** moves the free horizontal end to the other side in one undoable edit, keeping the span length. An obstruction or room boundary can prevent the flip. Detach equipment before extending a finished run. Use **Resize an existing pipe** to adjust placed lengths.
 - **Duct run** and **By length** offer profile editing and standalone camera preview. Use Join pipes in Site drawing for a connected layout. It shares the profile and retains its own spans.
 

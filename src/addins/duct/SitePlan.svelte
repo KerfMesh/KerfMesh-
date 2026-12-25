@@ -2,9 +2,16 @@
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
  import {aimWall,angle,type Preview} from './elbow'
+ import {hitGuide,planLayout,type Routes} from './guides'
+ import RouteGuides from './RouteGuides.svelte'
  import {vertical} from './site-fields'
  import {columnAt,grabColumn} from './column'
- let {s,placing,apply,select,turn,proposal}:{s:Site;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let {s,placing,apply,select,turn,proposal,guides}:{s:Site;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let width=$state(0),height=$state(0)
+ function guideAt(e:PointerEvent){
+  const r=svg.getBoundingClientRect()
+  return hitGuide(view,e.clientX-r.left,e.clientY-r.top)
+ }
  let tap:{id:number;x:number;y:number}|undefined
  let svg:SVGSVGElement,drag:{id:number;dx:number;dz:number}|undefined
  let preview=$state.raw<ReturnType<typeof columnAt>>(),warning=$state('')
@@ -14,10 +21,11 @@
   return {x:p.x/u,z:p.y/u,pad:23/(transform.a*u)}
  }
  function begin(e:PointerEvent){
-  if(!e.isPrimary||e.button!==0||drag)return
+  if(!e.isPrimary){tap=undefined;return}
+  if(e.button!==0||drag)return
   const {x,z,pad}=local(e)
   const grab=grabColumn(v,x,z,pad)
-  if(!grab&&!placing){
+  if(!placing&&(!grab||guideAt(e))){
    if(turn)tap={id:e.pointerId,x:e.clientX,y:e.clientY}
    return
   }
@@ -41,6 +49,8 @@
   const start=tap
   tap=undefined
   if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)return
+  const hit=guideAt(e)
+  if(hit)return turn?.(hit)
   const {x,z,pad}=local(e)
   const dx=x-s.end[0],dz=z-s.end[2]
   if(Math.hypot(dx,dz)>pad*.45)turn?.(aimWall(dx,dz))
@@ -55,6 +65,7 @@
  }
  const v=$derived(s.v),u=$derived(Math.min(680/v.width,380/v.depth))
  const w=$derived(v.width*u),d=$derived(v.depth*u)
+ const view=$derived(planLayout(guides,u,w,d,width,height))
  const target=$derived(proposal?.site?.end)
  const tint=$derived(proposal?.problem?'#b23a19':'#008575')
  const size=$derived(s.p.width*u/1000)
@@ -64,7 +75,8 @@
  {:else}Tap the plan to place the column or drag it to move.{/if}</div>
 {/if}
 {#if warning}<div role="alert">{warning}</div>{/if}
-<svg bind:this={svg} class={{placing}} onpointerdown={begin} onpointermove={move} onpointerup={finish}
+<div class="drawing">
+<svg bind:this={svg} bind:clientWidth={width} bind:clientHeight={height} class={{placing,choosing:!!guides}} onpointerdown={begin} onpointermove={move} onpointerup={finish}
  onpointercancel={cancel} onlostpointercapture={cancel} viewBox={'-38 -38 '+(w+76)+' '+(d+76)} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
  <rect width={w} height={d} fill="#f5f6f6" stroke="#283134" stroke-width="2"/>
  <text x={w/2} y="-15">Back wall · {v.width} m</text>
@@ -104,7 +116,7 @@
   {#if vertical(v.nextWay)}
    <circle cx={tx} cy={tz} r="18" fill={tint} stroke="white" stroke-width="2"/>
    <path transform={'translate('+tx+' '+tz+') rotate('+(v.nextWay==='Up'?0:180)+')'} d="M0 11V-10M-8 -2L0 -10L8 -2" stroke="white" fill="none" stroke-width="4"/>
-  {:else}
+  {:else if !view}
    <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width={Math.max(8,size)} opacity=".21"/>
    <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width="6" stroke-dasharray="10 6"/>
    <path transform={'translate('+tx+' '+tz+') rotate('+angle(v.nextWay)+')'} d="M-19 -13 L5 0 L-19 13 L-14 0Z" stroke="white" stroke-width="2" fill={tint}/>
@@ -120,7 +132,11 @@
   </g>
  {/if}
 </svg>
+{#if view}<RouteGuides {view}/>{/if}
+</div>
 <style>
+ .drawing{position:relative;min-width:0}
+ .choosing{cursor:pointer}
  .hint{font:550 13px/1.3 system-ui;color:#175651}
  .placing,.handle{touch-action:none;cursor:crosshair}
  .handle{cursor:grab}

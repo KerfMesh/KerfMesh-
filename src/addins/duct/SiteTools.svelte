@@ -1,4 +1,6 @@
 <script lang="ts">
+ import type {Snippet} from 'svelte'
+ import type {Routes} from './guides'
  import SitePlan from './SitePlan.svelte'
  import {append,destination,jointAngle,oppositeTail,stageTurn,type Draft,type Preview} from './elbow'
  import {available,turns} from './pipe-edit'
@@ -16,7 +18,7 @@
   ['Hood','M9 3H15V9L22 17V21H2V17L9 9ZM9 9H15M2 17H22'],
   ['Room','M10 21H3V3H21V21H17M3 11H10V3M10 21V15Q16 15 17 21']
  ]
- let {doc,s,set,plan,panel=$bindable(),draft=$bindable(),preview}:{draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
+ let {doc,s,set,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
  const v=$derived(s.v)
  const all=spec.sections.flatMap(g=>g.fields)
  let problem=$state(''),invalidTap=$state(false)
@@ -74,6 +76,7 @@
   {/each}
  </div>
 {/snippet}
+{@render orbit?.(pick)}
 <div class="tools">
  <div class="tabs" role="group" aria-label="Drawing tools">
   {#each tools as [name,path]}
@@ -84,7 +87,7 @@
  </div>
  {#if plan||panel==='Column'}
   <SitePlan {s} placing={panel==='Column'} {apply} select={()=>choose('Column')}
-   turn={panel==='Elbow'&&ready&&placed?pick:undefined} proposal={preview}/>
+   {guides} turn={guides?pick:undefined} proposal={preview}/>
  {/if}
  {#if problem||s.issues.length||preview?.problem}
   <div role="alert">{problem||s.issues[0]||preview?.problem}</div>
@@ -126,9 +129,9 @@
   {#if ready}
    {#if placed&&panel==='Elbow'}
     <div class="heading"><b>S{placed} heads toward the {destination(last).toLowerCase()}</b>
-     <small>{plan?'Tap the plan or choose a direction below.':'Choose a direction to preview it in the room.'} Turns follow the pipe.</small>
+     <small>{guides?'Tap a dotted path or its label. × means blocked at this length.':'Choose a direction to preview it in the room.'} Turns follow the pipe.</small>
     </div>
-    {#if flip&&!preview}
+    {#if flip&&last===v.nextWay}
      <button class="flip" onclick={()=>commit(()=>flip!.changes)}>Flip last elbow → {destination(flip.way)}</button>
     {/if}
     <div class="joints" role="group" aria-label="Choose a joint">
@@ -154,7 +157,7 @@
    {#if preview}
     <div class={['previewLine',{blocked:!!preview.problem}]} role="status">
      <b>{preview.problem?'Blocked':'Preview'} · {destination(v.nextWay)} · {v.nextLength} m</b>
-     <button onclick={()=>pick(last)}>Clear turn</button>
+     {#if last!==v.nextWay}<button onclick={()=>pick(last)}>Clear turn</button>{/if}
     </div>
    {/if}
    {#if v.nextWay==='Up'&&!vertical(last)&&available(s,'Up')<s.p.height/1000}
@@ -192,6 +195,7 @@
 </div>
 <style>
  .heading{font-size:13px}
+ .heading small{letter-spacing:normal}
  .previewLine{display:flex;align-items:center;justify-content:space-between;gap:6px;font:13px system-ui;color:#115a50;background:#e4f5f0;border-radius:8px;padding:2px 4px 2px 9px}
  .previewLine.blocked{background:#fff1da;color:#783d0d}
  .previewLine button{font-size:12px}

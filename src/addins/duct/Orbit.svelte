@@ -3,8 +3,10 @@
  import {viewPointers} from '../../sdk/view-gestures'
  import {orbit} from '../../sdk/spatial'
  import type {StudyDoc} from '../../sdk/studies'
+ import RouteGuides from './RouteGuides.svelte'
+ import {layout,hitGuide,type Routes,type Layout} from './guides'
  import {scene} from './solid'
- let {doc,geometry}:{doc:StudyDoc;geometry?:ReturnType<typeof scene>}=$props()
+ let {doc,geometry,guides,pick}:{guides?:Routes;pick?:(way:string)=>void;doc:StudyDoc;geometry?:ReturnType<typeof scene>}=$props()
  const model=$derived(geometry??scene(doc))
  let canvas:HTMLCanvasElement
  let yaw=$state(.46),pitch=$state(.47),zoom=$state(1),message=$state('')
@@ -13,8 +15,29 @@
  const gestures=viewPointers(()=>({x,y,yaw,pitch,zoom,roll:0}),next=>{
   x=next.x;y=next.y;yaw=next.yaw;pitch=next.pitch;zoom=next.zoom
  },()=>({mode:'orbit'}))
+ let view=$state.raw<Layout>()
+ type Pointer=PointerEvent & {currentTarget:HTMLCanvasElement}
+ let tap:{id:number;x:number;y:number;way:string}|undefined
+ function down(e:Pointer){
+  const r=canvas.getBoundingClientRect()
+  const way=hitGuide(view,e.clientX-r.left,e.clientY-r.top)
+  tap=way&&e.isPrimary&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY,way}:undefined
+  gestures.down(e)
+ }
+ function move(e:Pointer){
+  if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8)return
+  if(tap?.id===e.pointerId)tap=undefined
+  gestures.move(e)
+ }
+ function end(e:Pointer){
+  gestures.end(e)
+  const t=tap
+  tap=undefined
+  if(t&&e.type==='pointerup'&&t.id===e.pointerId&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<=8)pick?.(t.way)
+ }
  function paint(){
   painter?.render(model.data,model.center,model.radius,yaw,pitch,zoom,x,y)
+  view=painter&&guides?layout(guides,painter.project,canvas.clientWidth,canvas.clientHeight):undefined
  }
  $effect(paint)
  function turn(x:number,y:number){
@@ -38,11 +61,14 @@
 </script>
 <div class="orbit">
  {#if message}<p role="status">{message}</p>{/if}
+ <div class="stage">
  <canvas bind:this={canvas} class={{hidden:!!message}} aria-label={'3D preview · '+model.label}
-  onpointerdown={gestures.down} onpointermove={gestures.move}
-  onpointerup={gestures.end} onpointercancel={gestures.end} onlostpointercapture={gestures.end}></canvas>
+  onpointerdown={down} onpointermove={move}
+  onpointerup={end} onpointercancel={end} onlostpointercapture={end}></canvas>
+ {#if view&&!message}<RouteGuides {view} dark/>{/if}
+ </div>
  {#if !message}
-  <p>{model.label}. Drag to rotate · Pinch to zoom · Slide two fingers to pan · {Math.round(zoom*100)}%</p>
+  <p>{#if view}<b>Tap a dotted path or its label.</b><br/>{/if}{model.label}. Drag to rotate · Pinch to zoom · Slide two fingers to pan · {Math.round(zoom*100)}%</p>
   <div class="tools">
    <button onclick={()=>turn(-.45,0)}>Left</button><button onclick={()=>turn(.45,0)}>Right</button>
    <button onclick={()=>pitch=1.53}>Top</button><button onclick={()=>pitch=-1.17}>Below</button>
@@ -53,6 +79,7 @@
  {/if}
 </div>
 <style>
+ .stage{position:relative}
  .orbit{background:#f1f5f4;padding:12px;border-radius:9px;margin-top:12px;min-width:0}
  canvas{position:relative;inset:auto;width:100%;height:clamp(220px,38vh,450px);display:block;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;border-radius:7px;background:radial-gradient(ellipse at 51% 36%,#405053,#192429 80%)}
  canvas:active{cursor:grabbing}.hidden{display:none}

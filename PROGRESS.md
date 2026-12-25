@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v108 · Dotted paths in Plan and 3D
+
+Duct Planner 0.14.0 projects measured directions from the open end. Both views share the same placement validation, labels and hit testing. The 3D view uses the SDK orbit projector. Dotted options reflect room and obstruction limits. Changing the preview does not place a section or update the estimate. The current horizontal length survives a switch to Straight. Camera placement retains the single turn preview.
+
+62 focused tests passed including [guide selection and projection](tests/guides108.test.ts). Both builds, SDK checks and static checks passed. At 360 px, browser checks covered all three directions in both views, taps on dots and labels, unchanged preview totals and drag rotation. Physical phone and tracked session testing remain open.
+
 ### v107 · Elbow direction and correction
 
 Duct Planner 0.13.0 rotates plan arrows to follow the incoming pipe, labels the destination wall and supports taps relative to the open end. The measured length controls the new span. The preview uses the placement calculation, highlights the new turn and pipe in 3D and the camera, and leaves saved geometry and totals alone. Invalid placements show a warning. The last open horizontal elbow can flip sides as one validated command. Vertical and equipment connections are excluded.

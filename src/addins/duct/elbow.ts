@@ -26,18 +26,16 @@ export function editedSite(doc:StudyDoc,s:Site,draft?:Draft):Site{
 }
 export function stageTurn(doc:StudyDoc,s:Site,way:string):Draft{
  if(!turns(s).some(t=>t.way===way))throw Error('Choose a side wall or continue straight. The pipe cannot turn back on itself.')
- if(way===s.prior||way===s.v.nextWay){
-  return {base:doc,changes:{nextWay:way,nextLength:way===s.v.nextWay?s.v.nextLength:doc.values.nextLength}}
- }
  const nextLength=vertical(s.v.nextWay)&&!vertical(way)?doc.values.nextLength:s.v.nextLength
+ if(way===s.prior||way===s.v.nextWay)return {base:doc,changes:{nextWay:way,nextLength}}
  return {base:doc,changes:{nextLength,...selectTurn(s,way)}}
 }
 export function append(s:Site,bypass=false):Changes{
  return {...extend(s,bypass),nextWay:s.v.nextWay,nextLength:s.v.nextLength}
 }
 export type Preview={site?:Site;problem:string}
-export function previewTurn(doc:StudyDoc,s:Site):Preview|undefined{
- if(!s.prior||s.v.station!=='Run'||s.prior===s.v.nextWay)return
+export function previewTurn(doc:StudyDoc,s:Site,straight=false):Preview|undefined{
+ if(!s.prior||s.v.station!=='Run'||(!straight&&s.prior===s.v.nextWay))return
  try{
   const site=drawing({...doc,values:{...doc.values,...append(s)}})
   return {site,problem:site.issues[0]??''}

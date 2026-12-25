@@ -2,6 +2,7 @@
  import {untrack} from 'svelte'
  import {drawing,shopExample} from './site-plan'
  import {editedSite,previewTurn,type Draft} from './elbow'
+ import {routes} from './guides'
  import {siteMesh} from './site-mesh'
  import type {Changes,Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
@@ -15,8 +16,11 @@
  let draft=$state.raw<Draft>()
  const original=$derived(drawing(doc))
  const s=$derived(editedSite(doc,original,draft))
- const preview=$derived(panel==='Elbow'||panel==='Pipe'?previewTurn(doc,s):undefined)
- const proposal=$derived(preview?.problem?undefined:preview?.site)
+ const routing=$derived(panel==='Elbow'||panel==='Pipe')
+ const chosen=$derived(draft?.base===doc||s.prior!==s.v.nextWay)
+ const guides=$derived(routing&&view!=='Place in camera'?routes(doc,s,chosen):undefined)
+ const preview=$derived(routing?previewTurn(doc,s,chosen):undefined)
+ const proposal=$derived(preview?.problem||s.prior===s.v.nextWay?undefined:preview?.site)
  const showExample=$derived(!s.parts.length&&!doc.room&&s.v.column==='Off')
  const geometry=$derived(siteMesh(s,true,proposal))
  function example(){
@@ -29,7 +33,11 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview}/>
+ <SiteTools {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
+  orbit={view==='3D'?orbitView:undefined}/>
+{/snippet}
+{#snippet orbitView(pick:(way:string)=>void)}
+ <Orbit {doc} {geometry} {guides} {pick}/>
 {/snippet}
 {#snippet tracked(fallback:(e:unknown)=>void)}
  {#key [s.v.width,s.v.depth,s.v.height].join('/')}
@@ -49,7 +57,6 @@
    {@render tools()}
   </CameraPlacement>
  {:else}
-  {#if view==='3D'}<Orbit {doc} {geometry}/>{/if}
   {@render tools()}
  {/if}
  {#if showExample&&view!=='Place in camera'}

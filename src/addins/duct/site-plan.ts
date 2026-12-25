@@ -12,7 +12,7 @@ import type {V} from './model'
 
 const delta=[[1,0],[0,1],[-1,0],[0,-1]]
 const round=(x:number)=>Math.round(x*1e6)/1e6
-function advance(a:XYZ,way:string,length:number):XYZ{
+export function advance(a:XYZ,way:string,length:number):XYZ{
  if(vertical(way))return [a[0],round(a[1]+(way==='Up'?length:-length)),a[2]]
  const [x,z]=delta[directions.indexOf(way)]
  return [round(a[0]+x*length),a[1],round(a[2]+z*length)]
