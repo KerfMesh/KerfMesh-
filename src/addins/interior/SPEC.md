@@ -72,6 +72,10 @@ Select **Place in camera** for an existing piece or **Camera** in a new placemen
 
 **Scan room** opens the same manual camera without depth support. Set the measured width, depth and height of the outer room bounds. Apply room dimensions validates the layout and preserves furniture and openings. Undo restores the earlier layout. This preview does not detect objects, calibrate a ruler or infer measurements from pixels.
 
+**Using a phone without AR**. Allow camera access when prompted. If playback needs a gesture, tap **Play video**. Use **Retry camera** after changing permissions or closing a competing app. If an in-app browser blocks video, save the drawing and use **Copy link** in a standalone browser. The link opens the planner without unsaved edits. Reopen your saved project to continue.
+
+**Take photo** or **Choose photo** lets you align the 3D preview manually over a still image when live video is unavailable. The picker accepts JPEG, PNG or WebP up to 20 MB. Images are temporary and stay out of project files. Use **Remove photo** to clear the backdrop or **Start camera** to replace it with live video. Enter real measurements by hand. Zoom and drag only change the preview. Align again after moving the phone.
+
 Video is local, silent and transient. Stopping the camera, hiding the page, switching apps and closing the preview release the stream. If access fails, manual inputs and 3D alignment remain available. An explicit AR denial leaves the normal camera as a separate choice.
 
 ## CAP-01 · Camera ruler

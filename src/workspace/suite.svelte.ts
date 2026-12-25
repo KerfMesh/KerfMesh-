@@ -84,7 +84,7 @@ export class Suite {
         camera:meta.grants.includes('camera')?async signal=>{
           const provider=await import('../sdk/capture')
           if(!live()||this.active!==id||document.hidden)throw Error('Inactive camera session')
-          return provider.openCamera(AbortSignal.any([signal,ctl.signal]))
+          return provider.openCamera(provider.cameraSignal(signal,ctl.signal))
         }:undefined,
         get inputs(){return inputs},
         bind:source=>{

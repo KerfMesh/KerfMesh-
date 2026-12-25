@@ -23,10 +23,45 @@ export function ruler(points:readonly Pixel[],width:number,height:number,referen
 }
 
 export type CameraProvider=(signal:AbortSignal)=>Promise<MediaStream>
+// Some embedded browsers provide live video but lack AbortSignal.any.
+export function cameraSignal(view:AbortSignal,host:AbortSignal){
+  if(view.aborted)return view
+  if(host.aborted)return host
+  const joined=new AbortController()
+  function release(){
+    view.removeEventListener('abort',release)
+    host.removeEventListener('abort',release)
+    joined.abort()
+  }
+  view.addEventListener('abort',release)
+  host.addEventListener('abort',release)
+  return joined.signal
+}
+export function cameraHelp(error:unknown){
+  switch((error as Error|undefined)?.name){
+   case 'NotAllowedError':case 'SecurityError':
+    return 'Camera access blocked. Allow camera access for this site and your browser, then retry.'
+   case 'NotReadableError':case 'AbortError':
+    return 'Camera could not start. Close other camera apps and retry.'
+   case 'NotFoundError':case 'OverconstrainedError':
+    return 'No usable camera found in this browser.'
+   case 'NotSupportedError':
+    return 'This view does not provide live camera access.'
+   default:return 'Live video could not start. Retry or use a room photo.'
+  }
+}
 export async function openCamera(signal:AbortSignal,media=navigator.mediaDevices){
   signal.throwIfAborted()
-  if(!media?.getUserMedia)throw Error('Camera unavailable. Enter dimensions manually.')
-  const stream=await media.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false})
+  if(!media?.getUserMedia)throw new DOMException('Camera unavailable. Enter dimensions manually.','NotSupportedError')
+  let stream:MediaStream
+  try{
+    stream=await media.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
+  }catch(error){
+    signal.throwIfAborted()
+    // Relax constraints once for older camera drivers. Never retry a refusal.
+    if(!['OverconstrainedError','NotFoundError','TypeError'].includes((error as Error)?.name))throw error
+    stream=await media.getUserMedia({video:true,audio:false})
+  }
   const release=()=>stream.getTracks().forEach(track=>track.stop())
   // A permission request can resolve after the dialog has closed.
   if(signal.aborted){release();signal.throwIfAborted()}
@@ -51,6 +86,8 @@ export async function previewVideo(open:CameraProvider,video:HTMLVideoElement,si
   const track=stream.getVideoTracks()[0]
   if(!track||track.readyState==='ended')throw Error('Camera stopped.')
   track.addEventListener('ended',ended,{once:true,signal})
+  video.muted=true
+  video.playsInline=true
   video.srcObject=stream
   signal.addEventListener('abort',()=>{if(video.srcObject===stream)video.srcObject=null},{once:true})
   await video.play()

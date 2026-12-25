@@ -7,6 +7,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 ## Delivery order
 
 ### Shared camera placement · E12 and E13
+- [x] v102 adds [camera recovery](src/sdk/ui/CameraBackdrop.svelte) for live video without AR and a local still backdrop for manual placement in Duct Planner and Interior Designer.
+- [ ] Verify live video, access prompts, file picking, interrupted sessions and re-entry on physical Android and iOS devices, including embedded browsers.
 
 - [x] v99 adds [automatic normal camera selection](src/sdk/ui/CameraPlacement.svelte), manual inputs and 3D alignment to both add-ins. Screen movement and zoom stay separate from project dimensions. [Focused checks](tests/camera99.test.ts) cover capability selection, media cleanup, drafts and solids.
 - [ ] On physical phones check rear-camera permission, portrait/landscape changes, interruption and recovery. Try a browser without WebXR and one that reports AR but lacks hit testing. Validate world tracking separately under AR1.

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v102 · Shared camera recovery
+
+[Normal camera placement](src/sdk/ui/CameraBackdrop.svelte) now distinguishes blocked access, missing video, busy hardware and blocked autoplay in Duct Planner and Interior Designer. The camera provider can relax video constraints once and supports browsers without AbortSignal.any. A local still photo can back the same editable 3D view. Browser links exclude project data. No tracking, depth or automatic measurements are inferred from normal video or photos.
+
+48 focused checks passed including [camera recovery and cancellation](tests/camera102.test.ts). Both builds and SDK checks passed with zero Svelte warnings or errors. A simulated browser denial, local photo, fallback stream and manual playback retained a 275 mm duct at 120% visual zoom. Physical Android and iOS permissions, native picker behaviour and field alignment remain unverified.
+
 ### v101 · Duct Planner 0.10.1
 
 [Pipe controls and practice drawing](src/addins/duct/SPEC.md#site-drawing) show the shape choices, bounded dimension adjustments, current span edits and relative straight or 90° joint options directly in Site drawing. A blank drawing requires a first pipe. The [practice link](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=join) starts with one editable tube. Files take precedence over link parameters. A shared section still applies to the full connected run.

@@ -33,7 +33,7 @@
 {#snippet tracked(fallback:(e:unknown)=>void)}
  <Tracked tracker={studio.tracker!} {doc} {item} {place} {fallback}/>
 {/snippet}
-<CameraPlacement camera={studio.camera} {autoStart} tracked={item&&studio.tracker?tracked:undefined}
+<CameraPlacement appLink="/?app=kerfmesh.interior" camera={studio.camera} {autoStart} tracked={item&&studio.tracker?tracked:undefined}
  model={()=>cameraModel(current,candidate)} fields={draft.sizes} value={id=>Number(read(current,id))} {edit}>
  {#if candidate}
   <div>Set the centre from the left and back walls and enter the room rotation. Dragging only aligns the view.</div>

@@ -5,8 +5,8 @@
  import type {Field} from '../studio'
  import type {Vec} from '../spatial'
  import NormalCamera from './NormalCamera.svelte'
- let {camera,tracked,model,fields,value,edit,children,autoStart=true}:{
-  autoStart?:boolean
+ let {camera,tracked,appLink,model,fields,value,edit,children,autoStart=true}:{
+  appLink:string;autoStart?:boolean
   camera?:CameraProvider;tracked?:Snippet<[(error:unknown)=>void]>
   model:()=>{data:Float32Array;center:Vec;radius:number;label:string}
   fields:Field[];value:(id:string)=>number;edit:(id:string,n:number)=>void;children?:Snippet
@@ -29,7 +29,7 @@
  {#if denied}<p role="status">AR access stopped. Check permissions or choose the normal camera.</p>{/if}
  <button class="alternative" onclick={()=>mode='manual'}>Use normal camera</button>
 {:else}
- <NormalCamera {autoStart} {camera} {model} {fields} {value} {edit}>
+ <NormalCamera {appLink} {autoStart} {camera} {model} {fields} {value} {edit}>
   {@render children?.()}
  </NormalCamera>
 {/if}

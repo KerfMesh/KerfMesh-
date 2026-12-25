@@ -1,34 +1,21 @@
 <script lang="ts">
  import {onMount,type Snippet} from 'svelte'
- import {matchScreen,previewVideo,type CameraProvider} from '../capture'
+ import {matchScreen,type CameraProvider} from '../capture'
+ import CameraBackdrop from './CameraBackdrop.svelte'
  import {orbit,type Vec} from '../spatial'
  import type {Field} from '../studio'
- let {camera,model,fields,value,edit,children,autoStart}:{
+ let {camera,model,fields,value,edit,children,autoStart,appLink}:{
+  appLink:string
   autoStart:boolean
   camera?:CameraProvider;model:()=>{data:Float32Array;center:Vec;radius:number;label:string;anchors?:[Vec,Vec]}
   fields:Field[];value:(id:string)=>number;edit:(id:string,n:number)=>void;children:Snippet
  }=$props()
- let canvas:HTMLCanvasElement,video:HTMLVideoElement
- let request:AbortController|undefined
- let status=$state(''),problem=$state(''),active=$state(false)
+ let canvas:HTMLCanvasElement
+ let problem=$state('')
  let painter=$state.raw<ReturnType<typeof orbit>>()
  let x=$state(0),y=$state(0),yaw=$state(.35),pitch=$state(.28),zoom=$state(1),roll=$state(0),turn=$state(false)
  let drag:{id:number;x:number;y:number}|undefined
  const mesh=$derived(model())
- function stop(message='Camera paused.'){
-  request?.abort();request=undefined;status=message;active=false
- }
- async function start(){
-  if(!camera||document.hidden){stop('Camera unavailable. Manual editing is available.');return}
-  stop('Opening camera…');active=true
-  const ctl=request=new AbortController()
-  try{
-   await previewVideo(camera,video,ctl.signal,()=>stop('Camera disconnected.'))
-   if(request===ctl)status=''
-  }catch{
-   if(request===ctl)stop('Camera unavailable. Check permission or continue manually.')
-  }
- }
  function paint(){
   try{painter?.render(mesh.data,mesh.center,mesh.radius,yaw,pitch,1)}
   catch{problem='3D preview unavailable. You can still edit dimensions.'}
@@ -87,24 +74,16 @@
    catch{problem='3D drawing unavailable.'}
   }
   function lost(e:Event){e.preventDefault();painter=undefined;problem='Graphics paused.'}
-  function hide(){if(document.hidden)stop()}
-  function leave(){stop()}
-  init();if(autoStart)void start();else stop()
+  init()
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
-  document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',leave)
   return ()=>{
-   stop();observer.disconnect();painter?.dispose()
+   observer.disconnect();painter?.dispose()
    canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
-   document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave)
   }
  })
 </script>
 <div class="manual">
- <div class="bar"><b>Normal camera · Manual</b>
-  <button onclick={()=>active?stop():start()}>{active?'Stop camera':'Retry camera'}</button>
- </div>
- <div class="stage">
-  <video muted autoplay playsinline bind:this={video}></video>
+ <CameraBackdrop {camera} {autoStart} {appLink}>
   <canvas bind:this={canvas} style:transform={'translate('+x*100+'%,'+y*100+'%) rotate('+roll+'deg) scale('+zoom+')'}></canvas>
   <button class="target" aria-label="Align 3D preview by dragging or using arrow keys" onpointerdown={begin}
     onpointermove={slide} onlostpointercapture={()=>drag=undefined} onkeydown={key}></button>
@@ -112,8 +91,8 @@
    <span>Tap the back {marks.length?'right':'left'} floor corner</span>
    {#if marks.length}<i style:left={'calc(50% + '+marks[0][0]+'px)'} style:top={'calc(50% + '+marks[0][1]+'px)'}></i>{/if}
   {:else}<span>{turn?'Drag to rotate':'Drag to move'} · {Math.round(zoom*100)}%</span>{/if}
- </div>
- {#if status||problem}<div role="status">{status} {problem}</div>{/if}
+ </CameraBackdrop>
+ {#if problem}<div role="status">{problem}</div>{/if}
  <div class="bar">
   <button aria-pressed={!turn} onclick={()=>turn=false}>Move</button>
   <button aria-pressed={turn} onclick={()=>turn=true}>Rotate</button>
@@ -142,12 +121,11 @@
 <style>
  i{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#5bfcce;border:2px solid black}
  .manual{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;color:#252729;font:13px/1.46 system-ui;margin:10px 0}
- .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40dvh,430px)}
- video,canvas,.target{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
- .stage .target{touch-action:none;cursor:grab;background:transparent;border:0}
+ canvas,.target{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ button.target{touch-action:none;cursor:grab;background:transparent;border:0}
  .target:focus-visible{outline:3px solid white;outline-offset:-4px}
  span{position:absolute;pointer-events:none;left:9px;bottom:9px;padding:4px 9px;background:#141516d9;color:white;border-radius:8px}
- .bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.bar b{margin-right:auto}
+ .bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
  button,input{font:inherit;color:#222;background:white;border:1px solid #b8bbbe;border-radius:8px;min-height:41px;box-sizing:border-box;padding:7px 9px}
  button{cursor:pointer;min-width:36px;font-weight:550;justify-content:center}
  button[aria-pressed=true]{background:#202224;color:white;border-color:#202224}

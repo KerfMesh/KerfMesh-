@@ -45,7 +45,7 @@
   </div>
  {/if}
  {#if view==='Place in camera'}
-  <CameraPlacement camera={studio.camera} tracked={studio.tracker?tracked:undefined}
+  <CameraPlacement appLink="/?app=kerfmesh.duct&site=start" camera={studio.camera} tracked={studio.tracker?tracked:undefined}
    model={()=>geometry} fields={[]} value={id=>Number(doc.values[id])} edit={(id,n)=>set({[id]:n})}>
    {@render tools()}
   </CameraPlacement>

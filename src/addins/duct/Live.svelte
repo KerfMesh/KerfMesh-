@@ -20,7 +20,7 @@
 {#snippet tracked(fallback:(e:unknown)=>void)}
  {#key revision}<TrackedRuns v={doc.values as V} tracker={tracker!} {set} {fallback}/>{/key}
 {/snippet}
-<CameraPlacement camera={studio.camera} tracked={isRun&&tracker?tracked:undefined} model={()=>scene(doc)}
+<CameraPlacement appLink="/?app=kerfmesh.duct" camera={studio.camera} tracked={isRun&&tracker?tracked:undefined} model={()=>scene(doc)}
  {fields} value={id=>Number(doc.values[id])} edit={(id,n)=>set({[id]:n})}>
  {#if doc.values.task==='Duct run'}
   <button onclick={()=>set({task:'By length'})}>Enter a straight length</button>
