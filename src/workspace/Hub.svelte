@@ -1,5 +1,7 @@
 <script lang="ts">
   import './hub-theme.css'
+  import Icon from './HubIcon.svelte'
+  import HubField from './HubField.svelte'
   import {hosted} from './access'
   import {untrack} from 'svelte'
   import {catalogWindow,pageSize} from './catalog-page'
@@ -9,7 +11,7 @@
   import type { Suite } from './suite.svelte'
   import { Inputs as InputRegistry,type Panel,type Proposal,type Value,type Provider,type Definition } from '../sdk/studio'
   let {suite}:{suite:Suite}=$props()
-  let modal:HTMLDialogElement,finder:HTMLInputElement
+  let modal:HTMLDialogElement,finder:HTMLInputElement,scroller:HTMLDivElement
   let dock=$state(false),wide=$state(false),pane=$state('')
   const docked=$derived(dock&&wide&&!!suite.page)
   const extension=$derived.by(()=>{void suite.version;return ctx?.contributions?.list()})
@@ -27,7 +29,9 @@
     if(suite.page){
       if(docked)modal.show()
       else modal.showModal()
-      finder.focus()
+      scroller.scrollTop=0
+      if(!finder.disabled&&matchMedia('(pointer: fine)').matches)finder.focus({preventScroll:true})
+      else modal.focus({preventScroll:true})
     }
     return ()=>el.classList.remove('withDock')
   })
@@ -55,7 +59,9 @@
   search.history(false)
   const pages:Panel[]=['Apps','Inputs','Library']
   const sessions=$derived.by(()=>{void suite.version;return [...suite.sessions]})
-  const ctx=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio})
+  const active=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)})
+  const ctx=$derived(active?.studio)
+  const hasLibrary=$derived(active?.meta.grants.includes('library'))
   const inputs=$derived.by(()=>{void suite.version;return ctx?.inputs})
   const rows=$derived.by(()=>{void suite.version;return suite.page==='Inputs'?inputs?.view(filter,query)??[]:[]})
   const review=$derived.by(()=>{
@@ -67,7 +73,7 @@
   type Branch=typeof groups
   $effect(()=>{
     void retry
-    if(suite.page!=='Library'||!ctx)return
+    if(suite.page!=='Library'||!ctx||!hasLibrary)return
     const ctl=new AbortController()
     loading='Checking providers…'
     // Isolate saved preset registration from reactive refresh dependencies.
@@ -127,7 +133,7 @@
     configuring=undefined
     material=supplier=source=''
     if(!tab)return
-    query=error=category='';limit=pageSize;draft=undefined;filter=tab==='Inputs'?'Recent':''
+    query=error=category='';limit=pageSize;draft=undefined;filter=tab==='Inputs'?'All inputs':''
     try{const list=JSON.parse(localStorage.getItem(favoriteKey)??'[]');favorites=Array.isArray(list)?list.slice(0,100):[]}catch{favorites=[]}
     pane=''
   })
@@ -148,19 +154,28 @@
   function close(){suite.open()}
 </script>
 <svelte:window onkeydowncapture={e=>{shortcut(e);navigate(e)}}/>
-{#if suite.busy}<div class="loading" role="status">Opening workspace…</div>{/if}
+{#if suite.busy}<div class="kmLoading" role="status">Opening workspace…</div>{/if}
 <dialog class={{kmHub:true,docked,dark:suite.theme.dark}} bind:this={modal} aria-label="KerfMesh workspace" oncancel={close}>
-  <div class="tabs">
+  <div class="switcher">
     {#each pages as page}
-      <button aria-pressed={suite.page===page} onclick={()=>suite.open(page)}>{page}</button>
+      <button class="destination" aria-pressed={suite.page===page} onclick={()=>suite.open(page)}><Icon name={page} size={16}/>{page}</button>
     {/each}
-    <button aria-label="Dark workspace panels" aria-pressed={suite.theme.dark} onclick={()=>suite.theme.toggle()}>{suite.theme.dark?'Light':'Dark'}</button>
-    {#if wide}<button aria-pressed={dock} onclick={()=>dock=!dock}>{dock?'Float':'Dock'}</button>{/if}
-    <button class="end" aria-label="Close workspace panel" onclick={close}>×</button>
+    <button class="icon end" aria-label="Dark workspace panels" title={suite.theme.dark?'Light theme':'Dark theme'} aria-pressed={suite.theme.dark} onclick={()=>suite.theme.toggle()}><Icon name={suite.theme.dark?'sun':'moon'}/></button>
+    {#if wide}<button class="icon" aria-label={dock?'Float':'Dock'} title={dock?'Float':'Dock'} aria-pressed={dock} onclick={()=>dock=!dock}><Icon name="dock"/></button>{/if}
+    <button class="icon" aria-label="Close workspace panel" title="Close" onclick={close}><Icon name="close" size={20}/></button>
   </div>
-  <div class="scroll">
-    <h2>{suite.page==='Apps'?'Apps and add-ins':suite.page==='Inputs'?'Workspace inputs':'Component library'}</h2>
-    <input bind:this={finder} class="find" type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Find an app or category…':'Search…'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
+  <div class="scroll" bind:this={scroller}>
+    <div class="heading">
+      <h2>{suite.page==='Apps'?'Apps and add-ins':suite.page==='Inputs'?'Workspace inputs':'Component library'}</h2>
+      {#if suite.page==='Inputs'&&inputs}
+       <button class="icon end" title="Expand all" aria-label="Expand all" onclick={()=>expandAll(true)}><Icon name="expand"/></button>
+       <button class="icon" title="Collapse all" aria-label="Collapse all" onclick={()=>expandAll(false)}><Icon name="collapse"/></button>
+      {/if}
+    </div>
+    <div class="search" hidden={suite.page==='Library'&&!hasLibrary}>
+      <Icon name="search"/>
+      <input bind:this={finder} disabled={suite.page==='Library'&&!hasLibrary} type="search" aria-label="Search workspace" placeholder={suite.page==='Apps'?'Search apps and categories':suite.page==='Inputs'?'Search inputs':'Search components'} value={query} maxlength="200" oninput={e=>search.apply(search.propose({query:e.currentTarget.value}))}/>
+    </div>
     {#if suite.error||error}<p role="alert">{error||suite.error}</p>{/if}
     {#if suite.page==='Apps'}
       <div class="tabs">
@@ -169,10 +184,17 @@
           e.currentTarget.value=''
           if(f)void suite.openProject(f)
         }}/>
-        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}>Open project</button>
-        {#if hosted}<a href="/account" target="_blank" rel="noopener" style="color:inherit;padding:10px">Account</a>{/if}
-        <a href="./checks/index.html" target="_blank" rel="noreferrer" style="color:inherit;padding:10px">Device checks</a> <a href="./sdk-v1/index.html" target="_blank" rel="noreferrer" style="color:inherit;padding:10px">SDK examples</a><small role="status">{suite.busy?'Opening workspace…':'Opens in a separate workspace'}</small>
+        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder"/>Open project</button>
+        <small role="status">{suite.busy?'Opening…':'Opens in a new workspace'}</small>
       </div>
+      <details class="more">
+       <summary>Workspace tools and recovery</summary>
+       <div class="tabs">
+        {#if hosted}<a href="/account" target="_blank" rel="noopener">Account</a>{/if}
+        <a href="./checks/index.html" target="_blank" rel="noreferrer">Device checks</a>
+        <a href="./sdk-v1/index.html" target="_blank" rel="noreferrer">SDK examples</a>
+       </div>
+       <p>Ctrl / ⌘ + Shift with K for Apps, I for Inputs or L for Library.</p>
       {#if extension}
        <section>
         <h3>Workspace tools</h3>
@@ -192,21 +214,23 @@
       {#await import('./Recovery.svelte') then recovery}
        <recovery.default {suite}/>
       {:catch}<p role="alert">Recovery controls unavailable.</p>{/await}
-      <div class="tabs">
+      </details>
+      <div class="tabs filters">
         {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
       </div>
+      <details class="more"><summary>Category{category?' · '+category:''}</summary>
       <div class="tabs" aria-label="App categories">
        {#each [...new Set(suite.packages.map(p=>p.meta.category))] as name}
         <button aria-pressed={category===name} onclick={()=>category=category===name?'':name}>{name}</button>
        {/each}
       </div>
-      <p>Ctrl / ⌘ + Shift with K for Apps, I for Inputs or L for Library.</p>
+      </details>
       {#each apps as m}
         {const state=$derived(suite.status(m))}
         <section>
           <small>{m.category} · {m.mode.toUpperCase()} · {state}</small>
           <h3><span class="badge" aria-hidden="true">{m.name[0]}</span> {m.name}</h3><p>{m.description}</p>
-          <small>{m.publisher} · v{m.version} · SDK {m.sdk} · {m.grants.join(', ')}</small>
+          <details class="info"><summary>About this app</summary><small>{m.publisher} · v{m.version} · SDK {m.sdk} · {m.grants.join(', ')}</small></details>
           <div class="tabs">
             {#if ['Enabled','Running','Failed'].includes(state)}
               <button class="go" disabled={suite.busy} onclick={()=>suite.show(m.id)}>{suite.active===m.id?'Resume':state==='Failed'?'Retry':'Open'} {m.name}</button>
@@ -216,23 +240,39 @@
               {:else}<small>Built into KerfMesh · always available</small>{/if}
             {:else if state==='Disabled'}<button onclick={()=>suite.release(m)}>Enable</button>{/if}
           </div>
-          {#if !m.builtin}
+          {#if !m.builtin&&sessions.some(([,s])=>s.meta===m)}
+           <details class="info"><summary>Open workspaces</summary>
             {#each sessions.filter(([,s])=>s.meta===m) as [id,s]}
               <div class="tabs"><button aria-pressed={suite.active===id} onclick={()=>suite.show(id)}>{id} {s.dirty()?'· Edited':''}</button><button onclick={()=>suite.release(m,id)}>Close</button></div>
             {/each}
+           </details>
           {/if}
         </section>
       {:else}<p>No packages match. Only trusted bundled apps are supported.</p>{/each}
+    {:else if suite.page==='Library'&&!hasLibrary}
+      <div class="empty">
+       <Icon name="Library" size={28}/><h3>No component library</h3>
+       <p>{active?.meta.name??'This workspace'} does not use library components.</p>
+       <button onclick={()=>suite.open('Apps')}>Browse apps</button>
+      </div>
     {:else if suite.page==='Library'}
       {#if loading}<p role="status">{loading} {#if loading.startsWith('Refresh')}<button onclick={()=>retry++}>Retry</button>{/if}</p>{/if}
+      <div class="tabs filters">
+       {#each ['','Recent','Favorites'] as opt}
+        <button aria-pressed={filter===opt} onclick={()=>{filter=opt;limit=pageSize;configuring=undefined}}>{opt||'All'}</button>
+       {/each}
+      </div>
+      <details class="more">
+       <summary>Filters and presets{[filter,material,supplier,source].filter(Boolean).map(v=>' · '+v).join('')}</summary>
       {#each ctx?.catalog.transferable()??[] as provider (provider)}
        {#await import('./LibraryFile.svelte') then transfer}
         <transfer.default host={ctx!} catalog={ctx!.catalog} {provider} changed={()=>suite.version++}/>
        {:catch}<p role="alert">Library transfer unavailable.</p>{/await}
       {/each}
       <div class="tabs">
-        {#each ['','Recent','Favorites',...new Set(available.map(i=>i.item.category))] as opt}
-          <button aria-pressed={filter===opt} onclick={()=>{filter=opt;limit=pageSize;configuring=undefined}}>{opt||'All'}</button>
+        <small>Category</small>
+        {#each [...new Set(available.map(i=>i.item.category))] as opt}
+          <button aria-pressed={filter===opt} onclick={()=>{filter=filter===opt?'':opt;limit=pageSize;configuring=undefined}}>{opt}</button>
         {/each}
       </div>
       {#each facets as facet}
@@ -245,6 +285,7 @@
         </div>
        {/if}
       {/each}
+      </details>
       <div class="tabs">
        <small role="status">{entries.length} {entries.length===1?'component':'components'}</small>
        {#if material||supplier||source||filter||query}<button onclick={()=>{material=supplier=source=filter=query='';limit=pageSize;configuring=undefined}}>Clear filters</button>{/if}
@@ -292,43 +333,39 @@
       {:else}<p>No matching components in this workspace.</p>{/each}
       </div>
     {:else if inputs}
-      <div class="tabs">
-        {#each ['Recent','Frequent','Pinned','Linked','All inputs'] as opt}
-          <button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt}</button>
+      <div class="tabs filters" role="group" aria-label="Show inputs">
+        {#each ['All inputs','Recent','Frequent','Pinned','Linked'] as opt}
+          <button aria-label={opt} aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt==='All inputs'?'All':opt}</button>
         {/each}
-      </div>
-      <div class="tabs"><small>{rows.length} fields · {inputs.namespace}</small><button class="end" onclick={downloadSchema}>Export schema</button></div>
-      <div class="tabs">
-       <button onclick={()=>expandAll(true)}>Expand all</button>
-       <button onclick={()=>expandAll(false)}>Collapse all</button>
       </div>
       {#snippet hierarchy(branch:Branch)}
           {#each branch.leaves as {field:f,value:live,usage} (f.id)}
             {const value=$derived(draft?.changes[f.id]??review?.changes?.find(c=>c.field.id===f.id)?.to??live)}
-            <div class="field"><label for={'km-'+f.id}>{f.label} {f.unit}{f.link?' · linked':''}<small>{usage.count} uses · {live}</small></label>
-              {#if f.type==='choice'}
-                <select id={'km-'+f.id} disabled={f.readonly} value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}>{#each f.choices??[] as option}<option>{option}</option>{/each}</select>
-              {:else if f.type==='boolean'}
-                <input id={'km-'+f.id} disabled={f.readonly} type="checkbox" checked={!!value} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
-              {:else}
-                <input id={'km-'+f.id} disabled={f.readonly} type={f.type} value={String(value)} step={f.step??'any'} min={f.min} max={f.max}
-                  oninput={e=>edit(f.id,f.type==='number'?e.currentTarget.valueAsNumber:e.currentTarget.value)}/>
-              {/if}
-              <button aria-label={'Pin '+f.label+' · '+f.path.join(' / ')} aria-pressed={usage.pin} onclick={()=>{inputs!.pin(f.id);suite.version++}}>Pin</button>
-              <button aria-label={'Locate '+f.label+' · '+f.path.join(' / ')} onclick={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}>Locate</button>
-            </div>
+            <HubField field={f} {value} {live} {usage} {edit} showUsage={filter==='Frequent'}
+             pin={()=>{inputs!.pin(f.id);suite.version++}}
+             locate={()=>{close();queueMicrotask(()=>inputs?.locate(f.id))}}/>
           {/each}
        {#each [...branch.children.values()] as child (child.label)}
-        <details open><summary>{child.label}</summary>{@render hierarchy(child)}</details>
+        <details open><summary><Icon name="down" size={16}/>{child.label}
+         {#if branch===groups&&branch.children.size===1}<small class="end" role="status">{rows.length} {rows.length===1?'field':'fields'}</small>{/if}</summary>{@render hierarchy(child)}</details>
        {/each}
       {/snippet}
       {#if rows.length}
        <div class="hierarchy">{#key filter+query}{@render hierarchy(groups)}{/key}</div>
-      {:else}<p>No inputs here. Browse All inputs or open an editable document.</p>{/if}
+      {:else}
+        <div class="empty"><Icon name="Inputs" size={26}/>
+         <h3>{query?'No matching inputs':filter==='Pinned'?'No pinned inputs':filter==='Linked'?'No linked inputs':'No inputs yet'}</h3>
+         <p>{query?'Try another name or unit.':filter==='Pinned'?'Use the pin beside an input to keep it here.':filter==='Linked'?'Linked fields appear here together.':'Recently edited fields appear here.'}</p>
+         <button onclick={()=>{query='';filter='All inputs'}}>Show all inputs</button>
+        </div>
+      {/if}
+      <details class="more"><summary>Input history and export</summary>
+      <button onclick={downloadSchema}>Export schema</button>
       <div class="tabs">
         <button onclick={()=>action(()=>inputs?.clear())}>Clear history</button><small>Pins are kept</small>
         {#key suite.version}<button onclick={()=>action(()=>inputs?.history(!inputs.track))}>History {inputs.track?'on':'off'}</button>{/key}
       </div>
+      </details>
     {:else}<p>Open a document with registered inputs.</p>{/if}
   </div>
   {#if suite.page==='Inputs'&&inputs}
@@ -337,60 +374,16 @@
        {#if review.error}<span role="alert">{review.error}</span>
        {:else if review.changes}
         {#each review.changes as c}
-         <div><button aria-label={'Discard '+c.field.label+' for '+c.field.path.at(-1)} onclick={()=>{draft=inputs?.discard(draft!,c.field.id);error=''}}>×</button> {c.field.path.at(-1)} · {c.field.label} <b>{c.from} → {c.to} {c.field.unit}</b></div>
+         <div><button aria-label={'Discard '+c.field.label+' for '+c.field.path.at(-1)} onclick={()=>{draft=inputs?.discard(draft!,c.field.id);error=''}}><Icon name="close" size={16}/></button><span>{c.field.path.at(-1)} · {c.field.label}</span> <b>{c.from===true?'On':c.from===false?'Off':c.from} → {c.to===true?'On':c.to===false?'Off':c.to} {c.field.unit}</b></div>
         {/each}
        {/if}
       </div>
     {/if}
     <div class="tabs bottom">
-      <button disabled={!!draft} onclick={()=>action(()=>inputs?.undo())}>Undo</button>
-      <button disabled={!!draft} onclick={()=>action(()=>inputs?.redo())}>Redo</button>
+      <button class="icon" title="Undo" aria-label="Undo" disabled={!!draft} onclick={()=>action(()=>inputs?.undo())}><Icon name="undo" size={20}/></button>
+      <button class="icon" title="Redo" aria-label="Redo" disabled={!!draft} onclick={()=>action(()=>inputs?.redo())}><Icon name="redo" size={20}/></button>
       <button class="end" onclick={()=>action(()=>{})}>Cancel</button>
-      <button class="go" disabled={!draft||!!review?.error} onclick={()=>action(()=>inputs?.apply(draft!))}>Apply {review?.changes?.length??''}</button>
+      <button class="go" disabled={!draft||!!review?.error} onclick={()=>action(()=>inputs?.apply(draft!))}><Icon name="check"/>Apply {review?.changes?.length??''}</button>
     </div>
   {/if}
 </dialog>
-<style>
-  dialog,.loading {font:14px system-ui;background:#fafafa;color:#191b1e;color-scheme:light;border:1px solid #ddd;border-radius:14px;padding:0;box-shadow:0 16px 80px #0003}
-  dialog {width:min(458px,96vw);max-width:96vw;height:min(780px,94dvh);max-height:94dvh;margin:auto 2vw auto auto;resize:horizontal;min-width:min(360px,96vw)}
-  dialog[open]{display:flex;flex-direction:column}
-  :global(#app.withDock){padding-right:378px;box-sizing:border-box}
-  dialog.docked{position:fixed;inset:0 0 0 auto;margin:0;width:378px;max-height:100dvh;height:100dvh;border-radius:0;resize:none;z-index:150;box-shadow:-3px 0 24px #0001}
-  dialog.docked .tabs{gap:4px;flex-wrap:wrap}
-  dialog::backdrop{background:#10121844}
-  .scroll{overflow:auto;padding:0 16px 20px;flex:1}
-  .tabs,.field{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
-  dialog>.tabs{padding:12px 16px;margin:0;border-bottom:1px solid #ddd}
-  .end{margin-left:auto}
-  button,input,select{background:white;color:#222;border:1px solid #d7d7d7;padding:9px;border-radius:7px;min-width:0;font:500 13px system-ui;cursor:pointer}
-  button:hover{border-color:#666}
-  .find{width:100%;padding:11px}
-  button[aria-pressed=true],.go{background:#1b1c20;color:white;border-color:#1b1c20}
-  h2{font-size:21px;letter-spacing:-.6px;margin:17px 0 12px}
-  h3{font-size:17px;margin:5px 0}
-  p{margin:7px 0;line-height:1.5;color:#50545b}
-  small{font-size:12px;color:#61646c;display:block}
-  dialog section,dialog details{display:block;position:static;height:auto;width:auto;min-width:0;box-shadow:none;margin-top:12px;background:white;padding:14px;border-radius:10px;border:1px solid #ddd}
-  dialog small{font:12px system-ui}
-  dialog section.catalogRow{display:grid;grid-template-columns:23% minmax(0,1fr);overflow-wrap:anywhere;gap:13px;align-items:start}
-  .catalogTile{padding:4px;background:#f5f4f1;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none;font-size:24px}
-  .catalogTile img{width:100%;pointer-events:none}
-  .catalogRow h3{margin:0 0 4px}
-  .catalogRow p{font-size:13px}
-  summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
-  .field label{flex:1;display:block;min-width:88px;font-size:13px}
-  .field input,.field select{width:100px}
-  .loading{position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:90;padding:12px 20px}
-  [role=alert]{color:#913120}
-  .badge{background:#232428;color:white;border-radius:6px;padding:2px 6px;font-size:14px}
-  .review{padding:12px 16px;background:#edf0ee;font-size:13px;max-height:19dvh;overflow:auto}
-  .review b{float:right}
-  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  dialog .grid section.catalogRow{display:block;padding:10px;overflow-wrap:anywhere}
-  .grid .catalogTile{width:100%;aspect-ratio:1.6;justify-content:center;margin-bottom:8px}
-  .grid .catalogTile img{max-height:90px;object-fit:contain}
-  .hierarchy details details{border:0;border-left:1px solid #ddd;margin:10px 0 0 2px;padding:3px 0 5px 9px;border-radius:0}
-  .hierarchy summary{padding:5px 0}
-  .review button{padding:4px 8px;font-size:16px}
-  .bottom{border-top:1px solid #ddd}
-</style>

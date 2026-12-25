@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] v114 · Simplify the shared Inputs editor, Apps launcher and component library on phones and desktop. Keep source navigation, units, reviewed changes and history accessible.
+
 - [x] v113 · Add a shared assistant with local measurements, reviewed changes, Undo, optional provider buttons and server-enforced cloud limits for Interior Designer and Duct Planner.
 - [ ] Verify a live Workers AI call with the account binding and signed-in user. Qualify model translations, run locks and quota exhaustion with production telemetry.
 

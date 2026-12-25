@@ -225,7 +225,14 @@ article .inspect { border-radius: 14px; }
 }
 /* Keep the hosted account control reachable at phone widths. */
 @media(max-width:480px){
-  html[data-km-service] .interior .topline .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .interior .topline .name{white-space:normal;line-height:1.18;font-weight:600;flex-shrink:1}
+  .interior .topline .paper{margin-inline:3px}
+  .interior .topline .kmProfile{gap:3px}
   html[data-km-service] main header[data-km-toolbar]{overflow-x:auto;scrollbar-width:none}
   html[data-km-service] main header[data-km-toolbar] .kmProfile{position:sticky;right:0;background:var(--bg);box-shadow:-4px 0 4px var(--bg)}
+}
+
+@media(max-width:365px){
+  .interior .topline .name{display:none}
+  .interior .topline .inputBtn{display:inline-flex}
 }

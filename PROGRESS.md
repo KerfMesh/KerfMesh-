@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v114 · Shared workspace panels and mobile planner controls
+
+Updated the on-demand Apps, Inputs and Library panel for both planners. Inputs starts with all registered fields, retains the expandable source tree, and shows units alongside editable values. Usage counts appear in Frequent. Pin and Locate have named icon buttons. Switches keep a touch area around a compact indicator. The review strip shows proposed changes before Apply. Search no longer takes focus when opening the panel on touch screens. Library pagination stays in the results flow, and workspaces without a library grant skip catalog refresh. The narrowest Interior toolbar prioritizes direct Inputs access over the app title. Duct mode selection uses two rows on phones.
+
+97 focused checks passed. Both distributions, SDK examples, dependency checks and the 30,608-byte compressed Interior entry passed the build gates. The [browser test](tests/workspace_panel.py) uses a local client build with guest session responses. Both planners passed at 320, 390 and 1280 px. Physical phones, other browser engines and the scheduled full suite are outside this check.
+
 ### v113 · KerfMesh Assistant for both planners
 
 The new on-demand AI button loads the current add-in's command vocabulary. It prepares model-validated input proposals through E22, asks for separate Apply, and preserves normal Undo. Duct previews include the study results and warnings. Local prompts are private and have no daily quota. Cloudflare Workers AI and optional OpenAI use the [authenticated server](site/agent.mjs) with explicit opt-in, 10 attempts per user and 150 total per UTC day. See the [setup and limits](site/README.md). D1 migration 0007 adds counters. Adjusted the existing v112 budget assertion so missing totals fail the test and pass strict type checking.

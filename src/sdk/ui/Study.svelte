@@ -74,7 +74,7 @@
 </script>
 <div class={["study",{modes:!!mode}]}>
  <header data-km-toolbar>
-  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
+  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Apps</button>
   <strong>{name}</strong>
   <button class="action" onclick={()=>host.open('Inputs')}>Inputs</button>
   <button class="action" onclick={()=>step(-1)}>Undo</button><button class="action" onclick={()=>step(1)}>Redo</button>
@@ -203,5 +203,20 @@
   .modes:has(:global([data-km-compact])) .controls{grid-row:auto}
   .modes:has(:global([data-km-compact])) .numbers{display:grid;grid-template-columns:1fr .7fr .9fr 1.25fr;padding:7px 10px;gap:5px}
   .modes:has(:global([data-km-compact])) .numbers b{font-size:13px}
+ }
+ /* Keep actions distinct from mode selection without outlining every button. */
+ .study header button,.study .rail>button{display:inline-flex;align-items:center;gap:6px;border:0;font-size:13px;font-weight:550}
+ .study header strong{display:block}
+ .study header button:last-of-type{background:#fafafa;color:#17181a;font-weight:650}
+ .study header button:last-of-type:hover{background:#e4e6e9}
+ .study .rail>button:not([aria-pressed=true]){color:#505761}
+ .study .rail>button.mobile{display:none}
+ @media(max-width:800px){
+  .modes .rail>button.mobile{display:inline-flex;background:#f1f3f5}
+  .modes .rail{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+  .modes .rail>button{grid-column:span 3;font-size:clamp(11px,3.25vw,13px)}
+  .modes .rail>button:nth-child(-n+3){grid-column:span 4}
+  .modes header button{font-size:13px}
+  .modes header{padding-block:6px}
  }
 </style>

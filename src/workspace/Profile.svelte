@@ -93,7 +93,7 @@
  {/if}
 </div>
 <style>
- .kmProfile .agent-button{display:grid;place-items:center;min-width:34px;width:34px;min-height:34px;height:34px;border:1px solid #ffffff50;background:#fff;color:#17181a;border-radius:10px;font:700 14px system-ui;padding:0;cursor:pointer;margin-right:5px}
+ .kmProfile .agent-button{display:grid;place-items:center;min-width:34px;width:34px;min-height:34px;height:34px;border:1px solid #ffffff2b;background:#ffffff12;color:white;border-radius:9px;font:650 13px system-ui;padding:0;cursor:pointer;margin-right:5px}
  .kmProfile .agent-button:enabled:hover{background:#ddd;color:#111}
  @media(max-width:440px){.kmProfile .agent-button{min-width:30px;width:30px;margin-right:2px}.kmProfile{padding-left:0}}
 
