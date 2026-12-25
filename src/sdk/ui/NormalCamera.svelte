@@ -1,6 +1,7 @@
 <script lang="ts">
  import {onMount,type Snippet} from 'svelte'
  import {matchScreen,type CameraProvider} from '../capture'
+ import {viewPointers} from '../view-gestures'
  import {watchView,type ViewUpdate} from '../view-lock'
  import CameraBackdrop from './CameraBackdrop.svelte'
  import {orbit,type Vec} from '../spatial'
@@ -19,26 +20,28 @@
   cancel?.();cancel=undefined;tracking=undefined
  }
  function onVideo(source?:HTMLVideoElement){
-  clearPin();video=source
+  gestures.clear();clearPin();video=source
  }
  function pin(){
   if(!video||marks||pinned)return
-  drag=undefined
+  gestures.clear()
   tracking={kind:'starting'}
   try{cancel=watchView(video,result=>tracking=result)}
   catch{tracking={kind:'error',message:'View matching unavailable. Use manual alignment.'}}
  }
  let problem=$state('')
  let painter=$state.raw<ReturnType<typeof orbit>>()
- let x=$state(0),y=$state(0),yaw=$state(.35),pitch=$state(.28),zoom=$state(1),roll=$state(0),turn=$state(false)
- let drag:{id:number;x:number;y:number}|undefined
+ let x=$state(0),y=$state(0),yaw=$state(.35),pitch=$state(.28),zoom=$state(1),roll=$state(0),turn=$state(true)
+ const gestures=viewPointers(()=>({x,y,yaw,pitch,zoom,roll}),next=>{
+  x=next.x;y=next.y;yaw=next.yaw;pitch=next.pitch;zoom=next.zoom;roll=next.roll
+ },()=>({mode:'camera',move:!turn}))
  const mesh=$derived(model())
  function paint(){
   try{painter?.render(mesh.data,mesh.center,mesh.radius,yaw,pitch,1)}
   catch{problem='3D preview unavailable. You can still edit dimensions.'}
  }
  $effect(paint)
- function reset(){marks=undefined;matchNote='';x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=false}
+ function reset(){gestures.clear();marks=undefined;matchNote='';x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=true}
  const limit=(n:number,max:number)=>Math.min(max,Math.max(-max,n))
  function move(dx:number,dy:number){
   if(turn){yaw-=dx*5;pitch=limit(pitch+dy*5,1.55)}
@@ -64,15 +67,11 @@
   marks=undefined
  }
  function begin(e:PointerEvent & {currentTarget:HTMLButtonElement}){
-  if(!e.isPrimary||e.button!==0)return
-  if(marks){anchor(e);return}
-  e.currentTarget.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
- }
- function slide(e:PointerEvent & {currentTarget:HTMLButtonElement}){
-  if(!drag||e.pointerId!==drag.id)return
-  move((e.clientX-drag.x)/e.currentTarget.clientWidth,(e.clientY-drag.y)/e.currentTarget.clientHeight)
-  drag.x=e.clientX;drag.y=e.clientY
+  if(marks){
+   if(e.isPrimary&&e.button===0)anchor(e)
+   return
+  }
+  gestures.down(e)
  }
  function key(e:KeyboardEvent){
   const shift:Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}
@@ -94,7 +93,7 @@
   init()
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
   return ()=>{
-   clearPin();observer.disconnect();painter?.dispose()
+   gestures.clear();clearPin();observer.disconnect();painter?.dispose()
    canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
   }
  })
@@ -121,8 +120,9 @@
   {#if pinned}
    <span>{tracking?.kind==='searching'?'Looking for original view':tracking?.kind==='matched'?'View matched':'Pinning…'}</span>
   {:else}
-  <button class="target" aria-label="Align 3D preview by dragging or using arrow keys" onpointerdown={begin}
-    onpointermove={slide} onlostpointercapture={()=>drag=undefined} onkeydown={key}></button>
+  <button class="target" aria-label="Drag to adjust the view. Pinch to zoom, twist to turn or slide two fingers to move. Arrow keys also adjust the view." onpointerdown={begin}
+    onpointermove={gestures.move} onpointerup={gestures.end} onpointercancel={gestures.end}
+    onlostpointercapture={gestures.end} onkeydown={key}></button>
   {#if marks}
    <span>Tap the back {marks.length?'right':'left'} floor corner</span>
    {#if marks.length}<i style:left={'calc(50% + '+marks[0][0]+'px)'} style:top={'calc(50% + '+marks[0][1]+'px)'}></i>{/if}
@@ -131,6 +131,7 @@
  </CameraBackdrop>
  {#if problem}<div role="status">{problem}</div>{/if}
  {#if !pinned}
+ {#if !marks}<div class="hint">Pinch to zoom · Twist to turn · Slide two fingers to move</div>{/if}
  <div class="bar">
   <button aria-pressed={!turn} onclick={()=>turn=false}>Move</button>
   <button aria-pressed={turn} onclick={()=>turn=true}>Rotate</button>
@@ -141,7 +142,7 @@
   <button onclick={reset}>Reset</button>
  </div>
  {#if mesh.anchors}
-  <button aria-pressed={!!marks} onclick={()=>{marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
+  <button aria-pressed={!!marks} onclick={()=>{gestures.clear();marks=marks?undefined:[];matchNote=''}}>{marks?'Cancel match':'Match room corners'}</button>
   <div role="status">{matchNote||'Rotate to face the back wall, then match its two floor corners.'}</div>
  {/if}
  {/if}
@@ -166,7 +167,8 @@
  .pin div{flex:1 1 130px}
  .overlay{transform-origin:0 0;pointer-events:none}
  canvas,.target,.overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
- button.target{touch-action:none;cursor:grab;background:transparent;border:0}
+ button.target{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;background:transparent;border:0}
+ .hint{font-size:12px;color:#475857}
  .target:focus-visible{outline:3px solid white;outline-offset:-4px}
  span{position:absolute;pointer-events:none;left:9px;bottom:9px;padding:4px 9px;background:#141516d9;color:white;border-radius:8px}
  .bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}

@@ -7,6 +7,8 @@ See [v72 and its 50 changes](ROADMAP_V72.md), the [v71 review](ROADMAP_V71.md) a
 ## Delivery order
 
 ### Shared camera placement · E12 and E13
+- [x] v104 adds [touch gestures](src/sdk/view-gestures.ts) for one-finger rotation and two-finger zoom, twist and pan. Camera placement and duct 3D previews share pointer handling. Interior Room and Lens share the twist calculation. See [gesture tests](tests/gestures104.test.ts).
+- [ ] Verify physical multi-touch latency and native gesture cancellation on Android and iOS, including inside app browsers.
 - [x] v103 adds [in-session visual matching](src/sdk/view-match.ts) to live normal camera placement in both applications. Pin one aligned view, hide on loss and recover when the same scene returns. [Regression tests](tests/view-match103.test.ts) cover drift, lighting, occlusion, repeated patterns, orientation and worker cleanup.
 - [ ] Validate the false match rate, latency and alignment on phones in real kitchens and living spaces. Cross-session recognition and full 3D camera tracking remain open.
 - [x] v102 adds [camera recovery](src/sdk/ui/CameraBackdrop.svelte) for live video without AR and a local still backdrop for manual placement in Duct Planner and Interior Designer.

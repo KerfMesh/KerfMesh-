@@ -110,13 +110,13 @@
  </div>
  <small>Place the 3D model over a still photo. The photo stays on this device and is left out of the drawing.</small>
 {/if}
-<div class="stage">
+<div class="cameraStage">
 <video muted playsinline class={{visible:phase==='live'}} bind:this={video}></video>
 {#if photo}<img src={photo} alt="Room used for manual placement"/>{/if}
 {@render children()}
 </div>
 <style>
- .stage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40svh,430px)}
+ .cameraStage{position:relative;overflow:hidden;background:#343638;border-radius:12px;height:clamp(215px,40svh,430px)}
  video,img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:12px}
  video{opacity:0}
  video.visible{opacity:1}

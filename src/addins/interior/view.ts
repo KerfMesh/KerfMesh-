@@ -1,3 +1,4 @@
+import {twist} from '../../sdk/view-gestures'
 import type { Room } from '../../sdk/space'
 import type { Shape } from './scene'
 export type Camera={angle:number;pitch:number;zoom:number;panX:number;panY:number;fit?:string}
@@ -44,7 +45,13 @@ export function zoomAt(start:Camera,factor:number,from:Point,to=from):Camera{
 export function pinch(start:Camera,before:Point[],now:Point[],w:number,h:number){
  const center=([a,b]:Point[])=>({x:(a.x+b.x)/(2*w),y:(a.y+b.y)/(2*h)})
  const distance=([a,b]:Point[])=>Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
- return zoomAt(start,distance(now)/distance(before),center(before),center(now))
+ const next=zoomAt(start,distance(now)/distance(before),center(before),center(now))
+ if(start.fit==='Room'||start.fit==='Lens'){
+  const angle=twist(before,now)
+  // A little finger wobble during a pinch should not turn the room.
+  if(Math.abs(angle)>.055)next.angle=Math.max(0,Math.min(1.57,start.angle-angle+Math.sign(angle)*.055))
+ }
+ return next
 }
 export function snap(pt:{x:number;z:number},offset={x:0,z:0}){
  return {x:Math.round((pt.x+offset.x)*20)/20,z:Math.round((pt.z+offset.z)*20)/20}

@@ -150,14 +150,21 @@ export function orbit(canvas:HTMLCanvasElement){
  const fallback=gl?undefined:software(canvas)
  return {dispose:()=>renderer?.dispose(),
   project:(point:Vec)=>projection(camera.matrixWorldInverse.elements,camera.projectionMatrix.elements)(point),
-  render(mesh:Float32Array,target:Vec,radius:number,yaw:number,pitch:number,zoom:number){
+  render(mesh:Float32Array,target:Vec,radius:number,yaw:number,pitch:number,zoom:number,panX=0,panY=0){
    const width=canvas.clientWidth,height=canvas.clientHeight
    if(!width||!height)return
    const scale=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1500000/(width*height)))
-   canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale)
+   // Pointer motion can redraw many times at the same size. Avoid resetting
+   // the drawing buffer (and reallocating GPU attachments) on every event.
+   const w=Math.round(width*scale),h=Math.round(height*scale)
+   if(canvas.width!==w)canvas.width=w
+   if(canvas.height!==h)canvas.height=h
    if(gl){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
    camera.fov=39;camera.aspect=width/height;camera.near=.001*radius;camera.far=100*radius
-   const dist=radius*3.45/Math.min(1,camera.aspect)/zoom
+   // Keep the eye fixed while zooming so the pinch anchor does not drift in perspective.
+   camera.zoom=zoom
+   camera.setViewOffset(width,height,-panX*width,-panY*height,width,height)
+   const dist=radius*3.45/Math.min(1,camera.aspect)
    camera.position.set(target[0]+dist*Math.sin(yaw)*Math.cos(pitch),target[1]+dist*Math.sin(pitch),target[2]+dist*Math.cos(yaw)*Math.cos(pitch))
    camera.lookAt(...target);camera.updateMatrixWorld();camera.updateProjectionMatrix()
    fallback?.(mesh,camera)

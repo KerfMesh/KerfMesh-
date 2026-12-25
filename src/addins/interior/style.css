@@ -15,7 +15,7 @@
 .interior .atelier{flex:1;display:flex;min-height:0}
 .interior .stage{flex:1;min-width:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 45% 34%,#f8f7f4,#e4e3e0)}
 .interior.night .stage{background:radial-gradient(ellipse at center,#575254,#222225)}
-.interior canvas{width:100%;height:calc(100% - 93px);position:absolute;top:35px;left:0;display:block;object-fit:contain;background:transparent;touch-action:none;cursor:grab;filter:drop-shadow(0 18px 16px #291b0a23)}
+.interior .stage>canvas{width:100%;height:calc(100% - 93px);position:absolute;top:35px;left:0;display:block;object-fit:contain;background:transparent;touch-action:none;cursor:grab;filter:drop-shadow(0 18px 16px #291b0a23)}
 .interior canvas:active{cursor:grabbing}
 .interior canvas.placing{cursor:crosshair}
 .interior .hud{position:absolute;z-index:1;top:18px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between}
@@ -111,7 +111,7 @@
  .interior .footnote{display:none}
  .interior .zoom{bottom:9px}
  .interior .placingBar,.interior .dropHint{bottom:63px}
- .interior canvas{height:calc(100% - 121px)}
+ .interior .stage>canvas{height:calc(100% - 121px)}
 }
 @media(max-width:900px){
  .interior .topline{height:51px;padding:0 8px;gap:3px}

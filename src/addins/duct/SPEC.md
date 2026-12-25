@@ -1,4 +1,4 @@
-# Duct Planner 0.11.0
+# Duct Planner 0.11.1
 
 ## Site drawing
 
@@ -31,7 +31,9 @@ On phones, select a mode at the top and use **Edit dimensions & rates** to show 
 
 ## 3D preview and live placement
 
-Select **3D preview** to rotate and zoom a sheet run, a route or the open canopy. Top and Below expose the cutout. The 3D skin uses the dimensions behind the drawings. Round openings use 64 display edges. Estimates use exact circles. Routing shows nominal quarter bends where space permits, plus candidate suspension positions for clear routes. The display radius is at most 1.25 times section width, capped at 40% of each adjacent leg. Tight corners omit the sweep. All radii and support symbols are illustrative. The route solver and quotation retain the original centreline.
+Select **3D preview** and drag to orbit, slide two fingers to pan, or pinch to zoom. Twist to turn the view around the vertical axis. These gestures work on a sheet run, a route or the open canopy. Top and Below expose the cutout. The 3D skin uses the dimensions behind the drawings. Round openings use 64 display edges. Estimates use exact circles. Routing shows nominal quarter bends where space permits, plus candidate suspension positions for clear routes. The display radius is at most 1.25 times section width, capped at 40% of each adjacent leg. Tight corners omit the sweep. All radii and support symbols are illustrative. The route solver and quotation retain the original centreline.
+
+**Touch controls in the camera preview**. Drag one finger to rotate the 3D model. Slide two fingers together to reposition it, pinch or spread to zoom around their midpoint, and twist to turn the overlay on screen. These gestures also work on a room photo. Choose **Move** for one-finger movement or **Reset** for the initial view. Tap **Unpin view** before adjusting a pinned model. View changes leave dimensions and project coordinates intact.
 
 **Return to a pinned view without AR**. Align the model in live video. Include several distinct stationary details across the frame, such as shelves, door frames or a sign. Hold still, tap **Pin this view** and wait for **View matched**. Turn away and the model hides when the view no longer matches. Aim back from approximately the same spot and pause. KerfMesh shows the model again when it recognises the original view. Tap **Unpin view** to adjust the alignment or choose a different wall.
 
@@ -43,7 +45,7 @@ Matching estimates screen position, tilt and scale. Large viewpoint changes, bla
 
 **Normal camera** opens automatically after Preview in camera or Place in camera when tracking is unavailable. It is also selectable on an AR device. The preview uses the same solid as 3D preview, including routes, straight sections, hoods and transitions. Select Enter a straight length to switch to By length. Edit the length in metres and section in millimetres. The project updates through the existing Inputs history, including the section estimate. Undo restores earlier values. Keep using Section for the profile and Rates for the price basis.
 
-Drag to position the model. Select Rotate and drag to change the viewpoint. Use the curved arrows to match an inclined run and + or − to scale the view. Reset restores alignment. Without a pin, realign after moving the phone. This mode has no surface detection, world lock or camera-derived measurements. Stop camera leaves the manual editor available. If camera permission is denied, continue on a neutral background.
+Select Move to position the model with one finger. Rotate is the default. Use the curved arrows to match an inclined run and + or − to scale the view. Reset restores alignment. Without a pin, realign after moving the phone. This mode has no surface detection, world lock or camera-derived measurements. Stop camera leaves the manual editor available. If camera permission is denied, continue on a neutral background.
 
 **Standalone tracked AR** is an experimental straight-run tool in **Duct run** and **By length**. It does not position the complete routed design. Choose the profile in Section. Set surface clearance in Duct run → Route. On a supported device open Preview in camera, read the dimensions, then tap Start live camera. The session needs immersive WebXR, hit testing, a DOM overlay and WebGL2. Other devices retain manual entry and a rotatable preview with a software fallback.
 

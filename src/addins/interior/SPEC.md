@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.29.0
+# INT-01 · Interior Designer 0.29.1
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.
@@ -27,7 +27,7 @@ production performance or structural safety.
 
 At 320 and 390 CSS pixels, verify zoom and Fit with the inspector open
 and closed. Check that two pointers pan and pinch around their midpoint
-without committing a furniture drag. In Room, orbit over a cushion with
+without committing a furniture drag. A two-finger twist turns Room and Lens within their standard angle limits. Plan and Front keep a fixed orientation. In Room, orbit over a cushion with
 Orbit and over clear floor with Move. Verify fixed scale, curved edges,
 artwork and foliage. Compare at the same resolution using
 tests/interior-interaction.test.ts. In Plan, drag a cabinet from the tray
@@ -71,6 +71,8 @@ not model tipping, strength, moving neighboring bodies or floor coverings.
 Select **Place in camera** for an existing piece or **Camera** in a new placement preview. Without immersive tracking, the shared camera opens with a simplified solid built from the selected furniture recipe. Drag to align, rotate the view and adjust visual scale. Enter dimensions in metres, the centre offsets from the left and back walls and the rotation in degrees. Shared dimensions of linked copies remain editable in Design. Review position checks the modelled clearance. Choose Preview position, then Place to commit. Cancel discards the draft. Without a pin, realign after moving the phone.
 
 **Scan room** opens the same manual camera without depth support. Set the measured width, depth and height of the outer room bounds. Apply room dimensions validates the layout and preserves furniture and openings. Undo restores the earlier layout. This preview does not detect objects, calibrate a ruler or infer measurements from pixels.
+
+**Touch controls in the camera preview**. Drag one finger to rotate the 3D model. Slide two fingers together to reposition it, pinch or spread to zoom around their midpoint, and twist to turn the overlay on screen. These gestures also work on a room photo. Choose **Move** for one-finger movement or **Reset** for the initial view. Tap **Unpin view** before adjusting a pinned model. View changes leave dimensions and project coordinates intact.
 
 **Return to a pinned view without AR**. Align the model in live video. Include several distinct stationary details across the frame, such as shelves, door frames or a sign. Hold still, tap **Pin this view** and wait for **View matched**. Turn away and the model hides when the view no longer matches. Aim back from approximately the same spot and pause. KerfMesh shows the model again when it recognises the original view. Tap **Unpin view** to adjust the alignment or choose a different wall.
 

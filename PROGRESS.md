@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v104 · Touch navigation
+
+Duct Planner 0.11.1 and Interior Designer 0.29.1 use [shared gestures](src/sdk/view-gestures.ts) to orbit with one finger and pan, zoom or twist with two in the normal camera and photo preview. Move remains available for one-finger placement. Pinning locks manual alignment. Duct 3D uses focal-length zoom and screen offsets to keep zoom centred between the fingers. Interior Room and Lens accept twist within the existing camera limits. Plan and Front stay upright. View motion makes no project edits.
+
+88 focused checks passed including [seven gesture groups](tests/gestures104.test.ts). They cover pointer transitions and cancellation, zoom bounds, twist, panning, perspective anchoring and fixed Interior views. Both builds and SDK checks passed. Simulated browser touches doubled zoom, turned the overlay 90° and moved it 40 px right and 20 px down in both apps. The room canvas styles are scoped so the Interior overlay matches the video bounds. Physical multi-touch and browser-specific cancellation still need testing on Android and iOS.
+
 ### v103 · Return to a pinned view without AR
 
 Duct Planner 0.11.0 and Interior Designer 0.29.0 share [Pin this view](src/sdk/ui/NormalCamera.svelte) for live normal camera placement. Align the model against a scene with distinct fixed features, tap the button and wait for View matched. The overlay hides on loss and returns after two consistent matches. A single [worker](src/sdk/view-match.worker.ts) starts on demand and uses the visible video crop at up to 320 pixels on the long side and 10 samples per second. A slow start or interrupted stream hides stale results. The reference is a set of local feature descriptors in memory, discarded on unpin, closing, resizing or stopping the camera. Project files, input history and measured dimensions are unchanged.
