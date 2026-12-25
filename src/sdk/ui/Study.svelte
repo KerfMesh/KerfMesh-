@@ -4,14 +4,14 @@
  import {DocumentService} from '../documents'
  import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
  import {readSpace} from '../room-exchange'
- let {studio,spec,data,children}:{studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean]>}=$props()
+ let {studio,spec,data,children,initialSection}:{initialSection?:string;studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean]>}=$props()
  const host=untrack(()=>studio),config=untrack(()=>spec)
  const model=studyAdapter(config),service=new DocumentService().register(model)
  const owner=service.create(untrack(()=>data)),view=owner.attach(true)
- let snap=$state.raw(view.snapshot()),message=$state(''),tab=$state(config.sections[0].name)
+ let snap=$state.raw(view.snapshot()),message=$state(''),tab=$state(untrack(()=>initialSection)??config.sections[0].name)
  const doc=$derived(snap.value),report=$derived(config.calculate(doc)),file=$derived(saveStudy(config,doc))
  let saved=saveStudy(config,view.snapshot().value),active=true,loading=0
- let shown=$state(true),expanded=$state(false),tools=$state(false)
+ let shown=$state(true),expanded=$state(untrack(()=>!!initialSection)),tools=$state(false)
  let picker=$state<HTMLInputElement>()!
  const name=config.manifest.name
  const mode=config.sections.flatMap(s=>s.fields).find(f=>f.id===config.modeField)

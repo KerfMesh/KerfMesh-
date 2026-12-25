@@ -26,3 +26,11 @@ li::marker{color:var(--accent);font-weight:700}
 aside{padding:1.5rem;background:#e6f1ec;border-radius:14px}
 aside p:last-child{margin-bottom:0}
 @media(max-width:780px){.hero,article{grid-template-columns:1fr;gap:1.5rem}header,footer,nav{gap:.85rem}header,footer{font-size:.83rem}body{font-size:1rem}.cta{font-size:.95rem}}
+.again{display:inline-block;padding:.6rem 0;font-weight:600}
+.related{margin-top:clamp(2rem,6vw,4rem);border-top:1px solid var(--rule);padding-top:2rem}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:.7rem;margin-top:1.4rem}
+.tool-grid a{display:flex;align-items:center;justify-content:space-between;gap:.9rem;border:1px solid var(--rule);padding:1rem 1.1rem;text-decoration:none;border-radius:.7rem;background:white;font-size:1rem;font-weight:600;line-height:1.3}
+.tool-grid span{font-size:1.2rem;color:var(--accent)}
+.tool-grid a:hover,.tool-grid a:focus-visible{border-color:var(--accent);background:#e6f1ec}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(max-width:440px){.hero h1{font-size:clamp(1.9rem,9vw,2.3rem)}header nav{width:100%}.cta{width:100%;justify-content:space-between}figure{padding:3%}.hero>*{min-width:0}}

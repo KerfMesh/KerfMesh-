@@ -12,7 +12,7 @@
  import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
- let {studio,data}:{studio:Studio;data:StudyDoc}=$props()
+ let {studio,data,initialSection}:{studio:Studio;data:StudyDoc;initialSection?:string}=$props()
  let end=$state('Inspect'),view=$state('2D')
  function patterns(v:V,ext:'svg'|'dxf'){
   requestSave(studio,()=>{
@@ -29,7 +29,7 @@
   a.download='Support-schedule.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }
 </script>
-<Study {studio} {data} {spec}>
+<Study {studio} {data} {spec} {initialSection}>
  {#snippet children(doc,set,revision,shown)}
   {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
   {#if doc.values.task==='Estimate'}

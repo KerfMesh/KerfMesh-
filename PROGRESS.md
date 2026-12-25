@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v112 · Feature pages for both planners
+
+Six Interior Designer and five Duct Planner pages link to built-in tools and editable examples. Both planner guides link to their respective pages. The public sitemap lists the homepage, two guides and eleven feature pages. See [regeneration instructions](site/README.md) and [launch tests](tests/feature112.test.ts).
+
+93 focused tests passed. Svelte checks, production builds and SDK smoke checks passed with an Interior entry of 30,557 bytes gzip. In the browser preview each of the eleven main actions opened the expected mode, selection or input group. No physical phone test or Google indexing confirmation.
+
 ### v111 · Owner user directory
 
 Hosted Profile and Analytics link to [Users and activity](site/README.md). D1 migration 0006 adds profiles, app totals and recent sign-ins while preserving existing memberships. Owner-only filtering, Excel download, block and unblock, and manual plan labels are available. The directory separates signup, observed login, last app and most-opened app. Guest tracking remains aggregate. No historical identity inference or payment processing.

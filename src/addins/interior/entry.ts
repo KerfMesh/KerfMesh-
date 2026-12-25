@@ -12,7 +12,11 @@ export async function openProject(target:HTMLElement,studio:Studio,project:Local
  catch{throw new ProjectError('Invalid Interior design. Check dimensions, prices and clearances. Your current workspace is unchanged.')}
  return activate(target,studio,initial)
 }
-export function activate(target:HTMLElement,studio:Studio,initial?:Design) {
- const instance=mount(Interior,{target,props:{studio,initial}})
+export async function activate(target:HTMLElement,studio:Studio,initial?:Design) {
+ const params=new URLSearchParams(location.search)
+ const key=!initial&&params.get('app')==='kerfmesh.interior'&&params.get('feature')
+ const launch=key?await (await import('./feature-start')).interiorStart(key):undefined
+ studio.signal.throwIfAborted()
+ const instance=mount(Interior,{target,props:{studio,initial,...launch}})
  return ()=>unmount(instance)
 }

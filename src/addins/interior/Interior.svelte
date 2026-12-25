@@ -22,7 +22,8 @@
  import Icon from './Icon.svelte'
  import ComponentTray from '../../sdk/ui/ComponentTray.svelte'
  import './style.css'
- let {studio,initial}:{studio:Studio;initial?:Design}=$props()
+ import type {InteriorStart} from './feature-start'
+ let {studio,initial,start}:{studio:Studio;initial?:Design;start?:InteriorStart}=$props()
  const host=untrack(()=>studio)
  const savedProvider='On this device'
  let shelf=$state.raw<Shelf>()
@@ -438,6 +439,7 @@
     },
     configure:async i=>(await import('./configure')).configure(make(i.id as Kind,0,0),p=>insert(p.kind,p)),thumbnail:i=>thumbnail(i.id),preview:i=>insert(i.id as Kind),cancel,drag})
    entries=host.catalog.search()
+   start?.({changeView,setTab,select,arrange})
    return ()=>{awake=false;removeLocal?.();unregister();stop();scene?.dispose()}
  })
 </script>
@@ -591,7 +593,7 @@
       </div>
      {/if}
      <div class="sceneList">
-      <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Living room <small>{precision(areas.floor)} m²</small></button>
+      <button aria-pressed={!part} onclick={()=>select('room')}><Icon name="room"/>Room <small>{precision(areas.floor)} m²</small></button>
       {#each doc.parts as item,i}
        <button aria-pressed={selected===item.id} onclick={()=>select(item.id)}>{#if thumbnail(item.kind)}<img alt="" src={images[providerId+'/'+item.kind]}/>{/if}{item.kind} {i+1}<small>{item.link?'Linked · ':''}{item.existing?'Existing · ':''}{item.finish}</small></button>
       {/each}

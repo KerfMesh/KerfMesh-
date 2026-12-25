@@ -45,3 +45,7 @@ Run the regular build first. The server-backed deployment uses a separate checko
 The hosted Vite page includes searchable metadata, structured WebApplication data, canonical and social tags, a sitemap and crawler instructions. Terms describe actual features. No search volume, indexing or rankings have been verified. Update absolute URLs when moving to a custom domain.
 
 Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs tests/profile91.test.mjs tests/people111.test.mjs with Node 24 for the database and save-contract checks. Check that hosted guest saves and recovery downloads are blocked and cancel keeps the project open, sign in with a test identity, verify direct saving before and after joining, then sign out and verify that the save restriction returns. Verify the daily count separately. The standalone viewer and ordinary static builds work without calling the account service.
+
+### Feature pages
+
+Edit the examples in `scripts/feature-pages.mjs` and diagrams in `scripts/feature-art.mjs`. Run `node scripts/feature-pages.mjs` before building and commit the generated public HTML, guide links and sitemap. Check for drift with `node scripts/feature-pages.mjs --check`. Each guide links to a built-in example via `?app=kerfmesh.interior&feature=…` or `?app=kerfmesh.duct&feature=…`. The registered add-ins choose their own controls and examples. Saved files and existing site drawing links take priority. Only the homepage and static guides belong in the sitemap.
