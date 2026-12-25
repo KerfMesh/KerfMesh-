@@ -3,6 +3,19 @@ export type Rate={unit:Unit;paise:number;waste:number;pack?:number}
 export type Card={version:1;currency:'INR';source:string;date:string;rates:Record<string,Rate>}
 export type Usage={part:string;sku:string;unit:Unit;quantity:number}
 export type Charges={labor:number;delivery:number;tax:number;target:number;installation?:number;discount?:number;contingency?:number}
+// Quantities are billed in millionths of the stated unit. Ignore arithmetic noise
+// at exact pack boundaries, then round the integer price product once to a paisa.
+function purchase(net:number,rate:Rate,unit:Unit){
+  const pack=rate.pack??(unit==='each'?1:.000001)
+  const ratio=net*(1+rate.waste/100)/pack
+  const epsilon=Math.max(1e-8,8*Number.EPSILON*ratio)
+  const count=Math.max(1,Math.ceil(ratio-epsilon))
+  const micros=Math.round(count*pack*1e6)
+  if(!Number.isSafeInteger(micros))throw Error('Quantity out of range')
+  const cost=Number((BigInt(micros)*BigInt(rate.paise)+500000n)/1000000n)
+  if(!Number.isSafeInteger(cost))throw Error('Amount out of range')
+  return {bill:micros/1e6,cost}
+}
 export function estimate(usage:Usage[],card:Card,charges:Charges){
   const {installation=0,discount=0,contingency=0}=charges
   const percentage=(value:number)=>Number.isFinite(value)&&value>=0&&value<=100
@@ -26,10 +39,7 @@ export function estimate(usage:Usage[],card:Card,charges:Charges){
     if(!rate){missing.push(sku);return {sku,unit,net,bill:null,cost:null,price:null}}
     if(rate.unit!==unit||!money(rate.paise)||!Number.isFinite(rate.waste)||rate.waste<0||rate.waste>100||
       (rate.pack!==undefined&&(!Number.isFinite(rate.pack)||rate.pack<.000001||rate.pack>1e5)))throw Error('Invalid rate or unit')
-    const pack=rate.pack??(unit==='each'?1:.000001)
-    const bill=Math.round(Math.ceil(net*(1+rate.waste/100)/pack-1e-8)*pack*1e6)/1e6
-    const cost=Math.round(bill*rate.paise)
-    if(!Number.isSafeInteger(cost))throw Error('Amount out of range')
+    const {bill,cost}=purchase(net,rate,unit)
     let sum=0,previous=0
     for(const line of list){
       sum+=line.quantity

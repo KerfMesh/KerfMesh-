@@ -69,8 +69,8 @@
   {const v=$derived(r.v)}
   {const route=$derived(r.route)}
   {const points=$derived(route.points.map(([x,,z])=>x+','+z).join(' '))}
-  <Takeoff result={r}/>
-  <section>
+  {const noteSize=$derived(Math.min(Math.max(v.width,v.depth)*.034,Math.min(v.width,v.depth)*.10))}
+  <section class="plan">
    <div class="views" role="group" aria-label="View controls"><b>Plan · {v.width} × {v.depth} m</b>
    {#each ['Inspect','Set inlet','Set outlet'] as option}
     <button aria-pressed={end===option} onclick={()=>end=option}>{option}</button>
@@ -91,11 +91,16 @@
     <polyline {points} fill="none" stroke={route.resolved?'#325a63':'#a53f20'} stroke-width={r.profile.width/1000}/>
     {#each r.supports as p}<circle cx={p.x} cy={p.z} r=".043" fill={p.blockers.length?'#fb935c':'white'} stroke="#242a2a" stroke-width=".014"><title>{p.id} · {p.steelN.toFixed(1)} N · {p.blockers.join(', ')||'Candidate'}</title></circle>{/each}
     {#each route.points as p,i}<circle cx={p[0]} cy={p[2]} r=".085" fill="#181b21"/>
-     {#if i===0||i===route.points.length-1}<text x={p[0]} y={p[2]-.19} text-anchor="middle" font-size=".15" fill="#121519">{i?'OUT':'IN'}</text>{/if}
+     {#if i===0||i===route.points.length-1}<text x={Math.min(v.width-noteSize*1.2,Math.max(noteSize*1.2,p[0]))} y={p[2]+(p[2]<v.depth/2?noteSize*1.6:-noteSize*.85)} text-anchor="middle" font-size={noteSize} font-weight="650" fill="#121519" stroke="white" stroke-width={noteSize*.17} paint-order="stroke">{i?'OUT':'IN'}</text>{/if}
     {/each}
    </svg>
+   <div class="spans" aria-label="Segment lengths">
+    {#each r.segments as part}<span><strong>{part.id}</strong> {+part.lengthM.toFixed(3)} m</span>{/each}
+    <span>{r.profile.label}</span>
+   </div>
    <p>{route.resolved?'Clear candidate':'Unresolved'} · {v.level} m centre height · dots mark {r.supports.length} support positions · shaded clearance band. Tap to place on a 50 mm grid or use Route coordinates.</p>
   </section>
+  <Takeoff result={r}/>
   <section>
    <b>Airflow at demand</b>
    <p>Straight {r.loss.straightPa.toFixed(2)} Pa · fittings and terminal {r.loss.fittingsPa.toFixed(2)} Pa</p>
@@ -122,4 +127,13 @@
 </Study>
 <style>
  .preview{padding:10px 16px}section{display:block;min-width:0;padding:16px;background:white;border-radius:12px}.views{display:flex;gap:6px;align-items:center;flex-wrap:wrap}b{margin-right:auto}p{color:#515862;line-height:1.5}svg{width:100%;height:clamp(240px,43vh,520px);margin:12px 0}button,summary{cursor:pointer;padding:9px;font:inherit}button{border:1px solid #ccc;border-radius:7px;background:white;color:#222}button:hover:enabled{border-color:currentColor;background:#f4f5f6}button[aria-pressed=true],button[aria-pressed=true]:hover{background:#202427;color:white}details{margin-top:10px}
+ .spans{display:flex;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums}
+ .spans strong{font:600 13px system-ui}.spans span{white-space:nowrap;background:#edf3f3;color:#213f42;padding:6px 9px;border-radius:5px;font-size:13px}
+ @media(max-width:800px){
+  .preview,.plan{padding:8px 10px}.views{gap:5px}.preview b{display:none}
+  .views button{font-size:13px;padding:6px 7px;min-height:44px;flex:auto}
+  .plan svg{height:auto;min-height:175px;max-height:45vh;margin:6px 0}
+  .plan p{font-size:13px;margin:6px 0}
+ }
+ @media(max-width:475px){.plan b{width:100%;padding:4px}}
 </style>

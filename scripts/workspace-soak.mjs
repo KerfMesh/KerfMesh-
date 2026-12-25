@@ -43,7 +43,9 @@ async function workspace(spec,i){
   const presets=Object.values(spec.presets)
   if(spec===duct)presets.push(
    {task:'By length',straightLength:1+i%60,profile:i%2?'Round pipe':'Square sheet'},
-   {task:'Hood sheets',hoodLength:600+i%3000,hoodRise:200+i%600,hoodStyle:i%2?'Wall':'Island'})
+   {task:'Hood sheets',hoodLength:600+i%3000,hoodRise:200+i%600,hoodStyle:i%2?'Wall':'Island'},
+   {task:'Transition',lockX:i%2?'Left':'Right',lockZ:'Free',offsetZ:i%500-250,outWidth:50+i%900},
+   {task:'Estimate',selection:'Pipe + sheet',addHood:'Yes',sheetMetres:1+i%60,pipeTake:i%300,waste:i%40})
   v.commit(0,[{changes:presets[i%presets.length]}])
   v.step(1,-1);assert.deepEqual(other.snapshot().value,initial)
   v.step(2,1)

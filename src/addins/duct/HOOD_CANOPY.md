@@ -133,7 +133,7 @@ Compare the system curve with a documented fan curve at compatible density and p
 
 ### Pipe and sheet alternatives
 
-[Duct Planner 0.8.0](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
+[Duct Planner 0.8.1](SPEC.md#pipe-and-sheet-pricing) prices one profile per run. Compare purchased pipe by metre with fabricated sheet by developed area or weight. The same route drives the plan, quantities, support weights, flow and estimate. Switch the profile to compare and use Undo to return. All rates are editable examples.
 
 **v97 measured mixed estimate.** [Estimate](SPEC.md#exhaust-estimate) prices two measured straight sections, one purchased adapter, user-entered takeouts and optional components. A connected network with arbitrary segments remains planned. Give each segment a supply method, size, material, rate source and net cut length. Require a compatible transition where the shape changes. Count the transition once and remove its takeouts from adjoining straights. Do not charge a purchased pipe for sheet as well. Sample check with no waste or extras — 2 m of pipe at ₹900/m, 3 m of 300 mm square sheet duct at ₹800/m² with zero seam, and one ₹450 transition total ₹5,130.
 

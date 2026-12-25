@@ -20,6 +20,8 @@
 
 Open **Apps → Beam Lab** to compare a rectangular beam under distributed or concentrated loads. [Model, sources and limits](src/addins/beam/SPEC.md).
 
+**v98** · On a phone, the plan and camera controls appear above the breakdown. Use **Edit dimensions & rates** for the active mode and **Tools** for presets and exports.
+
 **v97** · [Estimate](src/addins/duct/SPEC.md#exhaust-estimate) combines pipe by metre, sheet by m², an adapter, an optional canopy and user-set charges. Open **Try a mixed example** to check ₹5,130.
 
 **v96** · [Transition and panel drawings](src/addins/duct/SPEC.md#transition-and-panel-drawings) support seven dimensions, face alignment, developed sheet area, pricing and nominal SVG and DXF output.

@@ -11,7 +11,7 @@
  let snap=$state.raw(view.snapshot()),message=$state(''),tab=$state(config.sections[0].name)
  const doc=$derived(snap.value),report=$derived(config.calculate(doc)),file=$derived(saveStudy(config,doc))
  let saved=saveStudy(config,view.snapshot().value),active=true,loading=0
- let shown=$state(true)
+ let shown=$state(true),expanded=$state(false),tools=$state(false)
  let picker=$state<HTMLInputElement>()!
  const name=config.manifest.name
  const mode=config.sections.flatMap(s=>s.fields).find(f=>f.id===config.modeField)
@@ -46,7 +46,7 @@
  }
  function locate(id:string){
   const section=config.sections.find(s=>s.fields.some(f=>f.id===id))
-  if(section)tab=section.name
+  if(section){tab=section.name;expanded=true}
   void tick().then(()=>document.getElementById(host.instance+'-'+id)?.focus())
  }
  onMount(()=>{
@@ -65,20 +65,22 @@
   node.value=String(doc.values[id])
  }
 </script>
-<div class="study">
+<div class={["study",{modes:!!mode}]}>
  <header data-km-toolbar>
   <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
   <strong>{name}</strong>
-  <button onclick={()=>host.open('Inputs')}>Inputs</button>
-  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>
-  <button onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}>Save</button>
+  <button class="action" onclick={()=>host.open('Inputs')}>Inputs</button>
+  <button class="action" onclick={()=>step(-1)}>Undo</button><button class="action" onclick={()=>step(1)}>Redo</button>
+  <button class="action" onclick={()=>requestSave(host,()=>{download(config.manifest.project!.extension,file);saved=file;host.changed()})}>Save</button>
  </header>
  <div class="rail">
   {#if mode?.choices}
    {#each mode.choices as choice}
-    <button aria-pressed={doc.values[mode.id]===choice} onclick={()=>{set({[mode.id]:choice});tab=groups[0].name}}>{choice}</button>
+    <button aria-pressed={doc.values[mode.id]===choice} onclick={()=>{set({[mode.id]:choice});tab=groups[0].name;tools=false}}>{choice}</button>
    {/each}
+   <button class="mobile" aria-expanded={tools} onclick={()=>tools=!tools}>{tools?'Close tools':'Tools'}</button>
   {/if}
+  <div class={["extras",{tools}]}>
   {#if !mode||doc.values[mode.id]===config.defaults[mode.id]}
   {#each Object.entries(config.presets) as [title,c]}<button onclick={()=>set(c)}>{title}</button>{/each}
   {#if config.importRoom}
@@ -91,6 +93,7 @@
   <span class="spacer"></span>
   <button onclick={()=>download('csv',tableCSV(report.rows))}>Export CSV</button>
   <button onclick={()=>download('json',JSON.stringify({version:config.manifest.version,revision:snap.revision,model:doc,report},null,2))}>Export report</button>
+  </div>
  </div>
  {#if message}<div class="notice" role="alert">{message}</div>{/if}
  <div class="desk">
@@ -104,7 +107,13 @@
     </table>
    </div>
   </div>
-  <div class="controls" role="region" aria-label="Parameters">
+  <div class={["controls",{expanded}]} role="region" aria-label="Parameters">
+   {#if mode}
+    <button class="mobile edit" aria-expanded={expanded} onclick={()=>expanded=!expanded}>
+     {expanded?'Hide settings':'Edit dimensions & rates'}<span>{current.name} {expanded?'−':'+'}</span>
+    </button>
+   {/if}
+   <div class="controlBody">
    <div class="tabs" role="group" aria-label="Parameter groups">{#each groups as s}<button aria-pressed={current.name===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
    {#each current.fields as f (f.id)}
     <label for={host.instance+'-'+f.id}>{f.label}
@@ -120,6 +129,7 @@
     </label>
    {/each}
    <p>Changes apply on Enter or when you leave a field. Use Inputs to review several edits together.</p>
+   </div>
   </div>
  </div>
 </div>
@@ -149,4 +159,33 @@
  table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}
  td,th{border-bottom:1px solid #eee;padding:8px}
  @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}label span{flex-wrap:nowrap}}
+ .extras,.controlBody{display:contents}.mobile{display:none}
+ @media(max-width:800px){
+  .modes .mobile{display:flex;align-items:center;justify-content:center}
+  .modes header{gap:4px;padding:5px 8px}
+  .modes strong{font-size:15px}.modes button{padding:7px 8px;font-size:13px}
+  .modes .rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px 8px}
+  .modes .rail button{padding:5px 2px;justify-content:center}
+  .modes .extras,.modes .controls:not(.expanded) .controlBody{display:none}
+  .modes .extras.tools{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;padding-top:6px;border-top:1px solid #dde2e3}
+  .modes .extras.tools button{padding:5px 9px}
+  .modes .desk{gap:8px}.modes .controls{padding:0;min-width:0}
+  .modes .mobile.edit{width:100%;justify-content:space-between;padding:8px 12px;font-weight:600;border:none}
+  .modes .edit span{color:#325c60;font-weight:500}
+  .modes .controlBody{display:block;padding:6px 12px 10px}
+  .modes .numbers{padding:10px 12px;gap:7px 12px;justify-content:flex-start}
+  .modes .numbers div{flex:1 1 25%;min-width:0;overflow-wrap:anywhere}
+  .modes b{font-size:15px}.modes .numbers small{font-size:11px}
+  .modes .tabs{gap:4px;padding-bottom:9px}.modes label{margin:9px 0}
+  .modes input,.modes select{font-size:16px;max-width:56%}.modes input[type=number]{max-width:96px}
+ }
+ @media(max-width:540px){
+  .modes header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .modes header strong{grid-column:2/4;text-align:center;margin:0}
+  .modes header button{justify-content:center}.modes header .action{grid-row:2}
+  .modes header :global(.kmProfile){grid-column:4;grid-row:1}
+ }
+ @media(max-width:374px){
+  .modes .rail button{font-size:12px}.modes .numbers{gap:8px}.modes b{font-size:14px}
+ }
 </style>

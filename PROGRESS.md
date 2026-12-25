@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### v98 · Duct Planner 0.8.1
+
+The plan now precedes the estimate and shows segment lengths. On phones the parameters and additional tools can collapse. Browser checks at 320, 390 and 550 CSS pixels included the hosted profile control, mode changes and expanded inputs. The [50,000-case audit](src/addins/duct/SPEC.md#quantity-and-drawing-audit) found a one-paisa overcharge at an exact pack boundary in case 13,073. The [estimator](src/sdk/estimate.ts) now accounts for floating-point noise at whole packs and rounds the integer price product once. The rerun passed with 225,000 faces and 6,250 circular openings. 145 focused tests passed, including the [boundary regressions](tests/duct98.test.ts). The lifecycle exerciser now includes mixed estimate and transition histories.
+
 ### v97 · Duct Planner 0.8.0
 
 [Estimate](src/addins/duct/SPEC.md#exhaust-estimate) uses the shared estimator for measured pipe, sheet, an adapter and optional components. The 140 focused tests include [the mixed price, takeouts, stock, charges and v4 migration](tests/duct97.test.ts). Browser checks confirmed ₹5,130 and ₹9,128.12 with the default hood. Undo removed the hood from scope. Mixed lengths are a takeoff only. The room route remains a separate study mode and does not verify a connected mixed assembly.

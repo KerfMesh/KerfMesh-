@@ -1,6 +1,8 @@
-# Duct Planner 0.8.0
+# Duct Planner 0.8.1
 
-KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
+KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section, **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
+
+On phones, select a mode at the top and use **Edit dimensions & rates** to show or hide its settings. **Tools** contains the applicable presets, room import, CSV and report actions. The 2D route shows individual span lengths below the plan. **Place in camera** starts with a support check and an explicit start button on compatible devices.
 
 ## 3D preview and live placement
 
@@ -50,6 +52,12 @@ Select **Estimate → Scope**. By length uses the actual single-run length, incl
 * **Export CSV** lists each component, its quantity, billable unit, rate, amount, adjustments and total. **Export report** includes the inputs. Verify the draft before issuing a quotation. No supplier or customer receives anything automatically.
 
 **Try a mixed example** sets a 2 m purchased pipe at ₹900/m, a 3 m square duct with 300 mm sides, no seam, ₹800/m² sheet and one ₹450 adapter. The areas and costs give 3.6 m² of sheet and ₹5,130 total. Add the default H1 canopy for ₹9,128.12. Undo restores each previous choice. See [estimate checks](../../../tests/duct97.test.ts).
+
+## Quantity and drawing audit
+
+Run `node --import tsx scripts/duct-audit.mjs 50000` for deterministic generated checks. The [audit](../../../scripts/duct-audit.mjs) reads the exported DXF line and circle groups independently, computes the displayed triangle areas with the known regular-polygon correction for circular openings, and compares the charged mixed quantities to integer mm and mm² calculations. It checks allocation totals on every case. The [boundary tests](../../../tests/duct98.test.ts) cover exact stock multiples and half-paisa arithmetic.
+
+The 50,000-case run covered 225,000 faces and 6,250 round openings. Maximum area differences were below 0.0000002 m² for DXF and 0.000015 m² for corrected display meshes. This is internal numerical verification. Receiving CAD compatibility, supplier prices and fabrication fit need independent review.
 
 ## Room layout
 
