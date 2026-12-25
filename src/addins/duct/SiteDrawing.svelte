@@ -99,6 +99,6 @@
  button{background:white;color:#161b1d;font:inherit;cursor:pointer;min-height:42px;border:1px solid #c5c9cc;border-radius:8px;padding:7px 11px}
  button[aria-pressed=true]{background:#182123;color:#fff}
  p{margin:3px 0;color:#535d60;font:13px/1.5 system-ui}
- footer{background:#f2f5f4;padding:12px;border-radius:9px}
+ footer{background:#f2f5f4;color:#30363c;font:13px/1.5 system-ui;border:0;padding:12px;border-radius:9px}
  @media(max-width:520px){strong{display:none}button{flex:auto}section{padding:8px;gap:8px}button{padding:6px;min-height:44px}}
 </style>

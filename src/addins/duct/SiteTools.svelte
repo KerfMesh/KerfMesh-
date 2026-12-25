@@ -3,10 +3,11 @@
  import {addGuide,type Routes} from './guides'
  import SitePlan from './SitePlan.svelte'
  import {append,destination,jointAngle,oppositeTail,stageTurn,type Draft,type Preview} from './elbow'
- import {available,turns} from './pipe-edit'
+ import {available,turns,firstDirections} from './pipe-edit'
  import PipeSize from './PipeSize.svelte'
  import SizeInput from './SizeInput.svelte'
  import {directions,limit,vertical} from './site-fields'
+ import Icon from '../../sdk/ui/Glyph.svelte'
  import {spec} from './model'
  import {place,type Site} from './site-plan'
  import type {StudyDoc} from '../../sdk/studies'
@@ -78,8 +79,11 @@
   apply({legCount:placed-1,nextWay:placed>1?doc.values['way'+(placed-1)]:last})
  }
 </script>
+{#snippet spanEditor()}
+    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={nextValues} set={length} delta={.1}/>
+{/snippet}
 {#snippet sizes(ids:string[])}
- <div class="sizes">
+ <div class={['sizes',{hood:ids.includes('rimLevel')}]}>
   {#each ids as id (id)}
    {const f=$derived(all.find(f=>f.id===id)!)}
    {#if spec.visible!(id,doc.values)}
@@ -127,13 +131,13 @@
    <button class="primary" onclick={()=>commit(()=>({station:'Hood'}))}>{last==='Down'?'Connect hood to drop':'Elbow down + connect hood'}</button>
   {:else}
    <div>Outlet height {s.equipment!.top.toFixed(3)} m · {s.equipment!.hood.gross.toFixed(3)} m² gross</div>
-   <div class="bar">
+   <div class="equipment">
     {#if v.station==='Hood'}
-     <button class="primary" onclick={()=>commit(()=>({station:'Grill'}))}>Add grill table</button>
+     <button class="primary" onclick={()=>commit(()=>({station:'Grill'}))}><Icon name="plus" size={16}/>Add grill table</button>
     {:else}
-     <button onclick={()=>apply({station:'Hood'})}>Remove table</button>
+     <button onclick={()=>apply({station:'Hood'})}><Icon name="clear" size={16}/>Remove table</button>
     {/if}
-    <button onclick={()=>apply({station:'Run'})}>{v.station==='Grill'?'Remove hood and table':'Remove hood'}</button>
+    <button onclick={()=>apply({station:'Run'})}><Icon name="clear" size={16}/>{v.station==='Grill'?'Remove hood and table':'Remove hood'}</button>
    </div>
   {/if}
   {@render sizes(['hoodLength','hoodDepth','hoodRise','rimLevel'])}
@@ -142,14 +146,17 @@
    <small>The table is excluded from pricing.</small>
   </details>
  {:else}
-  {#if panel==='Pipe'&&!placed}<PipeSize values={doc.values} set={apply}/>{/if}
   {#if ready}
+   {#if panel==='Pipe'}<PipeSize values={doc.values} set={apply} {spanEditor}/>{/if}
    {#if !placed}
-    <label>First direction
-     <select value={v.nextWay} onchange={e=>apply({nextWay:e.currentTarget.value})}>
-      {#each directions as way}<option>{way}</option>{/each}
-     </select>
-    </label>
+    <b class="heading">First direction</b>
+    <div class="directions" role="group" aria-label="First direction">
+     {#each firstDirections as {way,path}}
+      <button aria-pressed={v.nextWay===way} onclick={()=>apply({nextWay:way})}>
+       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={path}/></svg>{way}
+      </button>
+     {/each}
+    </div>
     {#if panel==='Elbow'}<small>Place the first pipe to attach an elbow.</small>{/if}
    {:else if placed>=limit}
     <small>24 sections placed. Remove a section to extend this run.</small>
@@ -164,14 +171,14 @@
      <span>{guides?'Tap a path to add':'Select a joint, then Add'}</span>
     </div>
    {/if}
-   <div class="quick">
-    <SizeInput id="nextLength" label={placed?'Next pipe length':'First pipe length'} values={nextValues} set={length} delta={.1}/>
+   <div class={['quick',{paired:panel==='Pipe'}]}>
+    {#if panel!=='Pipe'}{@render spanEditor()}{/if}
     <button class="primary" disabled={invalidTap||placed>=limit||!selected||!!preview?.problem}
      aria-label={placed?last===v.nextWay?'Add straight pipe':'Add elbow · '+destination(v.nextWay):'Place first pipe'} onclick={()=>join()}>
-     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M12 4V20"/></svg>Add
+     <Icon name="plus"/>{panel==='Pipe'?'Add pipe':'Add'}
     </button>
     <button aria-label="Undo last edit" title="Undo last edit" onclick={rollback}>
-     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M3 10H15A6 6 0 0 1 21 16V20"/></svg>
+     <Icon name="undo"/>{panel==='Pipe'?'Undo':''}
     </button>
    </div>
    {#if placed&&placed<limit&&panel==='Elbow'}
@@ -190,8 +197,6 @@
     {#if flip&&last===v.nextWay}
      <button class="flip" onclick={()=>commit(()=>flip!.changes)}>Flip last elbow → {destination(flip.way)}</button>
     {/if}
-   {:else if placed&&panel==='Pipe'}
-    <PipeSize values={doc.values} set={apply}/>
    {/if}
    {#if v.nextWay==='Up'&&!vertical(last)&&available(s,'Up')<s.p.height/1000}
     <small>There is too little space for a second elbow above this pipe. Lower the run to continue horizontally.</small>
@@ -218,14 +223,30 @@
    </details>
   {/if}
  {/if}
- <small>Endpoint · {s.end[0].toFixed(3)} m left offset · {s.end[2].toFixed(3)} m from back · {s.end[1].toFixed(3)} m high</small>
+ <small class="endpoint" role="group" aria-label="Endpoint">
+  <span>From left <b>{s.end[0].toFixed(3)} m</b></span>
+  <span>From back <b>{s.end[2].toFixed(3)} m</b></span>
+  <span>Height <b>{s.end[1].toFixed(3)} m</b></span>
+ </small>
 </div>
 <style>
+ .endpoint{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px 0;font-variant-numeric:tabular-nums;text-align:center}
+ .endpoint span+span{border-left:1px solid #e5e7eb}
+ .endpoint b{display:block;color:#333c42;font-weight:550}
  .hint{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;font:12px/1.45 system-ui;color:#425857}
  .hint b{color:#172625;font-size:13px}
  .quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,25%) 44px;align-items:end;gap:6px}
  .quick button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0;font:600 14px system-ui}
- .quick svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .quick.paired{grid-template-columns:2fr 1fr}
+ .sizes.hood{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .equipment,.directions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .equipment{grid-template-columns:1fr 1.4fr;margin:3px 0}
+ .heading{font:550 12px/1.55 system-ui}
+ .equipment button,.directions button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 2px;min-height:44px;font:550 12px/1.3 system-ui}
+ .equipment :global(svg){flex:none}
+ .directions button{background:#f3f4f6;border-color:transparent;flex-wrap:wrap;gap:3px}
+ .directions button[aria-pressed=true]{background:#192225;color:white}
+ .directions svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  .joints button.blocked::after{content:'×';position:absolute;right:3px;top:0;font-size:14px}
  .joints button.blocked{position:relative;color:#94371b;background:#fff3ee;border-color:#eccabc}
  .bar:empty{display:none}
@@ -238,13 +259,12 @@
  .tabs button,.joints button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:48px;padding:4px 0;font:600 12px system-ui}
  .tabs button[aria-pressed=true],.joints button[aria-pressed=true]{background:#162123;color:white;border-color:#162123}
  .tabs svg,.joints svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
- .bar .primary{min-height:44px;flex:1 1 145px}
  .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;color:#1c2023;line-height:1.45}
  .bar,.sizes{display:flex;align-items:end;flex-wrap:wrap;gap:7px}
  .bar b{margin-right:auto}.sizes,label{flex:1 1 108px;min-width:0}
  label{font:12px/1.5 system-ui}
- button,input,select{display:block;color:#181b1d;background:#fff;font:inherit;border:1px solid #c5c9cc;border-radius:8px;min-height:42px;padding:7px 10px;box-sizing:border-box}
- select,input{width:100%;min-width:0;font-size:16px}
+ button,input{display:block;color:#181b1d;background:#fff;font:inherit;border:1px solid #c5c9cc;border-radius:8px;min-height:42px;padding:7px 10px;box-sizing:border-box}
+ input{width:100%;min-width:0;font-size:16px}
  button{cursor:pointer;font-weight:550}.primary{background:#182123;color:#fff;border-color:#182123}
  button:disabled{opacity:.42;cursor:default}
  details{border-top:1px solid #dce0e1}summary{font-weight:550;padding:10px 0 3px;cursor:pointer}

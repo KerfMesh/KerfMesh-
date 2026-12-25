@@ -15,7 +15,12 @@
  }
 </script>
 <div class="measure">
- <span>{label} ({field.unit})</span>
+ <span>
+  {#if id==='nextLength'||id==='diameter'}
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d={id==='diameter'?'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 21L21 3':'M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4m6-8 4 4-4 4'}/></svg>
+  {/if}
+  {id==='nextLength'?'Length':label} ({field.unit})
+ </span>
  <div class="step">
   <button aria-label={'Decrease '+label} disabled={value<=field.min!} onclick={()=>update(-delta)}>−</button>
   <input aria-label={label+' ('+field.unit+')'} type="number" inputmode="decimal" required step="any"
@@ -25,7 +30,10 @@
 </div>
 <style>
  .measure{min-width:0;flex:1 1 132px}
- span{font:550 12px/1.7 system-ui}
+ span{display:flex;gap:5px;align-items:center;font:550 12px/1.7 system-ui;margin-bottom:3px}
+ svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+ .measure{container-type:inline-size}
+ @container(max-width:160px){.measure .step{grid-template-columns:34px minmax(0,1fr) 34px}}
  .step{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;background:white;border:1px solid #b6bfc2;border-radius:9px}
  input,button{font:16px system-ui;background:transparent;color:#152123;min-width:0;min-height:42px;border:0;padding:1px;text-align:center;border-radius:8px}
  input{appearance:textfield;width:100%;box-sizing:border-box}

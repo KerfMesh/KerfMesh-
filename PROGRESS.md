@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v116 · Mobile drawing controls and chat focus
+
+The assistant uses a single rounded focus cue with regular text and a smaller composer in short viewports. In Site drawing, Pipe pairs diameter or side with length. Rectangle retains both section dimensions. Four labelled plan arrows select the first direction using the existing nextWay binding. Add and Undo remain separate actions. View controls group rotation, zoom and presets, and hood dimensions use two columns. No changes to drawing calculations, file formats or agent providers.
+
+101 focused tests passed. [Browser checks](tests/duct_controls.py) exercise shape changes, section sizing and placement, Undo, chat input focus in a shortened viewport, rotation, zoom, reset and equipment actions at 320, 360, 390 and 1280 px. Physical phone keyboards and the scheduled full regression remain unverified.
+
 ### v115 · KerfMesh design assistant and planner control refresh
 
 Both planners offer a bottom-right sparkle launcher. Command prepares explicit field edits. Agent reads the current document and can answer dimension questions, calculate a summary, interpret relative changes and resolve a follow-up against one eligible input. Changes still require E22 review, explicit Apply and a current binding. History keeps the last 20 structured answers and applied edits in memory per binding, omitting raw prompts. An already available browser language model can translate a request on explicit selection. The on-device and cloud paths share the command validator.

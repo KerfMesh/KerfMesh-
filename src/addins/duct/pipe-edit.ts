@@ -41,6 +41,8 @@ export function launchDuct(query:string,text?:string):StudyDoc{
 
 const arrows=['M3 12H21L16 7M21 12L16 17','M12 3V21L7 16M12 21L17 16',
  'M21 12H3L8 7M3 12L8 17','M12 21V3L7 8M12 3L17 8']
+// Outer arrows point towards their matching side of the plan.
+export const firstDirections=['Left','Back','Front','Right'].map(way=>({way,path:arrows[directions.indexOf(way)]}))
 export function turns(s:Site){
  if(!s.prior)return []
  if(vertical(s.prior)){

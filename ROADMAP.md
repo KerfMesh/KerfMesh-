@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] v116 · Simplify chat focus, align pipe measurements and first direction arrows, and group the 3D and hood controls for phones.
+
 - [x] v115 · Add Command and Agent tabs, design insights, follow-up adjustments, per-design session history and a bottom-right launcher. Share line icons and input styling across planner controls.
 - [ ] Verify on-device inference on a compatible browser with the model installed.
 

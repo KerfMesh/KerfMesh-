@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Icon from '../../sdk/ui/Glyph.svelte'
  import {onMount} from 'svelte'
  import {viewPointers} from '../../sdk/view-gestures'
  import {orbit} from '../../sdk/spatial'
@@ -79,14 +80,22 @@
    </button>
   {/if}
   {#if !pick||expanded}
-  <p>{model.label}. Drag to rotate · Pinch to zoom · Slide two fingers to pan</p>
-  <div class="tools">
-   <button aria-label="Rotate view left" onclick={()=>turn(-.45,0)}>↶</button><button aria-label="Rotate view right" onclick={()=>turn(.45,0)}>↷</button>
-   <button onclick={()=>pitch=1.53}>Top</button><button onclick={()=>pitch=-1.17}>Below</button>
-   <button aria-label="Zoom out" onclick={()=>zoom=Math.max(.35,zoom/1.25)}>−</button>
-   <button aria-label="Zoom in" onclick={()=>zoom=Math.min(3,zoom*1.25)}>+</button>
-   <button onclick={reset}>Reset view</button>
+  <div class="toolbar" role="group" aria-label="3D view controls">
+   <div class="controls">
+    <button aria-label="Rotate view left" title="Rotate view left" onclick={()=>turn(-.45,0)}><Icon name="rotate"/></button>
+    <button aria-label="Rotate view right" title="Rotate view right" onclick={()=>turn(.45,0)}><Icon name="rotate"/></button>
+   </div>
+   <div class="controls">
+    <button aria-label="Zoom out" title="Zoom out" onclick={()=>zoom=Math.max(.35,zoom/1.25)}><Icon name="minus"/></button>
+    <button aria-label="Zoom in" title="Zoom in" onclick={()=>zoom=Math.min(3,zoom*1.25)}><Icon name="plus"/></button>
+   </div>
+   <div class="controls presets">
+    <button aria-pressed={pitch===1.53} onclick={()=>pitch=1.53}>Top</button>
+    <button aria-pressed={pitch===-1.17} onclick={()=>pitch=-1.17}>Below</button>
+    <button aria-label="Reset view" title="Reset view" onclick={reset}><Icon name="fit"/><span>Reset</span></button>
+   </div>
   </div>
+  <p><strong>{model.label}</strong> Drag to rotate · Pinch to zoom · Pan with two fingers</p>
   {/if}
  {/if}
 </div>
@@ -100,6 +109,23 @@
  .orbit{background:#f1f5f4;padding:12px;border-radius:9px;margin-top:12px;min-width:0}
  canvas{position:relative;inset:auto;width:100%;height:clamp(220px,38vh,450px);display:block;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;border-radius:7px;background:radial-gradient(ellipse at 51% 36%,#405053,#192429 80%)}
  canvas:active{cursor:grabbing}.hidden{display:none}
- p{font:13px/1.45 system-ui;color:#354446}.tools{display:flex;flex-wrap:wrap;gap:5px}
+ .orbit{container-type:inline-size}
+ p{font:12px/1.5 system-ui;color:#566166;margin:7px 0}
+ strong{display:block;color:#273236;font-size:13px;font-weight:600}
+ .toolbar{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:6px;margin-top:8px}
+ .controls{display:flex;align-items:center;background:#ebeff1;border-radius:10px;padding:2px}
+ .controls button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;min-height:44px;padding:3px;background:transparent;border:0;font:550 13px system-ui}
+ .controls:first-child button:first-child :global(svg){transform:scaleX(-1)}
+ .controls button:hover,.controls button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #1926321a}
+ .presets button:last-child{flex:1.35}
+ @container(max-width:450px){
+  .presets span{display:none}
+  .presets button:last-child{flex:1}
+ }
+ @container(max-width:340px){
+  .toolbar{grid-template-columns:1fr 1fr}
+  .presets{grid-column:1/-1}
+  .presets span{display:inline}
+ }
  button{font:inherit;cursor:pointer;border:1px solid #c9d0cf;border-radius:6px;background:white;padding:9px 12px;color:#243032;min-width:42px}
 </style>

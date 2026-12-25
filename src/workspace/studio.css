@@ -250,8 +250,8 @@ article .inspect { border-radius: 14px; }
 .study .controls label span input[type=number]{width:84px;padding-inline:9px;appearance:textfield;max-width:none}
 .study .controls label select{max-width:56%;text-overflow:ellipsis}
 .study .desk input[type=number]::-webkit-inner-spin-button{appearance:none}
-.study .desk :is(input,select):focus-visible,.study .desk .step:focus-within{outline:2px solid #424750;outline-offset:-2px}
-.study .desk .step input:focus-visible{outline:none}
+.study .desk :is(input,select):focus-visible,.study .desk .step:focus-within{outline:1px solid #7e8791;outline-offset:-1px;box-shadow:0 0 0 3px #63728514}
+.study .desk .step input:focus-visible{outline:none;box-shadow:none}
 .study .desk .step{background:#f3f4f6;border:1px solid #e5e7eb;overflow:hidden}
 .study .desk .step button{background:#e9ecf0;border-radius:8px;font-weight:500}
 .study .desk .step button:hover:enabled{background:#d8dce1}

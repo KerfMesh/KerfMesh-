@@ -10,7 +10,7 @@ dialog.kmAgent[open] {display:flex;flex-direction:column}
 dialog.kmAgent,dialog.kmAgent * {box-sizing:border-box}
 dialog.kmAgent::backdrop {background:#11152138}
 dialog.kmAgent:focus {outline:none}
-dialog.kmAgent :focus-visible {outline:2px solid var(--ink);outline-offset:-2px}
+dialog.kmAgent :focus-visible:not(textarea) {outline:2px solid var(--ink);outline-offset:-2px}
 dialog.kmAgent :is(.agentTop,.pair,.modes,button,summary,.metric,.providers) {display:flex;align-items:center;gap:8px}
 dialog.kmAgent :is(.pair,.metric) {justify-content:space-between}
 dialog.kmAgent .agentTop {padding:18px var(--pad) 16px;gap:10px}
@@ -39,9 +39,10 @@ dialog.kmAgent b {font-weight:620;color:var(--ink);font-variant-numeric:tabular-
 dialog.kmAgent .agentFoot {padding:12px var(--pad) 18px;max-height:57%;overflow:auto}
 dialog.kmAgent .agentFoot>small {text-align:center;margin-top:10px}
 dialog.kmAgent form {border:1px solid var(--edge);border-radius:16px;padding:12px;background:var(--paper);box-shadow:0 2px 8px #0a101709}
-dialog.kmAgent form:focus-within {border-color:var(--dim);box-shadow:0 0 0 3px var(--well)}
-dialog.kmAgent textarea {display:block;width:100%;resize:none;color:inherit;background:none;outline:none;border:0;padding:2px;margin:0 0 7px;font:16px/1.4 system-ui}
-dialog.kmAgent textarea::placeholder {color:var(--dim)}
+dialog.kmAgent form:focus-within {border-color:color-mix(in srgb,var(--dim) 75%,var(--edge));box-shadow:0 0 0 3px var(--well)}
+@media(forced-colors:active){dialog.kmAgent form:focus-within {outline:2px solid Highlight}}
+dialog.kmAgent textarea {display:block;width:100%;resize:none;appearance:none;color:color-mix(in srgb,var(--ink) 82%,var(--dim));background:none;outline:none;border:0;padding:2px;margin:0 0 7px;font:400 16px/1.45 system-ui}
+dialog.kmAgent textarea::placeholder {color:var(--dim);font-weight:400;opacity:1}
 dialog.kmAgent form small {display:flex;align-items:center;gap:6px}
 dialog.kmAgent button.go {background:var(--ink);color:var(--paper);justify-content:center}
 dialog.kmAgent button.go:enabled:hover {opacity:.85}
@@ -70,5 +71,7 @@ dialog.kmAgent .blank {padding:48px 0;text-align:center;color:var(--dim)}
  dialog.kmAgent .agentTop {padding-block:6px}
  dialog.kmAgent .agentFeed {min-height:120px;padding-block:5px}
  dialog.kmAgent .agentFoot {max-height:none;padding-block:6px}
- dialog.kmAgent textarea {height:36px}
+ dialog.kmAgent textarea {height:30px;margin-bottom:4px}
+ dialog.kmAgent form {padding:9px 11px}
+ dialog.kmAgent .metric {padding-block:7px}
 }
