@@ -23,6 +23,7 @@ export const maxFollowers = 12
 
 export type MotionStudy = {
   readonly frame: JointFrame
+  readonly strokesM?: Vector
   readonly coupling?: 'auto' | 'assembly'
 } & (
   | { readonly kind: 'revolute'; readonly angleRad: number; readonly link?: Link; readonly links?: readonly DriveLink[] }
@@ -58,11 +59,18 @@ export function driveLinks(study: MotionStudy): readonly DriveLink[] {
   return study.links ?? (study.link ? [{ ...study.link, from: study.frame.partId }] : [])
 }
 
+function strokes(s:MotionStudy){
+  if(s.strokesM===undefined)return {}
+  const strokesM=point(s.strokesM)
+  if(s.kind!=='revolute'||s.coupling!=='auto'||strokesM.some(x=>Math.abs(x)>.005))throw Error('Invalid actuator strokes')
+  return {strokesM}
+}
 function coupling(s: MotionStudy) {
+  const controls=strokes(s)
   if (s.coupling === undefined) return {}
   if ((s.coupling !== 'auto' && s.coupling !== 'assembly') || s.link !== undefined || s.links !== undefined)
     throw Error('Invalid assembly coupling')
-  return { coupling: s.coupling }
+  return { coupling: s.coupling,...controls }
 }
 
 /** IDs refer to placements in this document. Angles and travel are absolute from rest. */

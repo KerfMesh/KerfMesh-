@@ -2,7 +2,8 @@
  import {onMount} from 'svelte'
  import type {Changes,Studio} from '../../sdk/studio'
  import Icon from '../../sdk/ui/Glyph.svelte'
- import {advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
+ import Strokes from '../../sdk/ui/Strokes.svelte'
+ import {adjustMotion,type Strokes as Targets,advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
  import {bind,defaults,loads,settings,scale} from './settings'
  import './style.css'
  let {studio}:{studio:Studio}=$props()
@@ -11,6 +12,19 @@
  let config=$state.raw<Changes>({}),playhead=$state.raw<MotionState>({q:0,speed:0})
  let scene=$state.raw<ReturnType<typeof motionScene>>(),job:AbortController|undefined
  let busy=$state(''),error=$state(''),name=$state(''),playing=$state(false),track=$state(false),solo=$state(false)
+ let adjusting=$state(false),problem=$state('')
+ async function adjust(strokes:Targets){
+  if(!study||!job||adjusting)return
+  const task=job
+  adjusting=true;problem=''
+  try{
+   const next=await (adjustMotion(task.signal,strokes)??solveMotion(parts,review!.names.indexOf(String(config.plan)),task.signal,()=>{},strokes))
+   task.signal.throwIfAborted()
+   study=next;style()
+  }catch(e){
+   if(!task.signal.aborted)problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
+  }finally{if(job===task)adjusting=false}
+ }
  let serial=0,raf=0,last=0,debt=0,visible=true
  const report=$derived(study?response(study,playhead,loads(config,study)):undefined)
  const label=(id:number)=>(id+1)+' · '+parts[id].name
@@ -64,7 +78,7 @@
   bind(studio,'motion-'+serial+'-'+index,review,study,config,change)
  }
  async function prepare(index:number){
-  stop();job?.abort();study=undefined
+  stop();job?.abort();study=undefined;problem='';adjusting=false
   const task=job=new AbortController()
   busy='Matching joint axes and solving constraints…';error=''
   try{
@@ -156,11 +170,14 @@
      <p>Driver <b>{label(study.driver)}</b><br/>Reference <b>{label(study.anchored)}</b></p>
      <div class="ml-grid"><div>Moving<b>{study.members.length} / {parts.length}</b></div><div>Speed<b>{number(playhead.speed*(study.slide?1000:30/Math.PI))} {study.slide?'mm/s':'rpm'}</b></div></div>
      {#if study.followers.length}
-      <h3>Follower angles</h3>
+      <h3>{study.controls?'Grip pitch changes':'Follower angles'}</h3>
       {#each study.followers as f,i}
        <div class="ml-title"><span>{label(f)}</span><b>{signed(reading(study,playhead.q,8+i)*180/Math.PI)}</b></div>
       {/each}
-      <small>Change from imported pose</small>
+      <small>{study.controls?'Signs show local pitch change, independent of shaft direction.':'Change from imported pose'}</small>
+     {/if}
+     {#if study.controls}
+      <Strokes controls={study.controls} {config} prefix={studio.instance} {set} busy={adjusting} {problem} solve={adjust}/>
      {/if}
      <h3>Drive and gravity</h3>
      <div class="ml-fields">

@@ -1,5 +1,6 @@
 import type { BRepSession } from '../sdk'
 import type { Binding,Field } from '../sdk/studio'
+export const propertySources=new WeakMap<BRepSession,Binding>()
 export function propertiesBinding(model:BRepSession,document:string,locate:()=>void):Binding{
   const physics=model.physics
   const snapshot=()=>physics.snapshot()
@@ -14,7 +15,7 @@ export function propertiesBinding(model:BRepSession,document:string,locate:()=>v
     physics.apply(known,new Map(model.parts.map(p=>[p.id,data.assignments.get(p.id)??{name:''}])),data.gravityMps2)
     cursor+=step;known++
   }
-  return {document,revision:()=>snapshot().revision,locate,
+  const binding:Binding={document,revision:()=>snapshot().revision,locate,
     fields:()=>[
       ...['X','Y','Z'].map((a,i):Field=>({id:'g'+i,target:'assembly',path:['Viewer','Assembly mass','Gravity'],type:'number',label:'Gravity '+a,group:{kind:'vector',id:'gravity',component:a},unit:'m/s²'})),
       ...model.parts.map((p):Field=>({id:'d'+p.id,target:p.id,path:['Viewer','Assembly mass',p.name],label:'Density',type:'number',unit:'kg/m³',min:0.0001}))
@@ -32,4 +33,6 @@ export function propertiesBinding(model:BRepSession,document:string,locate:()=>v
       history.splice(++cursor,history.length,snapshot());known++
       if(history.length>30){history.shift();cursor--}
     },undo:()=>restore(-1),redo:()=>restore(1)}
+  propertySources.set(model,binding)
+  return binding
 }

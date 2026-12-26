@@ -1,5 +1,5 @@
 import type {Axis,BRepSession,JointPose,MotionStudy,Vector3SI} from '../sdk'
-import type {Sweep,RotaryDrive} from '../sdk/assembly-motion'
+import type {Sweep,RotaryDrive,Strokes} from '../sdk/assembly-motion'
 
 type SDK = typeof import('../sdk/assembly-motion')
 type Suggest = (driver:string,axis?:Axis)=>void
@@ -8,24 +8,47 @@ const solved=new WeakMap<BRepSession,{sweep:Sweep;revision:number;parts:BRepSess
 
 /** Cache at most one path for the currently loaded revision. Never use the
  * previous file or another occurrence as an implicit drive. */
-async function solve(sdk:SDK,model:BRepSession,signal:AbortSignal,driver?:string){
+async function solve(sdk:SDK,model:BRepSession,signal:AbortSignal,driver?:string,strokes?:Strokes){
   const {assignments,gravityMps2,revision}=model.physics.snapshot()
   const cached=solved.get(model)
   const parts=model.parts
-  if(cached&&cached.parts===parts&&cached.revision===revision){
+  if(cached&&cached.parts===parts&&cached.revision===revision&&sameSettings(cached.sweep,strokes)){
     if(driver?parts[cached.sweep.driver]?.id===driver:cached.automatic)
       return {sweep:cached.sweep,gravityMps2}
   }
   const relativeDensities=parts.map(p=>(assignments.get(p.id)?.densityKgM3??sdk.previewDensity)/sdk.previewDensity)
-  const surfaces=await model.motionParts(signal)
-  const sweep=await sdk.solveMotion(surfaces,{driver,relativeDensities},signal,()=>{})
+  const retained=strokes&&sdk.adjustMotion(signal,strokes)
+  const sweep=await (retained??sdk.solveMotion(await model.motionParts(signal),{driver,relativeDensities},signal,()=>{},strokes))
   signal.throwIfAborted()
   if(model.parts!==parts)throw Error('Assembly changed.')
   solved.set(model,{sweep,revision,parts,automatic:driver===undefined})
   return {sweep,gravityMps2}
 }
 
+function sameSettings(s:Sweep,strokes:Strokes=[0,0,0]){
+  return strokes.every((x,i)=>x===(s.controls?.strokes[i]??0))
+}
 export class AssemblyPreview {
+  adjusting=$state(false)
+  problem=$state('')
+  private restored?: Strokes
+  get controls(){return this.sweep?.controls}
+  get session(){return this.model}
+  get api(){return this.sdk!}
+  async adjust(strokes:Strokes,update:(s:Sweep)=>void){
+    const signal=this.controller?.signal,s=this.sweep
+    if(!signal||!s||this.adjusting)return
+    this.problem=''
+    this.adjusting=true
+    try{
+      const next=await solve(this.api,this.model!,signal,this.order[s.driver],strokes)
+      signal.throwIfAborted()
+      this.sweep=next.sweep
+      update(next.sweep)
+    }catch(e){
+      if(!signal.aborted)this.problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
+    }finally{if(!signal.aborted)this.adjusting=false}
+  }
   mode = $state<MotionStudy['coupling']>()
   private sdk = $state.raw<SDK>()
   private sweep = $state.raw<Sweep>()
@@ -37,6 +60,7 @@ export class AssemblyPreview {
   private model?: BRepSession
   constructor(model:BRepSession|undefined, initial:MotionStudy, saved:boolean) {
     this.model=model
+    this.restored=initial.strokesM
     this.order=model?.parts.map(p=>p.id)??[]
     this.mode=initial.coupling??(model&&!saved?'auto':undefined)
   }
@@ -44,6 +68,8 @@ export class AssemblyPreview {
   async select(mode:MotionStudy['coupling'],driver?:string,suggest?:Suggest) {
     this.stop()
     this.mode=mode
+    this.adjusting=false;this.problem=''
+    const strokes=this.restored;this.restored=undefined
     this.sweep=undefined
     this.message=''
     this.pending=false
@@ -56,7 +82,7 @@ export class AssemblyPreview {
       signal.throwIfAborted()
       this.sdk=sdk
       if(mode==='assembly')return
-      const {sweep,gravityMps2}=await solve(sdk,this.model,signal,driver)
+      const {sweep,gravityMps2}=await solve(sdk,this.model,signal,driver,strokes)
       signal.throwIfAborted()
       this.gravity=gravityMps2
       this.sweep=sweep
@@ -73,11 +99,17 @@ export class AssemblyPreview {
     const sign=this.sdk.alignment(s,study.frame)
     if(sign)return this.sdk.createDrive(s,this.gravity,sign,study.angleRad)
   }
+  private settings(input:MotionStudy){
+    const s=this.sweep
+    if(input.kind==='revolute'&&s?.controls&&this.api.alignment(s,input.frame)&&!sameSettings(s))
+      return {strokesM:s.controls.strokes}
+    return {}
+  }
   preview(input:MotionStudy,ids:Set<string>):Result {
     if(this.pending)return {caption:'Finding connected parts…'}
     if(!this.sdk)return {error:this.message||'Loading motion…'}
     if(this.message&&input.kind==='revolute')return {error:this.message+' Choose Whole assembly for a rigid move.'}
-    const study={...input,coupling:this.mode}
+    const study={...input,coupling:this.mode,...this.settings(input)}
     return {study,...this.sdk.assemblyPreview(study,ids,this.order,this.sweep)}
   }
 }

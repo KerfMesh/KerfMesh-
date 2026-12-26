@@ -17,6 +17,7 @@ export function sampleTransforms(s:Sweep,q:number,visit:(id:number,r:Quaternion,
     rotation.fromArray(s.transforms,a).slerp(rot.fromArray(s.transforms,b),t)
     visit(id,rotation,position)
   })
+  for(const p of s.fixed??[])visit(p.id,rotation.fromArray(p.rotation),position.fromArray(p.position))
 }
 
 export function alignment(s:Sweep,frame:MotionStudy['frame']){
@@ -47,7 +48,7 @@ function rigid(pose:JointPose,ids:ReadonlySet<string>,reason:string){
 export function assemblyPreview(input:MotionStudy,ids:ReadonlySet<string>,order:readonly string[],s?:Sweep){
   const study=checkedMotion(input,ids)
   if(!study.coupling)throw Error('Choose an assembly coupling.')
-  const pose=jointPoses({...study,coupling:undefined},ids)[0]
+  const pose=jointPoses({...study,coupling:undefined,strokesM:undefined},ids)[0]
   if(study.coupling==='assembly'||study.kind==='prismatic')return rigid(pose,ids,'')
   if(!s||order[s.driver]!==pose.partId)throw Error('No linked drive. Choose Whole assembly to move together.')
   const sign=alignment(s,study.frame)
@@ -63,5 +64,6 @@ export function assemblyPreview(input:MotionStudy,ids:ReadonlySet<string>,order:
     else poses.push(value)
   })
   if(poses[0]?.partId!==pose.partId)throw Error('Missing drive occurrence.')
-  return {poses,caption:s.label+' · '+poses.length+' moving · '+(ids.size-poses.length)+' held'}
+  const count=s.members.filter(i=>ids.has(order[i])).length
+  return {poses,caption:s.label+' · '+count+' moving · '+(ids.size-count)+' held'}
 }

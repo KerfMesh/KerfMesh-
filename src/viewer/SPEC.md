@@ -385,3 +385,9 @@ Open a multi-part STEP, clear selection and choose Motion. The Viewer looks for 
 - A version 6 STEP project stores the scope and input frame. Rebuild from the embedded model on load. Older studies remain manual. Do not run single-part clearance or report contact results for automatic motion.
 
 [Browser coverage](../../tests/viewer_linkage.py) uses the motion_lab.py harness with KM_VIEWER=1. The ordinary case imports the bundled four-bar. KM_STEP and KM_CHECK_SWASH=1 enable the private rotor case. KM_PROFILE=1 records animation callbacks and observable angle updates. The test checks for a single solve through playback, mode changes and reopening. Do not distribute the private CAD or screenshots.
+
+### Swashplate actuators
+
+For a supported automatic drive, A, B and C identify the three rods by one-based occurrence number. Enter changes in mm, then use **Set strokes**. Review the active values and tilt. Zero returns all three to their imported lengths. Pitch changes use each grip's own axis. Opposite pitch signs do not indicate counter-rotating hubs.
+
+Apply motion stores the last accepted changes with the axial study. Nonzero changes use STEP project version 7. On reopening, resolve the study from geometry or use a matching cached path. A change of driver or scope starts a new study. A transverse rotation still uses the imported assembly. See [solver assumptions](../sdk/SPEC.md#three-actuator-swashplate--v120).

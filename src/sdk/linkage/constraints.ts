@@ -3,6 +3,9 @@ import {radial,sub,type Line} from './features'
 
 export type Frame={moves:M[];angles:number[];error:number}
 export type MechanismPlan={
+ controls?:{rods:number[];lengths:number[];tilt:number;strokes:import("./actuators").Strokes;residual:number}
+ fixed?:{id:number;move:M}[]
+ adjust?:(strokes:import('./actuators').Strokes)=>MechanismPlan
  label:string;axis:Line;driver:number;members:number[];followers:number[];rods:number[]
  anchored:number;notes:string[];slide?:boolean;travel?:number;solve:(q:number)=>Frame
 }

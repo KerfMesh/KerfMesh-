@@ -85,6 +85,11 @@ with sync_playwright() as pw:
                 page.get_by_role("slider", name="Drive position").fill("90")
                 for angle in ("+3.6°","-2.8°","+17.7°","-18.6°"):
                     expect(page.get_by_text(angle, exact=True)).to_be_visible()
+                from viewer_linkage import strokes
+                strokes(page,[3,-2,2])
+                expect(page.get_by_text("9.19° tilt")).to_be_visible(timeout=30000)
+                for angle in ("+4.7°","-3.5°","+19.4°","-20.1°"):
+                    expect(page.get_by_text(angle, exact=True)).to_be_visible()
             shot("assembly")
             page.get_by_text("Follow driver").click()
             page.get_by_text("Moving only").click()

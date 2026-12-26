@@ -1,4 +1,4 @@
-import type {RotaryDrive} from '../sdk/assembly-motion'
+import type {RotaryDrive,Sweep} from '../sdk/assembly-motion'
 
 export function motionPlayback(set:(amount:number)=>void) {
   let playing=$state(false),fault=$state('')
@@ -50,5 +50,6 @@ export function motionPlayback(set:(amount:number)=>void) {
     }
     handle=requestAnimationFrame(step)
   }
-  return {reset,pause,toggle,drive,get playing(){return playing},get info(){return info},get fault(){return fault}}
+  function retune(s:Sweep){motor?.retune(s);info=motor?.report()}
+  return {reset,pause,toggle,drive,retune,get playing(){return playing},get info(){return info},get fault(){return fault}}
 }

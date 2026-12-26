@@ -97,3 +97,18 @@ test('gravity and distinct material weights affect the effective torque and iner
   assert.ok(Math.abs(heavy.gravity-normal.gravity)>.01)
   assert.throws(()=>sweep(parts,plan,[0,1,1,1]))
 })
+test('version 7 persists only valid axial settings, without the generated path',async()=>{
+ const motion={...input,strokesM:[.003,-.002,.002] as const}
+ const file=packProject({sourceName:'a.step',scale:1,occurrenceIds:order,assignments:[],
+  hidden:[],gravityMps2:[0,-9.81,0],motion},new Uint8Array([1]))
+ assert.deepEqual(unpackProject(await file.arrayBuffer()).state.motion,motion)
+ assert.throws(()=>checkedMotion({...motion,coupling:'assembly'},ids))
+ assert.throws(()=>checkedMotion({...motion,strokesM:[0,.006,0]},ids))
+ assert.throws(()=>checkedMotion({...motion,coupling:undefined},ids))
+ const m=createDrive(s,[0,0,0],1,.5)
+ m.tick(.1)
+ m.drive(-1)
+ const before=m.report()
+ m.retune({...s})
+ assert.deepEqual(m.report(),before)
+})

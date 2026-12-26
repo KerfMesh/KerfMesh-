@@ -6,8 +6,8 @@
   import { AssemblyPreview } from './assembly-preview.svelte'
   import { onDestroy, untrack } from 'svelte'
   import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide, type XYZ, type BRepSession } from '../sdk'
-  let { initial, model, inferDriver, parts, viewer, finish, project, active, saved, example }: {
-    model?: BRepSession; inferDriver:boolean; initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
+  let { studio,initial, model, inferDriver, parts, viewer, finish, project, active, saved, example }: {
+    studio?:import('../sdk/studio').Studio; model?: BRepSession; inferDriver:boolean; initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
     example?: () => void
     finish: (action: 'apply' | 'cancel' | 'remove', study?: MotionStudy) => void
     project: (guides: JointGuide[]) => void
@@ -220,7 +220,7 @@
       {/if}
     {/if}
     {#if preview.error}<p role="alert">{preview.error}</p>{/if}
-    {#if motor}<DriveReport {motor} {player}/>
+    {#if motor}<DriveReport {studio} {linked} {motor} {player}/>
     {:else if linked.mode}{#if preview.study}<p>Rigid positioning only. No load simulation.</p>{/if}
     {:else}<p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
       {turn && stages.length ? 'Parallel axes through each follower center. Ratio is input ÷ output.' : ''}
@@ -231,7 +231,7 @@
     <button onclick={() => finish('cancel')}>Cancel</button>
     {#if parts.length > 1 && !linked.mode}<button class="check" disabled={!preview.study} onclick={() => { pause(); checking = true }}>Clearance</button>
     {/if}
-    <button class="primary" disabled={!preview.study} onclick={() => finish('apply', preview.study)}>Apply motion</button>
+    <button class="primary" disabled={!preview.study||linked.adjusting} onclick={() => finish('apply', preview.study)}>Apply motion</button>
   </div>
   {/if}
 </div>

@@ -63,6 +63,7 @@ function projectMotion(study: MotionStudy|undefined,cad:boolean,ids:Set<string>)
 }
 
 function version(motion?: MotionStudy,annotations?:ProjectState['annotations'],view?:ProjectView) {
+  if (motion?.strokesM!==undefined) return 7
   if (motion?.coupling) return 6
   if (view!==undefined) return 5
   if (annotations!==undefined) return 4

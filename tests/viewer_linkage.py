@@ -3,6 +3,29 @@ from pathlib import Path
 import os
 from playwright.sync_api import expect
 
+def strokes(page, values):
+    for letter,value in zip("ABC", values):
+        box = page.get_by_label("Stroke "+letter+" ·")
+        box.fill(str(value))
+        box.press("Tab")
+    page.get_by_role("button",name="Set strokes",exact=True).click()
+
+
+def check_layout(page,shot):
+    group=page.get_by_role("group",name="Swashplate actuators")
+    for width in (1280,390):
+        page.set_viewport_size({"width":width,"height":820})
+        group.scroll_into_view_if_needed()
+        assert group.evaluate("""box=>{
+          const r=box.getBoundingClientRect()
+          const fields=Array.from(box.querySelectorAll('input'),e=>e.getBoundingClientRect())
+          return r.width>=230 && fields.length===3 && fields.every(f=>f.left>=r.left-1 && f.right<=r.right+1 &&
+             f.top===fields[0].top && f.top>=r.top && f.bottom<=r.bottom)
+        }""")
+        shot("actuators-"+str(width))
+    page.set_viewport_size({"width":1280,"height":820})
+
+
 def check(page, shot):
     workers = []
     page.on('worker', lambda w: workers.append(w.url))
@@ -34,12 +57,27 @@ def check(page, shot):
     expect(status).to_contain_text(expected)
     if rotor:
         expect(panel.locator('.drive-report .angles b')).to_have_text(['3.3°','-2.5°','18.1°','-19.0°'])
+        strokes(page,[3,-2,2])
+        expect(status).to_contain_text('9.19°',timeout=30000)
+        expect(angle).to_have_value('92')
+        check_layout(page,shot)
+        strokes(page,[-5,-5,-5])
+        expect(panel.get_by_role('alert')).to_contain_text('Previous pose retained',timeout=30000)
+        expect(status).to_contain_text('9.19°')
+        button('Zero').click()
+        expect(status).to_contain_text('8.16°',timeout=30000)
     assert scope.locator('option').count() == 3
     shot('axial')
     button('Play motion').click()
     expect(button('Pause motion')).to_be_visible()
     expect(button('Coast')).to_be_enabled()
     expect(panel.locator('.drive-report strong')).not_to_have_text('0.0 rpm')
+    if rotor:
+        strokes(page,[1,0,0])
+        expect(status).to_contain_text('8.27°',timeout=30000)
+        expect(button('Pause motion')).to_be_visible()
+        button('Zero').click()
+        expect(status).to_contain_text('8.16°',timeout=30000)
     if os.getenv('KM_PROFILE'):
         metrics = page.evaluate('''async () => {
           const slider=document.querySelector('[aria-label="Joint position"]')
@@ -83,6 +121,14 @@ def check(page, shot):
     expect(angle).to_have_value('0')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     shot('phone')
-    button('Cancel motion').click()
     assert sum('solve.worker' in url for url in workers) == 1, workers
+    if rotor:
+        strokes(page,[3,-2,2])
+        expect(status).to_contain_text('9.19°',timeout=30000)
+        button('Apply motion').click()
+        page.keyboard.press('Shift+j')
+        expect(status).to_contain_text('9.19°',timeout=30000)
+        expect(page.get_by_label('Stroke B ·')).to_have_value('-2')
+    button('Cancel motion').click()
+    assert sum('solve.worker' in url for url in workers) == (2 if rotor else 1), workers
     print('Passed Viewer linked motion', count)

@@ -2,6 +2,18 @@
 
 ## Main branch
 
+### v120 · Three lower actuators
+
+E8 and E9 remain partial. [Viewer](src/viewer/SPEC.md#swashplate-actuators) and [Motion Lab](src/addins/motion/SPEC.md) share a [constrained swashplate solver](src/sdk/SPEC.md#three-actuator-swashplate--v120). A, B and C change rod extensions relative to the imported pose. The confirmed setpoint is held during each shaft sweep. Changes run on demand in the retained worker. Zero restores initial lengths. Invalid closure retains the last valid path. Version 7 STEP projects can store a nonzero setting. Original geometry stays unchanged.
+
+With the private 93-part reference, strokes of +3, −2 and +2 mm changed tilt from 8.16° to 9.19°. Checked five settings at 721 positions each for seated eyes, fixed feet, aligned cross-pins and commanded lengths. All four grip centres travelled 360° with the shaft on the adjusted path, checked independently from their world positions. At 90° their individual pitch changes were +4.70°, −3.52°, +19.40° and −20.06°. Reversing occurrence order preserved tilt and corresponding pitch. No private geometry is distributed.
+
+62 focused tests passed, including [spatial closure and worker lifetime](tests/actuators.test.ts). Both builds and SDK examples passed. Packaged Viewer and Motion Lab checks covered setpoint edits, a non-closing request, recovery, shaft direction, playback, project settings and a four-bar regression. Browser widths are emulated. Full regression remains scheduled.
+
+A warm Node comparison of 5,000 updates per case at simulated 30 Hz measured median physics plus mesh update times of 0.13 ms on v119, 0.14 ms at v120 zero stroke and 0.16 ms at the adjusted setting. This excludes import, inference, UI and rasterization. Transform and dynamics tables remain 3.57 MiB per path. Extra held transforms are stored once per setting. The original and replacement paths briefly coexist while updating.
+
+The spherical centre is fixed. Four insert bores and two mounting yokes were aligned for preview only. The ±5 mm range is an exploration bound. Further work includes measured joint limits, independent physical validation, continuous actuator drive, reaction loads, friction, contact, aerodynamics and physical Android profiling.
+
 ### v119 · Viewer assembly drive
 
 E8 and E9 remain partial. [Viewer motion](src/viewer/SPEC.md#step-linkage-playback) defaults to automatic linkage detection on multi-part STEP imports. On the private 93-part case, Y operates the shaft with 67 moving parts and 26 held. The lower controls are held and four bores are aligned for display. X and Z tilt the assembly together. At 92° the four pitch changes were +3.3°, −2.5°, +18.1° and −19.0°. No customer file is included. Results depend on assumed constraints and loads and lack hardware validation.

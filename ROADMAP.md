@@ -1,8 +1,9 @@
 # KerfMesh roadmap
 
+- [x] v120 · [Three independent stroke settings](src/sdk/SPEC.md#three-actuator-swashplate--v120) on recognized spatial swashplates in Viewer and Motion Lab.
 - [x] v119 · [Drive supported STEP mechanisms in the 3D Viewer](src/viewer/SPEC.md#step-linkage-playback) with automatic linkage recognition, motor torque, gravity and a reusable path.
 - [ ] E8/E9 · Confirm drive and ground when several mechanisms fit. Distinguish fasteners and bearings and allow corrections to inferred constraints.
-- [ ] E8/E9 · Combine several independent inputs including moving lower actuators. Test joint limits, branch changes, overconstraint and loss of closure.
+- [ ] E8/E9 · Integrate time-varying actuator inputs, actuator loads and rate limits. Test joint limits, branch changes, overconstraint and loss of closure.
 - [ ] E9 · Validate loads against measured motor, friction and mass data. Add reaction forces, contact and optional aerodynamic models with independent benchmarks.
 - [ ] E9 · Profile dense assembly playback and cold loading on physical Android devices. Compare frame pacing, energy use and retained memory with the static Viewer.
 

@@ -942,6 +942,7 @@
     "sdk/ui/CameraPlacement.svelte",
     "sdk/ui/ComponentTray.svelte",
     "sdk/ui/Glyph.svelte",
+    "sdk/ui/Strokes.svelte",
     "sdk/ui/Study.svelte",
     "sdk/ui/records",
     "sdk/view-gestures"

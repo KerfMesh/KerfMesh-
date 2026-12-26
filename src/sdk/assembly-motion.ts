@@ -22,22 +22,54 @@ export async function motionParts(source:File|undefined,signal:AbortSignal){
   return session.parts
  }finally{session.dispose()}
 }
-export function solveMotion(parts:readonly TessellatedPart[],index:number|{driver?:string;relativeDensities?:number[]},signal:AbortSignal,review:(r:Review)=>void){
+
+import type {Strokes} from './linkage/actuators'
+export type {Strokes}
+const sessions=new WeakMap<AbortSignal,Worker>()
+export function adjustMotion(signal:AbortSignal,strokes:Strokes){
  signal.throwIfAborted()
+ const worker=sessions.get(signal)
+ if(worker)return request(worker,signal,{strokes},()=>{})
+}
+export function solveMotion(parts:readonly TessellatedPart[],index:number|{driver?:string;relativeDensities?:number[]},signal:AbortSignal,review:(r:Review)=>void,strokes?:Strokes){
+ signal.throwIfAborted()
+ if(sessions.has(signal))throw Error('Use a new study for a different mechanism.')
  const worker=new Worker(new URL('./linkage/solve.worker.ts',import.meta.url),{type:'module'})
- let cleanup=()=>worker.terminate()
+ return request(worker,signal,{parts,index,strokes},review)
+}
+function release(signal:AbortSignal,worker:Worker){
+ sessions.delete(signal)
+ worker.terminate()
+}
+function request(worker:Worker,signal:AbortSignal,data:object,review:(r:Review)=>void){
+ if(worker.onmessage)throw Error('Wait for the current solve.')
+ let cleanup=()=>{}
  return new Promise<Sweep>((resolve,reject)=>{
-  const fail=()=>reject(Error('Could not compute joint motion. Try a smaller assembly.'))
+  const fail=()=>{
+   release(signal,worker)
+   reject(Error('Could not compute joint motion. Try a smaller assembly.'))
+  }
   const abort=()=>reject(signal.reason)
   signal.addEventListener('abort',abort,{once:true})
   const timer=setTimeout(fail,30000)
   worker.onmessage=({data})=>{
-   if(data.error)reject(Error(data.error))
-   else if(data.review)review(data.review)
-   else resolve(data.study)
+   if(data.error)return reject(Error(data.error))
+   if(data.review)return review(data.review)
+   if(data.study.controls&&!sessions.has(signal)){
+    sessions.set(signal,worker)
+    signal.addEventListener('abort',()=>release(signal,worker),{once:true})
+   }
+   resolve(data.study)
   }
   worker.onerror=worker.onmessageerror=fail
-  try{worker.postMessage({parts,index})}catch{fail()}
-  cleanup=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);worker.terminate()}
+  cleanup=()=>{
+   clearTimeout(timer)
+   signal.removeEventListener('abort',abort)
+   worker.onmessage=worker.onerror=worker.onmessageerror=null
+   if(!sessions.has(signal))worker.terminate()
+  }
+  try{worker.postMessage(data)}catch{fail()}
  }).finally(()=>cleanup())
 }
+
+export {strokeFields,strokeValues,strokeTargets} from './linkage/stroke-fields'

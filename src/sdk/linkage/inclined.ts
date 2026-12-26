@@ -1,7 +1,8 @@
+import {actuate,tripod,type Tripod,type Strokes} from './actuators'
 import {Matrix4 as M,Vector3 as V} from 'three'
 import {type Item,type Line,at,distance,gap,parallel,radial,same,sub} from './features'
 import {type Joint,other,touches} from './contacts'
-import {align,angle,close,point,project,rotate,state,type MechanismPlan} from './constraints'
+import {align,angle,close,point,project,rotate,state,type MechanismPlan,type Frame} from './constraints'
 
 // A swashplate is a family of intersecting-axis mechanisms. Recognition
 // requires redundant geometric evidence, never a part index or a label.
@@ -76,11 +77,13 @@ function follower(out:ReturnType<typeof state>,shaft:M,inv:M,ring:M,l:Loop){
  const error=(end:End)=>point(move,end.p).distanceTo(point(out.moves[end.eye],end.p))
  return {q,error:Math.max(error(l.lower),error(l.upper))}
 }
-function solve(n:number,axis:Line,plate:Line,s:Scissor,loops:Loop[],rotors:number[],q:number){
+function solve(n:number,axis:Line,plate:Line,s:Scissor,loops:Loop[],rotors:number[],q:number,offset=new M()){
  const out=state(n),shaft=rotate(axis,q),inv=shaft.clone().invert()
  const v=sub(s.b,plate.p),d=s.e.d,normal=d.clone().transformDirection(shaft)
- const phase=project(v,plate.d,normal,v.dot(d),q)
- const ring=rotate(plate,phase)
+ const tilted={p:plate.p,d:plate.d.clone().transformDirection(offset)}
+ const shifted=sub(point(offset,s.b),plate.p)
+ const phase=project(shifted,tilted.d,normal,v.dot(d),q)
+ const ring=rotate(tilted,phase).multiply(offset)
  out.put(rotors,shaft);out.put(s.seats,ring)
  const a=s.a.p,e=at(s.e),target=point(inv,point(ring,s.b))
  const elbow=close(sub(e,a),d,sub(target,a),s.b.distanceTo(e))
@@ -91,6 +94,22 @@ function solve(n:number,axis:Line,plate:Line,s:Scissor,loops:Loop[],rotors:numbe
  out.moves[s.wrist.id]=shaft.clone().multiply(lower)
  const r=loops.map(l=>follower(out,shaft,inv,ring,l))
  return {moves:out.moves,angles:r.map(x=>x.q),error:Math.max(point(lower,s.b).distanceTo(target),...r.map(x=>x.error))}
+}
+function controlled(base:MechanismPlan,rig:Tripod,plate:Line,compute:(q:number,m:M)=>Frame):MechanismPlan{
+ const rods=rig.legs.map(l=>l.rod),lengths=rig.legs.map(l=>l.foot.distanceTo(l.eye))
+ const corrections=rig.legs.filter(l=>l.u.angleTo(l.base)>.001)
+ const notes=base.notes.slice(1)
+ notes.unshift('Fixed spherical centre. Three prescribed strokes are held during each shaft sweep. No hydraulic pressure or travel stops modelled.')
+ if(corrections.length)notes.push(corrections.length+' yoke axes realigned in preview only (max '+
+  (Math.max(...corrections.map(l=>l.u.angleTo(l.base)))*180/Math.PI).toFixed(2)+'°).')
+ function adjust(strokes:Strokes):MechanismPlan{
+  const {move,residual,placements}=actuate(rig,strokes)
+  const tilt=base.axis.d.angleTo(plate.d.clone().transformDirection(move))*180/Math.PI
+  const label='Swashplate · '+tilt.toFixed(2)+'° · '+base.rods.length+' links'
+  return {...base,label,notes,adjust,controls:{rods,lengths,tilt,strokes,residual},
+   fixed:placements,solve:q=>compute(q,move)}
+ }
+ return adjust([0,0,0])
 }
 function fit(items:Item[],joints:Joint[],ring:number,plate:Line,anchor:number):MechanismPlan|undefined{
  const s=scissor(items,joints,ring)
@@ -111,9 +130,16 @@ function fit(items:Item[],joints:Joint[],ring:number,plate:Line,anchor:number):M
  const offsets=loops.flatMap(l=>[l.lower,l.upper]).filter(x=>x.error>.001)
  const notes=['Lower controls held at the imported pose. Rigid hub and grip subassemblies. Free rod roll uses the shortest tilt.']
  if(offsets.length)notes.push(offsets.length+' insert bores aligned in preview only (max '+(Math.max(...offsets.map(x=>x.error))*180/Math.PI).toFixed(2)+'°).')
- return {driver:motor.x.id,axis,members:ids,followers:loops.map(l=>l.upper.mount),rods:loops.map(l=>l.rod),
+ const base:MechanismPlan={driver:motor.x.id,axis,members:ids,followers:loops.map(l=>l.upper.mount),rods:loops.map(l=>l.rod),
   label:'Swashplate · '+tilt.toFixed(2)+'° · '+loops.length+' links',anchored:anchor,notes,
   solve:q=>solve(items.length,axis,pivot,s,loops,rotors,q)}
+ const rig=tripod(items,joints,axis,pivot.p,members(items,anchor),ids)
+ return withControls(base,rig,pivot,(q,m)=>solve(items.length,axis,pivot,s,loops,rotors,q,m))
+}
+function withControls(base:MechanismPlan,rig:Tripod|undefined,pivot:Line,compute:(q:number,m:M)=>Frame){
+ if(!rig)return base
+ try{return controlled(base,rig,pivot,compute)}
+ catch{return base}
 }
 export function inclined(items:Item[],joints:Joint[]){
  const rings=joints.filter(j=>j.kind==='pin').sort((a,b)=>b.radius-a.radius)

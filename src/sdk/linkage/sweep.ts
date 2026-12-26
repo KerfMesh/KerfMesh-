@@ -93,8 +93,12 @@ export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relati
  const stride=members.length*7,cols=8+followers.length+6*members.length
  const transforms=new Float32Array(rows.length*stride),values=new Float64Array(rows.length*cols)
  rows.forEach((r,i)=>{transforms.set(r.motion,stride*i);values.set([...r.values.slice(0,8),...r.angles,...r.values.slice(8)],cols*i)})
- return {...range,driver,members,anchored,followers,rods,label,notes,slide:!!plan.slide,
+ const identity=new M()
+ const fixed=plan.fixed?.filter(({move})=>move.elements.some((x,i)=>Math.abs(x-identity.elements[i])>1e-12))
+  .map(({id,move})=>({id,rotation:new Quaternion().setFromRotationMatrix(move).toArray(),
+  position:new V().setFromMatrixPosition(move).toArray()}))
+ return {...range,fixed,controls:plan.controls,driver,members,anchored,followers,rods,label,notes,slide:!!plan.slide,
   origin:plan.axis.p.toArray(),axis:plan.axis.d.toArray(),stride,cols,transforms,values,
-  residual:Math.max(...rows.map(r=>r.error)),volume:bodies.reduce((s,b)=>s+b.volume,0)}
+  residual:Math.max(plan.controls?.residual??0,...rows.map(r=>r.error)),volume:bodies.reduce((s,b)=>s+b.volume,0)}
 }
 export type Sweep=ReturnType<typeof sweep>

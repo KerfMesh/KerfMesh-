@@ -1,5 +1,5 @@
 import type {Binding,Changes,Field,Studio} from '../../sdk/studio'
-import type {Load,Review,Sweep} from '../../sdk/assembly-motion'
+import {strokeFields,strokeValues,type Load,type Review,type Sweep} from '../../sdk/assembly-motion'
 import {section} from '../../sdk/studies'
 
 export function settings(s:Sweep){
@@ -16,7 +16,7 @@ export function settings(s:Sweep){
 export function defaults(s:Sweep):Changes{
  const inertia=s.values[Math.round(-s.low/s.dq)*s.cols]*2700
  const amount=Number(inertia.toPrecision(3))
- return {drive:amount*(s.slide ? .05 : 1),density:2700,damping:amount,
+ return {...(s.controls?strokeValues(s.controls.strokes):{}),drive:amount*(s.slide ? .05 : 1),density:2700,damping:amount,
   gravity:Math.abs(s.axis[2])>.99?'−Z':'−Y',fx:0,fy:0,fz:0,target:'Part '+(s.driver+1),ox:0,oy:0,oz:0}
 }
 export function loads(v:Changes,s:Sweep):Load{
@@ -32,6 +32,7 @@ export function bind(studio:Studio,document:string,review:Review,s:Sweep|undefin
  let revision=0,index=0
  const history=[start]
  const fields:Field[]=section('Connections',['plan','Motion study',review.names]).fields
+ if(s?.controls)fields.push(...strokeFields(s.controls.rods))
  if(s)fields.push(...settings(s),...section('Drive',['position',s.slide?'Travel':'Angle',s.slide?'mm':'°',s.low*scale(s),s.high*scale(s)]).fields)
  function select(i:number){if(history[i]){index=i;revision++;update(history[i]);studio.changed()}}
  const source:Binding={

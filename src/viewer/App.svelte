@@ -579,7 +579,7 @@
     <aside style:width={!collapsed && !stacked ? bounds.value + 'px' : undefined}
       style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
       {#if preview}
-        <MotionPanel initial={preview} {inferDriver} model={model && model.parts.length > 1 ? model : undefined} parts={visible} {viewer} active={navigation.active} saved={!!study}
+        <MotionPanel studio={navigation.studio} initial={preview} {inferDriver} model={model && model.parts.length > 1 ? model : undefined} parts={visible} {viewer} active={navigation.active} saved={!!study}
           example={demo && !study ? tryGears : undefined} finish={finishMotion} project={next => guides = next} />
       {:else if reviewing}
         <ReviewPanel {doc} {viewer} selected={id} example={reviewExample} warning={previewWarning}
