@@ -1,4 +1,4 @@
-import {siteDefaults,siteSections,siteVisible} from './site-fields'
+import {blowerDefaults,blowerFields,indoorDefaults,siteDefaults,siteSections,siteVisible} from './site-fields'
 import {siteReport} from './site-plan'
 import {checkRates,elbows} from './rules'
 import {hangers} from './hangers'
@@ -23,10 +23,11 @@ const v3={...v2,...measured}
 const v4={...v3,...transitionDefaults}
 const v5={...v4,...jobDefaults}
 export const extras={...measured,...transitionDefaults,...jobDefaults,...siteDefaults}
+const v6={...v5,...indoorDefaults}
 const defaults={...v2,...extras}
 const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
 export type V=typeof defaults
-const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,...jobSections,
+const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,blowerFields,...jobSections,
  section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...transitionFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
@@ -90,6 +91,7 @@ function warnings(r:ReturnType<typeof run>){
 }
 const straightIds=new Set([profileFields,priceFields].flatMap(s=>s.fields.map(f=>f.id)))
 function display(id:string,v:Changes){
+ if(Object.hasOwn(blowerDefaults,id))return v.task==='Site drawing'&&v.blower!=='Off'&&id!=='blower'
  if(v.task==='Site drawing')return siteVisible(id,v)
  if(Object.hasOwn(siteDefaults,id))return false
  if(v.task==='Estimate')return jobVisible(id,v)
@@ -133,16 +135,17 @@ function calculate(d:StudyDoc):Report{
     r.profile.pipe?'':s.sheetM2,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
 function migrate(values:Changes,from:number){
- const prior=[legacy,v2,v3,v4,v5][from-1]
+ const prior=[legacy,v2,v3,v4,v5,v6][from-1]
  const keys=Object.keys(prior)
  if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
  const tasks=['Duct run','Hood sheets','By length']
  if(from>=4)tasks.push('Transition')
- if(from===5)tasks.push('Estimate')
+ if(from===6)tasks.push('Site drawing')
+ if(from>=5)tasks.push('Estimate')
  if(from>=3&&!tasks.includes(String(values.task)))throw Error('Invalid legacy mode.')
- return {...added,...extras,...values}
+ return {...added,...extras,...blowerDefaults,...values}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:6,
+export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:7,
  select(id,value,values){
   return transitionKeys.has(id)?choose(id,value,values):selectSize(id,value,values)
  },

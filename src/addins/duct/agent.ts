@@ -1,7 +1,8 @@
 import type {AgentVocabulary,Changes} from '../../sdk/studio'
 
-// Route vertices and captured geometry are deliberately outside this grammar.
+import {expandRoute,prepareRoute,routeFields} from './agent-route'
 const profiles:Record<string,Changes>={
+ 'wall riser':{blower:'Wall to roof'},'blower route wall roof':{blower:'Wall to roof'},
  'duct run':{task:'Duct run'},'site drawing':{task:'Site drawing'},'by length':{task:'By length'},
  'hood sheets':{task:'Hood sheets'},estimate:{task:'Estimate'},transition:{task:'Transition'},
  'round duct':{profile:'Round sheet'},'square duct':{profile:'Square sheet'},
@@ -37,17 +38,19 @@ function shape(v:Changes,current:unknown){
  }
 }
 export default {
- ideas:["Design summary","What is the diameter?","Increase diameter by 25 mm","Length 8 m with diameter 315 mm"],
+ dictation:true,expand:expandRoute,derivedFields:['legCount'],
+ ideas:["Draw 3 m right then 2 m front","Design summary","What is the diameter?","Increase diameter by 25 mm","Length 8 m with diameter 315 mm"],
  examples:['Diameter 315 mm','Length 8 m and diameter 250 mm','Rectangular duct 400 × 250 mm','Hood 2700 × 1200 × 450 mm','Airflow 900 m³/h'],
- fields:{diameter:'diameter','duct diameter':'diameter',length:'straightLength','duct length':'straightLength',
+ fields:{...routeFields,diameter:'diameter','duct diameter':'diameter',length:'straightLength','duct length':'straightLength',
   'duct width':'ductWidth','duct height':'ductHeight','hood length':'hoodLength','hood depth':'hoodDepth',
   'hood height':'hoodRise','hood thickness':'hoodGauge','hood waste':'hoodWaste',
   thickness:'gauge',gauge:'gauge',seam:'seam',waste:'waste',spacing:'spacing',
   airflow:'flow',flow:'flow','air flow':'flow','speed target':'target'},
- dimensions:{hood:['hoodLength','hoodDepth','hoodRise'],'rectangular duct':['ductWidth','ductHeight']},
+ dimensions:{room:['width','depth','height'],hood:['hoodLength','hoodDepth','hoodRise'],'rectangular duct':['ductWidth','ductHeight']},
  modes:profiles,
  prepare(edits,read){
   const v={...edits}
+  prepareRoute(v,read)
   shape(v,read('profile'))
   const current=String(read('task'))
   const next=mode(v,current)

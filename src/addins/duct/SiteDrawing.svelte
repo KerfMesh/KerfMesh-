@@ -8,10 +8,12 @@
  import type {Changes,Studio} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
  import CameraPlacement from '../../sdk/ui/CameraPlacement.svelte'
+ import BlowerPanel from './BlowerPanel.svelte'
  import Orbit from './Orbit.svelte'
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
  let {doc,set,studio,ticket}:{ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
  let draft=$state.raw<Draft>()
@@ -51,15 +53,22 @@
  {/key}
 {/snippet}
 <section data-km-compact>
- <div class="row">
-  <strong>Site drawing</strong>
+ <div class={['row',{editing}]}>
+  <strong>{editing?'Place blower':'Site drawing'}</strong>
+  {#if !editing}
   {#each ['Plan','3D','Place in camera'] as label}
    <button aria-label={label} aria-pressed={view===label} onclick={()=>view=label}>
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d={viewIcons[label]}/></svg>{label==='Place in camera'?'Camera':label}
    </button>
   {/each}
+  {#if original.parts.length}
+   <button class="blower" onclick={()=>{draft=undefined;editing=true}}>{original.fan?'Edit blower':'Place blower'}</button>
+  {/if}
+  {/if}
  </div>
- {#if view==='Place in camera'}
+ {#if editing}
+  <BlowerPanel {doc} base={original} apply={c=>{update(c);view='3D';panel=original.equipment?'Hood':'Elbow'}} close={()=>editing=false}/>
+ {:else if view==='Place in camera'}
   <CameraPlacement appLink="/?app=kerfmesh.duct&site=start" camera={studio.camera} tracked={studio.tracker?tracked:undefined}
    model={()=>geometry} fields={[]} value={id=>Number(doc.values[id])} edit={(id,n)=>set({[id]:n})}>
    {@render tools()}
@@ -72,6 +81,9 @@
    <button onclick={example}>Try shop example</button>
    <p>Load a 6 × 4 m room with a column, hood and grill. Undo restores your settings.</p>
   </div>
+ {/if}
+ {#if !editing&&original.fan}
+  <p>{original.v.blower} · {original.fan.cut.surface} · {+original.fan.outdoor.toFixed(3)} m beyond exit · inlet at {original.fan.port[1]} m</p>
  {/if}
  {#if s.supports.length}
   <details>
@@ -99,7 +111,8 @@
  strong{margin-right:auto;font-size:16px}
  button{background:white;color:#161b1d;font:inherit;cursor:pointer;min-height:42px;border:1px solid #c5c9cc;border-radius:8px;padding:7px 11px}
  button[aria-pressed=true]{background:#182123;color:#fff}
+ .row button.blower{background:#e4f5f0;border-color:#88b8ae;color:#104e48}
  p{margin:3px 0;color:#535d60;font:13px/1.5 system-ui}
  footer{background:#f2f5f4;color:#30363c;font:13px/1.5 system-ui;border:0;padding:12px;border-radius:9px}
- @media(max-width:520px){strong{display:none}button{flex:auto}section{padding:8px;gap:8px}button{padding:6px;min-height:44px}}
+ @media(max-width:520px){.row:not(.editing) strong{display:none}button{flex:auto}section{padding:8px;gap:8px}button{padding:6px;min-height:44px}}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Dictate from './Dictate.svelte'
  import {onMount,untrack,tick} from 'svelte'
  import {hosted} from './access'
  import type {AgentVocabulary,Inputs} from '../sdk/studio'
@@ -190,6 +191,7 @@
       {/if}
      </div>
     {/if}
+    {#if profile.dictation&&!busy}<Dictate text={prompt} {change}/>{/if}
     <form onsubmit={e=>{e.preventDefault();if(!busy&&prompt.trim())local()}}>
      <textarea id="km-prompt" aria-label="Design request" bind:this={box} rows="2" maxlength="200" value={prompt}
       placeholder={mode==='Command'?profile.examples[0]:answer?'Ask a follow-up…':'Ask about your design…'}

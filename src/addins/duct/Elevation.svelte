@@ -1,0 +1,59 @@
+<script lang="ts">
+ import type {Site} from './site-plan'
+ import type {Changes} from '../../sdk/studio'
+ import type {XYZ} from '../../sdk/contracts'
+ import {extent} from './blower'
+ let {s,change}:{s:Site;change:(c:Changes)=>void}=$props()
+ const f=$derived(s.fan!),v=$derived(s.v),axis=$derived(f.axis)
+ const size=$derived(axis===0?v.width:v.depth)
+ const box=$derived(extent(v,f))
+ const scale=$derived(Math.min(340/(box.high[axis]-box.low[axis]),170/box.high[1]))
+ const left=$derived(180-scale*box.center[axis])
+ const project=(p:XYZ)=>[left+p[axis]*scale,186-p[1]*scale]
+ const start=$derived(project(f.center)),cut=$derived(project(f.exit))
+ const r=$derived(Math.max(8,scale*f.half))
+ const top=$derived(186-v.height*scale)
+ const roof=$derived(186-f.floor*scale)
+ let drag:{id:number;x:number;reach:number;factor:number}|undefined
+ function begin(e:PointerEvent & {currentTarget:SVGSVGElement}){
+  if(!e.isPrimary||e.button!==0)return
+  const xy=e.currentTarget.getScreenCTM()!
+  drag={id:e.pointerId,x:e.clientX,reach:v.fanReach,factor:f.sign/(scale*xy.a)}
+  e.currentTarget.setPointerCapture(e.pointerId)
+ }
+ function end(e:PointerEvent){
+  if(drag?.id!==e.pointerId)return
+  const dragX=drag.x
+  const n=drag.reach+(e.clientX-drag.x)*drag.factor
+  drag=undefined
+  if(Math.abs(e.clientX-dragX)>3&&n>=.15&&n<=30)change({fanReach:+n.toFixed(2)})
+ }
+</script>
+<svg viewBox="0 0 360 202" role="img" aria-label="Side elevation from duct to blower" onpointerdown={begin} onpointerup={end} onpointercancel={()=>drag=undefined}>
+ <rect x={left} y={top} width={size*scale} height={186-top} fill="white" stroke="#718086" stroke-width="2"/>
+ {#if f.roof}<line x1={left} x2={left+size*scale} y1={roof} y2={roof} stroke="#445059" stroke-width="3"/>{/if}
+ {#if s.equipment}
+  {const e=$derived(s.equipment)}
+  {const x=$derived(project(s.end)[0])}
+  {const y=$derived(186-e.top*scale)}
+  {const width=$derived((e.shell.max[axis]-e.shell.min[axis])*scale)}
+  <line x1={x} y1={project(s.end)[1]} x2={x} y2={y} stroke="#677882" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+  <path d={'M'+(x-width*.3)+' '+y+'h'+(width*.6)+'l'+(width*.2)+' '+(scale*e.hood.h/1000)+'h-'+width+'Z'} fill="#91a2a8" stroke="#47575b"/>
+ {/if}
+ <polyline points={s.points.map(project).join(' ')} stroke="#677882" fill="none" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+ <polyline points={f.points.map(project).join(' ')} stroke="#087d71" fill="none" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+ <circle cx={cut[0]} cy={cut[1]} r="7" stroke="#bc5715" fill="none" stroke-width="2"/>
+ <g transform={'translate('+start.join(' ')+')'}>
+  <path d={'M-'+r+' '+(roof-start[1])+'V0H'+r+'V'+(roof-start[1])} stroke="#46565a" stroke-width="2" fill="none"/>
+  <path d={'M0 0V-'+(r+7)} stroke="#46565a" stroke-width="7"/>
+  <circle {r} fill="#18343a"/>
+  <path d="M0 0V-5M0 0L4 3M0 0L-4 3" stroke="white" stroke-linecap="round" stroke-width="3"/>
+ </g>
+ <text x={left+size*scale/2} y="177" text-anchor="middle">Kitchen</text>
+</svg>
+<small>Drag sideways to move the blower. The ring marks the exit.</small>
+<style>
+ svg{display:block;width:100%;max-height:29svh;background:#f2f5f6;border-radius:10px;touch-action:pan-y;cursor:ew-resize}
+ text{font:12px system-ui;fill:#55666a}
+ small{color:#46575d}
+</style>

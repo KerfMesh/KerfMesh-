@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] v128 · Add measured blower routes and reviewed drawing commands in Duct Planner. [Scope and examples](src/addins/duct/SPEC.md#outdoor-blowers).
+- [ ] Verify phone dictation on site and add independent riser offsets, selectable equipment ports and exterior support costs.
 - [x] v127 · Guide new Duct Planner users from measurements and routing through supplier rates, sheet quantities, canopy costs, estimates and export.
 
 ## Pilot maturity · v125

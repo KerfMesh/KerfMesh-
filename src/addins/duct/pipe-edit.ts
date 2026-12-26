@@ -26,8 +26,9 @@ export function nudge(value:number,step:number,min:number,max:number){
 export function launchDuct(query:string,text?:string):StudyDoc{
  const doc=openStudy(spec,text)
  const start=new URLSearchParams(query).get('site')
- if(text!==undefined||!start||!['start','join','shop'].includes(start))return doc
+ if(text!==undefined||!start||!['start','join','shop','blower'].includes(start))return doc
  doc.values.task='Site drawing'
+ if(start==='blower')Object.assign(doc.values,shopExample(doc),{blower:'Wall to roof',roofLevel:4})
  if(start==='shop')Object.assign(doc.values,shopExample(doc))
  if(start==='join'){
   doc.values.profile='Round pipe'

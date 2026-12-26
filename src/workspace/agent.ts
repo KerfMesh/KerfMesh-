@@ -69,7 +69,7 @@ function interpret(text:string,profile:AgentVocabulary,aliases:Map<string,string
  return {[f.id]:parseValue(f,line.slice(key.length+1))}
 }
 function scope(profile:AgentVocabulary,aliases:Map<string,string>){
- const ids=new Set(aliases.values())
+ const ids=new Set([...aliases.values(),...profile.derivedFields??[]])
  for(const edit of Object.values(profile.modes??{}))for(const id of Object.keys(edit))ids.add(id)
  return ids
 }
@@ -80,7 +80,8 @@ export function command(inputs:Inputs,profile:AgentVocabulary,text:string,actor=
  const aliases=vocabulary(profile,list)
  const allowed=scope(profile,aliases)
  const edits:Changes={}
- for(const part of text.split(/\s+and\s+|;|\n/i)){
+ const line=profile.expand?.(text)??text
+ for(const part of line.split(/\s+and\s+|;|\n/i)){
   const parsed=interpret(part,profile,aliases,fields)
   if(Object.keys(parsed).some(k=>Object.hasOwn(edits,k)))throw Error('Specify each input just once.')
   Object.assign(edits,parsed)

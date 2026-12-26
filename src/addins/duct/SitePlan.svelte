@@ -4,6 +4,7 @@
  import {aimWall,angle,type Preview} from './elbow'
  import {hitGuide,planLayout,type Routes} from './guides'
  import RouteGuides from './RouteGuides.svelte'
+ import {extent} from './blower'
  import {vertical} from './site-fields'
  import {columnAt,grabColumn} from './column'
  let {s,placing,apply,select,turn,proposal,guides,add}:{s:Site;add:(way:string)=>void;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
@@ -71,7 +72,10 @@
  }
  const v=$derived(s.v),u=$derived(Math.min(680/v.width,380/v.depth))
  const w=$derived(v.width*u),d=$derived(v.depth*u)
- const view=$derived(planLayout(guides,u,w,d,width,height))
+ const bounds=$derived(extent(v,s.fan))
+ const ox=$derived(bounds.low[0]*u),oz=$derived(bounds.low[2]*u)
+ const vw=$derived(bounds.high[0]*u-ox),vh=$derived(bounds.high[2]*u-oz)
+ const view=$derived(planLayout(guides,u,vw,vh,width,height,ox,oz))
  const target=$derived(proposal?.site?.end)
  const tint=$derived(proposal?.problem?'#b23a19':'#008575')
  const size=$derived(s.p.width*u/1000)
@@ -83,7 +87,7 @@
 {#if warning}<div role="alert">{warning}</div>{/if}
 <div class="drawing">
 <svg bind:this={svg} bind:clientWidth={width} bind:clientHeight={height} class={{placing,choosing:!!guides}} onpointerdown={begin} onpointermove={move} onpointerup={finish}
- onpointercancel={cancel} onlostpointercapture={cancel} viewBox={'-38 -38 '+(w+76)+' '+(d+76)} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
+ onpointercancel={cancel} onlostpointercapture={cancel} viewBox={[ox-38,oz-38,vw+76,vh+76].join(' ')} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
  <rect width={w} height={d} fill="#f5f6f6" stroke="#283134" stroke-width="2"/>
  <text x={w/2} y="-15">Back wall · {v.width} m</text>
  <text transform={'translate(-15 '+d/2+') rotate(-90)'}>Left · {v.depth} m</text>
@@ -109,6 +113,16 @@
   {/each}
   <text x={(l.a[0]+l.b[0])*u/2+(horizontal?0:20)} y={(l.a[2]+l.b[2])*u/2+(horizontal?-size/2-7:4)}>{l.id}{l.a[1]===l.b[1]?'':l.b[1]>l.a[1]?' ↑':' ↓'}</text>
  {/each}
+ {#if s.fan}
+  {const f=$derived(s.fan)}
+  <polyline points={f.points.map(([x,,z])=>[x*u,z*u].join(',')).join(' ')} stroke="#00806d" fill="none" stroke-width={Math.max(size,4)} stroke-dasharray="12 4"/>
+  <circle cx={f.exit[0]*u} cy={f.exit[2]*u} r={Math.max(size/2,8)} fill="none" stroke="#b85815" stroke-width="4"/>
+  <g transform={'translate('+f.center[0]*u+' '+f.center[2]*u+')'}>
+   <title>Blower · inlet {f.port[1]} m above floor</title>
+   <circle r={Math.max(15,f.half*u)} fill="#153d43" stroke="white" stroke-width="2"/>
+   <path d="M0 0V-10M0 0L9 6M0 0L-9 6" stroke="white" stroke-width="5" stroke-linecap="round"/>
+  </g>
+ {/if}
  <circle cx={v.startX*u} cy={s.points[0][2]*u} r="6" fill="white" stroke="#212529" stroke-width="2"/>
  <circle cx={s.end[0]*u} cy={s.end[2]*u} r="6" fill="#2ac49a" stroke="#172421" stroke-width="2"/>
  {#if turn&&!vertical(s.prior)}

@@ -1,6 +1,7 @@
 import {Skin,add,cross,unit,type Vec} from '../../sdk/spatial'
 import {axes,span,type Hit} from '../../sdk/tracking'
 import {bend,canopyMesh,connect,drawRun,type Profile} from './solid'
+import {extent,type Blower} from './blower'
 import type {Site} from './site-plan'
 
 function block(m:Skin,x:number,y:number,z:number,w:number,h:number,d:number,tone=1){
@@ -45,7 +46,7 @@ function corner(points:Vec[],i:number,p:Profile,horizontal:Vec){
 function routePoints(s:Site){
  const points:Vec[]=[]
  // Collinear entries share a single sweep, even when the outlet completes a drop.
- const path=[...s.points]
+ const path=[...(s.fan?.points.slice(1).reverse()??[]),...s.points]
  if(s.equipment?.drop)path.push([s.end[0],s.equipment.top,s.end[2]])
  for(const b of path){
   const a=points.at(-2),p=points.at(-1)
@@ -91,6 +92,32 @@ function translate(data:Float32Array,offset:Vec){
  for(let i=0;i<data.length;i+=7)for(let j=0;j<3;j++)data[i+j]+=offset[j]
  return data
 }
+function blowerBody(m:Skin,f:Blower){
+ const {center:[x,y,z],half:r,floor,axis}=f
+ const a=axis===0
+ // Scroll housing, stand, port collar and upward discharge.
+ const p=(angle:number,t:number):Vec=>{
+  const u=Math.cos(angle)*r,v=Math.sin(angle)*r
+  return [x+(a?t:u),y+v,z+(a?u:t)]
+ }
+ for(let i=0;i<32;i++){
+  const i0=i*Math.PI/16,i1=(i+1)*Math.PI/16
+  m.quad(p(i0,-r*.8),p(i1,-r*.8),p(i1,r*.8),p(i0,r*.8),.68)
+  for(const t of [-r*.8,r*.8])m.triangle(p(i0,t),p(i1,t),[x+(a?t:0),y,z+(a?0:t)],.83)
+ }
+ const h=y-r-floor
+ block(m,x,y-r,z,2*r,.05,2*r,.58)
+ for(const dx of [-.86,.86])for(const dz of [-.86,.86])
+  block(m,x+r*dx,floor+h/2,z+r*dz,.04,h,.04,.58)
+ block(m,x,y+r,z,r*1.25,.55,r*1.25,.72)
+ block(m,x,y+r+.265,z,r*1.38,.025,r*1.38,.49)
+ collar(m,f)
+}
+function collar(m:Skin,f:Blower){
+ const {center:[x,y,z],half:r,axis}=f,a=axis===0
+ const t=-f.sign*r*.9
+ block(m,x+(a?t:0),y,z+(a?0:t),a?r*.2:r*1.7,r*1.7,a?r*1.7:r*.2,.44)
+}
 export function siteMesh(s:Site,showRoom=true,proposal?:Site){
  const mesh=new Skin(),{v,equipment:e}=s
  if(showRoom)frame(mesh,s)
@@ -98,12 +125,14 @@ export function siteMesh(s:Site,showRoom=true,proposal?:Site){
   block(mesh,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[0]-a[0],b[1]-a[1],b[2]-a[2],.52)
  }
  const short=duct(mesh,proposal??s,!!proposal)
+ if(s.fan)blowerBody(mesh,s.fan)
  supports(mesh,proposal??s);table(mesh,s)
  if(!s.parts.length)block(mesh,s.end[0],s.level,s.end[2],.12,.12,.12,1.5)
  const body=mesh.finish(),hood=e?translate(canopyMesh(e.hood).data,e.shell.min):new Float32Array()
  const data=new Float32Array(body.length+hood.length)
  data.set(body);data.set(hood,body.length)
- return {data,center:[v.width/2,v.height/2,v.depth/2] as Vec,radius:Math.hypot(v.width,v.height,v.depth)/2,
+ const {center,radius}=extent(v,s.fan)
+ return {data,center,radius,
   label:siteLabel(s,short,proposal),
   anchors:[[0,0,0],[v.width,0,0]] as [Vec,Vec]}
 }

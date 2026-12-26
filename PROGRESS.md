@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v128 · Outdoor blowers and reviewed duct routes
+
+Duct Planner 0.16.0 adds three [blower routes](src/addins/duct/SPEC.md#outdoor-blowers), a side preview, plan and 3D fit, and an editable v7 .kmduct project. A maximum of four additional spans connects the first pipe to a schematic blower. Ordinary indoor boundary checks remain in force. Prices are partial. The assistant can propose a measured route on an empty drawing and connect a blower to an existing route. Speech input is optional and never applies a change by itself. E13 and E22 remain partial.
+
+Focused checks cover all three paths, opening fit and conflicts, quantities, mesh coordinates, v6 migration, reviewed changes and undo. A desktop browser exercise created a 5 m run, required a roof height, then displayed a 10.625 m connected run in 3D. Physical-device dictation, phone layout, exterior obstructions and fabrication allowances remain unverified. The full suite stays on the daily schedule.
+
 ### v127 · Duct Planner workflow guide
 
 The [ten-step guide](src/addins/duct/SPEC.md#workflow-guide) covers room setup, section selection, sheet and pipe rates, stock, routing, supports, hood settings, the site total, the separate estimate and export. The Duct add-in supplies content and uses the study toolbar's optional help slot. Explicit shortcuts use existing commands and focus the drawing controls or input group. Guide navigation keeps project values unchanged. Direct calculator, assistant and saved project launches avoid automatic help. Local storage holds only the dismissal flag for this guide.

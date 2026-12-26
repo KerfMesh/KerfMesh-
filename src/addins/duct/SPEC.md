@@ -1,4 +1,20 @@
-# Duct Planner 0.15.0
+# Duct Planner 0.16.0
+
+## Outdoor blowers
+
+[Open the rooftop example](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=blower). The example uses the shop, a 4 m roof elevation and a 0.75 m inlet height above the roof. Replace the sample values with site measurements.
+
+1. In **Site drawing**, place the first pipe. Choose **Place blower**. The connection starts at the beginning of S1 so the opposite end remains available for a hood.
+2. Choose **Through roof**, **Wall to roof** or **Outside wall**. Select an exit wall where applicable. Enter roof height above the kitchen floor for a rooftop placement. Drag sideways in the side view or enter the reach. The wall-to-roof preset uses equal distances outside and inside the wall. The outside-wall inlet follows S1 height. A roof opening is vertically above the start. A wall opening is projected from it.
+3. Check the side view, plan and 3D. **Use this plan** accepts one undoable edit. **Edit blower** changes or removes it. Cancel keeps the original. Change the first pipe offset to relocate the opening.
+
+Version 7 keeps the .kmduct suffix and 64,000-byte limit. Earlier versions open with the blower off. The opening size is optional (zero means unknown). The nominal fit check excludes insulation and installation allowances. Only the selected exit can cross the boundary. Outdoor runs and bends contribute to centreline pricing and CSV. The fan, stand, extra supports, connector and discharge remain unpriced. The stand and outlet illustrate placement. No outdoor obstacle survey, cut detailing, equipment selection, load checks or site approval is implied.
+
+## Drawing with the assistant
+
+In an empty drawing try “Create a plan for a 6 by 4 by 3 m room, rectangular duct 400 x 250 mm, go 3 m right then 2 m front”. For a placed run try “Put the blower on the terrace via the back wall and roof height 4 m”. Use **Apply changes** after review. Switch between Plan and 3D in Site drawing. Existing runs are protected against replacement by a new multi-span request.
+
+The local grammar accepts up to six ordered spans per new route. Normal editing supports 24. Dimensions omitted from the request use the current project. Dictate uses browser recognition where available, with an editable transcript and keyboard fallback. The voice service may process audio outside the browser. KerfMesh does not save recordings. Provider translation is optional and remains subject to the same input review.
 
 ## Workflow guide
 
@@ -28,7 +44,7 @@ Open **Site drawing** to create a connected exhaust layout. **Try shop example**
 3. Without AR, face the back wall and rotate the preview to the same perspective. Choose **Match room corners**. Tap the back-left and back-right floor corners on video. The two taps adjust screen translation, rotation and scale only. Check the other corners. Select **Pin this view** to recognise the same view again during this camera session. This mode uses manual measurements.
 4. Choose the common profile and measured span, then **Place first pipe**. Under **Elbow** choose a wall, ceiling or floor, check the next length and apply the joint. Choose **Column** and tap its position on the plan. Drag to move or type its measured centre and size. In the camera or 3D view this opens a small plan without closing the preview. Aim beyond it or enter the distance to a point beyond it. **Route around obstacle** tries the shared single-lane planner and applies all new spans in one undoable edit. If blocked, join shorter sections around it. **Placed spans** in the parameter panel edits previous measurements.
 5. Set the hood and bench dimensions. **Hood → Elbow down + connect hood** creates the vertical connection and matches the aperture to the selected profile. **Add grill table** centres the worktop under the hood. Plan, 3D and camera views share the same measured drawing.
-6. **Save** downloads a version 6 .kmduct project after sign-in on the hosted site. **Apps → Open project** reopens the drawing. Choose **Site drawing → Place in camera** and align the corners again. Room coordinates and design parameters persist. Video, screen transforms and session poses are discarded. Versions 1–5 open with an empty site layout.
+6. **Save** downloads a version 7 .kmduct project after sign-in on the hosted site. **Apps → Open project** reopens the drawing. Choose **Site drawing → Place in camera** and align the corners again. Room coordinates and design parameters persist. Video, screen transforms and session poses are discarded. Versions 1–5 open with an empty site layout.
 
 ### Changes of elevation
 

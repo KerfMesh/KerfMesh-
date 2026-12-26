@@ -28,7 +28,7 @@ export const steps:Step[]=[
  ],action:'Open elbow tools',target:{task:site,panel:'Elbow'}},
  {title:'Connect the exhaust hood',topic:'Hood & grill',path:'Site drawing / Hood',tips:[
   'Set the hood length, depth, rise and rim height. End on a horizontal pipe or a downward drop, then connect the hood at the outlet.',
-  'Choose Add grill table to place it below. Inspect the drop and clearances in 3D. Detach the hood before extending the route.'
+  'Choose Add grill table to place it below. Use Place blower for an outside wall or rooftop connection at the other end.'
  ],action:'Open hood tools',target:{task:site,panel:'Hood'}},
  {title:'Price the canopy separately',topic:'Hood sheet rate',path:'Hood sheets / Sheet',tips:[
   'Choose a wall, island or box hood. Review the shape, outlet and panel sketch. Under Sheet, set material, thickness, density, price per m² or kg and extra stock.',

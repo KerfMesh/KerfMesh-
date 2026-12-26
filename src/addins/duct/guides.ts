@@ -76,9 +76,9 @@ export function layout(routes:Routes,project:Project,w:number,h:number):Layout|u
  }
  return {start,marks}
 }
-export function planLayout(routes:Routes,u:number,w:number,d:number,width:number,height:number){
+export function planLayout(routes:Routes,u:number,w:number,d:number,width:number,height:number,ox=0,oz=0){
  const scale=Math.min(width/(w+76),height/(d+76))
- return layout(routes,([x,,z])=>[.5+(x*u-w/2)*scale/width,.5+(z*u-d/2)*scale/height],width,height)
+ return layout(routes,([x,,z])=>[.5+(x*u-ox-w/2)*scale/width,.5+(z*u-oz-d/2)*scale/height],width,height)
 }
 function segmentDistance(p:Pixel,a:Pixel,b:Pixel){
  const x=b.x-a.x,y=b.y-a.y

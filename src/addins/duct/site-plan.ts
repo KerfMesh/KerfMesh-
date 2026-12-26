@@ -4,6 +4,7 @@ import type {XYZ} from '../../sdk/contracts'
 import type {Obstruction} from '../../sdk/routing'
 import {planPassage} from '../../sdk/lanes'
 import {cutout} from '../../sdk/floor'
+import {blowerRoute} from './blower'
 import {canopy} from './hood'
 import {crossSection,pricing} from './section'
 import {hangers} from './hangers'
@@ -115,6 +116,7 @@ function quote(s:V,length:number,bends:number,count:number,issues:string[],hood=
  if(!length||issues.length)return
  return (pricing(s,crossSection(s),length,bends,count).total!+hood)/100
 }
+function assertClear(issues:string[]){if(issues.length)throw Error(issues[0])}
 export function drawing(doc:StudyDoc){
  const v=doc.values as V,p=crossSection(v),objects=obstacles(doc,v)
  const level=v.height-(v.ceilingGap+p.height/2)/1000
@@ -131,10 +133,15 @@ export function drawing(doc:StudyDoc){
  const issues=verifyPath(parts,objects,v)
  checkStation(equipmentSet,objects,v,issues)
  const supports=parts.flatMap(s=>s.supports)
- const length=round(parts.reduce((n,s)=>n+s.lengthM,0)+(equipmentSet?.drop??0))
+ const occupied=parts.map(s=>s.bounds)
+ if(equipmentSet)occupied.push(equipmentSet.shell,equipmentSet.neck)
+ const fan=blowerRoute(v,p,points[0],String(doc.values.way1),objects,occupied)
+ if(fan)assertClear(issues)
+ bends+=fan?.bends??0
+ const length=round((fan?.length??0)+parts.reduce((n,s)=>n+s.lengthM,0)+(equipmentSet?.drop??0))
  if(equipmentSet&&prior!=='Down')bends++
  const total=quote(v,length,bends,supports.length,issues,equipmentSet?.hood.total)
- return {v,p,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
+ return {v,p,fan,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
 }
 export type Site=ReturnType<typeof drawing>
 function direction(a:XYZ,b:XYZ){
@@ -168,23 +175,31 @@ export function place(doc:StudyDoc,changes:Changes){
 }
 // A single example command so Undo returns to the original empty drawing.
 export function shopExample(doc:StudyDoc){
- const base={width:6,height:3,depth:4,profile:'Round sheet',diameter:250,wallGap:475,ceilingGap:150,
+ const base={blower:'Off',width:6,height:3,depth:4,profile:'Round sheet',diameter:250,wallGap:475,ceilingGap:150,
   column:'On',columnX:2.85,columnZ:.55,columnW:.5,columnD:.6,nextLength:2.6,nextWay:'Right',startX:.5,
   legCount:1,way1:'Right',span1:1.5,spacing:1.8,gap:75,hoodLength:2700,hoodDepth:1200,hoodRise:400,
   hoodSizing:'Automatic',hoodStyle:'Wall',rimLevel:2.05,benchHeight:900,benchWidth:1800,benchDepth:800}
  const changes=extend(drawing({...doc,values:{...doc.values,...base}}),true)
  return place(doc,{...base,...changes,station:'Grill'})
 }
+function sheet(s:Site,length:number){return s.p.pipe?'':length*s.p.blankMm/1000}
 export function siteReport(doc:StudyDoc):Report{
  const s=drawing(doc)
  const rows:Report['rows']=[['Item','X m','Z m','End X m','End Z m','Length m','Supports','Sheet m²','Start height m','End height m']]
- for(const l of s.parts)rows.push([l.id,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,l.lengthM*s.p.blankMm/1000,l.a[1],l.b[1]])
+ for(const l of [...s.parts,...(s.fan?.spans??[])])rows.push([l.id,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,sheet(s,l.lengthM),l.a[1],l.b[1]])
  if(s.equipment){
-  if(s.equipment.drop)rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,s.equipment.drop*s.p.blankMm/1000,s.end[1],s.equipment.top])
+  if(s.equipment.drop)rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,sheet(s,s.equipment.drop),s.end[1],s.equipment.top])
   rows.push(['Hood',s.end[0],s.end[2],'','','','',s.equipment.hood.gross,s.v.rimLevel,s.equipment.top])
  }
+ const warnings=[...s.issues]
+ if(s.fan){
+  const [x,y,z]=s.fan.port
+  rows.push(['Blower inlet',x,z,'','','','','',y,''])
+  warnings.push('Partial subtotal. Blower, stand, connector, additional supports and discharge excluded.')
+  if(!s.fan.cut.known)warnings.push('Verify opening dimensions on site.')
+ }
  return {summary:[['Centreline',s.length+' m'],['Bends',String(s.bends)],['Supports',String(s.supports.length)],
-  ['Estimate',s.total===undefined?'—':'₹'+s.total.toFixed(2)]],warnings:s.issues,rows,details:s}
+  [s.fan?'Partial subtotal':'Estimate',s.total===undefined?'—':'₹'+s.total.toFixed(2)]],warnings,rows,details:s}
 }
 function checkDrop(prior:string,drop:number,height:number){
  if(prior==='Down'&&drop<0)throw Error('The pipe ends below the outlet. Shorten the drop or lower the hood rim.')
