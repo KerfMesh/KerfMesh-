@@ -1,5 +1,13 @@
 # Duct Planner 0.15.0
 
+## Workflow guide
+
+[Open the guided workflow](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&guide=duct). A normal first visit or empty site launch opens the guide. Saved files, calculator links, practice examples and assistant launches go directly to their tools. Use **Guide** for manual replay. Dismissal saves only a seen flag in local browser storage. With storage blocked, dismissal lasts for this page session.
+
+Reading the steps and the worked example has no effect on the study. **All steps** jumps to any topic. Opening a tool uses the existing mode command when a mode switch is necessary and exposes the related drawing panel or parameter group. **Resume** returns to the step during this session. **Skip guide** or **Finish** resets the position for replay.
+
+Use **Section** and **Rates** for duct material and pricing. The worked sheet example uses the straight-duct calculator, zero seam, 5 m of 400 × 250 mm duct and 10% extra at ₹800/m². Its 6.50 m² net and 7.15 m² billable produce ₹5,720. **Hood sheets / Sheet** sets the separate canopy stock and rate. The site total prices drawn geometry. **Estimate** uses its own run lengths and scope. Check for unpriced site items before sending a quote.
+
 ## Site drawing
 
 [Practise joints](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=join) with one editable 1.5 m tube already placed, [start empty](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=start) or [open the full shop](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.duct&site=shop). These are separate new drawings. Opening a project file always restores its own data. No link starts a camera session.
@@ -36,7 +44,7 @@ Supports use the existing spacing calculation on horizontal sections. Vertical s
 
 The preliminary total uses nominal centreline metres, including the drop, and applies the project sheet or pipe rates, bend prices, support-set rates, installation allowance and hood plate costs. The grill table is a reference object with no price. Duct and hood blank quantities are shown in m². No fabrication allowance is inferred from screen scale. See [automated cases](../../../tests/duct100.test.ts).
 
-KerfMesh opens Duct Planner by default. Use **Duct run** for the room layout, **By length** for a measured straight section, **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
+Choose Duct Planner on the KerfMesh homepage. Use **Duct run** for the room layout, **By length** for a measured straight section, **Hood sheets** for canopy panels and **Transition** for parallel rectangular openings. Each mode has its own report. The modes share one study and undo history. The two straight duct modes share their profile and rates. Changing mode retains the room and measurements. Use Estimate to combine a measured run with components. The room route retains its independent estimate.
 
 On phones, select a mode at the top and use **Edit dimensions & rates** to show or hide its settings. **Tools** contains the applicable presets, room import, CSV and report actions. The 2D route shows individual span lengths below the plan. **Place in camera** starts with a support check and an explicit start button on compatible devices.
 

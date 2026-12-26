@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] v127 · Guide new Duct Planner users from measurements and routing through supplier rates, sheet quantities, canopy costs, estimates and export.
+
 ## Pilot maturity · v125
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.

@@ -1,5 +1,7 @@
 <script lang="ts">
  import Icon from '../../sdk/ui/Glyph.svelte'
+ import Guide from './WorkflowGuide.svelte'
+ import type {Tool} from './workflow'
  import PipeSize from './PipeSize.svelte'
  import {patternFile} from './patterns'
  import {requestSave,type Studio} from '../../sdk/studio'
@@ -13,7 +15,8 @@
  import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
- let {studio,data,initialSection}:{studio:Studio;data:StudyDoc;initialSection?:string}=$props()
+ let ticket=$state.raw<{panel:Tool;done:()=>void}>()
+ let {studio,data,initialSection,offerGuide}:{offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
  let end=$state('Inspect'),view=$state('2D')
  function patterns(v:V,ext:'svg'|'dxf'){
   requestSave(studio,()=>{
@@ -31,6 +34,13 @@
  }
 </script>
 <Study {studio} {data} {spec} {initialSection}>
+ {#snippet help(doc,reveal,shown)}
+  <Guide v={doc.values as V} {offerGuide} {shown} jump={(target,exports)=>{
+   if(!reveal(target.task,target.group,exports))return false
+   ticket=target.panel?{panel:target.panel,done:()=>ticket=undefined}:undefined
+   return true
+  }}/>
+ {/snippet}
  {#snippet children(doc,set,revision,shown)}
   {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
   {#if doc.values.task==='Estimate'}
@@ -38,7 +48,7 @@
   {:else if doc.values.task==='Site drawing'}
    {#if shown}
     {#await import('./SiteDrawing.svelte')}<p>Opening site drawing…</p>
-    {:then module}<module.default {doc} {studio} {set}/>
+    {:then module}<module.default {doc} {studio} {set} {ticket}/>
     {:catch}<p role="alert">Unable to open drawing tools. Reload and try again.</p>{/await}
    {/if}
   {:else}

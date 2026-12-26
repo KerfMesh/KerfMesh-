@@ -5,7 +5,9 @@
  import {DocumentService} from '../documents'
  import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
  import {readSpace} from '../room-exchange'
- let {studio,spec,data,children,initialSection}:{initialSection?:string;studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean]>}=$props()
+ let {studio,spec,data,children,initialSection,help}:{
+  help?:Snippet<[StudyDoc,(choice:string,section?:string,exports?:boolean)=>boolean,boolean]>
+  initialSection?:string;studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean]>}=$props()
  const host=untrack(()=>studio),config=untrack(()=>spec)
  const model=studyAdapter(config),service=new DocumentService().register(model)
  const owner=service.create(untrack(()=>data)),view=owner.attach(true)
@@ -13,6 +15,24 @@
  const doc=$derived(snap.value),report=$derived(config.calculate(doc)),file=$derived(saveStudy(config,doc))
  let saved=saveStudy(config,view.snapshot().value),active=true,loading=0
  let shown=$state(true),expanded=$state(untrack(()=>!!initialSection)),tools=$state(false)
+ let workspace:HTMLDivElement
+ // Use the same undoable mode selection as the rail. Merely showing help never calls this.
+ function reveal(choice:string,section?:string,exports=false){
+  if(!mode?.choices?.includes(choice))return false
+  if(doc.values[mode.id]!==choice)set({[mode.id]:choice})
+  if(doc.values[mode.id]!==choice)return false
+  tools=exports
+  expanded=!!section
+  tab=section??groups[0].name
+  void tick().then(()=>{
+   if(!active)return
+   const selector=exports?'.extras button:last-child':section?'.tabs button[aria-pressed=true]':'.numbers'
+   const target=workspace?.querySelector<HTMLElement>(selector)
+   target?.focus({preventScroll:true})
+   target?.scrollIntoView({block:section?'start':'nearest'})
+  })
+  return true
+ }
  let picker=$state<HTMLInputElement>()!
  const name=config.manifest.name
  const mode=config.sections.flatMap(s=>s.fields).find(f=>f.id===config.modeField)
@@ -73,10 +93,10 @@
   node.value=String(doc.values[id])
  }
 </script>
-<div class={["study",{modes:!!mode}]}>
+<div bind:this={workspace} class={["study",{modes:!!mode}]}>
  <header data-km-toolbar>
   <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><Icon name="Apps" size={16}/> Apps</button>
-  <strong>{name}</strong>
+  {#if help}<div class="guided"><strong>{name}</strong>{@render help(doc,reveal,shown)}</div>{:else}<strong>{name}</strong>{/if}
   <div class="studyActions">
   <button class="action" onclick={()=>host.open('Inputs')}><Icon name="Inputs" size={16}/>Inputs</button>
   <button class="action" onclick={()=>step(-1)}><Icon name="undo" size={16}/>Undo</button><button class="action" onclick={()=>step(1)}><Icon name="redo" size={16}/>Redo</button>
@@ -144,6 +164,12 @@
  </div>
 </div>
 <style>
+ .study header .guided{display:flex;align-items:center;justify-content:center;gap:6px;margin-right:auto}
+ .study header .guided strong{margin:0}
+ @media(max-width:540px){.study header .guided{grid-column:2/4;margin:0;white-space:nowrap}}
+ .study:has(:global([data-guide-paused])) header{position:sticky;top:0;z-index:40}
+ .study:has(:global([data-guide-paused])){scroll-padding-top:72px}
+ @media(max-width:380px){.study header .guided strong{font-size:13px}}
  .study{height:100dvh;overflow:auto;background:#f0f1f2;color:#1c2024;color-scheme:light;font:14px system-ui}
  header,.rail,.tabs,.numbers,label,label span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
  header{height:auto;min-height:58px}strong{font:600 17px system-ui;letter-spacing:-.4px}small{font:12px system-ui;letter-spacing:0}

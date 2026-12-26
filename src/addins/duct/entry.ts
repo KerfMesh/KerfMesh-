@@ -5,7 +5,7 @@ import {ProjectError,type LocalProject} from '../../sdk/addin-project'
 import Workspace from './Duct.svelte'
 
 export function activate(target:HTMLElement,studio:Studio,text?:string){
- const instance=mount(Workspace,{target,props:{studio,...startDuctWorkspace(location.search,text)}})
+ const instance=mount(Workspace,{target,props:{studio,offerGuide:text===undefined,...startDuctWorkspace(location.search,text)}})
  return ()=>unmount(instance)
 }
 export function openProject(target:HTMLElement,studio:Studio,project:LocalProject){

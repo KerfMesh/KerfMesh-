@@ -1,5 +1,6 @@
 <script lang="ts">
- import type {Snippet} from 'svelte'
+ import {tick,untrack,type Snippet} from 'svelte'
+ import type {Tool} from './workflow'
  import {addGuide,type Routes} from './guides'
  import SitePlan from './SitePlan.svelte'
  import {append,destination,jointAngle,oppositeTail,stageTurn,type Draft,type Preview} from './elbow'
@@ -19,7 +20,7 @@
   ['Hood','M9 3H15V9L22 17V21H2V17L9 9ZM9 9H15M2 17H22'],
   ['Room','M10 21H3V3H21V21H17M3 11H10V3M10 21V15Q16 15 17 21']
  ]
- let {doc,s,set,undo,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{undo:()=>void;guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
+ let {doc,s,set,undo,ticket,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{ticket?:{panel:Tool;done:()=>void};undo:()=>void;guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
  const v=$derived(s.v)
  const all=spec.sections.flatMap(g=>g.fields)
  let problem=$state(''),invalidTap=$state(false)
@@ -71,6 +72,16 @@
   if(name!=='Elbow'&&name!=='Pipe')draft=undefined
   problem='';invalidTap=false;panel=name
  }
+ let bar:HTMLDivElement
+ $effect(()=>{
+  if(!ticket)return
+  untrack(()=>choose(ticket!.panel))
+  ticket.done()
+  void tick().then(()=>{
+   bar?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true})
+   bar?.scrollIntoView({block:'start'})
+  })
+ })
  function join(bypass=false){
   commit(()=>append(s,bypass))
   if(!problem)panel='Elbow'
@@ -96,7 +107,7 @@
  </div>
 {/snippet}
 <div class="tools">
- <div class="tabs" role="group" aria-label="Drawing tools">
+ <div bind:this={bar} class="tabs" role="group" aria-label="Drawing tools">
   {#each tools as [name,path]}
    <button aria-pressed={panel===name} onclick={()=>choose(name)}>
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d={path}/></svg>{name}

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v127 · Duct Planner workflow guide
+
+The [ten-step guide](src/addins/duct/SPEC.md#workflow-guide) covers room setup, section selection, sheet and pipe rates, stock, routing, supports, hood settings, the site total, the separate estimate and export. The Duct add-in supplies content and uses the study toolbar's optional help slot. Explicit shortcuts use existing commands and focus the drawing controls or input group. Guide navigation keeps project values unchanged. Direct calculator, assistant and saved project launches avoid automatic help. Local storage holds only the dismissal flag for this guide.
+
+111 focused tests passed. Browser preview exercised all ten actions and the return to the planner after completion. Phone viewport checks use 320 and 390 CSS pixels. Physical phone checks and the full morning regression remain separate.
+
 ### v126 · Platform website and three featured workspaces
 
 The [public entry](src/portal.ts) loads a dedicated [homepage](src/platform-home/home.ts) or the existing studio on demand. Motion Lab, Interior Designer and Duct Planner get direct links, feature navigation and assistant entry points. Apps → All apps retains the other packages. Midnight, Light and Graphite apply to the website. The original Kestrel STEP study supplies 36 sampled poses for a pausable 3D GIF. Private STEP geometry stays out of the release.

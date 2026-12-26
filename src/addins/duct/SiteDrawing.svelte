@@ -1,4 +1,5 @@
 <script lang="ts">
+ import type {Tool} from './workflow'
  import {untrack} from 'svelte'
  import {drawing,shopExample} from './site-plan'
  import {editedSite,previewTurn,type Draft} from './elbow'
@@ -10,7 +11,7 @@
  import Orbit from './Orbit.svelte'
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
- let {doc,set,studio}:{doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let {doc,set,studio,ticket}:{ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
  let draft=$state.raw<Draft>()
@@ -38,7 +39,7 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
+ <SiteTools {ticket} undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
   orbit={view==='3D'?orbitView:undefined}/>
 {/snippet}
 {#snippet orbitView(pick:(way:string)=>void)}
