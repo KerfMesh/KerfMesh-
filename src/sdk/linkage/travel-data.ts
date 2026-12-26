@@ -1,5 +1,5 @@
 import type {Strokes} from './actuators'
-export type Grid={steps:number;count:number;values:Float64Array;from:Strokes;to:Strokes}
+export type Grid={pitch?:Float32Array;steps:number;count:number;values:Float64Array;from:Strokes;to:Strokes}
 export type Progress={u:number;velocity:number;acceleration:number}
 export function intermediate(a:Strokes,b:Strokes,u:number):Strokes{
  const at=(i:number)=>a[i]*(1-u)+b[i]*u

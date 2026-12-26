@@ -1,11 +1,12 @@
+import {reactionsAt,type MotionState,type Load} from './drive'
 import {actuate} from './actuators'
 import {pose,restoreGeometry,type Geometry} from './spatial'
 import {intermediate,type Progress} from './travel-data'
 import type {Sweep} from './sweep'
 import type {Frame} from './constraints'
 
-export type Circuit={areaMm2:number;flowMlS:number}
-export const exampleCircuit:Circuit={areaMm2:200,flowMlS:1}
+export type Circuit={areaMm2:number;flowMlS:number;pressureBar?:number}
+export const exampleCircuit:Circuit={areaMm2:200,flowMlS:1,pressureBar:0}
 
 // A rest-to-rest quintic reaches a peak slope of 15/8 at half travel.
 // Each independently supplied cylinder must respect the per-leg flow cap.
@@ -53,27 +54,66 @@ export function strokePath(start:Sweep,end:Sweep,circuit:Circuit){
  return {seconds,sample}
 }
 
-/** Motor playback is independent. A stationary shaft holds the selected angle
- * while changing stroke. Cancel synchronously on model or study disposal. */
-export function moveStrokes(start:Sweep,end:Sweep,signal:AbortSignal,circuit:Circuit,show:(s:Sweep)=>void){
+export type DriveContext={load:Load;state:MotionState;held:boolean}
+export function pressureLimit(s:Sweep,c:Circuit,context:DriveContext){
+ const {state,load,held}=context
+ const limit=c.pressureBar??0
+ if(limit===0)return
+ if(!(limit>0&&limit<=1000&&c.areaMm2>0))throw Error('Invalid pressure settings.')
+ const force=reactionsAt(s,state,load,held)
+ if(!force||!force.every(Number.isFinite))throw Error('Pressure check unavailable. Remove the point force or disable the limit.')
+ const demand=force.map(f=>Math.abs(f)*10/c.areaMm2)
+ const peak=Math.max(...demand)
+ if(peak>limit)return 'Pressure cutoff on '+ 'ABC'[demand.indexOf(peak)]+' · '+Number(peak.toPrecision(4))+' bar required, '+limit+' bar available.'
+}
+
+type Guard={context:()=>DriveContext;lock:(s:Sweep)=>Promise<Sweep>}
+/** Check every 1/240 second of the imposed profile, even across a slow frame.
+ * The latest measured shaft state is held over that short interval. On trip
+ * hydraulically lock all legs at the last accepted pose and rebuild its sweep. */
+export async function moveStrokes(start:Sweep,end:Sweep,signal:AbortSignal,circuit:Circuit,show:(s:Sweep)=>void,guard?:Guard){
  signal.throwIfAborted()
- if(!end.grid?.steps){show(end);return Promise.resolve()}
+ if(!end.grid?.steps){show(end);return {study:end,problem:''}}
+ if(circuit.pressureBar&&!guard)throw Error('Pressure limit requires the drive state.')
  const path=strokePath(start,end,circuit)
- return new Promise<void>((resolve,reject)=>{
+ let accepted=start
+ const problem=await new Promise<string|undefined>((resolve,reject)=>{
   let handle=0,elapsed=0,last=performance.now()
   const cancel=()=>{cancelAnimationFrame(handle);reject(signal.reason)}
   const close=()=>signal.removeEventListener('abort',cancel)
+  const probe={...end}
   function step(now:number){
    if(now-last<32){handle=requestAnimationFrame(step);return}
-   elapsed+=Math.min(.1,(now-last)/1000);last=now
+   const target=Math.min(path.seconds,elapsed+Math.min(.1,(now-last)/1000));last=now
    try{
-    const next=path.sample(elapsed)
-    show(next)
-    if(next===end){close();resolve()}
+    if(circuit.pressureBar){
+     const context=guard!.context()
+     for(let t=elapsed;;t=Math.min(target,t+1/240)){
+      const {u,velocity,acceleration}=profile(t/path.seconds)
+      probe.progress={u,velocity:velocity/path.seconds,acceleration:acceleration/path.seconds**2}
+      const trip=pressureLimit(probe,circuit,context)
+      if(trip){close();resolve(trip);return}
+      if(t===target)break
+     }
+    }
+    elapsed=target
+    accepted=path.sample(elapsed)
+    show(accepted)
+    if(accepted===end){close();resolve(undefined)}
     else handle=requestAnimationFrame(step)
    }catch(e){close();show(start);reject(e)}
   }
   signal.addEventListener('abort',cancel,{once:true})
   handle=requestAnimationFrame(step)
  })
+ if(problem&&accepted!==start){
+  const held={...accepted,progress:{u:accepted.progress!.u,velocity:0,acceleration:0}}
+  show(held)
+  try{
+   accepted=await guard!.lock(held)
+   signal.throwIfAborted()
+   show(accepted)
+  }catch(e){if(!signal.aborted)show(start);throw e}
+ }
+ return {study:accepted,problem:problem??''}
 }

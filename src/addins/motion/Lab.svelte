@@ -1,10 +1,11 @@
 <script lang="ts">
  import {onMount} from 'svelte'
+ import Fields from './Fields.svelte'
  import type {Changes,Studio} from '../../sdk/studio'
  import Icon from '../../sdk/ui/Glyph.svelte'
  import Strokes from '../../sdk/ui/Strokes.svelte'
- import {strokeValues,circuit,moveStrokes,reactionsAt,adjustMotion,type Strokes as Targets,advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
- import {bind,defaults,loads,settings,scale} from './settings'
+ import {buildContact,testStop,clearance,type ContactMap,strokeValues,reactionsAt,type Strokes as Targets,advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
+ import {runStroke,contactFields,aeroFields,bind,defaults,loads,settings,scale} from './settings'
  import './style.css'
  let {studio}:{studio:Studio}=$props()
  let canvas:HTMLCanvasElement,picker:HTMLInputElement
@@ -12,6 +13,28 @@
  let config=$state.raw<Changes>({}),playhead=$state.raw<MotionState>({q:0,speed:0})
  let scene=$state.raw<ReturnType<typeof motionScene>>(),job:AbortController|undefined
  let busy=$state(''),error=$state(''),name=$state(''),playing=$state(false),track=$state(false),solo=$state(false)
+ let contact=$state.raw<ContactMap>(),checking=$state(false),scan:AbortController|undefined
+ let impulse=$state<number>(),contactError=$state('')
+ const partId=(v:unknown)=>Number(String(v).slice(5))-1
+ function releaseContact(){
+  scan?.abort();scan=undefined;checking=false;contact=undefined;impulse=undefined;contactError=''
+  scene?.fixture()
+ }
+ async function checkContact(){
+  if(!study||checking||adjusting)return
+  stop();releaseContact()
+  const task=scan=new AbortController()
+  checking=true
+  try{
+   const a=partId(config.bodyA)
+   const b=config.bodyB==='Test stop'?testStop(study,parts,a,+config.stopAt/100,+config.stopSize*.001):partId(config.bodyB)
+   const map=await buildContact(study,parts,a,b,+config.bounce,task.signal)
+   task.signal.throwIfAborted()
+   if(clearance(map,playhead.q)<-1e-8)throw Error('Already overlapping. Choose a different part, stop or angle.')
+   contact=map;scene?.fixture(map.ball)
+  }catch(e){if(!task.signal.aborted)contactError=e instanceof Error?e.message:'Contact unavailable.'}
+  finally{if(task===scan)checking=false}
+ }
  let sampleRotor=$state(false)
  function demoPitch(){
   const strokes:Targets=[.003,-.002,.002]
@@ -19,51 +42,63 @@
   if(!error)void adjust(strokes)
  }
  let adjusting=$state(false),problem=$state('')
+ const contactBlocked=$derived(!!contact||checking)
  async function adjust(strokes:Targets){
   if(!study||!job||adjusting)return
+  if(contactBlocked){problem='Clear contact before changing the actuator path.';return}
   const task=job
   adjusting=true;problem=''
   try{
-   const start=study,from=start.controls!.strokes,settings=circuit(config)
-   const next=await (adjustMotion(task.signal,strokes,from)??solveMotion(parts,review!.names.indexOf(String(config.plan)),task.signal,()=>{},strokes,from))
-   await moveStrokes(start,next,task.signal,settings,s=>{
+   const result=await runStroke(study,strokes,task.signal,config,()=>({load:load!,state:playhead,held:!playing}),s=>{
     study=s
     if(s.progress)scene?.draw(s,playhead.q)
     else style()
    })
+   if(!task.signal.aborted)problem=result.problem
   }catch(e){
    if(!task.signal.aborted)problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
   }finally{if(job===task)adjusting=false}
  }
  let serial=0,raf=0,last=0,debt=0,visible=true
- const report=$derived(study?response(study,playhead,loads(config,study)):undefined)
+ const load=$derived(study?{...loads(config,study),contact}:undefined)
+ const report=$derived(study&&load?response(study,playhead,load):undefined)
+ const pairFields=$derived(study?contactFields(study,parts.length):[])
  const label=(id:number)=>(id+1)+' · '+parts[id].name
  const id=(field:string)=>studio.instance+'-'+field
  const number=(n:number)=>Number(n.toPrecision(4))
  const signed=(n:number)=>Math.abs(n)<.05?'0.0°':(n>0?'+':'')+n.toFixed(1)+'°'
  function stop(){cancelAnimationFrame(raf);playing=false}
  function fail(e:unknown){stop();error=e instanceof Error?e.message:'Unable to open the study.'}
- function seek(q=0){stop();playhead={q,speed:0};if(study)scene?.draw(study,q)}
+ function seek(q=0){stop();impulse=undefined;playhead={q,speed:0};if(study)scene?.draw(study,q)}
  function style(){
   if(!study||!scene)return
   scene.style(study,track,solo);scene.draw(study,playhead.q)
+ }
+ function integrate(s:Sweep,forces:NonNullable<typeof load>){
+  while(debt>=1/240){
+   const next=advance(s,playhead,forces)
+   playhead=next;debt-=1/240
+   if(next.impulse!==undefined)impulse=next.impulse
+   if(next.stopped){
+    stop()
+    error=next.impulse!==undefined?'Contact stopped the drive. Reverse torque or clear contact.':'End of the solved range. Reset or reverse the drive.'
+    break
+   }
+  }
  }
  function tick(now:number){
   if(!playing||!study||!visible)return
   debt+=Math.min(.1,Math.max(0,(now-last)/1000));last=now
   try{
-   const load=loads(config,study)
-   while(debt>=1/240){
-    const next=advance(study,playhead,load)
-    playhead=next;debt-=1/240
-    if(next.stopped){stop();error='End of the solved range. Reset or reverse the drive.';break}
-   }
+   if(!load)return
+   integrate(study,load)
    scene?.draw(study,playhead.q)
    if(playing)raf=requestAnimationFrame(tick)
   }catch(e){fail(e)}
  }
  function play(){
   if(playing)return stop()
+  if(checking)return
   error='';last=performance.now();debt=0;playing=true;raf=requestAnimationFrame(tick)
  }
  function set(c:Changes){
@@ -72,23 +107,24 @@
  }
  function change(next:Changes){
   const old=config
+  if((checking||contact)&&pairFields.some(f=>old[f.id]!==next[f.id])){stop();releaseContact()}
   config=next
   if(next.plan!==old.plan){void prepare(review!.names.indexOf(String(next.plan)));return}
   if(study&&next.position!==old.position)seek(+next.position/scale(study))
  }
  function clear(){
-  stop();job?.abort();busy='';job=undefined;study=undefined;review=undefined
+  stop();releaseContact();job?.abort();busy='';job=undefined;study=undefined;review=undefined
   parts=[];name='';scene?.dispose();scene=undefined;error=''
   studio.bind({document:'motion-empty',revision:()=>0,fields:()=>[],read:()=>'',locate(){},commit(){},undo(){},redo(){}})
   studio.changed()
  }
  function register(index:number){
   if(!review?.names.length)return
-  config={plan:review.names[index],position:0,...(study?defaults(study):{})}
-  bind(studio,'motion-'+serial+'-'+index,review,study,config,change)
+  config={plan:review.names[index],position:0,...(study?defaults(study,parts):{})}
+  bind(studio,'motion-'+serial+'-'+index,review,study,config,change,parts.length)
  }
  async function prepare(index:number){
-  stop();job?.abort();study=undefined;problem='';adjusting=false
+  stop();releaseContact();job?.abort();study=undefined;problem='';adjusting=false
   const task=job=new AbortController()
   busy='Matching joint axes and solving constraints…';error=''
   try{
@@ -123,9 +159,10 @@
  onMount(()=>{
   if(new URLSearchParams(location.search).get('sample')==='rotor')void open(undefined,true)
   studio.visible(active=>{visible=active;if(!active)stop()})
-  return ()=>{stop();job?.abort();scene?.dispose()}
+  return ()=>{stop();releaseContact();job?.abort();scene?.dispose()}
  })
 </script>
+
 <div class="motion-lab">
  <div class="ml-bar">
   <button onclick={()=>studio.open('Apps')} aria-label="Apps and add-ins"><Icon name="Apps"/></button>
@@ -164,7 +201,7 @@
     <div class="ml-foot">
      <div class="ml-key"><span>● Driver</span><span>● Follower</span><span>● Rod</span><span>● Held</span></div>
      <div class="ml-play">
-      <button class="ml-primary" onclick={play}>{playing?'Pause':'Run'}</button>
+      <button class="ml-primary" disabled={checking} onclick={play}>{playing?'Pause':'Run'}</button>
       <button aria-label="Reset position" onclick={()=>{seek();set({position:0})}}><Icon name="undo"/></button>
       <input id={id('position')} type="range" aria-label="Drive position" min={study.low*scale(study)} max={study.high*scale(study)} step="any"
        value={playhead.q*scale(study)} oninput={e=>study&&seek(+e.currentTarget.value/scale(study))} onchange={e=>set({position:+e.currentTarget.value})}/>
@@ -187,7 +224,7 @@
      {#if sampleRotor&&study.controls}
       <div class="ml-demo">
        <small>Example settings · Press Run, then try a tilt change. Zero restores the initial strokes.</small>
-       <button disabled={adjusting} onclick={demoPitch}>Try +3 / −2 / +2 mm</button>
+       <button disabled={adjusting||checking||!!contact} onclick={demoPitch}>Try +3 / −2 / +2 mm</button>
       </div>
      {/if}
      <p>Driver <b>{label(study.driver)}</b><br/>Reference <b>{label(study.anchored)}</b></p>
@@ -200,17 +237,45 @@
       <small>{study.controls?'Signs show local pitch change, independent of shaft direction.':'Change from imported pose'}</small>
      {/if}
      {#if study.controls}
-      <Strokes controls={study.controls} {config} prefix={studio.instance} {set} busy={adjusting} {problem} progress={study.progress?.u} forces={reactionsAt(study,playhead,loads(config,study),!playing)} solve={adjust}/>
+      <Strokes controls={study.controls} {config} prefix={studio.instance} {set} busy={adjusting} {problem} progress={study.progress?.u} forces={reactionsAt(study,playhead,load!,!playing)} solve={adjust}/>
      {/if}
+     {#if study.geometry}
+      <details class="ml-physics">
+       <summary>Blade aerodynamics · {report.aero?'On':'Off'}</summary>
+       <div class="ml-fields"><Fields fields={aeroFields} {config} {label} {set} {id}/></div>
+       {#if report.aero}
+        <div class="ml-grid">
+         <div>Axial thrust<b>{number(report.aero.thrust)} N</b></div>
+         <div>Air torque<b>{number(report.aero.torque)} N·m</b></div>
+        </div>
+        {#if report.aero.limited}<p>Lift coefficient capped. Large pitch angles reduce accuracy.</p>{/if}
+       {/if}
+       <small>Example blades on {study.followers.length} grips. Pitch follows each grip. Inflow is a fraction of tip speed. Set extra air drag to zero to avoid counting it twice.</small>
+      </details>
+     {/if}
+     <details class="ml-physics">
+      <summary>Dynamic contact · {contact?'Armed':'Off'}</summary>
+      <div class="ml-fields"><Fields fields={pairFields} {config} {label} {set} {id}/></div>
+      <div class="ml-tools-row">
+       {#if checking||contact}
+        <button onclick={()=>{stop();releaseContact();problem='';error=''}}>{checking?'Cancel scan':'Clear contact'}</button>
+       {:else}
+        <button disabled={adjusting} onclick={checkContact}>Arm contact</button>
+       {/if}
+       {#if checking}Checking path…{/if}
+      </div>
+      {#if contact}
+       <div class="ml-grid">
+        <div>Gap<b>{number(1000*clearance(contact,playhead.q))} mm</b></div>
+        <div>Last impulse<b>{impulse===undefined?'—':number(impulse)+' N·s'}</b></div>
+       </div>
+      {/if}
+      {#if contactError}<p role="alert">{contactError}</p>{/if}
+      <small>One convex pair at fixed strokes. A red test stop sits on the chosen part’s mass-centre path. Restitution 0 stops on impact. Pose sampling can miss thin contacts.</small>
+     </details>
      <h3>Drive and gravity</h3>
      <div class="ml-fields">
-      {#each settings(study) as f}
-       <label>{f.label} {f.unit}
-        {#if f.choices}<select id={id(f.id)} value={config[f.id]} onchange={e=>set({[f.id]:e.currentTarget.value})}>{#each f.choices as v}<option value={v}>{f.id==='target'?label(Number(v.slice(5))-1):v}</option>{/each}</select>
-        {:else}<input type="number" id={id(f.id)} step="any" min={f.min} max={f.max} value={Number(config[f.id])} onchange={e=>{set({[f.id]:e.currentTarget.valueAsNumber});e.currentTarget.value=String(config[f.id])}}/>
-        {/if}
-       </label>
-      {/each}
+      <Fields fields={settings(study)} {config} {label} {set} {id}/>
       <button onclick={()=>set({drive:0,fx:0,fy:0,fz:0})}>Coast</button>
      </div>
      <small>Load on {label(Number(String(config.target).slice(5))-1)}. Force uses world axes. Offsets from the mass centre rotate with the part. Gravity uses 9.80665 m/s².</small>
@@ -223,7 +288,7 @@
      <p>{study.cycle?'Full turn':'Limited travel'} · {study.values.length/study.cols} poses<br/>Peak closure error {study.residual<1e-6?'below 0.001 mm':number(study.residual*1000)+' mm'}</p>
      <h3>Assumptions</h3>
      {#each study.notes as note}<p>{note}</p>{/each}
-     <p>One independent drive. Density and drive settings are examples. Confirm mounts and joints before relying on results. No collision, deformation or blade airflow calculation.</p>
+     <p>One independent drive. Density and drive settings are examples. Confirm mounts and joints before relying on results. Contact uses sampled convex envelopes. Blade loads assume axial flow. No deformation model.</p>
     {/if}
     {#if review}<details><summary>Joint candidates</summary>
      {#each review.pairs as j}<p>{j.kind==='ball'?'Sphere':'Pin'} · R {number(j.mm)} mm<br/>{label(j.a)} ↔ {label(j.b)}</p>{/each}

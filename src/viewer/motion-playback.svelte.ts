@@ -52,5 +52,5 @@ export function motionPlayback(set:(amount:number)=>void) {
     handle=requestAnimationFrame(step)
   }
   function retune(s:Sweep){motor?.retune(s);info=motor?.report(!playing)}
-  return {reset,pause,toggle,drive,retune,get playing(){return playing},get info(){return info},get fault(){return fault}}
+  return {reset,pause,toggle,drive,retune,context:(fallback:RotaryDrive)=>(motor??fallback).context(!playing),get playing(){return playing},get info(){return info},get fault(){return fault}}
 }

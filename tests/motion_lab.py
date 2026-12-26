@@ -41,6 +41,8 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--disable-webgl" if os.getenv("KM_CPU") else "--enable-unsafe-swiftshader"])
     page = b.new_page(viewport={"width": 390, "height": 800})
     errors = []
+    workers = []
+    page.on("worker", lambda worker: workers.append(worker.url))
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("**/*", serve)
     try:
@@ -95,6 +97,20 @@ with sync_playwright() as pw:
             for angle in ("+1.3°","+6.1°","-1.3°","-6.1°"):
                 expect(page.get_by_text(angle, exact=True)).to_be_visible()
             shot("rotor")
+            if os.getenv("KM_LOADS"):
+                page.get_by_text("Hydraulics & forces", exact=True).click()
+                cap=page.get_by_label("Pressure limit")
+                cap.fill("0.00001")
+                cap.press("Tab")
+                page.get_by_role("button", name="Try +3").click()
+                expect(page.get_by_text("Pressure cutoff on", exact=False)).to_be_visible(timeout=45000)
+                expect(page.get_by_text("Active 0 / 0 / 0 mm")).to_be_visible()
+                cap.fill("100")
+                cap.press("Tab")
+                page.get_by_text("Hydraulics & forces", exact=True).click()
+                page.get_by_text("Blade aerodynamics · Off").click()
+                page.get_by_label("Blade model").select_option("Axial flow")
+                expect(page.get_by_text("Axial thrust")).to_be_visible()
             page.get_by_role("button", name="Try +3").click()
             wait_travel(page)
             expect(page.get_by_text("3.99° tilt")).to_be_visible()
@@ -108,6 +124,20 @@ with sync_playwright() as pw:
             page.get_by_role("button",name="Pause", exact=True).click()
             page.set_viewport_size({"width":360,"height":780})
             shot("rotor-mobile")
+            if os.getenv("KM_LOADS"):
+                page.get_by_role("button",name="Reset position").click()
+                page.get_by_text("Dynamic contact · Off").click()
+                assert not any("impact.worker" in url for url in workers)
+                page.get_by_role("button",name="Arm contact").click()
+                expect(page.get_by_role("button",name="Clear contact")).to_be_visible(timeout=35000)
+                page.get_by_role("button",name="Run",exact=True).click()
+                expect(page.get_by_text("Contact stopped the drive.",exact=False)).to_be_visible(timeout=45000)
+                expect(page.get_by_role("button",name="Run",exact=True)).to_be_visible()
+                assert sum("impact.worker" in url for url in workers) == 1
+                expect(page.get_by_text("Last impulse")).to_contain_text("N·s")
+                shot("impact")
+                page.get_by_role("button",name="Clear contact").click()
+                expect(page.get_by_text("Dynamic contact · Off")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if sample:
             page.locator(".motion-lab input[type=file]").set_input_files(sample)

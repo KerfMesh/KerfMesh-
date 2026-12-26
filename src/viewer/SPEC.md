@@ -395,3 +395,7 @@ Apply motion stores the last accepted changes with the axial study. Nonzero chan
 ### Moving actuator controls
 
 Open **Hydraulics & forces** to inspect example effective area, per-leg flow, required axial force and differential pressure. Set strokes and Zero now move continuously. When the shaft is paused the actuators still move, with the shaft held. When playing, the motor keeps its speed state and torque command. The panel shows active lengths relative to the imported pose. Apply motion is disabled until the final setting is reached. Only the final lengths are saved. Hydraulic settings apply to this control session. See [assumptions and numerical limits](../sdk/SPEC.md#flow-limited-actuator-travel--v121).
+
+## Actuator cutoff
+
+Hydraulics & forces shares the [v122 pressure cutoff](../sdk/SPEC.md#actuator-pressure) with Motion Lab. Enter zero for unlimited differential pressure. A positive limit stops a new stroke request if any leg exceeds the configured value. Contact and blade settings are available in Motion Lab.

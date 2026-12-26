@@ -69,7 +69,7 @@ function controlled(base:MechanismPlan,rig:Tripod,rotor:Rotor):MechanismPlan{
  const rods=rig.legs.map(l=>l.rod),lengths=rig.legs.map(l=>l.foot.distanceTo(l.eye))
  const corrections=rig.legs.filter(l=>l.u.angleTo(l.base)>.001)
  const notes=base.notes.slice(1)
- notes.unshift('Fixed spherical centre. Ideal flow control with prescribed stroke travel. No pressure limits or mechanical stops.')
+ notes.unshift('Fixed spherical centre. Flow-controlled travel. Optional differential pressure cutoff. No internal cylinder stops.')
  if(corrections.length)notes.push(corrections.length+' yoke axes realigned in preview only (max '+
   (Math.max(...corrections.map(l=>l.u.angleTo(l.base)))*180/Math.PI).toFixed(2)+'°).')
  function adjust(strokes:Strokes):MechanismPlan{

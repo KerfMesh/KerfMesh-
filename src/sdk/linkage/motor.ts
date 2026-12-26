@@ -37,5 +37,5 @@ export function createDrive(s:Sweep,gravity:Vector3SI,sign:number,angle:number){
       angles:s.followers.map((_,i)=>reading(s,at,8+i)*180/Math.PI)}
   }
   if(s.cycle)state.q=((state.q%s.high)+s.high)%s.high
-  return {tick,report,retune(next:Sweep){s=next},notes:s.notes,drive:(direction:1|-1|0)=>{load.torque=rated*direction}}
+  return {tick,report,context:(held:boolean)=>({state,load,held}),retune(next:Sweep){s=next},notes:s.notes,drive:(direction:1|-1|0)=>{load.torque=rated*direction}}
 }

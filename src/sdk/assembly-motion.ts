@@ -73,4 +73,6 @@ function request(worker:Worker,signal:AbortSignal,data:object,review:(r:Review)=
 }
 
 export {strokeFields,strokeValues,strokeTargets,circuitFields,circuit} from './linkage/stroke-fields'
-export {moveStrokes,exampleCircuit,type Circuit} from './linkage/travel'
+export {moveStrokes,exampleCircuit,pressureLimit,type DriveContext,type Circuit} from './linkage/travel'
+export {bladeModel,bladeLoads,type BladeInput,type BladeModel} from './linkage/blades'
+export {buildContact,outerBody,testStop,clearance,type ContactMap,type StopBall} from './linkage/impact'

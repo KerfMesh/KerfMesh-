@@ -68,3 +68,14 @@ test('reject an unreachable intermediate even when both endpoints close',()=>{
  }
  assert.throws(()=>reactions(p,bodies,[0,0,0]),/cannot close/)
 })
+
+import {pressureLimit} from '../src/sdk/linkage/travel'
+test('differential cutoff checks loaded leg, piston size, disabled mode and unknown reactions',()=>{
+ const context={load,state:{q:0,speed:2},held:true}
+ const c={areaMm2:200,flowMlS:1,pressureBar:1}
+ assert.match(pressureLimit(study,c,context)!,/cutoff on B/)
+ assert.equal(pressureLimit(study,{...c,areaMm2:201},context),undefined)
+ assert.equal(pressureLimit(study,{...c,pressureBar:0},context),undefined)
+ assert.throws(()=>pressureLimit(study,c,{...context,load:{...load,force:[1,0,0]}}),/unavailable/)
+ assert.throws(()=>pressureLimit(study,{...c,pressureBar:-1},context),/Invalid/)
+})

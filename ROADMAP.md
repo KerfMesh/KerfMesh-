@@ -1,11 +1,12 @@
 # KerfMesh roadmap
 
+- [x] v122 · [Sampled convex contact, actuator cutoff and axial blade loads](src/sdk/SPEC.md#contact-and-rotor-loads--v122).
 - [x] v121 · [Flow-limited strokes and individual actuator loads](src/sdk/SPEC.md#flow-limited-actuator-travel--v121), plus optional shaft friction, quadratic drag and a [64-part sample](src/addins/motion/SPEC.md#rotor-sample).
 - [x] v120 · [Three independent stroke settings](src/sdk/SPEC.md#three-actuator-swashplate--v120) on recognized spatial swashplates in Viewer and Motion Lab.
 - [x] v119 · [Drive supported STEP mechanisms in the 3D Viewer](src/viewer/SPEC.md#step-linkage-playback) with automatic linkage recognition, motor torque, gravity and a reusable path.
 - [ ] E8/E9 · Confirm drive and ground when several mechanisms fit. Distinguish fasteners and bearings and allow corrections to inferred constraints.
 - [ ] E8/E9 · Model pressure saturation, stalling and valve dynamics using measured actuator characteristics. Test joint limits, branch changes, overconstraint and loss of closure.
-- [ ] E9 · Validate loads against measured motor, friction and mass data. Add reaction forces, contact and optional aerodynamic models with independent benchmarks.
+- [ ] E9 · Validate loads against measured motor, friction and mass data. Validate multi-contact during stroke travel, hydraulic transients and blade polar data with independent benchmarks.
 - [ ] E9 · Profile dense assembly playback and cold loading on physical Android devices. Compare frame pacing, energy use and retained memory with the static Viewer.
 
 - [x] v118 · [STEP Motion Lab](src/addins/motion/SPEC.md) · infer joint candidates, close supported loops and drive with gravity, forces and torque.

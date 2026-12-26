@@ -17,7 +17,7 @@
   <div class="angles">{#each data.angles as a}<b>{a.toFixed(1)}°</b>{/each}</div>
   {#if linked.controls}
     <p>Each grip turns with the shaft. Signs show pitch change from the imported pose.</p>
-    <ActuatorControls {studio} {linked} update={player.retune} forces={data.reactions}/>{/if}
+    <ActuatorControls {studio} {linked} context={()=>player.context(motor)} update={player.retune} forces={data.reactions}/>{/if}
   <details>
     <summary>Simulation assumptions</summary>
     <p>Example motor and damping. Uses assembly gravity and material densities at opening. Unassigned parts use 2,700 kg/m³.</p>

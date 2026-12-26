@@ -19,6 +19,7 @@ function prepare({parts,index}:Request){
 function send(study:ReturnType<typeof sweep>){
  const transfer=[study.transforms.buffer,study.values.buffer]
  if(study.grid)transfer.push(study.grid.values.buffer as ArrayBuffer)
+ if(study.grid?.pitch)transfer.push(study.grid.pitch.buffer as ArrayBuffer)
  self.postMessage({study},{transfer})
 }
 let cached:ReturnType<typeof prepare>|undefined

@@ -1,11 +1,11 @@
 <script lang="ts">
  import {onMount,untrack} from 'svelte'
  import type {Changes,Studio} from '../sdk/studio'
- import type {Sweep} from '../sdk/assembly-motion'
+ import type {Sweep,DriveContext} from '../sdk/assembly-motion'
  import Strokes from '../sdk/ui/Strokes.svelte'
  import type {AssemblyPreview} from './assembly-preview.svelte'
  import {propertySources} from './registered'
- let {studio,linked,update,forces}:{forces?:number[];studio?:Studio;linked:AssemblyPreview;update:(next:Sweep)=>void}=$props()
+ let {studio,linked,update,forces,context}:{context:()=>DriveContext;forces?:number[];studio?:Studio;linked:AssemblyPreview;update:(next:Sweep)=>void}=$props()
  const api=untrack(()=>linked.api)
  const prefix=untrack(()=>studio?.instance??'viewer')
  let config=$state.raw<Changes>(untrack(()=>({...api.exampleCircuit,...api.strokeValues(linked.controls!.strokes)})))
@@ -47,4 +47,4 @@
  })
 </script>
 <Strokes controls={linked.controls!} {config} {prefix} {set} busy={linked.adjusting} problem={linked.problem}
- {forces} progress={linked.travel} solve={values=>linked.adjust(values,api.circuit(config),update)}/>
+ {forces} progress={linked.travel} solve={values=>linked.adjust(values,api.circuit(config),update,context)}/>

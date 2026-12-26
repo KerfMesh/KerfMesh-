@@ -1,5 +1,5 @@
 import type {Axis,BRepSession,JointPose,MotionStudy,Vector3SI} from '../sdk'
-import type {Sweep,RotaryDrive,Strokes,Circuit} from '../sdk/assembly-motion'
+import type {Sweep,RotaryDrive,Strokes,Circuit,DriveContext} from '../sdk/assembly-motion'
 
 type SDK = typeof import('../sdk/assembly-motion')
 type Suggest = (driver:string,axis?:Axis)=>void
@@ -38,7 +38,7 @@ export class AssemblyPreview {
   get controls(){return this.sweep?.controls}
   get session(){return this.model}
   get api(){return this.sdk!}
-  async adjust(strokes:Strokes,circuit:Circuit,update:(s:Sweep)=>void){
+  async adjust(strokes:Strokes,circuit:Circuit,update:(s:Sweep)=>void,context:()=>DriveContext){
     const signal=this.controller?.signal,s=this.sweep
     if(!signal||!s?.controls||this.adjusting)return
     this.problem=''
@@ -47,9 +47,12 @@ export class AssemblyPreview {
       const model=this.model!,revision=model.physics.snapshot().revision
       if(sameSettings(s,strokes))return
       const {sweep}=await solve(this.api,model,signal,this.order[s.driver],strokes,s.controls.strokes)
-      await this.api.moveStrokes(s,sweep,signal,circuit,next=>{this.sweep=next;update(next)})
+      const result=await this.api.moveStrokes(s,sweep,signal,circuit,next=>{this.sweep=next;update(next)},{
+        context,lock:async held=>(await solve(this.api,model,signal,this.order[s.driver],held.controls!.strokes)).sweep
+      })
+      this.problem=result.problem??''
       signal.throwIfAborted()
-      solved.set(model,{sweep,revision,parts:model.parts,automatic:false})
+      solved.set(model,{sweep:result.study,revision,parts:model.parts,automatic:false})
     }catch(e){
       if(!signal.aborted)this.problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
     }finally{if(!signal.aborted)this.adjusting=false}

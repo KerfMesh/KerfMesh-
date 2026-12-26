@@ -50,7 +50,10 @@
     <div class="stroke-title"><span>{'ABC'[i]}</span><span>{Number(force.toPrecision(3))}</span><span>{Number((10*force/Number(config.areaMm2)).toPrecision(3))}</span></div>
    {/each}
   {:else}<p>Remove the external force to estimate leg loads.</p>{/if}
-  <small>Example settings. Ideal piston force and pressure difference. Positive means extension. No pressure cap or leakage. Shaft pause holds its angle during travel.</small>
+  {#if forces&&Number(config.pressureBar)>0&&forces.some(f=>Math.abs(f)*10/Number(config.areaMm2)>Number(config.pressureBar))}
+   <p role="alert">Holding demand exceeds the pressure limit. Strokes remain locked.</p>
+  {/if}
+  <small>Example settings. Ideal piston force and pressure difference. Positive means extension. Limit 0 disables the cutoff. An overload locks all three strokes. No leakage model. Shaft pause holds its angle during travel.</small>
  </details>
  {#if problem}<p role="alert">{problem}</p>{/if}
 </div>

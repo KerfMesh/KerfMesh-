@@ -8,8 +8,9 @@ import type {Body} from './sweep'
 import {intermediate,type Grid} from './travel-data'
 
 type Matrices=Matrix4[]
-function frame(plan:MechanismPlan,q:number){
+function frame(plan:MechanismPlan,q:number,pitch?:Float32Array){
  const f=plan.solve(q)
+ if(pitch) pitch.set(f.angles)
  if(!(f.error<1e-6))throw Error('An intermediate linkage cannot close.')
  for(const {id,move} of plan.fixed??[])f.moves[id]=move
  return f.moves
@@ -73,9 +74,9 @@ function neighborhood(plan:MechanismPlan,from:Strokes,to:Strokes,u:number,held:b
  const b=held?a:at(u+step),c=held?a:at(u+step*2)
  return {a,b,c,legs,step,held}
 }
-function node(bodies:Material,near:ReturnType<typeof neighborhood>,q:number){
+function node(bodies:Material,near:ReturnType<typeof neighborhood>,q:number,pitch:Float32Array){
  const {a,b,c,legs,step:h,held}=near
- const at=frame(a,q),left=frame(a,q-dq),right=frame(a,q+dq)
+ const at=frame(a,q,pitch),left=frame(a,q-dq),right=frame(a,q+dq)
  const d=(frames:Matrices[],scale:number[],den:number)=>derivative(bodies,frames,scale.map(x=>x/den))
  const shaft=d([right,left],[1,-1],2*dq)
  const curvature=d([right,at,left],[1,-2,1],dq*dq)
@@ -108,11 +109,12 @@ export function reactions(plan:MechanismPlan,bodies:Body[],from:Strokes):Grid{
  const to=plan.controls!.strokes
  const count=48,steps=from.every((v,i)=>v===to[i])?0:8
  const values=new Float64Array((steps+1)*count*32),parts=material(bodies)
+ const n=plan.followers.length,pitch=new Float32Array((steps+1)*count*n)
  const prior:Matrices[]=[]
  for(let i=0;i<=steps;i++){
   const near=neighborhood(plan,from,to,steps?i/steps:1,!steps)
   for(let j=0;j<count;j++){
-   const {rows,at}=node(parts,near,j*2*Math.PI/count)
+   const {rows,at}=node(parts,near,j*2*Math.PI/count,pitch.subarray((i*count+j)*n,(i*count+j+1)*n))
    if(i)continuous(prior[j],at)
    if(j)continuous(prior[j-1],at)
    prior[j]=at
@@ -121,5 +123,5 @@ export function reactions(plan:MechanismPlan,bodies:Body[],from:Strokes):Grid{
   continuous(prior[count-1],prior[0])
  }
  if(!values.every(Number.isFinite))throw Error('Invalid actuator response.')
- return {steps,count,values,from,to}
+ return {steps,count,values,from,to,pitch}
 }

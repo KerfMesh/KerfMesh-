@@ -10,6 +10,12 @@ Press **Run** and **Follow driver** to see grip pitch relative to the rotating h
 
 Run the packaged Motion Lab browser test with `KM_ROTOR=1` for the sample and moving reset, along with the existing four-bar test.
 
+## Contact and loads
+
+In the rotor example, open **Dynamic contact** at the initial angle and press **Arm contact**. Run to strike the red test sphere. Set restitution to 0.35, reset, arm again and run to see rebound. An alternative target is another assembly occurrence. The stop location is a percentage of the full solved path. Contact applies to playback of one selected convex pair at fixed cylinder lengths. Clear contact before adjusting strokes.
+
+In **Hydraulics & forces**, set the pressure limit above zero to enable the shared cutoff. An overload locks all legs. Raise the limit or change loads before trying a new command. **Blade aerodynamics** enables axial flow for recognized rotors. Radius, root fraction, chord, pitch, air density and inflow are examples. Check the [model assumptions](../../sdk/SPEC.md#contact-and-rotor-loads--v122). Run the packaged test with KM_ROTOR=1 and KM_LOADS=1 to exercise these options.
+
 ## What to check
 
 1. Review the inferred study and the driver and reference occurrence numbers. A pin candidate can also be a fastener. When offered a choice, select the appropriate driven and held sides. Numbering is one-based in the UI. Driver and reference parts may belong to rigid groups.
@@ -21,7 +27,7 @@ Run the packaged Motion Lab browser test with `KM_ROTOR=1` for the sample and mo
 
 The [shared SDK](../../sdk/assembly-motion.ts) proposes rigid patterns, hinges, slides and a one-axis slice of a ball joint. It can close parallel four-bar loops, slider cranks with cylindrical guides, and inclined drive rings with a scissor arm, paired spherical rod ends and radial grip bearings in grouped subassemblies. When all three lower actuators are recognized, enter A, B and C changes in mm and press Set strokes. Zero restores imported lengths. The [solver](../../sdk/SPEC.md#flow-limited-actuator-travel--v121) moves the cylinders together with smooth starts and stops while the shaft turns or holds its pose. Open Hydraulics & forces for the assumed flow, effective area and ideal pressure demands. Remove externally applied point forces to view leg reactions. Set the optional shaft friction and quadratic drag coefficients only when known. Otherwise the imported controls remain fixed. The classifier uses geometry and assembly ancestry, independent of filenames. It does not recover design intent from topology alone. The single-pair option moves just that joint and rigid grouping. Other constraints may be violated in this diagnostic mode.
 
-Limits are 25 MiB, 256 parts, 10,000 faces and one million display triangles. More than 4,096 contact candidates stops the study. The first 64 planar loops and first 256 directed individual connections are offered. Local interpretation is deliberately bounded. Unrecognized or non-closing systems, disconnected branches, linkage singularities, gear teeth, helical pairs, contact, motion stops, flexible bodies, pressure-driven hydraulic dynamics and aerodynamic loads require additional models. Example loads are for exploration only.
+Limits are 25 MiB, 256 parts, 10,000 faces and one million display triangles. More than 4,096 contact candidates stops the study. The first 64 planar loops and first 256 directed individual connections are offered. Local interpretation is deliberately bounded. Unrecognized or non-closing systems, disconnected branches, linkage singularities, gear teeth, helical pairs, simultaneous multi-part contact, flexible bodies, pressure-driven hydraulic dynamics and unsteady aerodynamics require additional models. Example loads are for exploration only.
 
 ## Reproduction
 

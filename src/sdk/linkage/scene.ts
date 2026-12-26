@@ -1,4 +1,4 @@
-import {Box3,BufferAttribute,BufferGeometry,Color,DirectionalLight,HemisphereLight,Matrix4,Mesh,MeshPhongMaterial,OrthographicCamera,Scene,Vector3,WebGLRenderer} from 'three'
+import {IcosahedronGeometry,Box3,BufferAttribute,BufferGeometry,Color,DirectionalLight,HemisphereLight,Matrix4,Mesh,MeshPhongMaterial,OrthographicCamera,Scene,Vector3,WebGLRenderer} from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import type {TessellatedPart} from '../kernel'
 import type {Sweep} from './sweep'
@@ -63,12 +63,26 @@ export function motionScene(canvas:HTMLCanvasElement,parts:readonly TessellatedP
    m.visible=!solo||s.members.includes(i)
   })
  }
+ let marker:Mesh<IcosahedronGeometry,MeshPhongMaterial>|undefined
+ function fixture(ball?:import('./impact').StopBall){
+  if(!ball&&!marker?.visible)return
+  if(!ball){if(marker)marker.visible=false}
+  else{
+   if(!marker){
+    marker=new Mesh(new IcosahedronGeometry(1,2),new MeshPhongMaterial({color:0xf06261}))
+    scene.add(marker)
+   }
+   marker.visible=true;marker.position.set(...ball.center);marker.scale.setScalar(ball.radius)
+  }
+  redraw()
+ }
  function dispose(){
+  marker?.geometry.dispose();marker?.material.dispose()
   observer.disconnect();control.dispose()
   for(const m of meshes){m.geometry.dispose();m.material.dispose()}
   renderer.dispose()
  }
  const observer=new ResizeObserver(resize);observer.observe(canvas)
  home();control.addEventListener('change',redraw)
- return {draw,style,home,dispose,software:!context}
+ return {draw,style,home,fixture,dispose,software:!context}
 }

@@ -333,3 +333,27 @@ Only the reduced geometric frames and offsets cross the worker boundary for live
 Motion Lab supports smooth dry friction T tanh(ω / 0.05) and aggregate drag kω|ω| on rotating shafts. Both coefficients default to zero. The torque of an offset external force during travel uses interpolation between the two endpoint studies. Omit leg reactions under a nonzero external force. Contact, individual bearing reactions, aerodynamic lift and hardware calibration remain open.
 
 [Analytic tests](../../tests/travel.test.ts) compare a translating and rotating rigid body with a sinusoidal lift against independent force and torque equations, check flow limits and signs, and reject an impossible intermediate setting.
+
+## Contact and rotor loads · v122
+
+Use the on-demand [assembly motion API](assembly-motion.ts). Examples are exploratory and keep imported geometry unchanged. Earlier v121 exclusions are superseded within the following limits.
+
+### Dynamic contact
+
+Call buildContact with the current Sweep, STEP parts, a moving occurrence, another occurrence or a world-fixed sphere, restitution in [0, 1], and an abort signal. testStop places a sphere on a selected occurrence's sampled centre-of-mass path. The dedicated worker loads Rapier on request, builds two convex colliders or a hull and ball, measures signed gaps using placed transforms and releases the world. It copies only the selected meshes and pose tracks. One gap per sample costs 5,768 bytes for 721 rotary poses. The worker terminates on completion, cancellation or a 30 s timeout.
+
+Attach the returned map to Load.contact. advance checks every traversed gap interval, including a wrapped or reversed path. Piecewise linear interpolation gives the first entry coordinate. At impact the one independent velocity becomes −e times the incoming velocity. The normal impulse magnitude in N·s is generalized inertia times the absolute velocity change divided by the absolute gap derivative. Squared incoming speed is interpolated over the substep displacement. Contact ends that substep at the boundary. Rebound starts on the next step. Zero restitution pauses the drive and allows reversal. This is a normal impulse, without sustained support force, friction or deformation.
+
+Build a fresh map after any path change. Active maps and cylinder travel are mutually exclusive. Manual position inspection can scrub into interference and restarting there fails closed. One selected convex pair cannot establish whole-assembly clearance. Cavities may be filled, and contacts wholly between samples may be missed. Nominal rotary spacing is 0.5°, linear spacing is one hundredth of study travel.
+
+### Actuator pressure
+
+Circuit.pressureBar is a common differential limit in bar. Zero keeps v121 behavior. For a positive limit, supply a drive context and a lock callback that solves a new fixed path from the last accepted lengths. Both directions use the same effective area. Each flow-controlled update checks the three absolute demands every 1/240 simulated second or less, holding the most recent shaft state over the display interval. An overload stops the coordinated stroke at the previous accepted pose. The alarm names the limiting leg and reports required and available bar. A locked shaft still requires holding pressure. A separate mechanical lock is assumed when holding demand exceeds the limit. Unknown reactions under point loads block limited travel. This cutoff does not solve valves, fluid compressibility, leakage or pressure transients.
+
+### Blade elements
+
+Configure bladeModel once per blade setup and supply Load.blades. Each recognized grip carries one virtual constant-chord blade with collective pitch plus its solved local change. Eight midpoint strips use tangential speed |ω|r and axial speed λ|ω|R. Incidence is pitch minus inflow angle. Lift coefficient is 2πα clipped to ±1.2. Drag coefficient is 0.012 plus CL² divided by π times 0.8 times span-to-chord ratio. Both use local dynamic pressure and strip area. Project lift and drag onto the shaft and tangent, integrating the latter with its radius. Signed torque feeds the drive acceleration and thereby the inertial part of cylinder reactions. Axial thrust acts through the fixed head and is reported separately. No blade pitch moment, added blade inertia, wake feedback or structural bending is included.
+
+For fixed inflow ratio each strip is piecewise quadratic in pitch between lift caps. Cache the summed coefficients and scale by speed squared during integration. The traveling rotor uses a worker pitch table at the existing angular and stroke nodes, adding 6,912 bytes for four grips over nine stroke stations. Reverse motion assumes mirrored blade sections. These illustrative coefficients require actual blade and flow data for calibration. Capped lift is a warning, not a post-stall model.
+
+[Contact and rotor tests](../../tests/contact-rotor.test.ts) cover impulse, reversal, two moving hulls, a fixed sphere, analytical strip integrals and direct quadrature. See [NASA drag equations](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-coefficient/) and [Aircraft Engine Design lecture material on propellers](https://mae-nas.eng.usu.edu/MAE_6530_Web/subpages/Fundamentals%20of%20Aircraft%20and%20Rocket%20Propulsion.pdf#page=305) for background.

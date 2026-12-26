@@ -2,6 +2,16 @@
 
 ## Main branch
 
+### v122 · Contact, pressure cutoff and blade loads
+
+E8 and E9 remain partial. The [shared assembly motion SDK](src/sdk/SPEC.md#contact-and-rotor-loads--v122) now resolves a normal impact along a constrained path, checks cylinder pressure during travel and feeds blade drag and lift torque into shaft dynamics. Viewer and Motion Lab expose the optional pressure limit. Motion Lab also exposes blade elements and a selected contact pair or test stop. New inputs use INPUT-01. Existing settings keep the new loads and limit off. The hosted assembly-motion module is 17.09 kB gzip and the separate Rapier worker starts only on arming. No new dependency.
+
+66 focused tests, both builds and SDK smoke passed. The packaged Motion Lab test covered four-bar motion, the 64-part Kestrel, axial flow, mobile layout, lazy contact worker activation and impact pause. Viewer pressure checks passed on the private 93-part rotor. On both rotor sweeps a synthetic mid-stroke overload held the three actuators at +0.446, −0.297 and +0.297 mm and travel resumed after unloading. A 10 mm test stop with restitution 0.35 reversed the shaft near 36.3° and 37.4° respectively. No private geometry is distributed.
+
+On the 93-part sweep, 6,000 interleaved samples per variant with eight 1/240 s substeps, reactions and pose sampling gave median / p95 / p99 in ms of 0.032 / 0.705 / 3.235 for v121, 0.028 / 0.470 / 2.797 for v122 defaults and 0.034 / 0.659 / 3.504 with blade elements and armed clear contact. One pair scan including engine setup took 83 ms and the gap table used 5,768 bytes. These measurements exclude rendering and do not establish mobile frame rates. The enabled features add some tail cost.
+
+Contact is one sampled convex pair at fixed cylinder strokes. Concavities, sustained friction and sub-sample impacts remain open. Pressure cutoff assumes a mechanical hold and does not solve fluid transients. Virtual blade dimensions and aerodynamic coefficients are illustrative. Measured calibration, wake interaction and added blade inertia remain open.
+
 ### v121 · Continuous three-leg swashplate travel
 
 E8 and E9 remain partial. [Viewer and Motion Lab](src/sdk/SPEC.md#flow-limited-actuator-travel--v121) now use a constrained travel profile and a worker table for shaft response and individual actuator force and pressure estimates. Controls use INPUT-01 and default to 200 mm² and 1 mL/s per cylinder. Optional friction and aggregate air drag in Motion Lab default to zero. The table adds 108 KiB per transition. The on-demand hosted assembly-motion module is 14.43 kB gzip. No dependency was added.

@@ -59,3 +59,7 @@
 .ml-start a{color:var(--green);line-height:2.5;text-underline-offset:3px}
 .ml-demo{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:#ecf5f3}
 .ml-demo button{width:100%}
+.ml-physics .ml-fields,.ml-physics .ml-grid{margin:8px 0 12px}
+.ml-physics .ml-fields label{font-size:14px}
+.ml-tools-row{display:flex;gap:10px;align-items:center;margin:10px 0}
+.ml-physics summary{font-weight:600;cursor:pointer}
