@@ -125,7 +125,9 @@
     const index=(r:typeof rows[number])=>catalog.recent.indexOf(r.provider.id+'/'+r.item.id)
     return filter==='Recent'?rows.sort((a,b)=>index(a)-index(b)):rows
   })
+  const primary=new Set(['kerfmesh.motion','kerfmesh.interior','kerfmesh.duct'])
   const apps=$derived.by(()=>{void suite.version;return suite.packages.map(p=>p.meta).filter(m=>
+    (filter||category||query||primary.has(m.id)||active?.meta===m)&&
     (!category||m.category===category)&&(!filter||(filter==='Available'?!m.builtin:filter==='Running'?[...suite.sessions.values()].some(s=>s.meta===m):!m.planned))&&[m.name,m.category,m.description,m.publisher].join(' ').toLowerCase().includes(query.trim().toLowerCase()))})
   const favoriteKey=$derived('km.favorites.'+suite.active)
   $effect(()=>{
@@ -184,7 +186,8 @@
           e.currentTarget.value=''
           if(f)void suite.openProject(f)
         }}/>
-        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder"/><Icon name="folder" size={16}/>Open project</button>
+        <a href="/">KerfMesh home</a>
+        <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder" size={16}/>Open project</button>
         <small role="status">{suite.busy?'Opening…':'Opens in a new workspace'}</small>
       </div>
       {#await import('./Recovery.svelte') then recovery}
@@ -216,7 +219,7 @@
       {/if}
       </details>
       <div class="tabs filters">
-        {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}
+        {#each ['','All apps','Running'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'Featured'}</button>{/each}
       </div>
       <details class="more"><summary>Category{category?' · '+category:''}</summary>
       <div class="tabs" aria-label="App categories">

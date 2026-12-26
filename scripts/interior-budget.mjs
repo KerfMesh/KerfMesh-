@@ -28,6 +28,8 @@ function visit(file){
  }
 }
 visit(start)
+// The portal routes to either the website or the workspace bundle.
+visit(chunk('studio'))
 visit(entry)
 for(const f of files.filter(f=>f.startsWith('entry-')&&source(f).includes(entry)))visit(f)
 const bytes=f=>Buffer.byteLength(source(f))

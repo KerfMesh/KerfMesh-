@@ -37,6 +37,21 @@
   const profile=hosted?mount(Profile,{target}):undefined
   return ()=>{disposed=true;ask=undefined;opening=false;assistant=undefined;agentError='';if(profile)void unmount(profile)}
  })
+ // Wait for the selected add-in to bind a real document before opening a deep link.
+ const launch=new URLSearchParams(location.search)
+ let requested=launch.get('assistant')==='1'
+ const bound=$derived.by(()=>{
+  void suite.version
+  const session=suite.sessions.get(suite.active)
+  return session?.studio.inputs
+ })
+ const canAsk=$derived(!!bound&&bound.schema().fields.length>0)
+ $effect(()=>{
+  if(requested&&ask&&canAsk&&suite.active===launch.get('app')&&!suite.busy&&!suite.page){
+   requested=false
+   void ask()
+  }
+ })
  const paused=$derived.by(()=>{
   void suite.version
   return suite.sessions.get(suite.active)?.studio.recovery?.paused
@@ -90,7 +105,7 @@
   Recovery paused · Review
  </button></aside>
 {/if}
-{#if ask&&!suite.page&&!suite.busy}
+{#if ask&&canAsk&&!suite.page&&!suite.busy}
  <button class="kmLaunch" aria-label="KerfMesh Assistant" title="KerfMesh Assistant" aria-haspopup="dialog"
   aria-expanded={!!assistant} bind:this={launcher} disabled={opening} onclick={ask}>
   <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

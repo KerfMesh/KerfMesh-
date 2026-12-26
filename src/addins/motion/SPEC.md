@@ -34,3 +34,9 @@ Limits are 25 MiB, 256 parts, 10,000 faces and one million display triangles. Mo
 The original [four-bar fixture](../../../public/step/four-bar.step) was generated using Open CASCADE from extruded 14 mm wide links with 6 mm bores. Pivot distances are 25, 100, 65 and 100 mm. The crank starts at 90° relative to ground. This fixture contains no customer CAD.
 
 Run the [unit cases](../../../tests/assembly-motion.test.ts) and build the hosted app. [Browser checks](../../../tests/motion_lab.py) use KM_OCCT pointing to the pinned engine distribution, CHROMIUM and optionally KM_CLIENT pointing to the built client. Set KM_CPU to exercise the software renderer. KM_STEP enables a second local assembly. KM_CHECK_SWASH checks the specific private reference geometry. Do not include that STEP, its meshes or screenshots in distribution.
+
+## Design assistant · v126
+
+The [Motion Lab vocabulary](agent.ts) loads through the platform agent loader. Open a solved study or launch the [Kestrel sample](https://kerfmesh.ideallily8192.chatgpt.site/?app=kerfmesh.motion&sample=rotor&assistant=1). The assistant uses the active study binding. Changing workspaces or replacing the binding invalidates old proposals. Design summary reads moving part count, driver, drive, gravity, density and the blade mode when available.
+
+Try “Increase damping by 10%”, “Gravity off” or “Force Y -5 N”. Drive uses N for sliders and N·m for rotary motion. Review proposals before applying them. The local command path works without a provider. Hosted cloud translation requires a configured provider and an authorized session. Loading a file, running the simulation, arming contact and solving strokes remain explicit controls. The sample settings illustrate model behavior. Engineering validation requires measured inputs.

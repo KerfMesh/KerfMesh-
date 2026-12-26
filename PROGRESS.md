@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v126 · Platform website and three featured workspaces
+
+The [public entry](src/portal.ts) loads a dedicated [homepage](src/platform-home/home.ts) or the existing studio on demand. Motion Lab, Interior Designer and Duct Planner get direct links, feature navigation and assistant entry points. Apps → All apps retains the other packages. Midnight, Light and Graphite apply to the website. The original Kestrel STEP study supplies 36 sampled poses for a pausable 3D GIF. Private STEP geometry stays out of the release.
+
+[Motion Lab](src/addins/motion/SPEC.md#design-assistant--v126) now supports the shared local assistant, command previews, history, undo, redo and optional authenticated provider translation. E1, E8, E16 and E22 remain partial. The maturity gates are unchanged.
+
+74 focused tests, both builds and SDK smoke passed. The Interior entry measured 29,141 bytes gzip. Its initial JS graph including the portal and studio measured 76,319 bytes gzip against 77,824 allowed. Desktop preview opened all 64 Kestrel parts with 52 moving and applied a reviewed damping change from 0.0176 to 0.01936 N·m·s/rad. Checked the homepage at 320 and 390 CSS pixels and switched between dark and light. Provider execution, physical phone trials and the scheduled regression remain separate checks.
+
 ### v125 · P0 recovery after interruptions
 
 [Check 05](MATURITY.md) remains open. [Workspace recovery](src/sdk/SPEC.md#cross-tab-recovery--v125) checks active checkpoints on storage notifications, return to the foreground and page restore. A changed, missing or inaccessible copy pauses writes. An unavailable hosted session also pauses updates. The workspace shows a review action before another edit. Apps → Device recovery shows the last local update and offers an authorized retry, separate slot or current download. A failed separate save preserves the old retry target. E1, E2, E13 and E16 remain partial.

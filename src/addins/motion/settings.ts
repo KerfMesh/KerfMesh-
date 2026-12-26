@@ -54,6 +54,14 @@ export function bind(studio:Studio,document:string,review:Review,s:Sweep|undefin
  function select(i:number){if(history[i]){index=i;revision++;update(history[i]);studio.changed()}}
  const source:Binding={
   document,revision:()=>revision,fields:()=>fields.map(f=>({...f,target:document,path:['Motion Lab',...f.path]})),
+  summary:changes=>{
+   if(!s)return [['Study','Select a motion study first']]
+   const values={...history[index],...changes}
+   return [['Moving parts',s.members.length+' of '+n],['Driver','Part '+(s.driver+1)],
+    [s.slide?'Axial force':'Drive torque',values.drive+(s.slide?' N':' N·m')],
+    ['Gravity',String(values.gravity)],['Density',values.density+' kg/m³'],
+    ...(s.geometry?[['Blade model',String(values.airMode)] as [string,string]]:[])]
+  },
   read:id=>history[index][id],locate:id=>{
    const input=window.document.getElementById(studio.instance+'-'+id)
    const panel=input?.closest('details')

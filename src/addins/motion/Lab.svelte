@@ -164,7 +164,7 @@
 </script>
 
 <div class="motion-lab">
- <div class="ml-bar">
+ <div class="ml-bar" data-km-toolbar>
   <button onclick={()=>studio.open('Apps')} aria-label="Apps and add-ins"><Icon name="Apps"/></button>
   <strong>Motion Lab</strong><span class="ml-file">{name}</span>
   {#if busy}<button onclick={clear}>Cancel</button>{:else}
@@ -274,6 +274,10 @@
       <small>One convex pair at fixed strokes. A red test stop sits on the chosen part’s mass-centre path. Restitution 0 stops on impact. Pose sampling can miss thin contacts.</small>
      </details>
      <h3>Drive and gravity</h3>
+     <div class="ml-tools-row">
+      <button disabled={adjusting||checking} onclick={()=>studio.inputs?.undo()}><Icon name="undo" size={16}/>Undo</button>
+      <button disabled={adjusting||checking} onclick={()=>studio.inputs?.redo()}><Icon name="redo" size={16}/>Redo</button>
+     </div>
      <div class="ml-fields">
       <Fields fields={settings(study)} {config} {label} {set} {id}/>
       <button onclick={()=>set({drive:0,fx:0,fy:0,fz:0})}>Coast</button>

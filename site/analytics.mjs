@@ -1,5 +1,5 @@
 export const applications=new Map(Object.entries({
- 'kerfmesh.interior':'Interior Designer','kerfmesh.viewer':'Viewer','kerfmesh.drawing':'Drawing',
+ 'kerfmesh.motion':'Motion Lab','kerfmesh.interior':'Interior Designer','kerfmesh.viewer':'Viewer','kerfmesh.drawing':'Drawing',
  'kerfmesh.home':'Home Designer','kerfmesh.assembly':'Assembly Lab','kerfmesh.beam':'Beam Lab',
  'kerfmesh.cabinet':'Cabinet Studio','kerfmesh.climate':'Climate Lab','kerfmesh.duct':'Duct Planner',
  'kerfmesh.layout':'Layout Lab','kerfmesh.services':'Room Services','kerfmesh.sketch':'Sketch Workshop'

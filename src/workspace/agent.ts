@@ -6,12 +6,13 @@ const synonyms:Record<string,string>={feet:'ft',foot:'ft',inches:'in',inch:'in',
  degrees:'°',degree:'°',deg:'°',percent:'%',inr:'₹',rs:'₹',rupees:'₹','m3/h':'m³/h'}
 export function convert(v:number,source:string,target:string){
  const u=synonyms[source]??source
+ if(u===target.toLowerCase()||u==='nm'&&target==='N·m')return v
  if(!u||u===target)return v
  if(scale[u]&&scale[target])return Number((v*scale[u]/scale[target]).toFixed(6))
  throw Error('Use '+target+' for this field.')
 }
 export function numeric(v:string){
- const parts=v.match(/^(₹)?\s*(\d+(?:\.\d+)?|\.\d+)\s*([a-z°%³3/]+)?$/u)
+ const parts=v.match(/^(₹)?\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*([a-z°%³3/·²]+)?$/u)
  if(!parts||parts[1]&&parts[3])throw Error('Enter a number and its unit, for example 3 m.')
  return {number:Number(parts[2]),unit:parts[1]||parts[3]||''}
 }

@@ -6,6 +6,8 @@
 
 ## Engineering work
 
+- [x] v126 · [Platform homepage](site/README.md#platform-entry--v126) and [Motion Lab assistant](src/addins/motion/SPEC.md#design-assistant--v126). Retain existing workspaces, feature links and the P0 validation plan.
+
 - [x] v125 · [Cross-tab recovery, separate copies and interrupted process tests](src/sdk/SPEC.md#cross-tab-recovery--v125).
 - [ ] P0 05 · Repeat the interruption trials with signed-in planners on physical reference devices, including offline and storage limits.
 

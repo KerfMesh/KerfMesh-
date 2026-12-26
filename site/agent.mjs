@@ -3,6 +3,7 @@
 const agentLimit=10,siteLimit=150
 const cloudModel='@cf/openai/gpt-oss-20b'
 const agentSyntax={
+ 'kerfmesh.motion':'Commands for Motion Lab. Use drive in N·m for torque or N for axial force. Keep the requested unit. Force X, force Y, force Z in N. Density in kg/m³. Examples: "gravity off", "gravity -y", "drive 2 N·m", "force y -5 N", "collective 4 degrees".',
  'kerfmesh.duct':'Diameter, duct width, duct height, gauge, seam, hood length, hood depth and hood height in mm. Length and spacing in m. Airflow in m³/h. Waste in %. Examples: "length 8 m and diameter 250 mm", "rectangular duct 400 x 250 mm", "hood 2700 x 1200 x 450 mm", "round duct", "site drawing".',
  'kerfmesh.interior':'Room width, room depth, room height, door width, window width and sill height in m. Budget, delivery, installation and labor in INR. Discount, waste, contingency and tax in %. Examples: "room 6 x 5 m", "budget 150000", "rotate sofa 180 degrees", "sofa finish Linen", "show openings".'
 }

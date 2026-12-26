@@ -69,3 +69,10 @@ test('REST transport and explicitly enabled OpenAI use fixed hosts and separate 
  assert.equal((await (await ask('a',{provider:'OpenAI'})).json()).command,'diameter 450 mm')
  assert.deepEqual(sent,[['api.cloudflare.com','Bearer test-cf','error'],['api.openai.com','Bearer test-opt','error']])
 })
+test('Motion Lab uses the same gated provider with its own command vocabulary',async()=>{
+ const {ask,calls}=setup()
+ const request={app:'kerfmesh.motion',prompt:'turn gravity off'}
+ assert.equal((await ask('',request)).status,401)
+ assert.equal((await ask('motion-user',request)).status,200)
+ assert.match(JSON.stringify(calls),/Motion Lab/)
+})
