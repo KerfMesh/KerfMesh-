@@ -1,6 +1,6 @@
 # KerfMesh roadmap to 80% maturity
 
-**26 December 2026 · v123 · Early beta · Production on hold**
+**26 December 2026 · v124 · Early beta · Production on hold**
 
 The target is a controlled commercial pilot for Interior Designer and Duct Planner on the shared platform. Viewer and Motion Lab remain engineering previews. The previous 55% was a qualitative estimate. It has no test-by-test baseline. The score below starts with documented evidence and measures readiness for this pilot only. Track feature coverage separately in [35 epics](EPICS.md), [product priorities](PRIORITIES.md) and the [engineering checklist](ROADMAP.md).
 
@@ -19,8 +19,8 @@ Use the candidate commit, environment, dated result and reviewer for every decis
 | 03 | SDK | Automated quota, full-slot, stale generation, retry, duplicate notification, disabled access and current-download cases preserve the last valid project. | Verified · v123 [storage tests](tests/studio-recovery.test.ts) |
 | 04 | Build | Keep Interior entry ≤30 KiB gzip and its initial JS graph ≤76 KiB gzip. Keep recovery UI, catalog, physics worker and assistant panel off this path. Pass both builds and SDK smoke. | Verified · v123 [build limits](scripts/interior-budget.mjs) |
 | 05 | Platform QA | On each reference device interrupt each signed-in planner 10 times after an acknowledged checkpoint. Reopen in a fresh session with IDs, units, placements, quantities and prices intact. Test offline, quota exhaustion and two tabs. No silent overwrite. | Open · [device checks](https://kerfmesh.ideallily8192.chatgpt.site/checks/index.html) are a prerequisite |
-| 06 | Rendering | Run the 500-part 100k and 1M fixtures and the 10M rejection on each device. For 100k require median first draw ≤3 s and repeat p95 frame interval ≤50 ms. Record 1M limits, fallback, cancellation, picks and cold startup for both planners. No crash or lost edits. | Open · [test runner](tools/device/run.js) |
-| 07 | Runtime | Measure a 30-minute session cycling both planners and the rotor on each device. After warm-up, repeat 10 open/close cycles. No orphaned workers, tracks or canvases. After settling, retained heap growth ≤10% with comparable tooling. Investigate missing counters separately. | Open · [headless rehearsal](scripts/workspace-soak.mjs) |
+| 06 | Rendering | Run the 500-part 100k and 1M fixtures and the 10M rejection on each device. For 100k require median first draw ≤3 s and repeat p95 frame interval ≤50 ms. Record 1M limits, fallback, cancellation, picks and cold startup for both planners. No crash or lost edits. | Open · [CPU comparison](scripts/bench-opaque.mjs) and [device runner](tools/device/run.js). Physical frame pacing pending. |
+| 07 | Runtime | Measure a 30-minute session cycling both planners and the rotor on each device. After warm-up, repeat 10 open/close cycles. No orphaned workers, tracks or canvases. After settling, retained heap growth ≤10% with comparable tooling. Investigate missing counters separately. | Open · [assembly release check](tools/device/release.js) and [headless rehearsal](scripts/workspace-soak.mjs). Full device session pending. |
 | 08 | Mobile QA | Complete create, edit, undo, save, reopen and export in both planners on each device. Test background, rotation, soft keyboard, denied camera, pinch and touch cancellation. No blocked actions, clipped controls or accidental commits. | Open · [Interior](tests/interior_controls.py) and [Duct](tests/duct_controls.py) viewport tests cover part of this |
 
 ## P1 · Validate output with practitioners
@@ -58,3 +58,8 @@ Use the candidate commit, environment, dated result and reviewer for every decis
 4. **Every candidate.** Run focused tests and both builds, check the scheduled regression separately and compare retained memory, frame pacing and recovery outcomes against the last accepted candidate.
 
 **v123 evidence baseline · 4/20 verified (20 points), 4 P0 checks open.** This measures demonstrated checks under the new rubric. There is no historical trend yet. [Release evidence](PROGRESS.md) records the tested scope. Capture future results as date, commit, check ID, device, fixture, expected, observed, outcome, reviewer and evidence link.
+
+
+## v124 evidence update
+
+Checks 06 and 07 remain open. The [software comparison](PROGRESS.md) measures CPU draw time independently of presentation. The browser check now supports **Check memory · 10 cycles**. It performs a warm-up and then imports, renders and releases ten 500-part scenes. Save the report alongside the timed assembly trials. Inspect GPU counter increases and repeat the measurement under matching conditions. Missing readings, sampled heap deltas or a short clean run cannot establish the 30-minute retained-memory target. Follow [the device protocol](VALIDATION_V87.md) with the actual planners and rotor. The verified count stays at 4 of 20.

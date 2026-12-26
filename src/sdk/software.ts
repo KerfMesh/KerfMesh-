@@ -3,6 +3,7 @@ import type { BaseMap, Surface } from './texture'
 import { coverage, pixel } from './surface'
 import type { CapPaint } from './section-layer'
 import type { Stroke } from './display-mode'
+import {opaquePass,plain} from './opaque'
 import type { Part } from './document'
 
 function sample(map:BaseMap, uv:Float32Array, i:number, u:number, v:number) {
@@ -212,6 +213,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
   const a = new Vector3(), b = new Vector3(), c = new Vector3()
   const normal = new Vector3(), edge = new Vector3()
   const light = new Vector3(-0.45, 0.8, 0.55).normalize()
+  const opaque=opaquePass(light)
   const half = light.clone().add(new Vector3(0,0,1)).normalize()
   const proxies=new WeakMap<Float32Array,BufferAttribute>()
   const translation=new Matrix4()
@@ -285,7 +287,6 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       sorted.length = 0
       ctx.putImageData(image,0,0)
       return reduced
-
       function drawMesh(mesh:Mesh, target:ImageData, side:number, concealed=false) {
         if (Array.isArray(mesh.material) || !('color' in mesh.material)) return
         const material = mesh.material as import('./display-material').DisplayMaterial
@@ -301,8 +302,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
         const part = mesh.userData as Part
         const map = material.map ? part.appearance?.map : undefined
         modelView.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)
-        // Use the reduced stream only for small, unselected occurrences.
-        // The original geometry and world transform always remain pickable.
+        // Navigation proxies never replace the full geometry for picking.
         if (navigationSelection!==undefined && part.navigation && part.repeat &&
             mesh.name!==navigationSelection && !line && !cap && !cut && !side &&
             !map && !surface?.map && mesh.geometry.boundingBox) {
@@ -318,16 +318,16 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
             reduced++
           }
         }
+        if(plain(positions,modelView,line,cap,cut,side,map,surface))
+          return opaque(target,depth,positions.array as Float32Array,modelView,screen,rgb)
         for (let i = 0; i < positions.count; i += 3) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
           b.fromBufferAttribute(positions, i + 1).applyMatrix4(modelView)
           c.fromBufferAttribute(positions, i + 2).applyMatrix4(modelView)
-          const da = cap ? 0 : cut?.distanceToPoint(a) ?? 0
-          const db = cap ? 0 : cut?.distanceToPoint(b) ?? 0
-          const dc = cap ? 0 : cut?.distanceToPoint(c) ?? 0
-          if (da < 0 && db < 0 && dc < 0) continue
-          // Orthographic pixels are sampled at integer coordinates. Narrow
-          // projected triangles can miss every column or row even when tall.
+          const plane=cap?undefined:cut
+          const da=plane?.distanceToPoint(a)??0,db=plane?.distanceToPoint(b)??0,dc=plane?.distanceToPoint(c)??0
+          if (Math.max(da,db,dc)<0) continue
+          // Skip projections that miss every integer row or column.
           const s=screen.elements
           const ax=a.x*s[0]+s[12], bx=b.x*s[0]+s[12], cx=c.x*s[0]+s[12]
           if (Math.ceil(Math.min(ax,bx,cx))>Math.max(ax,bx,cx)) continue

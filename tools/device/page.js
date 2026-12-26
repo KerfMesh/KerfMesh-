@@ -1,6 +1,7 @@
 import {trackPlacement} from '../../src/sdk/drag'
 import {storageRoom} from '../../src/sdk/storage-room'
 import {run} from './run'
+import {describeRelease} from './release'
 
 const get=id=>document.getElementById(id)
 const report={format:'km.device-checks',version:1,browser:navigator.userAgent,cores:navigator.hardwareConcurrency,
@@ -22,10 +23,11 @@ function row(data){
  report.runs.unshift(data)
  report.runs.length=Math.min(report.runs.length,6)
  const article=document.createElement('article'),heading=document.createElement('h3')
- heading.textContent=data.triangles.toLocaleString()+' triangles · '+(data.backend??(data.error?'Incomplete':'Limit check'))
+ heading.textContent=(data.release?'Memory check · ':'')+data.triangles.toLocaleString()+' triangles · '+(data.backend??(data.error?'Incomplete':'Limit check'))
  article.append(heading)
  const note=document.createElement('p')
- if(data.passes){
+ if(data.release)note.textContent=describeRelease(data.release)
+ else if(data.passes){
   const [a,b]=data.passes
   note.textContent='First draw '+a.firstMs.toFixed(1)+' ms · repeat '+b.firstMs.toFixed(1)+' ms · repeat render p95 '+b.render.p95Ms.toFixed(1)+' ms. '+
    (data.submissionOnly?'CPU submission times exclude GPU execution.':'Software rendering times. ')+
@@ -94,7 +96,7 @@ for(const button of buttons)button.onclick=async()=>{
  if(count<10000000)get('preview').replaceChildren(canvas)
  status('Starting local import…')
  try{
-  const data=await run(canvas,count,task.signal,status)
+  const data=await run(canvas,count,task.signal,status,button.hasAttribute('data-release'))
   row(data)
   status(data.rejection?'Oversized import refused.':'Run complete. Review the measurements below.')
   if(data.backend)get('mode').textContent=data.backend+' · hardware acceleration unverified'

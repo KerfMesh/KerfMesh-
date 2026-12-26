@@ -35,8 +35,10 @@
     <button class="primary" data-run="100000">Run 100k triangles</button>
     <button data-run="1000000">Run 1M triangles</button>
     <button data-run="10000000">Test 10M limit</button>
+    <button data-run="100000" data-release>Check memory · 10 cycles</button>
     <button id="cancel" disabled>Cancel</button>
    </div>
+   <p class="note">Memory check reloads and releases the 100k assembly ten times after warm-up. It uses generated parts only.</p>
    <p id="status" role="status">Ready</p>
   </div>
   <div class="preview"><div class="bench" id="preview"><span>Run a test to display the fixture</span></div>

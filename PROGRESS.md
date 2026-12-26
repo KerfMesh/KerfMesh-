@@ -2,6 +2,21 @@
 
 ## Main branch
 
+### v124 · P0 rendering and memory checks
+
+[Checks 06 and 07](MATURITY.md) remain open. E3, E8, E18 and E26 stay partial. The [software renderer](src/sdk/SPEC.md#opaque-software-rendering--v124) skips uncovered pixels and delays shading for plain opaque geometry. Motion Lab skips unused vertex normals in software. [Device checks](tools/device/release.js) now runs a warm-up and ten assembly load, draw and release cycles with optional heap and GPU observations.
+
+The [benchmark](scripts/bench-opaque.mjs) alternated v123 and v124 on Node 24 at 480 × 360. CPU draw times exclude import, simulation, composition and input. All 132 timed frames matched v123 byte for byte. Private geometry stays out of the repo and deployment.
+
+| Scene | Frames | Median ms, v123 → v124 | p95 ms, v123 → v124 |
+|---|---:|---:|---:|
+| 500 parts, 100k triangles | 60 | 41.19 → 20.56 | 80.60 → 44.53 |
+| 500 parts, 1M triangles | 24 | 274.74 → 101.03 | 380.81 → 155.10 |
+| Kestrel rotor | 24 | 10.78 → 6.28 | 20.43 → 11.32 |
+| Private 93-part rotor | 24 | 37.41 → 20.73 | 49.66 → 38.33 |
+
+105 focused tests, both builds and SDK smoke passed. Interior measured 29,101 bytes gzip at entry and 74,726 across initial JS. The staged Canvas browser matched all six picks per assembly. Repeat draw p95 was 69.8 ms for 100k and 251.0 ms for 1M. Frame intervals and GPU counters were unavailable. Ten cycles completed with a sampled JS heap increase of 41.75 MiB. Repeat with comparable garbage collection and retained-object measurements before closing check 07. Signed-in restart, physical phone workflows, frame pacing, 30-minute mixed sessions and scheduled regression remain pending. Verified checks stay at 4 of 20.
+
 ### v123 · Pilot readiness and P0 recovery
 
 [Roadmap to 80%](MATURITY.md) defines 20 checks. Checks 01–04 have automated evidence. The other four P0 checks need physical devices and longer trials. E1, E2, E13, E18 and E28 remain partial.

@@ -1,4 +1,5 @@
 import {renderer,drawAssembly,hidden,layered} from './render'
+import {releaseCheck} from './release'
 import {stats} from './metrics'
 
 function read(triangles,signal,start){
@@ -41,12 +42,16 @@ function nextFrame(signal){
   signal.addEventListener('abort',stop,{once:true})
  })
 }
-async function trial(r,triangles,signal,first){
- const before=memory(r),start=performance.now()
+async function importParts(triangles,signal){
  const data=await read(triangles,signal)
  if(data.error)throw Error(data.error)
  if(data.parts.length!==500||data.parts.reduce((n,p)=>n+p.positions.length/9,0)!==triangles)
   throw Error('Unexpected geometry count')
+ return data
+}
+async function trial(r,triangles,signal,first){
+ const before=memory(r),start=performance.now()
+ const data=await importParts(triangles,signal)
  const imported=performance.now()
  const display=await drawAssembly(r,data.parts,signal)
  try{
@@ -77,7 +82,7 @@ async function trial(r,triangles,signal,first){
    during:memory(r),picks:first?layered(r):undefined,hidden:first?hidden(r,data.parts[0]):undefined}
  }finally{display.close()}
 }
-export async function run(canvas,triangles,signal,status){
+export async function run(canvas,triangles,signal,status,repeat=false){
  if(triangles===10000000){
   const t=performance.now(),result=await read(triangles,signal)
   if(!/one million triangles/i.test(result.error))throw Error(result.error??'Stress limit was not enforced')
@@ -85,6 +90,12 @@ export async function run(canvas,triangles,signal,status){
  }
  const r=renderer(canvas)
  try{
+  if(repeat){
+   const load=async()=>drawAssembly(r,(await importParts(triangles,signal)).parts,signal)
+   const release=await releaseCheck(signal,load,()=>memory(r),nextFrame,
+    i=>status((i?'Release '+i+' of 10':'Warming up')+' · '+r.backend))
+   return {triangles,parts:500,backend:r.backend,release}
+  }
   const report={triangles,parts:500,backend:r.backend,submissionOnly:!!r.gpu,passes:[]}
   report.cancelMs=await cancelTrial()
   for(let i=0;i<2;i++){
@@ -95,11 +106,12 @@ export async function run(canvas,triangles,signal,status){
   }
   return report
  }finally{
-  if(r.gpu&&canvas.isConnected){
-   const copy=canvas.cloneNode()
-   copy.getContext('2d').drawImage(canvas,0,0)
-   canvas.replaceWith(copy)
-  }
-  r.close()
+  try{
+   if(r.gpu&&canvas.isConnected){
+    const copy=canvas.cloneNode()
+    copy.getContext('2d')?.drawImage(canvas,0,0)
+    canvas.replaceWith(copy)
+   }
+  }finally{r.close()}
  }
 }

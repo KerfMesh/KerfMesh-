@@ -21,7 +21,7 @@ export function renderer(canvas){
   return bytes
  }
  const counter=()=>gpu?{calls:gpu.info.render.calls,triangles:gpu.info.render.triangles}:null
- return {gpu,target,pixels,canvas,counter,backend:gpu?'WebGL 2':'Canvas 2D',close(){gpu?.dispose();gpu?.forceContextLoss()}}
+ return {gpu,target,pixels,canvas,counter,backend:gpu?'WebGL 2':'Canvas 2D',close(){target.dispose();gpu?.forceContextLoss()}}
 }
 
 export async function drawAssembly(r,parts,signal){

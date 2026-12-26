@@ -1,10 +1,13 @@
 # KerfMesh roadmap
 
-## Pilot maturity · v123
+## Pilot maturity · v124
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.
 
 ## Engineering work
+
+- [x] v124 · [Opaque CPU rendering and repeated assembly release checks](src/sdk/SPEC.md#opaque-software-rendering--v124).
+- [ ] P0 06–07 · Collect cold and warm trials on reference phones, check presentation intervals and inspect retained memory during real planner and rotor sessions. Review [exit criteria](MATURITY.md).
 
 - [x] v122 · [Sampled convex contact, actuator cutoff and axial blade loads](src/sdk/SPEC.md#contact-and-rotor-loads--v122).
 - [x] v121 · [Flow-limited strokes and individual actuator loads](src/sdk/SPEC.md#flow-limited-actuator-travel--v121), plus optional shaft friction, quadratic drag and a [64-part sample](src/addins/motion/SPEC.md#rotor-sample).

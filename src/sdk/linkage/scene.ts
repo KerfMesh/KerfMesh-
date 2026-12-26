@@ -20,7 +20,8 @@ export function motionScene(canvas:HTMLCanvasElement,parts:readonly TessellatedP
  }
  const meshes=parts.map(part=>{
   const geo=new BufferGeometry()
-  geo.setAttribute('position',new BufferAttribute(part.positions,3));geo.computeVertexNormals()
+  geo.setAttribute('position',new BufferAttribute(part.positions,3))
+  if(context)geo.computeVertexNormals()
   const mesh=new Mesh(geo,new MeshPhongMaterial({color:0x8ea2b9,specular:0x26354a,shininess:32}))
   scene.add(mesh)
   return mesh
