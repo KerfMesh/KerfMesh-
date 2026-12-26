@@ -1,6 +1,7 @@
 import { BRepSession, type BRepKernel, type KernelDistance, type KernelProperties, type TessellatedPart } from './kernel'
 
-type Reply = { id: number; error?: string; fatal?: boolean; previewWarning?: string; omittedParts?: number; parts?: TessellatedPart[]; properties?: KernelProperties; result?: KernelDistance; linearBytes?: number }
+type Details = Pick<TessellatedPart,'id'|'surfaces'|'massShape'>
+type Reply = { details?: Details[]; id: number; error?: string; fatal?: boolean; previewWarning?: string; omittedParts?: number; parts?: TessellatedPart[]; properties?: KernelProperties; result?: KernelDistance; linearBytes?: number }
 type Waiter = { resolve: (value: Reply) => void; reject: (error: Error) => void }
 
 function connect(motion:boolean) {
@@ -29,7 +30,7 @@ function connect(motion:boolean) {
     const id = ++serial
     const abort = () => active.get(id)?.reject(signal.reason)
     signal.addEventListener('abort', abort, { once: true })
-    const timer = setTimeout(() => stop(Error('STEP timeout. Reopen the model.')), buffers.length ? (motion ? 180000 : 90000) : 15000)
+    const timer = setTimeout(() => stop(Error('STEP timeout. Reopen the model.')), buffers.length ? (motion ? 180000 : 90000) : ('motionDetails' in input ? 90000 : 15000))
     try {
       return await new Promise<Reply>((resolve, reject) => {
         active.set(id, { resolve, reject })
@@ -44,6 +45,21 @@ function connect(motion:boolean) {
   return { stop, request }
 }
 
+function motionReader(parts: TessellatedPart[], request: ReturnType<typeof connect>['request']) {
+  let cache: TessellatedPart[] | undefined
+  return async (signal: AbortSignal) => {
+    signal.throwIfAborted()
+    if (cache) return cache
+    const {details} = await request({motionDetails:true}, signal)
+    if (!details || details.length !== parts.length) throw Error('Missing motion geometry. Refresh the Viewer.')
+    cache = parts.map((part,i) => {
+      if (details[i].id !== part.id) throw Error('STEP occurrence changed.')
+      return {...part,...details[i]}
+    })
+    return cache
+  }
+}
+
 const reader = (motion: boolean): BRepKernel => ({
   name: 'Open CASCADE · replicad-opencascadejs 1.2.1',
   formats: ['step'],
@@ -55,7 +71,7 @@ const reader = (motion: boolean): BRepKernel => ({
       if (!linearBytes || linearBytes > 512 * 1024 * 1024) throw Error('STEP memory limit exceeded')
       if (!parts?.length || parts.length > 1000) throw Error('No STEP geometry')
       return {
-        shapeRevision: 1, parts, previewWarning, omittedParts, dispose: stop,
+        shapeRevision: 1, motionParts: motionReader(parts,request), parts, previewWarning, omittedParts, dispose: stop,
         async properties(partId, faceId, requestSignal) {
           const response = await request({ partId, faceId }, requestSignal)
           if (!response.properties) throw Error('No STEP properties')

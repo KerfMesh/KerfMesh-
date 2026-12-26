@@ -11,6 +11,8 @@ export function meshCenter(mesh: Mesh) {
 export function jointTransform(pose: JointPose) {
   const axis = new Vector3(...pose.direction).normalize()
   const pivot = new Vector3(...pose.originM)
+  if (pose.solved) return { axis, pivot, rotation: new Quaternion(...pose.solved.rotation),
+    position: new Vector3(...pose.solved.translation) }
   const rotation = new Quaternion().setFromAxisAngle(axis, pose.angleRad)
   const position = pivot.clone().applyQuaternion(rotation).negate().add(pivot).addScaledVector(axis, pose.distanceM)
   return { axis, pivot, rotation, position }
@@ -28,6 +30,20 @@ export function poseMesh(mesh: Mesh, pose: JointPose) {
   const tip = pose.kind === 'prismatic' ? pivot.clone().addScaledVector(axis, pose.distanceM)
     : arm.applyQuaternion(rotation).add(pivot)
   return { pivot, tip }
+}
+
+/** Linked members already have an absolute transform. Only the driver needs a guide. */
+export function applyPoses<T extends Mesh>(poses:readonly JointPose[],byId:Map<string,T>,
+    moving:Map<T,ReturnType<typeof poseMesh>|undefined>){
+  for(const pose of poses){
+    const mesh=byId.get(pose.partId)
+    if(!mesh?.visible)continue
+    if(pose.solved&&moving.size){
+      mesh.quaternion.fromArray(pose.solved.rotation)
+      mesh.position.fromArray(pose.solved.translation)
+      moving.set(mesh,undefined)
+    }else moving.set(mesh,poseMesh(mesh,pose))
+  }
 }
 
 export function projectGuide(guide: ReturnType<typeof poseMesh>, camera: Camera): JointGuide {

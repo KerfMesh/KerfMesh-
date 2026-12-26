@@ -23,12 +23,15 @@ export const maxFollowers = 12
 
 export type MotionStudy = {
   readonly frame: JointFrame
+  readonly coupling?: 'auto' | 'assembly'
 } & (
   | { readonly kind: 'revolute'; readonly angleRad: number; readonly link?: Link; readonly links?: readonly DriveLink[] }
   | { readonly kind: 'prismatic'; readonly distanceM: number; readonly link?: never; readonly links?: never }
 )
 
 export interface JointPose {
+  /** Absolute world-space solution for a linkage member. Never serialized. */
+  readonly solved?: { rotation: [number,number,number,number]; translation: Vector }
   readonly kind: MotionStudy['kind']
   readonly partId: string
   readonly originM: Vector
@@ -55,6 +58,13 @@ export function driveLinks(study: MotionStudy): readonly DriveLink[] {
   return study.links ?? (study.link ? [{ ...study.link, from: study.frame.partId }] : [])
 }
 
+function coupling(s: MotionStudy) {
+  if (s.coupling === undefined) return {}
+  if ((s.coupling !== 'auto' && s.coupling !== 'assembly') || s.link !== undefined || s.links !== undefined)
+    throw Error('Invalid assembly coupling')
+  return { coupling: s.coupling }
+}
+
 /** IDs refer to placements in this document. Angles and travel are absolute from rest. */
 export function checkedMotion(study: MotionStudy, ids: ReadonlySet<string>): MotionStudy {
   const f = study?.frame
@@ -66,16 +76,17 @@ export function checkedMotion(study: MotionStudy, ids: ReadonlySet<string>): Mot
         axes[reference].some((n,i) => n !== direction[i])))) throw Error('Invalid joint direction')
   const frame = { partId, originM: point(f.originM), reference, direction }
   const { kind, link, links } = study
+  const scope = coupling(study)
   if (kind === 'prismatic') {
     const { distanceM } = study
     if (link !== undefined || links !== undefined || !Number.isFinite(distanceM) || Math.abs(distanceM) > 0.1)
       throw Error('Invalid slide travel')
-    return { kind, frame, distanceM }
+    return { kind, frame, distanceM, ...scope }
   }
   if (kind !== 'revolute' || !Number.isFinite(study.angleRad) || Math.abs(study.angleRad) > Math.PI * 2)
     throw Error('Invalid joint rotation')
   const { angleRad } = study
-  if (links === undefined && link === undefined) return { kind, frame, angleRad }
+  if (links === undefined && link === undefined) return { kind, frame, angleRad, ...scope }
   if (links !== undefined && (link !== undefined || !Array.isArray(links) ||
       links.length < 2 || links.length > maxFollowers)) throw Error('Invalid drive connections')
   if (link !== undefined && (!link || typeof link !== 'object')) throw Error('Invalid joint follower')
@@ -102,6 +113,7 @@ export function checkedMotion(study: MotionStudy, ids: ReadonlySet<string>): Mot
 /** Resolve each absolute pose from its parent, never from a previous animation frame. */
 export function jointPoses(study: MotionStudy, ids: ReadonlySet<string>): JointPose[] {
   const checked = checkedMotion(study, ids)
+  if (checked.coupling) throw Error('Assembly motion requires a STEP assembly solver')
   const { partId, originM, direction } = checked.frame
   if (checked.kind === 'prismatic')
     return [{ kind: checked.kind, partId, originM, direction, angleRad: 0, distanceM: checked.distanceM }]

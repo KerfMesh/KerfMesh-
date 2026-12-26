@@ -122,6 +122,7 @@
   let caps = $state.raw<CapReport>()
   let study = $state.raw<MotionStudy>()
   let preview = $state.raw<MotionStudy>()
+  let inferDriver = $state(false)
   let guides = $state.raw<JointGuide[]>([])
   const visible = $derived(doc.parts.filter(part => !doc.hidden.has(part.id)))
   let reviewing=$state(false),reviewExample=$state(false)
@@ -193,6 +194,7 @@
     }
     reviewing=false
     const target = id && !doc.hidden.has(id) ? id : visible[0].id
+    inferDriver = ![frame,study,id].some(Boolean)
     const joint = frame ?? study?.frame ?? centeredFrame(target, viewer.center(target), demo ? 'Y' : 'Z')
     preview = !frame && study ? study : { kind: 'revolute', frame: joint, angleRad: 0 }
     error = ''
@@ -577,7 +579,7 @@
     <aside style:width={!collapsed && !stacked ? bounds.value + 'px' : undefined}
       style:height={!collapsed && stacked ? bounds.value + 'px' : undefined}>
       {#if preview}
-        <MotionPanel initial={preview} parts={visible} {viewer} active={navigation.active} saved={!!study}
+        <MotionPanel initial={preview} {inferDriver} model={model && model.parts.length > 1 ? model : undefined} parts={visible} {viewer} active={navigation.active} saved={!!study}
           example={demo && !study ? tryGears : undefined} finish={finishMotion} project={next => guides = next} />
       {:else if reviewing}
         <ReviewPanel {doc} {viewer} selected={id} example={reviewExample} warning={previewWarning}

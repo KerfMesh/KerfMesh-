@@ -4,11 +4,12 @@ import type {TessellatedPart} from '../kernel'
 import {point,type MechanismPlan,type Frame} from './constraints'
 import {sub} from './features'
 
-type Body={id:number;c:V;volume:number;j:Tensor}
-function body(part:TessellatedPart,id:number):Body{
+type Body={weight:number;id:number;c:V;volume:number;j:Tensor}
+function body(part:TessellatedPart,id:number,weight:number):Body{
  const shape=part.massShape
  if(!shape?.inertiaM5||!(shape.volumeM3>0))throw Error('Part '+(id+1)+' needs a verified closed solid with inertia for dynamics.')
- return {id,c:new V(...shape.centerM),volume:shape.volumeM3,j:shape.inertiaM5}
+ if(!(weight>0&&Number.isFinite(weight)))throw Error('Invalid material density.')
+ return {id,weight,c:new V(...shape.centerM),volume:shape.volumeM3,j:shape.inertiaM5}
 }
 function spin(before:M,after:M,h:number){
  const r=new Quaternion().setFromRotationMatrix(before).invert().multiply(new Quaternion().setFromRotationMatrix(after))
@@ -20,14 +21,14 @@ function quadratic(j:Tensor,{x,y,z}:V){
 function field(plan:MechanismPlan,bodies:Body[],q:number,h:number){
  const before=plan.solve(q-h),after=plan.solve(q+h),weight=new V(),drive=new V(),axes:number[]=[]
  let inertia=0
- for(const {id,c,volume,j} of bodies){
+ for(const {id,c,volume,j,weight:factor} of bodies){
   const a=before.moves[id],b=after.moves[id]
   const velocity=sub(point(b,c),point(a,c)).multiplyScalar(.5/h)
-  weight.addScaledVector(velocity,volume)
+  weight.addScaledVector(velocity,volume*factor)
   if(id===plan.driver)drive.copy(velocity)
   const omega=spin(a,b,h)
   axes.push(...velocity.toArray(),...omega.toArray())
-  inertia+=volume*velocity.lengthSq()+quadratic(j,omega)
+  inertia+=factor*(volume*velocity.lengthSq()+quadratic(j,omega))
  }
  if(!Number.isFinite(inertia)||inertia<=0)throw Error('Singular moving mass')
  return [inertia,0,...weight.toArray(),...drive.toArray(),...axes]
@@ -85,15 +86,15 @@ function differentiate(rows:Sample[],cycle:boolean,dq:number){
   rows[i].values[1]=(rows[next].values[0]-rows[prior].values[0])/(dq*(prior===i||next===i?1:2))
  }
 }
-export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan){
- const bodies=plan.members.map(i=>body(parts[i],i))
+export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relativeDensities?:readonly number[]){
+ const bodies=plan.members.map(i=>body(parts[i],i,relativeDensities?relativeDensities[i]:1))
  const {rows,...range}=trajectory(plan,bodies)
  const {driver,members,anchored,followers,rods,label,notes}=plan
  const stride=members.length*7,cols=8+followers.length+6*members.length
  const transforms=new Float32Array(rows.length*stride),values=new Float64Array(rows.length*cols)
  rows.forEach((r,i)=>{transforms.set(r.motion,stride*i);values.set([...r.values.slice(0,8),...r.angles,...r.values.slice(8)],cols*i)})
  return {...range,driver,members,anchored,followers,rods,label,notes,slide:!!plan.slide,
-  axis:plan.axis.d.toArray(),stride,cols,transforms,values,
+  origin:plan.axis.p.toArray(),axis:plan.axis.d.toArray(),stride,cols,transforms,values,
   residual:Math.max(...rows.map(r=>r.error)),volume:bodies.reduce((s,b)=>s+b.volume,0)}
 }
 export type Sweep=ReturnType<typeof sweep>

@@ -51,13 +51,19 @@ function validate(state: ProjectState) {
       typeof a.geometry!=='string' || !/^[a-f0-9]{64}$/.test(a.geometry) ||
       !Array.isArray(a.dimensions) || !a.dimensions.length || a.dimensions.length>100))
     throw Error('Invalid project dimensions')
-  const motion = state.motion === undefined ? undefined : checkedMotion(state.motion, ids)
+  const motion = projectMotion(state.motion,cad,ids)
   return { name: 'source.' + ext, cad, state: { sourceName, scale, occurrenceIds, hidden, ...viewData(state.view,ids,hidden),
     ...(motion && { motion }), ...(a && { annotations:a }),
     assignments: [...snapshot.assignments], gravityMps2: snapshot.gravityMps2 } }
 }
 
+function projectMotion(study: MotionStudy|undefined,cad:boolean,ids:Set<string>){
+  if (study?.coupling && !cad) throw Error('Assembly motion requires a STEP project')
+  return study === undefined ? undefined : checkedMotion(study, ids)
+}
+
 function version(motion?: MotionStudy,annotations?:ProjectState['annotations'],view?:ProjectView) {
+  if (motion?.coupling) return 6
   if (view!==undefined) return 5
   if (annotations!==undefined) return 4
   return motion?.links !== undefined ? 3 : motion ? 2 : 1

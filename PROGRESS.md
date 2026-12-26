@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### v119 · Viewer assembly drive
+
+E8 and E9 remain partial. [Viewer motion](src/viewer/SPEC.md#step-linkage-playback) defaults to automatic linkage detection on multi-part STEP imports. On the private 93-part case, Y operates the shaft with 67 moving parts and 26 held. The lower controls are held and four bores are aligned for display. X and Z tilt the assembly together. At 92° the four pitch changes were +3.3°, −2.5°, +18.1° and −19.0°. No customer file is included. Results depend on assumed constraints and loads and lack hardware validation.
+
+58 focused tests passed. Both production builds and SDK examples passed. Checked 720 shaft positions against the same closure solver. Independently tracked the world azimuth of each of four grip centres over 720 half-degree increments. Each advanced in the shaft direction on every increment and completed 360°. The CPU-only browser test observed 29 angle updates in 3.54 seconds on the private case, including rendering. It created one solver worker through axis changes, playback and reopening. The cached rotor trajectory occupied 3.57 MiB in transform and physics tables. A warm Node benchmark of 5,000 updates at simulated 30 Hz measured a median 0.12 ms and p95 0.19 ms including stepping and mesh transforms. This excludes import, inference, UI and rasterization. Physical Android testing and scheduled full regression remain open.
+
 ### v118 · STEP assembly motion
 
 [Motion Lab](src/addins/motion/SPEC.md) uses the shared assembly-motion SDK. Open STEP or try the original four-bar assembly. Inference is provisional and has one independent drive. Contact dynamics, arbitrary mate recovery, multiple active drives and physical validation remain open.

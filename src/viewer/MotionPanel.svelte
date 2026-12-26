@@ -1,11 +1,13 @@
 <script lang="ts">
   import CollisionMonitor from './CollisionMonitor.svelte'
   import ClearancePanel from './ClearancePanel.svelte'
+  import DriveReport from './DriveReport.svelte'
+  import {motionPlayback} from './motion-playback.svelte'
+  import { AssemblyPreview } from './assembly-preview.svelte'
   import { onDestroy, untrack } from 'svelte'
-  import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide, type XYZ } from '../sdk'
-
-  let { initial, parts, viewer, finish, project, active, saved, example }: {
-    initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
+  import { centeredFrame, jointPoses, driveLinks, maxFollowers, type MotionStudy, type Renderer, type Part, type JointGuide, type XYZ, type BRepSession } from '../sdk'
+  let { initial, model, inferDriver, parts, viewer, finish, project, active, saved, example }: {
+    model?: BRepSession; inferDriver:boolean; initial: MotionStudy; parts: Part[]; viewer: Renderer; active: boolean; saved: boolean
     example?: () => void
     finish: (action: 'apply' | 'cancel' | 'remove', study?: MotionStudy) => void
     project: (guides: JointGuide[]) => void
@@ -16,6 +18,19 @@
   let driver = $state(start.frame.partId)
   let kind = $state(start.kind)
   let axis = $state(start.frame.reference)
+  const linked = untrack(()=>new AssemblyPreview(model,start,saved))
+  let userAxis=false
+  untrack(()=>void linked.select(linked.mode,inferDriver?undefined:driver,(id,preferred)=>{
+    if(!ids.has(id))return
+    driver=id
+    if(!saved&&!userAxis&&preferred&&axis!=='Cylinder')axis=preferred
+  }))
+  function follow(id:string) {
+    automatic=false; collision=undefined
+    const mode=model&&(id==='auto'||id==='assembly')?id:undefined
+    void linked.select(mode,driver)
+    if(id&&!mode)addStage(id)
+  }
   let value = $state<number | undefined>(+(start.kind === 'revolute' ? start.angleRad * degrees : start.distanceM * 1000).toPrecision(15))
   const original = driveLinks(start)
   const order = [start.frame.partId, ...original.map(edge => edge.partId)]
@@ -31,7 +46,8 @@
     stages.push({ partId, parent: stages.length, input, output: stages.length ? input : 40, reverse: true })
   }
   const angle = (radians: number) => +(radians * degrees).toFixed(4) + '°'
-  let playing = $state(false)
+  const player=motionPlayback(n=>value=n), pause=player.reset, playing=$derived(player.playing)
+  const play=()=>player.toggle(value??0,limit,viewer.backend==='CPU'?80:32,motor)
   const turn = $derived(kind === 'revolute')
   const limit = $derived(turn ? 360 : 100)
   const unit = $derived(turn ? '°' : ' mm')
@@ -52,11 +68,13 @@
     const study: MotionStudy = turn ? { kind: 'revolute', frame, angleRad: amount / degrees, ...connections } :
       { kind: 'prismatic', frame, distanceM: amount / 1000 }
     try {
-      return { study, poses: jointPoses(study, ids) }
+      if(linked.mode)return linked.preview(study,ids)
+      return { study, poses: jointPoses(study, ids), caption:undefined }
     } catch (e) {
       return { error: e instanceof Error ? e.message : 'Invalid motion' }
     }
   })
+  const motor=$derived(linked.motor(preview.study))
   let automatic = $state(false)
   let checking = $state(false)
   let collision = $state.raw<[XYZ, XYZ]>()
@@ -69,46 +87,21 @@
   let witness = $state.raw<[XYZ, XYZ]>()
   let inspection = $state.raw<MotionStudy>()
   function locate(ends?: [XYZ, XYZ], pose?: MotionStudy) {
-    inspection = pose
-    witness = ends
+    inspection = pose; witness = ends
   }
   function back() {
     if (witness) project([])
-    locate()
-    checking = false
+    locate(); checking = false
   }
   $effect(() => {
-    viewer.motion?.(inspection ? jointPoses(inspection, ids) : preview.poses ?? [], project, checking ? witness : collision)
+    const guides=linked.mode?(g:JointGuide[])=>project(g.slice(0,1)):project
+    viewer.motion?.(inspection ? jointPoses(inspection, ids) : preview.poses ?? [], guides, checking ? witness : collision)
   })
-
-  let handle = 0
-  function pause() {
-    cancelAnimationFrame(handle)
-    playing = false
-  }
-  function play() {
-    if (playing) return pause()
-    playing = true
-    const from = value === limit ? 0 : value ?? 0
-    const begin = performance.now()
-    let last = -Infinity
-    function step(now: number) {
-      if (!playing) return
-      if (now - last >= (viewer.backend === 'CPU' ? 80 : 32)) {
-        last = now
-        value = Math.min(limit, Math.round((from + (now - begin) * limit / 4000) * 10) / 10)
-        if (value >= limit) return pause()
-      }
-      handle = requestAnimationFrame(step)
-    }
-    handle = requestAnimationFrame(step)
-  }
   $effect(() => { if (!active) { pause(); back() } })
-  onDestroy(pause)
+  onDestroy(()=>{pause(); linked.stop()})
 </script>
-
 <div class="motion" role="region" aria-label="Joint motion">
-  {#if parts.length > 1}
+  {#if parts.length > 1 && !linked.mode}
     <button class="detection" type="button" role="switch" aria-label="Collision detection"
       aria-checked={automatic || checking} onclick={toggleDetection}>
       Collision detection
@@ -160,11 +153,13 @@
     <input type="range" aria-label="Joint position" min={-limit} max={limit} step="0.1"
       value={value ?? 0} oninput={e => value = e.currentTarget.valueAsNumber} />
     <div class="ticks"><span>−{limit}{unit}</span><button onclick={() => { pause(); value = 0 }}>Reset</button><span>+{limit}{unit}</span></div>
+    {#if preview.caption}<p class="status" role="status">{preview.caption}</p>{/if}
     <div class="pair">
       <div>
         <small>DRIVER</small>
         <select aria-label="Driver part" value={driver} onchange={e => {
           driver = e.currentTarget.value
+          void linked.select(linked.mode,driver)
           if (axis === 'Cylinder') axis = 'Z'
         }}>
           {#each parts as part,i}<option value={part.id} disabled={driver !== part.id && participants.includes(part.id)}>{i+1} · {part.name}</option>{/each}
@@ -172,20 +167,22 @@
       </div>
       <div>
         <small>AXIS</small>
-        <select aria-label="Joint axis" bind:value={axis}>
+        <select aria-label="Joint axis" bind:value={axis} onchange={()=>userAxis=true}>
           {#if start.frame.reference === 'Cylinder' && driver === start.frame.partId}<option>Cylinder</option>{/if}
           <option>X</option><option>Y</option><option>Z</option>
         </select>
       </div>
     </div>
+    {#if (turn || model) && parts.length > 1 && !stages.length}
+      <small>{model?'MOVE':'FOLLOWER'}</small>
+      <select aria-label={model?'Motion scope':'Follower part'} value={linked.mode??''} onchange={e=>follow(e.currentTarget.value)}>
+        {#if model}<option value="auto">Auto · linked motion</option><option value="assembly">Whole assembly</option>{/if}
+        <option value="">None · single part</option>
+        {#if turn&&!linked.mode}{#each unused as part}<option value={part.id}>{model?"Manual ratio · ":""}{part.name}</option>{/each}{/if}
+      </select>
+    {/if}
     {#if turn && parts.length > 1}
-      {#if !stages.length}
-        <small>FOLLOWER</small>
-        <select aria-label="Follower part" onchange={e => { if (e.currentTarget.value) addStage(e.currentTarget.value) }}>
-          <option value="">None · single part</option>
-          {#each unused as part}<option value={part.id}>{part.name}</option>{/each}
-        </select>
-      {/if}
+      {#if model&&stages.length}<button class="add" onclick={()=>{ pause();stages=[];follow('auto') }}>Use automatic motion</button>{/if}
       {#each stages as stage,i}
         <div class="stage">
           <div class="response">
@@ -223,21 +220,21 @@
       {/if}
     {/if}
     {#if preview.error}<p role="alert">{preview.error}</p>{/if}
-    <p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
+    {#if motor}<DriveReport {motor} {player}/>
+    {:else if linked.mode}{#if preview.study}<p>Rigid positioning only. No load simulation.</p>{/if}
+    {:else}<p>{axis === 'Cylinder' ? 'Driver uses the picked cylinder.' : 'World axis through the display bounds center.'}
       {turn && stages.length ? 'Parallel axes through each follower center. Ratio is input ÷ output.' : ''}
-      Prescribed motion. Contact forces and loads are unchecked.</p>
+      Prescribed motion. Contact forces and loads are unchecked.</p>{/if}
     {#if saved}<button class="remove" onclick={() => finish('remove')}>Remove saved motion</button>{/if}
   </div>
   <div class="actions-motion">
     <button onclick={() => finish('cancel')}>Cancel</button>
-    {#if parts.length > 1}
-      <button class="check" disabled={!preview.study} onclick={() => { pause(); checking = true }}>Clearance</button>
+    {#if parts.length > 1 && !linked.mode}<button class="check" disabled={!preview.study} onclick={() => { pause(); checking = true }}>Clearance</button>
     {/if}
     <button class="primary" disabled={!preview.study} onclick={() => finish('apply', preview.study)}>Apply motion</button>
   </div>
   {/if}
 </div>
-
 <style>
   .motion { display: flex; flex-direction: column; height: 100%; min-height: 0; grid-area: 1 / 1 / -1 / -1; }
   .detection { flex:none; display:flex; justify-content:space-between; align-items:center;
@@ -249,6 +246,7 @@
   .detection i::after { content:''; display:block; width:12px; height:12px; border-radius:50%; background:white; }
   .detection[aria-checked=true] i { background:white; }
   .detection[aria-checked=true] i::after { transform:translateX(14px); background:#181a1e; }
+  .status { color: white; font-weight: 550; margin: 8px 0 0; }
   .head, .response, .readout, .ticks, .actions-motion, .number { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
   h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
   .head { flex-wrap: wrap; }

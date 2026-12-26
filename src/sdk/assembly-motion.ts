@@ -7,6 +7,8 @@ export {inferMotion,type Review} from './linkage/detection'
 export {sweep,type Sweep} from './linkage/sweep'
 export {advance,response,reading,location,type Load,type MotionState} from './linkage/drive'
 export type {TessellatedPart}
+export {createDrive,previewDensity,type RotaryDrive} from './linkage/motor'
+export {assemblyPreview,driveAxis,alignment} from './linkage/preview'
 export {motionScene} from './linkage/scene'
 export async function motionParts(source:File|undefined,signal:AbortSignal){
  if(!source){
@@ -20,7 +22,7 @@ export async function motionParts(source:File|undefined,signal:AbortSignal){
   return session.parts
  }finally{session.dispose()}
 }
-export function solveMotion(parts:readonly TessellatedPart[],index:number,signal:AbortSignal,review:(r:Review)=>void){
+export function solveMotion(parts:readonly TessellatedPart[],index:number|{driver?:string;relativeDensities?:number[]},signal:AbortSignal,review:(r:Review)=>void){
  signal.throwIfAborted()
  const worker=new Worker(new URL('./linkage/solve.worker.ts',import.meta.url),{type:'module'})
  let cleanup=()=>worker.terminate()

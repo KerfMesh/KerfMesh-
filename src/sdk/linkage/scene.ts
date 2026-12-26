@@ -1,9 +1,9 @@
-import {Box3,BufferAttribute,BufferGeometry,Color,DirectionalLight,HemisphereLight,Matrix4,Mesh,MeshPhongMaterial,OrthographicCamera,Quaternion,Scene,Vector3,WebGLRenderer} from 'three'
+import {Box3,BufferAttribute,BufferGeometry,Color,DirectionalLight,HemisphereLight,Matrix4,Mesh,MeshPhongMaterial,OrthographicCamera,Scene,Vector3,WebGLRenderer} from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import type {TessellatedPart} from '../kernel'
 import type {Sweep} from './sweep'
 import {softwareRenderer} from '../software'
-import {location} from './drive'
+import {sampleTransforms} from './preview'
 export function motionScene(canvas:HTMLCanvasElement,parts:readonly TessellatedPart[]){
  const context=canvas.getContext('webgl2',{antialias:true})
  const renderer=context?new WebGLRenderer({canvas,context}):softwareRenderer(canvas)
@@ -42,13 +42,10 @@ export function motionScene(canvas:HTMLCanvasElement,parts:readonly TessellatedP
   camera.position.copy(center).addScaledVector(eye,size);camera.zoom=1
   control.update();resize()
  }
- const rot=new Quaternion(),pos=new Vector3()
  function draw(s:Sweep,q:number){
-  const {i,t}=location(s,q)
-  s.members.forEach((id,j)=>{
-   const a=i*s.stride+7*j,b=a+s.stride,m=meshes[id]
-   m.position.fromArray(s.transforms,a+4).lerp(pos.fromArray(s.transforms,b+4),t)
-   m.quaternion.fromArray(s.transforms,a).slerp(rot.fromArray(s.transforms,b),t)
+  sampleTransforms(s,q,(id,r,p)=>{
+   meshes[id].position.copy(p)
+   meshes[id].quaternion.copy(r)
   })
   const drive=meshes[s.driver]
   drive.updateMatrix()

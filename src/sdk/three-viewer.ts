@@ -1,4 +1,4 @@
-import { meshCenter, poseMesh, projectGuide } from './joint-display'
+import { meshCenter, poseMesh, projectGuide, applyPoses } from './joint-display'
 import type { XYZ } from './contracts'
 import * as T from 'three'
 import { pickable } from './surface'
@@ -63,7 +63,8 @@ export function createViewer(
   const measurement = new Measurement(camera, report)
   const cad = new CadInspection(camera, report)
   let plane: T.Plane | undefined
-  const moving = new Map<Mesh, ReturnType<typeof poseMesh>>()
+  const moving = new Map<Mesh, ReturnType<typeof poseMesh>|undefined>()
+  let byId: Map<string,Mesh>|undefined
   let projectDimensions:(()=>void)|undefined
   let projectGap:(()=>void)|undefined
   let projectMotion: (() => void) | undefined
@@ -224,7 +225,7 @@ export function createViewer(
     caps.clear()
     drawing.dispose()
     palette.dispose()
-    meshes.length = 0
+    meshes.length = 0; byId=undefined
   }
   function install(prepared:ReturnType<typeof stage>,parts:Part[],model:BRepSession|undefined,startedAtMs:number) {
     const { next, bounds, materials, batches:nextBatches } = prepared
@@ -278,17 +279,14 @@ export function createViewer(
     },
     motion(poses, project, witness) {
       rest()
-      for (const pose of poses) {
-        const mesh = meshes.find(m => m.name === pose.partId)
-        if (mesh?.visible) moving.set(mesh, poseMesh(mesh, pose))
-      }
+      if(poses.length)applyPoses(poses,byId??=new Map(meshes.map(m=>[m.name,m])),moving)
       if (witness && project) {
         const ends = { pivot: new T.Vector3(...witness[0]), tip: new T.Vector3(...witness[1]) }
         projectMotion = () => project([{ ...projectGuide(ends, camera), witness:true }])
         // A finished check changes only the overlay. Don't wait for a slow GPU frame.
         projectMotion()
       } else if (project) {
-        projectMotion = () => project([...moving.values()].map(g => projectGuide(g, camera)))
+        projectMotion = () => project([...moving.values()].flatMap(g => g ? [projectGuide(g, camera)] : []))
       }
       updateBatches()
       draw()

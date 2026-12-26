@@ -374,3 +374,14 @@ bytes for this batch and 4 KiB additional STEP worker source.
 The optional project view selects .km version 5. Preserve the camera, section and fill, display mode, grid, source colours, visible selection, units and precision on normal save and opt-in autosave. Validate before replacing the document. Existing versions 1–4 retain their original payloads. Transient gestures and unfinished inspections stay outside the archive.
 
 After saving or reopening a review package, compare receipts from the same package. A receipt includes geometry and package hashes, revision, part IDs, limits, measured extent, gap, status and elapsed session time. Times start at panel open and end at measurement. The receipt omits camera coordinates, the source geometry and comment. It is unsigned. A mismatch over 0.000001 mm is flagged for investigation. The comparison threshold describes numeric repeatability only. Refer to [field validation](../../VALIDATION_V87.md) for the pilot.
+
+## STEP linkage playback
+
+Open a multi-part STEP, clear selection and choose Motion. The Viewer looks for a supported drive and a matching world axis. Selecting a shaft first constrains detection to that occurrence. Auto uses the linkage and has no gear follower choices. A saved manual train can switch to automatic motion without changing the source file. The single part and manual ratio choices are for deliberate overrides. If recovery fails, keep the model at rest and offer Whole assembly.
+
+- Rotate around the inferred shaft to operate the mechanism. The housing stays fixed. The displayed angles are relative to the imported pose. A negative change can be a local pitch reduction while the hub continues to turn forward.
+- A transverse rotation is a rigid placement about the selected part's bounds centre. Whole assembly uses the same pivot for every visible part. Slides in this panel are also rigid placements. Separate axis previews start from the imported pose.
+- Play integrates an illustrative motor under gravity. Coast removes the motor torque and Reverse changes its sign without reversing the instantaneous velocity. Pause preserves speed. Editing position resets speed. Apply stores the pose parameters, returns to rest and leaves CAD measurements unchanged. Reopening the panel starts from the saved position at rest.
+- A version 6 STEP project stores the scope and input frame. Rebuild from the embedded model on load. Older studies remain manual. Do not run single-part clearance or report contact results for automatic motion.
+
+[Browser coverage](../../tests/viewer_linkage.py) uses the motion_lab.py harness with KM_VIEWER=1. The ordinary case imports the bundled four-bar. KM_STEP and KM_CHECK_SWASH=1 enable the private rotor case. KM_PROFILE=1 records animation callbacks and observable angle updates. The test checks for a single solve through playback, mode changes and reopening. Do not distribute the private CAD or screenshots.

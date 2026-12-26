@@ -68,6 +68,7 @@ export interface BRepModel {
   readonly omittedParts?: number
   readonly shapeRevision: number
   readonly parts: readonly TessellatedPart[]
+  motionParts?(signal: AbortSignal): Promise<readonly TessellatedPart[]>
   properties?(partId: string, faceId: string | undefined, signal: AbortSignal): Promise<KernelProperties>
   /** Minimum over the bounded faces. Return world-space witnesses in A/B order. */
   minimum(a: FaceRef, b: FaceRef, signal: AbortSignal): Promise<KernelDistance>

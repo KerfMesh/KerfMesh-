@@ -44,6 +44,11 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("**/*", serve)
     try:
+        if os.getenv("KM_VIEWER"):
+            from viewer_linkage import check
+            check(page, shot)
+            assert not errors, errors
+            raise SystemExit(0)
         page.goto("http://localhost:5439/?app=kerfmesh.motion")
         page.get_by_text("Try four-bar").wait_for()
         shot("entry")

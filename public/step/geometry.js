@@ -7,6 +7,16 @@ const mm = 0.001
 const faces = new Map()
 let oc
 export let properties
+let occurrences
+
+// Reuse the loaded shapes and their face identities. Display buffers have
+// already been transferred to the host when the Viewer requests this.
+export function motionDetails() {
+  if (!occurrences || occurrences.length > 256) throw Error('Motion supports up to 256 parts.')
+  return occurrences.map(({id,faceIds}) => ({
+    id, surfaces: faceIds.map(key => surface(oc, faces.get(key))), massShape: properties(id).solid
+  }))
+}
 
 export function importModel(kernel, bytes, motion = false) {
   oc = kernel
@@ -26,11 +36,8 @@ export function importModel(kernel, bytes, motion = false) {
       const layout = assembly(oc, reader, root, bytes)
       properties = propertyReader(oc, layout)
       const model = tessellate(oc, root, layout, faces)
-      if (motion && model.parts.length > 256) throw Error("Motion supports up to 256 parts. Export a smaller mechanism.")
-      if (motion) for (const part of model.parts) {
-        part.surfaces = part.faceIds.map(id => surface(oc, faces.get(id)))
-        part.massShape = properties(part.id).solid
-      }
+      occurrences = model.parts.map(({id,faceIds}) => ({id,faceIds}))
+      if (motion) motionDetails().forEach((details,i) => Object.assign(model.parts[i], details))
       return model
     }
     finally { root.delete() }

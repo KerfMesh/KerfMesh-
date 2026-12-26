@@ -203,6 +203,7 @@ def check(browser, args):
     assert math.dist(saved["solid"]["centerM"], [0, 0, 0.01]) < 1e-9
     props.get_by_label("Property units").select_option("mm")
     props.get_by_role("button", name=re.compile("Use cylinder as joint axis")).click()
+    page.get_by_label("Motion scope").select_option("")
     expect(page.get_by_label("Joint axis")).to_have_value("Cylinder")
     angle = page.get_by_label("Angle in degrees", exact=True)
     angle.fill("90")

@@ -1,5 +1,5 @@
 import { engine } from './runtime.js'
-import { importModel, minimum, properties } from './geometry.js'
+import { importModel, minimum, properties, motionDetails } from './geometry.js'
 
 let heap
 function reply(payload,buffers=[]){
@@ -16,6 +16,8 @@ self.onmessage = async ({ data }) => {
       const { parts, previewWarning, omittedParts } = importModel(oc, step, data.motion === true)
       reply({ id, parts, previewWarning, omittedParts },
         parts.flatMap(part => [part.positions.buffer, part.triangleFaces.buffer]))
+    } else if (data.motionDetails) {
+      reply({ id, details: motionDetails() })
     } else if (data.partId) {
       reply({ id, properties: properties(data.partId, data.faceId) })
     } else {

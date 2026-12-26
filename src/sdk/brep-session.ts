@@ -118,6 +118,16 @@ export class BRepSession {
   /** Borrowed read-only geometry for the renderer. */
   get parts(): readonly TessellatedPart[] { return this.active?.model.parts ?? [] }
 
+  async motionParts(signal: AbortSignal) {
+    const active = this.active
+    if (!active?.model.motionParts) throw Error('Motion data unavailable.')
+    if (this.omittedParts || this.previewWarning?.includes('Incomplete')) throw Error('Incomplete STEP assembly.')
+    const parts = await active.model.motionParts(signal)
+    signal.throwIfAborted()
+    if (this.active !== active) throw Error('Assembly changed.')
+    return parts
+  }
+
   /** Keep the previous model usable until the candidate passes topology checks. */
   async open(format: CadFormat, bytes: ArrayBuffer, signal?: AbortSignal): Promise<void> {
     if (this.closed) throw Error('B-Rep session closed')
