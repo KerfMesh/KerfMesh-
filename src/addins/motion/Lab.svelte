@@ -130,8 +130,7 @@
   try{
    const result=await solveMotion(parts,index,task.signal,r=>{if(!task.signal.aborted)review=r})
    task.signal.throwIfAborted()
-   study=result;track=false;solo=false
-   register(index);seek();style()
+   study=result;track=false;solo=false;register(index);seek();style()
   }catch(e){if(!task.signal.aborted){register(index);fail(e)}}
   finally{if(job===task)busy=''}
  }
@@ -153,8 +152,7 @@
   finally{if(job===task)busy=''}
  }
  function pick(){
-  const f=picker.files?.[0];picker.value=''
-  if(f)void open(f)
+  const f=picker.files?.[0];picker.value='';if(f)void open(f)
  }
  onMount(()=>{
   if(new URLSearchParams(location.search).get('sample')==='rotor')void open(undefined,true)
@@ -162,7 +160,6 @@
   return ()=>{stop();releaseContact();job?.abort();scene?.dispose()}
  })
 </script>
-
 <div class="motion-lab">
  <div class="ml-bar" data-km-toolbar>
   <button onclick={()=>studio.open('Apps')} aria-label="Apps and add-ins"><Icon name="Apps"/></button>
