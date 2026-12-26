@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### v125 · P0 recovery after interruptions
+
+[Check 05](MATURITY.md) remains open. [Workspace recovery](src/sdk/SPEC.md#cross-tab-recovery--v125) checks active checkpoints on storage notifications, return to the foreground and page restore. A changed, missing or inaccessible copy pauses writes. An unavailable hosted session also pauses updates. The workspace shows a review action before another edit. Apps → Device recovery shows the last local update and offers an authorized retry, separate slot or current download. A failed separate save preserves the old retry target. E1, E2, E13 and E16 remain partial.
+
+48 focused tests passed. The [restart rehearsal](scripts/restart-check.mjs) interrupted ten Node 24 writers after checkpoint acknowledgement. Ten fresh readers matched all 20 generated Interior and Duct projects byte for byte, including IDs, and matched recalculated output. The lifecycle rehearsal completed 60 cycles across 180 projects in 60 seconds and left zero storage entries. Both builds and SDK smoke passed. Interior entry measured 29,089 bytes gzip. The initial JS graph measured 75,214 bytes, up 488 bytes from v124.
+
+In a two-tab desktop browser test, removing a generated Duct copy in one tab raised a warning in the other before editing. A separate copy restored updates and reopened with the original 250 mm diameter and ₹6,643.81 estimate. This used the static build. Real signed-in restarts, physical phones, long sessions and scheduled full regression remain pending. Simultaneous writes between generation validation and storage remain a risk.
+
 ### v124 · P0 rendering and memory checks
 
 [Checks 06 and 07](MATURITY.md) remain open. E3, E8, E18 and E26 stay partial. The [software renderer](src/sdk/SPEC.md#opaque-software-rendering--v124) skips uncovered pixels and delays shading for plain opaque geometry. Motion Lab skips unused vertex normals in software. [Device checks](tools/device/release.js) now runs a warm-up and ten assembly load, draw and release cycles with optional heap and GPU observations.

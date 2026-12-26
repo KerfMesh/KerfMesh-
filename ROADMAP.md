@@ -1,10 +1,13 @@
 # KerfMesh roadmap
 
-## Pilot maturity · v124
+## Pilot maturity · v125
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.
 
 ## Engineering work
+
+- [x] v125 · [Cross-tab recovery, separate copies and interrupted process tests](src/sdk/SPEC.md#cross-tab-recovery--v125).
+- [ ] P0 05 · Repeat the interruption trials with signed-in planners on physical reference devices, including offline and storage limits.
 
 - [x] v124 · [Opaque CPU rendering and repeated assembly release checks](src/sdk/SPEC.md#opaque-software-rendering--v124).
 - [ ] P0 06–07 · Collect cold and warm trials on reference phones, check presentation intervals and inspect retained memory during real planner and rotor sessions. Review [exit criteria](MATURITY.md).

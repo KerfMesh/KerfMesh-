@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Icon from '../sdk/ui/Glyph.svelte'
  import {storageRoom} from '../sdk/storage-room'
  import type {Suite} from './suite.svelte'
  import {Inputs} from '../sdk/studio'
@@ -8,8 +9,21 @@
  const current=$derived.by(()=>{void suite.version;return suite.sessions.get(suite.active)?.studio.recovery})
  const paused=$derived.by(()=>{void suite.version;return current?.paused})
  const enabled=$derived.by(()=>{void suite.version;return current?.active})
+ const updated=$derived.by(()=>{void suite.version;return current?.lastUpdate})
+ const warning=$derived.by(()=>{void suite.version;return current?.error})
+ $effect(()=>{if(paused)opened=true})
+ $effect(()=>{
+  if(!opened)return
+  reload()
+  function refresh(event:StorageEvent){
+   if(event.storageArea===suite.storage&&(event.key===null||event.key.startsWith('km.recovery.v1.')))reload()
+  }
+  window.addEventListener('storage',refresh)
+  window.addEventListener('pageshow',reload)
+  return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('pageshow',reload)}
+ })
  function reload(){
-  try{entries=suite.disk?.list()??[]}catch{error='Cannot read device storage.'}
+  try{entries=suite.disk?.list()??[]}catch{entries=[];error='Cannot read device storage.'}
  }
  function run(action:()=>void){
   try{error='';action();suite.version++}catch(e){error=e instanceof DOMException?'Storage unavailable or full. Save a project file.':(e as Error).message}
@@ -17,18 +31,19 @@
  }
  function protectedSave(action:()=>void){
   const studio=suite.sessions.get(suite.active)?.studio
-  if(studio?.requestSave)studio.requestSave(()=>{if(suite.page==='Apps')run(action)})
+  const inputs=studio?.inputs
+  if(studio?.requestSave)studio.requestSave(()=>{if(suite.page==='Apps'&&studio.inputs===inputs&&suite.sessions.get(suite.active)?.studio===studio)run(action)})
   else if(studio)run(action)
  }
- function toggle(){
+ function toggle(enable:boolean){
   const checkpoint=current
-  if(!checkpoint)return
+  if(!checkpoint||checkpoint.active===enable)return
   const active=suite.active
   const settings=new Inputs('workspace.recovery',{document:active,revision:()=>suite.version,
    fields:()=>[{id:'enabled',label:'Keep a recovery copy',path:['Workspace','Recovery'],type:'boolean',unit:'',scope:'preference',target:active,trackable:false}],
    read:()=>checkpoint.active,commit:v=>v.enabled?checkpoint.start():checkpoint.stop(),undo(){},redo(){},locate(){}},
    ()=>suite.active===active&&current===checkpoint&&suite.page==='Apps')
-  settings.apply(settings.propose({enabled:!checkpoint.active}))
+  settings.apply(settings.propose({enabled:enable}))
  }
  function remove(row:Snapshot){
   if(!confirm('Delete this local recovery copy? Saved files are unchanged.'))return
@@ -49,38 +64,50 @@
  }
 </script>
 <section>
- <button aria-expanded={opened} onclick={()=>{opened=!opened;if(opened)reload()}}>Device recovery{enabled?' · On':''}</button>
+ <button class="summary" aria-expanded={opened} onclick={()=>opened=!opened}>
+  <Icon name="history" size={17}/> Device recovery
+  <span>{paused?'Paused':enabled?'On':''}</span><Icon name={opened?'up':'down'} size={14}/>
+ </button>
  {#if opened}
-  <p>Keep the latest committed design, including measurements and prices, on this browser. The copy remains until deleted or browser data is cleared.</p>
+  {#if warning||error}<p role="alert">{error||warning}</p>{/if}
+  {#if updated}<p>Last update from this workspace · {new Date(updated).toLocaleString()}</p>{/if}
+  {#if current?.ready}
+   <div class="actions">
+    <button class={{go:!enabled&&!paused}} aria-pressed={enabled} onclick={()=>enabled?run(()=>toggle(false)):protectedSave(()=>toggle(true))}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
+    {#if paused}
+     <button class="go" onclick={()=>protectedSave(()=>current!.saveSeparate())}><Icon name="duplicate" size={15}/>Save separate copy</button>
+    {/if}
+    <button onclick={()=>protectedSave(()=>download(current!.exportCurrent()))}><Icon name="download" size={15}/>Download current project</button>
+    {#if paused}<button onclick={()=>run(()=>current?.stop())}>Stop recovery</button>{/if}
+   </div>
+   <p>{paused?'A separate copy resumes updates here without replacing any stored copy. Download the current project if storage is full.':'Updates include committed edits, measurements and prices. Copies stay on this browser until deleted or cleared.'}</p>
+  {/if}
+  {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
+  <p>{entries.length} of 8 copies · {Math.ceil(entries.reduce((n,r)=>n+r.bytes,0)/1000)} kB of project data</p>
   {#await storageRoom(navigator.storage)}
    <p>Checking available space…</p>
   {:then description}<p role="status">{description}</p>
   {:catch}<p>Site quota unavailable. Keep a separate download.</p>{/await}
-  {#if current?.ready}
-   <p>{entries.length} of 8 copies · {Math.ceil(entries.reduce((n,r)=>n+r.bytes,0)/1000)} kB of project data. Browser storage limits vary.</p>
-   <button onclick={()=>protectedSave(()=>download(current!.exportCurrent()))}>Download current project</button>
-   <p>Includes committed edits even if automatic recovery is paused. Stored copies below may be older.</p>
-   <button aria-pressed={enabled} onclick={()=>enabled?run(toggle):protectedSave(toggle)}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
-  {/if}
-  {#if paused}<button onclick={()=>run(()=>current?.stop())}>Keep old copy and stop</button>{/if}
-  {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
-  {#if error||current?.error}<p role="alert">{error||current?.error}</p>{/if}
   {#each entries as row}
-   <div role="group" aria-label={row.app+' recovery from '+new Date(row.at).toLocaleString()}>
+   <div class="entry" role="group" aria-label={row.app+' recovery from '+new Date(row.at).toLocaleString()}>
     <b>{suite.packages.find(p=>p.meta.id===row.app)?.meta.name??row.app} · {row.document.slice(0,8)}</b>
     <p>{new Date(row.at).toLocaleString()} · {Math.ceil(row.bytes/1000)} kB</p>
-    <button disabled={suite.busy} onclick={()=>run(()=>void suite.openProject(stored(row)))}>Open a copy</button>
-    <button disabled={suite.busy} onclick={()=>protectedSave(()=>download(stored(row)))}>Download stored copy</button>
-    <button disabled={suite.busy} onclick={()=>run(()=>remove(row))}>Delete copy</button>
+    <div class="actions">
+     <button disabled={suite.busy} onclick={()=>run(()=>void suite.openProject(stored(row)))}>Open a copy</button>
+     <button disabled={suite.busy} onclick={()=>protectedSave(()=>download(stored(row)))}>Download stored copy</button>
+     <button disabled={suite.busy} onclick={()=>run(()=>remove(row))}>Delete copy</button>
+    </div>
    </div>
   {:else}<p>No recovery copies yet.</p>{/each}
  {/if}
 </section>
 <style>
- section{margin:12px 0;padding:10px;background:white;border:1px solid #ddd;border-radius:8px;font:14px/1.45 system-ui}
- div{border-top:1px solid #ddd;margin-top:10px;padding:10px 0}
- p{margin:5px 0;color:#50545b}
- button{min-height:44px;margin:2px;padding:8px 10px;border:1px solid #ccc;border-radius:6px;background:white;color:#171717;cursor:pointer;font:inherit}
- button[aria-pressed=true]{background:#222;color:white}
- p[role=alert]{color:#962c15}
+ section{margin:10px 0;color:var(--ink);font:13px/1.45 system-ui}
+ section button.summary{width:100%;justify-content:flex-start}
+ span{margin-left:auto;color:var(--secondary)}
+ .entry{border-top:1px solid var(--rule);margin-top:10px;padding:10px 0}
+ .actions{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+ section button{min-height:44px}
+ p{margin:6px 0;color:var(--secondary)}
+ p[role=alert]{color:var(--ink);border-inline-start:3px solid #c88731;padding:5px 9px}
 </style>

@@ -54,13 +54,16 @@ export class RecoveryStore{
   if(slot){
    const previous=this.target(m,document,slot,expected)
    // Check ownership first, even for a no-op. Unconditional imports still rotate generations.
-   if(expected!==undefined&&previous.text===text)return {key,generation:expected}
+   if(expected!==undefined&&previous.text===text)return {key,generation:expected,at:previous.at}
   }
-  const generation=crypto.randomUUID()
-  const raw=JSON.stringify({generation,app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
+  const generation=crypto.randomUUID(),at=Date.now()
+  const raw=JSON.stringify({generation,app:m.id,document,extension:m.project!.extension,at,text})
   if(raw.length>2_500_000)throw Error('Recovery copy too large.')
   this.storage.setItem(key,raw)
-  return {key,generation}
+  return {key,generation,at}
+ }
+ verify(m:Manifest,document:string,slot:string,expected:string){
+  this.target(m,document,slot,expected)
  }
  private target(m:Manifest,document:string,slot:string,expected?:string){
    const old=this.read(slot)
@@ -82,7 +85,8 @@ export class RecoveryStore{
  remove(snapshot:Snapshot){this.checked(snapshot);this.storage.removeItem(snapshot.key)}
 }
 export class Checkpoint{
- private slot?:{key:string;generation:string}
+ private slot?:{key:string;generation:string;at:number}
+ get lastUpdate(){return this.slot?.at}
  private document=''
  private encode?:()=>string
  error=''
@@ -94,6 +98,24 @@ export class Checkpoint{
  bind(document:string,encode:()=>string){
   this.stop()
   this.document=document;this.encode=encode
+ }
+ pause(message:string){
+  if(!this.active)return false
+  this.error=message
+  return true
+ }
+ // Returns true only on transition from active to paused.
+ verify(key:string|null){
+  if(!this.slot||!this.active||!this.live()||(key!==null&&!this.owns(key)))return false
+  try{this.disk.verify(this.app,this.document,this.slot.key,this.slot.generation)}
+  catch{return this.pause('The copy changed, was removed or cannot be read. Your current edits are still open.')}
+  return false
+ }
+ saveSeparate(){
+  if(!this.paused||!this.live()||!this.encode)throw Error('No paused project to copy.')
+  // Keep the previous target for retry if allocation, encoding or storage fails.
+  this.slot=this.disk.save(this.app,this.document,this.encode())
+  this.error=''
  }
  start(){
   if(!this.live()||!this.encode)throw Error('Open an eligible project first.')

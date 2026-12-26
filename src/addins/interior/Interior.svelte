@@ -178,7 +178,6 @@
    manage=false;replacing=manualMenu=false;spin=undefined;turning=false;dragging=false;incoming=undefined;stop();doc=history.value;revision++;draft=undefined;error='';preview=undefined
    if(!doc.parts.some(i=>i.id===selected))selected='room'
    host.recovery?.changed()
-   if(host.recovery?.error)error=host.recovery.error
    scene?.update(doc);host.changed()
  }
  function transact(edit:(d:Design)=>void){history.change(edit);refresh()}

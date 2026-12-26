@@ -373,3 +373,18 @@ The [CPU pass](opaque.ts) handles non-indexed, packed Float32 positions with aff
 [Frame tests](../../tests/opaque124.test.ts) compare the renderer to the general path with an all-inclusive plane. Test subpixel geometry, reversal, clipping, overlap and degenerate triangles. For historical timing use a clean v123 worktree sharing node_modules and run `node --import tsx scripts/bench-opaque.mjs ../base124`. The camera orbits a generated glTF on a 480 × 360 software target. After six warm-up frames the comparison alternates order and checks every byte on every frame, outside timing. It excludes import, presentation, GPU work and browser scheduling.
 
 [Device checks](../../tools/device/run.js) measures a separate optional memory trial on one renderer. Use a fresh worker and fresh 100k assembly for each of eleven loads. Release the scene in a finally block before waiting for the next callback or timeout. Preserve only numeric samples. Compare reported geometry and texture counts before and after each measured cycle, excluding the warm-up. The JS heap delta spans the end of warm-up through the final release. Garbage collection and browser reporting can hide retained objects. Aborted or failed runs must dispose the renderer and never count as complete.
+
+## Cross-tab recovery · v125
+
+The [workspace watcher](../workspace/recovery-watch.ts) listens for matching local storage changes, a storage clear, page restoration and foreground visibility. It checks the generation currently on disk, including inactive sessions, because events can arrive late. Unrelated keys skip disk reads. Verification neither encodes current designs nor writes storage. Disposal removes the listeners. No polling or render-loop work.
+
+A lost or unreadable target pauses automatic updates. A failed hosted session check also pauses writes. Returning online does not restart them automatically. Apps → Device recovery shows the last update from this workspace and these actions.
+
+- Retry the previous slot after resolving storage or sign-in problems. The saved generation must still match.
+- Save a separate copy to start a new slot with the current committed project. Only a successful write changes the target. If the eight slots are full, the previous target remains available for retry.
+- Download the current project to keep edits independently of the stored copy. Hosted retry, creation and download use the existing save authorization.
+- Stop updates to detach from the slot. This leaves stored data untouched.
+
+The [tests](../../tests/recovery125.test.ts) exercise missed events, generation changes, failed writes and reopening. The [restart rehearsal](../../scripts/restart-check.mjs) runs with Node 24 using temporary file-backed Web Storage. It interrupts a writer after both planners acknowledge their changes. A fresh reader checks document bytes, IDs and recalculated results for each pair. Each trial uses separate storage and generated designs. Run with `node scripts/restart-check.mjs`.
+
+Browser storage has no atomic cross-tab compare-and-swap. The generation guard detects observed changes and cannot exclude simultaneous writes between validation and storage. Keep a download for important projects. Test real session interruption, background suspension, eviction and offline behavior independently.

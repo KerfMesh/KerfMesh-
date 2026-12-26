@@ -1,6 +1,7 @@
 <script lang="ts">
  import {mount,unmount,onDestroy} from 'svelte'
  import {hosted,session} from './access'
+ import {watchRecovery} from './recovery-watch'
  import Profile from './Profile.svelte'
  import type {Panel,AgentLoader,AgentVocabulary,Inputs} from '../sdk/studio'
  import {entryLoader} from './entry-loader'
@@ -36,12 +37,20 @@
   const profile=hosted?mount(Profile,{target}):undefined
   return ()=>{disposed=true;ask=undefined;opening=false;assistant=undefined;agentError='';if(profile)void unmount(profile)}
  })
+ const paused=$derived.by(()=>{
+  void suite.version
+  return suite.sessions.get(suite.active)?.studio.recovery?.paused
+ })
+ $effect(()=>{
+  if(suite.storage)watchRecovery(window,document,suite.storage,lifetime.signal,
+   ()=>Array.from(suite.sessions.values(),s=>s.studio.recovery),()=>suite.version++)
+ })
  $effect(()=>{
   if(!hosted)return
   return session.subscribe(state=>{
    if(state?.provider&&!state.blocked)return
    for(const {studio} of suite.sessions.values()){
-    if(studio.recovery?.active){studio.recovery.stop();suite.version++}
+    if(studio.recovery?.pause('Sign-in unavailable. Verify your account to retry this copy.'))suite.version++
    }
   })
  })
@@ -75,6 +84,12 @@
  }
 </script>
 <svelte:window onkeydowncapture={shortcut}/>
+{#if paused&&!suite.page&&!suite.busy&&!assistant}
+ <aside role="alert"><button class="kmRecovery" onclick={()=>suite.open('Apps')}>
+  <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 5v6m0 2v2"/></svg>
+  Recovery paused · Review
+ </button></aside>
+{/if}
 {#if ask&&!suite.page&&!suite.busy}
  <button class="kmLaunch" aria-label="KerfMesh Assistant" title="KerfMesh Assistant" aria-haspopup="dialog"
   aria-expanded={!!assistant} bind:this={launcher} disabled={opening} onclick={ask}>
@@ -98,6 +113,10 @@
  <div role="status">Opening workspace…</div>
 {/if}
 <style>
+ aside{position:fixed;z-index:84;left:50%;transform:translateX(-50%);bottom:calc(65px + env(safe-area-inset-bottom));max-width:95vw;width:max-content}
+ button.kmRecovery{display:flex;gap:7px;align-items:center;justify-content:center;margin:0;min-height:44px;background:#252425;color:white;border:1px solid #ffffff55;border-radius:22px;box-shadow:0 3px 14px #0003;font:500 14px system-ui}
+ button.kmRecovery svg{color:#ffce79}
+ @media print{aside{display:none}}
  button.kmLaunch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:85;
   display:grid;place-items:center;box-sizing:border-box;width:50px;height:50px;padding:0;margin:0;cursor:pointer;
   background:linear-gradient(145deg,#34373f,#101114 75%);color:white;border:1px solid #ffffff60;border-radius:50%;
