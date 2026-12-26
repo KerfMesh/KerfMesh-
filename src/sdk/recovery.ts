@@ -51,7 +51,11 @@ export class RecoveryStore{
   checkPayload(m,document,text)
   const key=slot??prefix+crypto.randomUUID()
   if(!slot&&this.list().length>=8)throw Error('Remove an older recovery copy first. Limit 8.')
-  if(slot)this.target(m,document,slot,expected)
+  if(slot){
+   const previous=this.target(m,document,slot,expected)
+   // Check ownership first, even for a no-op. Unconditional imports still rotate generations.
+   if(expected!==undefined&&previous.text===text)return {key,generation:expected}
+  }
   const generation=crypto.randomUUID()
   const raw=JSON.stringify({generation,app:m.id,document,extension:m.project!.extension,at:Date.now(),text})
   if(raw.length>2_500_000)throw Error('Recovery copy too large.')
@@ -61,7 +65,8 @@ export class RecoveryStore{
  private target(m:Manifest,document:string,slot:string,expected?:string){
    const old=this.read(slot)
    if(expected!==undefined&&old.generation!==expected)throw Error('Recovery copy changed. Open the latest copy or save a file.')
-   if(old.app!==m.id||old.document!==document)throw Error('Recovery target changed.')
+   if(old.app!==m.id||old.document!==document||old.extension!==m.project!.extension)throw Error('Recovery target changed.')
+   return old
  }
  private checked(snapshot:Snapshot){
   const row=this.read(snapshot.key)

@@ -13,6 +13,7 @@
   let {suite}:{suite:Suite}=$props()
   let modal:HTMLDialogElement,finder:HTMLInputElement,scroller:HTMLDivElement
   let dock=$state(false),wide=$state(false),pane=$state('')
+  let toolsOpen=$state(false)
   const docked=$derived(dock&&wide&&!!suite.page)
   const extension=$derived.by(()=>{void suite.version;return ctx?.contributions?.list()})
   function mountPanel(node:HTMLElement){return ctx!.contributions!.mount(pane,node)}
@@ -187,7 +188,7 @@
         <button class="go" disabled={suite.busy} onclick={()=>projectFile?.click()}><Icon name="folder"/><Icon name="folder" size={16}/>Open project</button>
         <small role="status">{suite.busy?'Opening…':'Opens in a new workspace'}</small>
       </div>
-      <details class="more">
+      <details class="more" bind:open={toolsOpen}>
        <summary>Workspace tools and recovery</summary>
        <div class="tabs">
         {#if hosted}<a href="/account" target="_blank" rel="noopener">Account</a>{/if}
@@ -211,9 +212,11 @@
         {/if}
        </section>
       {/if}
+      {#if toolsOpen}
       {#await import('./Recovery.svelte') then recovery}
        <recovery.default {suite}/>
       {:catch}<p role="alert">Recovery controls unavailable.</p>{/await}
+      {/if}
       </details>
       <div class="tabs filters">
         {#each ['','Installed','Running','Available'] as opt}<button aria-pressed={filter===opt} onclick={()=>filter=opt}>{opt||'All'}</button>{/each}

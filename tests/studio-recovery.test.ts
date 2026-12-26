@@ -218,3 +218,23 @@ test('opening a different Interior project rebinds recovery before the next edit
  assert.deepEqual(disk.list(),[previous])
  assert.equal(decode(await disk.file(previous,meta).text()).id,original)
 })
+
+test('unchanged autosaves skip writes but still detect a changed or missing target',()=>{
+ const storage=new Memory(),disk=new RecoveryStore(storage),d=sample()
+ const c=new Checkpoint(disk,meta,()=>true)
+ c.bind(d.id,()=>serialize(d));c.start()
+ const original=disk.list()[0]
+ storage.fail=true
+ for(let i=0;i<100;i++)c.changed()
+ assert.equal(c.active,true)
+ assert.deepEqual(disk.list(),[original])
+ storage.fail=false
+ disk.write(meta,d.id,serialize(d),original.key)
+ c.changed()
+ assert.ok(c.paused)
+ c.stop();c.start()
+ const own=disk.list().find(x=>c.owns(x.key))!
+ disk.remove(own);c.changed()
+ assert.ok(c.paused)
+ assert.equal(disk.list().length,1)
+})

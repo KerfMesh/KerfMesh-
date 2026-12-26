@@ -1,3 +1,4 @@
+import {protectEdits} from './unsaved'
 import {offerAccount,openedApp} from './access'
 import {Contributions} from '../sdk/extensions'
 import {Checkpoint,RecoveryStore} from '../sdk/recovery'
@@ -51,7 +52,7 @@ export class Suite {
       const ctl=new AbortController()
       const live=()=>!ctl.signal.aborted && !this.disabled.includes(meta.id)
       const session={meta,dirty:():boolean=>false,visible:(_v:boolean)=>{},studio:null as unknown as Studio}
-      let inputs:Inputs|undefined
+      let inputs:Inputs|undefined,protectedEdits=false
       const studio:Studio={
         requestSave:save=>offerAccount(()=>{if(live()&&this.active===id)save()},ctl.signal),
         contributions:meta.grants.includes('contributions')?new Contributions(live,()=>{if(live())this.version++}):undefined,
@@ -94,7 +95,13 @@ export class Suite {
           return next
         },
         changed:()=>{if(live())this.version++},
-        dirty:fn=>session.dirty=fn,visible:fn=>session.visible=fn,
+        dirty:fn=>{
+          session.dirty=fn
+          if(!protectedEdits&&live()){
+            protectEdits(window,ctl.signal,()=>session.dirty())
+            protectedEdits=true
+          }
+        },visible:fn=>session.visible=fn,
         open:p=>{if(this.active===id&&live())this.open(p)}
       }
       session.studio=studio

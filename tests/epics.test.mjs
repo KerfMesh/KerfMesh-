@@ -28,7 +28,15 @@ test('every epic identifies its scope, evidence or dependency, and an exit check
     assert.ok(evidence && gate,id)
     const links = [...evidence.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
     if (state === 'Partial' || state === 'Accepted') assert.ok(links.length,id)
-    for (const [,path] of links) assert.ok(existsSync(path), id + ' missing evidence ' + path)
+    for (const [,link] of links) {
+      const [path,anchor] = link.split('#')
+      assert.ok(existsSync(path), id + ' missing evidence ' + path)
+      if (anchor !== undefined) {
+        const headings = [...readFileSync(path,'utf8').matchAll(/^#{1,6} (.+)$/gm)]
+        const ids = headings.map(([,title]) => title.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll(' ','-'))
+        assert.ok(ids.includes(anchor), id + ' missing heading ' + link)
+      }
+    }
     if (state === 'Accepted') assert.match(evidence,/\d{4}-\d{2}-\d{2}.*\[.*\]\(.+\)/,id)
   }
 })

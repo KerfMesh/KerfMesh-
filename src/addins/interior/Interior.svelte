@@ -446,8 +446,6 @@
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
    host.visible(v=>{awake=v;scene?.visible(v);if(!v){metrics=false;opening++;scanning=measuring=undefined;resetStudy()}})
-   const protect=(e:BeforeUnloadEvent)=>{if(doc!==saved||draft){e.preventDefault();e.returnValue=true}}
-   window.addEventListener('beforeunload',protect,{signal:host.signal})
    const unregister=host.catalog.register({id:providerId,items,
     async discoverPage(page,signal){
      if(!page)await loadShelf(undefined,false,false)

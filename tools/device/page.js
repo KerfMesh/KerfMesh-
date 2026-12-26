@@ -42,12 +42,54 @@ function row(data){
  available()
 }
 const buttons=[...document.querySelectorAll('[data-run]')]
+const projectsButton=get('projects'),stopProjects=get('stop-projects')
+// A distribution without the two optional add-ins retains the other device tests.
+const [room]=Object.values(import.meta.glob('../../src/addins/interior/design.ts'))
+const [manifest]=Object.values(import.meta.glob('../../src/addins/interior/manifest.ts'))
+const [duct]=Object.values(import.meta.glob('../../src/addins/duct/model.ts'))
+if(!room||!manifest||!duct)projectsButton.closest('section').remove()
+function lock(busy){
+ for(const item of [...buttons,projectsButton])item.disabled=busy
+}
+stopProjects.onclick=()=>task?.abort()
+projectsButton.onclick=async()=>{
+ if(task)return
+ task=new AbortController()
+ lock(true)
+ stopProjects.disabled=false
+ const state=get('project-state'),results=get('project-results')
+ results.replaceChildren()
+ state.textContent='Loading sample projects…'
+ delete report.projects
+ try{
+  const [{projects},design,{default:meta},{spec}]=await Promise.all([import('./projects'),room(),manifest(),duct()])
+  const data=await projects(localStorage,task.signal,(app,n)=>state.textContent=app+' · '+n+' of 10',{design,meta,spec})
+  report.projects=data
+  for(const row of data.rows){
+   const p=document.createElement('p'),label=document.createElement('strong')
+   label.textContent=row.app+' · '+row.open.count+' passed'
+   p.append(label,document.createElement('br'),'95th percentile · Save and edit '+row.write.p95Ms.toFixed(1)+' ms · Reopen '+row.open.p95Ms.toFixed(1)+' ms')
+   results.append(p)
+  }
+  state.textContent='20 of 20 projects matched'
+ }catch{
+  const cancelled=task.signal.aborted
+  report.projects={passed:false,cancelled}
+  state.textContent=cancelled?'Check cancelled':'Recovery check incomplete'
+  results.textContent=cancelled?'Keep this tab visible and try again.':'Check your connection and browser storage. Keep separate project downloads.'
+ }finally{
+  available()
+  lock(false)
+  stopProjects.disabled=true
+  task=undefined
+ }
+}
 for(const button of buttons)button.onclick=async()=>{
  if(task)return
  task=new AbortController()
  const count=Number(button.dataset.run),canvas=document.createElement('canvas')
  canvas.setAttribute('aria-label','Generated spacer assembly')
- for(const item of buttons)item.disabled=true
+ lock(true)
  get('cancel').disabled=false
  if(count<10000000)get('preview').replaceChildren(canvas)
  status('Starting local import…')
@@ -62,7 +104,7 @@ for(const button of buttons)button.onclick=async()=>{
  }finally{
   task=undefined
   get('cancel').disabled=true
-  for(const item of buttons)item.disabled=false
+  lock(false)
  }
 }
 get('save').onclick=()=>{

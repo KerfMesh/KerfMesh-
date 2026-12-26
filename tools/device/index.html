@@ -14,6 +14,19 @@
    <p>Test the viewer with generated parts on this device. Keep the tab visible. Runs use memory and battery. No camera access or uploads.</p></div>
   <button id="save" disabled>Save report</button>
  </div>
+ <section aria-labelledby="project-title">
+  <div>
+   <h2 id="project-title">Project recovery</h2>
+   <p>Save, edit and reopen 10 sample rooms and 10 duct plans. Each check compares the design and its calculations.</p>
+   <button id="projects" class="primary">Check both planners</button>
+   <button id="stop-projects" disabled>Cancel check</button>
+  </div>
+  <div>
+   <h3 id="project-state" role="status">Ready to check</h3>
+   <div id="project-results"><p>Uses temporary browser storage. Your saved projects stay untouched.</p></div>
+   <p class="note">Times cover local writes and reopening. They exclude loading the app and drawing the scene.</p>
+  </div>
+ </section>
  <section>
   <div class="controls">
    <h2>Assembly test</h2>

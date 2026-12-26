@@ -2,6 +2,16 @@
 
 ## Main branch
 
+### v123 · Pilot readiness and P0 recovery
+
+[Roadmap to 80%](MATURITY.md) defines 20 checks. Checks 01–04 have automated evidence. The other four P0 checks need physical devices and longer trials. E1, E2, E13, E18 and E28 remain partial.
+
+The [shared workspace guard](src/workspace/unsaved.ts) requests a browser warning for unsaved edits in participating add-ins, including hidden ones. Identical automatic checkpoint updates skip the write after validating ownership. A changed or missing target pauses recovery. Apps opens the recovery UI on demand. [Device checks](tools/device/index.html) now compares 10 generated rooms and 10 duct plans after edits and reopening. Project data stays outside the report. No new dependency or save permission.
+
+64 focused tests passed including [document links](tests/epics.test.mjs), which now verify Markdown headings separately from file paths. Both builds and SDK smoke passed with zero Svelte diagnostics. Interior entry measured 29,105 bytes gzip and the static JS graph measured 74,724 bytes, up 53 bytes from v122. The isolated checks also built with neither optional planner installed. A 45-second [lifecycle rehearsal](scripts/workspace-soak.mjs) passed 45 cycles across 135 generated projects and ended with zero stored entries. The rehearsal now expects an identical generation only when document bytes are unchanged.
+
+Desktop browser preview matched all 20 project checks and rejected the 10M import. The 500-part 100k Canvas run matched six picks and measured 2,233 ms to first draw and 198 ms p95 repeat render time. Browser frame intervals were unavailable. This result does not clear the performance gate. Signed-in restart, native warning dialogs, physical phones, the 30-minute trial and scheduled full regression remain unverified.
+
 ### v122 · Contact, pressure cutoff and blade loads
 
 E8 and E9 remain partial. The [shared assembly motion SDK](src/sdk/SPEC.md#contact-and-rotor-loads--v122) now resolves a normal impact along a constrained path, checks cylinder pressure during travel and feeds blade drag and lift torque into shaft dynamics. Viewer and Motion Lab expose the optional pressure limit. Motion Lab also exposes blade elements and a selected contact pair or test stop. New inputs use INPUT-01. Existing settings keep the new loads and limit off. The hosted assembly-motion module is 17.09 kB gzip and the separate Rapier worker starts only on arming. No new dependency.
