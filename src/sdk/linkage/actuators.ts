@@ -81,7 +81,7 @@ export function fitPlate({legs,centre}:Tripod,strokes:Strokes){
  const move=new M()
  for(let i=0;i<12;i++){
   const {omega,error}=correction(centre,legs,target,move)
-  if(error<1e-10)return {move,error}
+  if(error<1e-13)return {move,error}
   const step=omega.length()
   if(!(step<.25))break
   move.premultiply(rotate({p:centre,d:omega.normalize()},step))

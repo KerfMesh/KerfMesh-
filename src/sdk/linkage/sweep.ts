@@ -4,7 +4,10 @@ import type {TessellatedPart} from '../kernel'
 import {point,type MechanismPlan,type Frame} from './constraints'
 import {sub} from './features'
 
-type Body={weight:number;id:number;c:V;volume:number;j:Tensor}
+import {reactions} from './reactions'
+import type {Strokes} from './actuators'
+import type {Progress} from './travel-data'
+export type Body={weight:number;id:number;c:V;volume:number;j:Tensor}
 function body(part:TessellatedPart,id:number,weight:number):Body{
  const shape=part.massShape
  if(!shape?.inertiaM5||!(shape.volumeM3>0))throw Error('Part '+(id+1)+' needs a verified closed solid with inertia for dynamics.')
@@ -86,7 +89,12 @@ function differentiate(rows:Sample[],cycle:boolean,dq:number){
   rows[i].values[1]=(rows[next].values[0]-rows[prior].values[0])/(dq*(prior===i||next===i?1:2))
  }
 }
-export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relativeDensities?:readonly number[]){
+function loads(parts:readonly TessellatedPart[],plan:MechanismPlan,bodies:Body[],weights?:readonly number[],from?:Strokes){
+ if(!plan.geometry||!plan.controls||!plan.fixed)return
+ const lower=plan.fixed.map(({id})=>body(parts[id],id,weights?.[id]??1))
+ return reactions(plan,[...bodies,...lower],from??plan.controls.strokes)
+}
+export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relativeDensities?:readonly number[],from?:Strokes){
  const bodies=plan.members.map(i=>body(parts[i],i,relativeDensities?relativeDensities[i]:1))
  const {rows,...range}=trajectory(plan,bodies)
  const {driver,members,anchored,followers,rods,label,notes}=plan
@@ -97,8 +105,10 @@ export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relati
  const fixed=plan.fixed?.filter(({move})=>move.elements.some((x,i)=>Math.abs(x-identity.elements[i])>1e-12))
   .map(({id,move})=>({id,rotation:new Quaternion().setFromRotationMatrix(move).toArray(),
   position:new V().setFromMatrixPosition(move).toArray()}))
- return {...range,fixed,controls:plan.controls,driver,members,anchored,followers,rods,label,notes,slide:!!plan.slide,
+ const grid=loads(parts,plan,bodies,relativeDensities,from)
+ return {...range,fixed,grid,geometry:plan.geometry,progress:undefined as Progress|undefined,
+  exact:undefined as ((q:number)=>Frame)|undefined,controls:plan.controls,driver,members,anchored,followers,rods,label,notes,slide:!!plan.slide,
   origin:plan.axis.p.toArray(),axis:plan.axis.d.toArray(),stride,cols,transforms,values,
   residual:Math.max(plan.controls?.residual??0,...rows.map(r=>r.error)),volume:bodies.reduce((s,b)=>s+b.volume,0)}
 }
-export type Sweep=ReturnType<typeof sweep>
+export type Sweep=ReturnType<typeof sweep>&{previous?:ReturnType<typeof sweep>}

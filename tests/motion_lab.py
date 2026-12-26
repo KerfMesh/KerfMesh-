@@ -57,6 +57,14 @@ with sync_playwright() as pw:
         expect(page.get_by_text("3 / 4", exact=True)).to_be_visible()
         if os.getenv("KM_CPU"):
             expect(page.get_by_text("CPU preview")).to_be_visible()
+        for field in ("friction","drag"):
+            box=page.locator(f"input[id$='-{field}']")
+            expect(box).to_have_value("0")
+            box.fill("0.001")
+            box.press("Tab")
+            expect(box).to_have_value("0.001")
+            box.fill("0")
+            box.press("Tab")
         shot("sample")
         page.get_by_role("button", name="Coast").click()
         page.locator("input[id$='-fy']").fill("10")
@@ -77,6 +85,30 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width":w, "height":h})
             shot(str(w))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if os.getenv("KM_ROTOR"):
+            from viewer_linkage import wait_travel
+            page.goto("http://localhost:5439/?app=kerfmesh.motion&sample=rotor")
+            loaded()
+            expect(page.get_by_text("52 / 64", exact=True)).to_be_visible()
+            expect(page.get_by_text("3.00° tilt")).to_be_visible()
+            page.get_by_role("slider", name="Drive position").fill("90")
+            for angle in ("+1.3°","+6.1°","-1.3°","-6.1°"):
+                expect(page.get_by_text(angle, exact=True)).to_be_visible()
+            shot("rotor")
+            page.get_by_role("button", name="Try +3").click()
+            wait_travel(page)
+            expect(page.get_by_text("3.99° tilt")).to_be_visible()
+            for angle in ("-1.7°","+4.7°","+1.8°","-4.7°"):
+                expect(page.get_by_text(angle, exact=True)).to_be_visible()
+            page.get_by_role("button",name="Run", exact=True).click()
+            page.wait_for_function("document.querySelector('.ml-play b').innerText !== '90.0°'")
+            page.get_by_role("button",name="Zero", exact=True).click()
+            wait_travel(page)
+            expect(page.get_by_text("3.00° tilt")).to_be_visible()
+            page.get_by_role("button",name="Pause", exact=True).click()
+            page.set_viewport_size({"width":360,"height":780})
+            shot("rotor-mobile")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if sample:
             page.locator(".motion-lab input[type=file]").set_input_files(sample)
             loaded()
@@ -85,8 +117,9 @@ with sync_playwright() as pw:
                 page.get_by_role("slider", name="Drive position").fill("90")
                 for angle in ("+3.6°","-2.8°","+17.7°","-18.6°"):
                     expect(page.get_by_text(angle, exact=True)).to_be_visible()
-                from viewer_linkage import strokes
+                from viewer_linkage import strokes, wait_travel
                 strokes(page,[3,-2,2])
+                wait_travel(page)
                 expect(page.get_by_text("9.19° tilt")).to_be_visible(timeout=30000)
                 for angle in ("+4.7°","-3.5°","+19.4°","-20.1°"):
                     expect(page.get_by_text(angle, exact=True)).to_be_visible()

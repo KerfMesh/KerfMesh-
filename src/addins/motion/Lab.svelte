@@ -3,7 +3,7 @@
  import type {Changes,Studio} from '../../sdk/studio'
  import Icon from '../../sdk/ui/Glyph.svelte'
  import Strokes from '../../sdk/ui/Strokes.svelte'
- import {adjustMotion,type Strokes as Targets,advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
+ import {strokeValues,circuit,moveStrokes,reactionsAt,adjustMotion,type Strokes as Targets,advance,motionParts,motionScene,solveMotion,reading,response,type MotionState,type Review,type Sweep,type TessellatedPart} from '../../sdk/assembly-motion'
  import {bind,defaults,loads,settings,scale} from './settings'
  import './style.css'
  let {studio}:{studio:Studio}=$props()
@@ -12,15 +12,25 @@
  let config=$state.raw<Changes>({}),playhead=$state.raw<MotionState>({q:0,speed:0})
  let scene=$state.raw<ReturnType<typeof motionScene>>(),job:AbortController|undefined
  let busy=$state(''),error=$state(''),name=$state(''),playing=$state(false),track=$state(false),solo=$state(false)
+ let sampleRotor=$state(false)
+ function demoPitch(){
+  const strokes:Targets=[.003,-.002,.002]
+  set(strokeValues(strokes))
+  if(!error)void adjust(strokes)
+ }
  let adjusting=$state(false),problem=$state('')
  async function adjust(strokes:Targets){
   if(!study||!job||adjusting)return
   const task=job
   adjusting=true;problem=''
   try{
-   const next=await (adjustMotion(task.signal,strokes)??solveMotion(parts,review!.names.indexOf(String(config.plan)),task.signal,()=>{},strokes))
-   task.signal.throwIfAborted()
-   study=next;style()
+   const start=study,from=start.controls!.strokes,settings=circuit(config)
+   const next=await (adjustMotion(task.signal,strokes,from)??solveMotion(parts,review!.names.indexOf(String(config.plan)),task.signal,()=>{},strokes,from))
+   await moveStrokes(start,next,task.signal,settings,s=>{
+    study=s
+    if(s.progress)scene?.draw(s,playhead.q)
+    else style()
+   })
   }catch(e){
    if(!task.signal.aborted)problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
   }finally{if(job===task)adjusting=false}
@@ -89,11 +99,16 @@
   }catch(e){if(!task.signal.aborted){register(index);fail(e)}}
   finally{if(job===task)busy=''}
  }
- async function open(file?:File){
-  clear();serial++
+ async function open(file?:File,rotor=false){
+  clear();serial++;sampleRotor=rotor
   const task=job=new AbortController()
-  name=file?.name??'Four-bar.step';busy='Reading solids and calculating mass properties…'
+  name=rotor?'Kestrel.step':file?.name??'Four-bar.step';busy='Reading solids and calculating mass properties…'
   try{
+   if(rotor){
+    const res=await fetch(new URL('step/kestrel.step',document.baseURI),{signal:task.signal})
+    if(!res.ok)throw Error('Rotor example unavailable.')
+    file=new File([await res.blob()],name)
+   }
    const p=await motionParts(file,task.signal)
    task.signal.throwIfAborted()
    parts=p;scene=motionScene(canvas,parts)
@@ -106,6 +121,7 @@
   if(f)void open(f)
  }
  onMount(()=>{
+  if(new URLSearchParams(location.search).get('sample')==='rotor')void open(undefined,true)
   studio.visible(active=>{visible=active;if(!active)stop()})
   return ()=>{stop();job?.abort();scene?.dispose()}
  })
@@ -133,8 +149,9 @@
       {#each [[36,131],[69,43],[206,66],[240,131]] as p}<circle cx={p[0]} cy={p[1]} r="7" fill="#101d2c" stroke="#e7f3ff" stroke-width="3"/>{/each}
      </svg>
      <h1>Explore assembly motion</h1>
-     <span>Open a STEP assembly to find joints, inspect linked parts and test loads. Your file stays in this browser.</span>
-     <div><button class="ml-primary" onclick={()=>picker.click()}>Select file</button> <button onclick={()=>open()}>Try four-bar</button></div>
+     <span>Choose Open STEP or try a sample to find joints and test loads. Your file stays in this browser.</span>
+     <div><button class="ml-primary" onclick={()=>open(undefined,true)}>Try rotor</button> <button onclick={()=>open()}>Try four-bar</button></div>
+     <small>Rotor example · Four pitch links and three actuators<br/><a href="step/kestrel.step" download="Kestrel.step">Download rotor STEP</a></small>
      <small>STEP / STP · Up to 25 MiB and 256 parts</small>
      {#if error}<p role="alert">{error}</p>{/if}
     </div>
@@ -167,6 +184,12 @@
      </select></label>
     {/if}
     {#if study&&report}
+     {#if sampleRotor&&study.controls}
+      <div class="ml-demo">
+       <small>Example settings · Press Run, then try a tilt change. Zero restores the initial strokes.</small>
+       <button disabled={adjusting} onclick={demoPitch}>Try +3 / −2 / +2 mm</button>
+      </div>
+     {/if}
      <p>Driver <b>{label(study.driver)}</b><br/>Reference <b>{label(study.anchored)}</b></p>
      <div class="ml-grid"><div>Moving<b>{study.members.length} / {parts.length}</b></div><div>Speed<b>{number(playhead.speed*(study.slide?1000:30/Math.PI))} {study.slide?'mm/s':'rpm'}</b></div></div>
      {#if study.followers.length}
@@ -177,7 +200,7 @@
       <small>{study.controls?'Signs show local pitch change, independent of shaft direction.':'Change from imported pose'}</small>
      {/if}
      {#if study.controls}
-      <Strokes controls={study.controls} {config} prefix={studio.instance} {set} busy={adjusting} {problem} solve={adjust}/>
+      <Strokes controls={study.controls} {config} prefix={studio.instance} {set} busy={adjusting} {problem} progress={study.progress?.u} forces={reactionsAt(study,playhead,loads(config,study),!playing)} solve={adjust}/>
      {/if}
      <h3>Drive and gravity</h3>
      <div class="ml-fields">
@@ -192,11 +215,15 @@
      </div>
      <small>Load on {label(Number(String(config.target).slice(5))-1)}. Force uses world axes. Offsets from the mass centre rotate with the part. Gravity uses 9.80665 m/s².</small>
      <p>Moving mass <b>{number(study.volume*Number(config.density))} kg</b><br/>Applied {study.slide?'force':'torque'} <b>{number(report.applied)} {study.slide?'N':'N·m'}</b><br/>Gravity {study.slide?'force':'torque'} <b>{number(report.gravity)} {study.slide?'N':'N·m'}</b></p>
+     {#if !study.slide}
+      <p>Resisting torque <b>{number(report.loss)} N·m</b></p>
+      <small>Friction and quadratic drag are optional shaft loads. Leave both at zero if unknown.</small>
+     {/if}
      <h3>Motion checks</h3>
      <p>{study.cycle?'Full turn':'Limited travel'} · {study.values.length/study.cols} poses<br/>Peak closure error {study.residual<1e-6?'below 0.001 mm':number(study.residual*1000)+' mm'}</p>
      <h3>Assumptions</h3>
      {#each study.notes as note}<p>{note}</p>{/each}
-     <p>One independent drive. Density and drive settings are examples. Confirm mounts and joints before relying on results. No collision, deformation or aerodynamic checks.</p>
+     <p>One independent drive. Density and drive settings are examples. Confirm mounts and joints before relying on results. No collision, deformation or blade airflow calculation.</p>
     {/if}
     {#if review}<details><summary>Joint candidates</summary>
      {#each review.pairs as j}<p>{j.kind==='ball'?'Sphere':'Pin'} · R {number(j.mm)} mm<br/>{label(j.a)} ↔ {label(j.b)}</p>{/each}

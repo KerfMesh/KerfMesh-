@@ -8,6 +8,7 @@ export function motionPlayback(set:(amount:number)=>void) {
   function pause(){
     cancelAnimationFrame(handle)
     playing=false
+    info=motor?.report(true)
   }
   function reset(){
     pause()
@@ -17,7 +18,7 @@ export function motionPlayback(set:(amount:number)=>void) {
   }
   function drive(direction:1|0|-1){
     motor?.drive(direction)
-    info=motor?.report()
+    info=motor?.report(!playing)
   }
   function toggle(value:number,limit:number,interval:number,initial?:RotaryDrive){
     if(playing)return pause()
@@ -50,6 +51,6 @@ export function motionPlayback(set:(amount:number)=>void) {
     }
     handle=requestAnimationFrame(step)
   }
-  function retune(s:Sweep){motor?.retune(s);info=motor?.report()}
+  function retune(s:Sweep){motor?.retune(s);info=motor?.report(!playing)}
   return {reset,pause,toggle,drive,retune,get playing(){return playing},get info(){return info},get fault(){return fault}}
 }

@@ -2,6 +2,14 @@
 
 Open Apps → Motion Lab or use `?app=kerfmesh.motion`. Try four-bar loads the bundled STEP through the same reader as a local file. Use Open STEP for a trusted Part 21 assembly. The filename and model stay in this tab. The browser downloads a pinned Open CASCADE engine on first use. If WebGL 2 is unavailable the existing CPU rasterizer displays the same poses, with lower performance on large models. The study does not persist the CAD data or edit the original document.
 
+## Rotor sample
+
+Choose **Try rotor** or open `?app=kerfmesh.motion&sample=rotor`. [Kestrel](../../../public/step/kestrel.step) is an original 64-solid teaching assembly created with Open CASCADE. It uses a hollow Y mast, a spherical guide, a 3° inclined split swashplate, folding scissor arms, four ball-ended pitch links, four grips with blade roots and three offset gimbal-mounted cylinders. The STEP loads only on request and goes through the same feature detection, mass integration and solver as local files. The sample flag only selects the file and shows the preset button.
+
+Press **Run** and **Follow driver** to see grip pitch relative to the rotating head. The preset uses the same registered stroke fields to request +3, −2 and +2 mm. At 90° of mast angle the four local pitch changes should go from +1.3°, +6.1°, −1.3°, −6.1° to −1.7°, +4.7°, +1.8°, −4.7°. Zero returns to the original 3° tilt. Actuator and drive settings are illustrative. No measured performance, mechanical clearance throughout travel or airworthiness is implied.
+
+Run the packaged Motion Lab browser test with `KM_ROTOR=1` for the sample and moving reset, along with the existing four-bar test.
+
 ## What to check
 
 1. Review the inferred study and the driver and reference occurrence numbers. A pin candidate can also be a fastener. When offered a choice, select the appropriate driven and held sides. Numbering is one-based in the UI. Driver and reference parts may belong to rigid groups.
@@ -11,9 +19,9 @@ Open Apps → Motion Lab or use `?app=kerfmesh.motion`. Try four-bar loads the b
 
 ## Scope
 
-The [shared SDK](../../sdk/assembly-motion.ts) proposes rigid patterns, hinges, slides and a one-axis slice of a ball joint. It can close parallel four-bar loops, slider cranks with cylindrical guides, and inclined drive rings with a scissor arm, paired spherical rod ends and radial grip bearings in grouped subassemblies. When all three lower actuators are recognized, enter A, B and C changes in mm and press Set strokes. Zero restores imported lengths. The [solver](../../sdk/SPEC.md#three-actuator-swashplate--v120) holds each accepted setting through the turn. Otherwise the imported controls remain fixed. The classifier uses geometry and assembly ancestry, independent of filenames. It does not recover design intent from topology alone. The single-pair option moves just that joint and rigid grouping. Other constraints may be violated in this diagnostic mode.
+The [shared SDK](../../sdk/assembly-motion.ts) proposes rigid patterns, hinges, slides and a one-axis slice of a ball joint. It can close parallel four-bar loops, slider cranks with cylindrical guides, and inclined drive rings with a scissor arm, paired spherical rod ends and radial grip bearings in grouped subassemblies. When all three lower actuators are recognized, enter A, B and C changes in mm and press Set strokes. Zero restores imported lengths. The [solver](../../sdk/SPEC.md#flow-limited-actuator-travel--v121) moves the cylinders together with smooth starts and stops while the shaft turns or holds its pose. Open Hydraulics & forces for the assumed flow, effective area and ideal pressure demands. Remove externally applied point forces to view leg reactions. Set the optional shaft friction and quadratic drag coefficients only when known. Otherwise the imported controls remain fixed. The classifier uses geometry and assembly ancestry, independent of filenames. It does not recover design intent from topology alone. The single-pair option moves just that joint and rigid grouping. Other constraints may be violated in this diagnostic mode.
 
-Limits are 25 MiB, 256 parts, 10,000 faces and one million display triangles. More than 4,096 contact candidates stops the study. The first 64 planar loops and first 256 directed individual connections are offered. Local interpretation is deliberately bounded. Unrecognized or non-closing systems, disconnected branches, linkage singularities, gear teeth, helical pairs, contact, motion stops, flexible bodies, variable hydraulic strokes and aerodynamic loads require additional models. Example loads are for exploration only.
+Limits are 25 MiB, 256 parts, 10,000 faces and one million display triangles. More than 4,096 contact candidates stops the study. The first 64 planar loops and first 256 directed individual connections are offered. Local interpretation is deliberately bounded. Unrecognized or non-closing systems, disconnected branches, linkage singularities, gear teeth, helical pairs, contact, motion stops, flexible bodies, pressure-driven hydraulic dynamics and aerodynamic loads require additional models. Example loads are for exploration only.
 
 ## Reproduction
 

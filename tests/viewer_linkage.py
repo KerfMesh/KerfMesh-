@@ -11,6 +11,24 @@ def strokes(page, values):
     page.get_by_role("button",name="Set strokes",exact=True).click()
 
 
+def wait_travel(page):
+    travel=page.get_by_role("progressbar",name="Stroke travel")
+    expect(travel).to_be_visible(timeout=30000)
+    expect(travel).to_have_count(0,timeout=30000)
+
+
+def hydraulics(page,shot):
+    page.get_by_text("Hydraulics & forces",exact=True).click()
+    flow=page.get_by_label("Flow per leg")
+    expect(flow).to_have_value("1")
+    expect(page.get_by_label("Piston area")).to_have_value("200")
+    flow.fill("0.75")
+    flow.press("Tab")
+    expect(page.get_by_text("Δp · bar",exact=True)).to_be_visible()
+    shot("hydraulics")
+    page.get_by_text("Hydraulics & forces",exact=True).click()
+
+
 def check_layout(page,shot):
     group=page.get_by_role("group",name="Swashplate actuators")
     for width in (1280,390):
@@ -18,7 +36,7 @@ def check_layout(page,shot):
         group.scroll_into_view_if_needed()
         assert group.evaluate("""box=>{
           const r=box.getBoundingClientRect()
-          const fields=Array.from(box.querySelectorAll('input'),e=>e.getBoundingClientRect())
+          const fields=Array.from(box.querySelectorAll('input[aria-label^="Stroke "]'),e=>e.getBoundingClientRect())
           return r.width>=230 && fields.length===3 && fields.every(f=>f.left>=r.left-1 && f.right<=r.right+1 &&
              f.top===fields[0].top && f.top>=r.top && f.bottom<=r.bottom)
         }""")
@@ -58,13 +76,16 @@ def check(page, shot):
     if rotor:
         expect(panel.locator('.drive-report .angles b')).to_have_text(['3.3°','-2.5°','18.1°','-19.0°'])
         strokes(page,[3,-2,2])
+        wait_travel(page)
         expect(status).to_contain_text('9.19°',timeout=30000)
         expect(angle).to_have_value('92')
         check_layout(page,shot)
+        hydraulics(page,shot)
         strokes(page,[-5,-5,-5])
         expect(panel.get_by_role('alert')).to_contain_text('Previous pose retained',timeout=30000)
         expect(status).to_contain_text('9.19°')
         button('Zero').click()
+        wait_travel(page)
         expect(status).to_contain_text('8.16°',timeout=30000)
     assert scope.locator('option').count() == 3
     shot('axial')
@@ -74,9 +95,11 @@ def check(page, shot):
     expect(panel.locator('.drive-report strong')).not_to_have_text('0.0 rpm')
     if rotor:
         strokes(page,[1,0,0])
+        wait_travel(page)
         expect(status).to_contain_text('8.27°',timeout=30000)
         expect(button('Pause motion')).to_be_visible()
         button('Zero').click()
+        wait_travel(page)
         expect(status).to_contain_text('8.16°',timeout=30000)
     if os.getenv('KM_PROFILE'):
         metrics = page.evaluate('''async () => {
@@ -124,6 +147,7 @@ def check(page, shot):
     assert sum('solve.worker' in url for url in workers) == 1, workers
     if rotor:
         strokes(page,[3,-2,2])
+        wait_travel(page)
         expect(status).to_contain_text('9.19°',timeout=30000)
         button('Apply motion').click()
         page.keyboard.press('Shift+j')

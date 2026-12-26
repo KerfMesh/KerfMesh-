@@ -5,7 +5,7 @@ import type {Sweep} from './linkage/sweep'
 import {openStep} from './step'
 export {inferMotion,type Review} from './linkage/detection'
 export {sweep,type Sweep} from './linkage/sweep'
-export {advance,response,reading,location,type Load,type MotionState} from './linkage/drive'
+export {advance,response,reactionsAt,reading,location,type Load,type MotionState} from './linkage/drive'
 export type {TessellatedPart}
 export {createDrive,previewDensity,type RotaryDrive} from './linkage/motor'
 export {assemblyPreview,driveAxis,alignment} from './linkage/preview'
@@ -26,16 +26,16 @@ export async function motionParts(source:File|undefined,signal:AbortSignal){
 import type {Strokes} from './linkage/actuators'
 export type {Strokes}
 const sessions=new WeakMap<AbortSignal,Worker>()
-export function adjustMotion(signal:AbortSignal,strokes:Strokes){
+export function adjustMotion(signal:AbortSignal,strokes:Strokes,from?:Strokes){
  signal.throwIfAborted()
  const worker=sessions.get(signal)
- if(worker)return request(worker,signal,{strokes},()=>{})
+ if(worker)return request(worker,signal,from?{strokes,from}:{strokes},()=>{})
 }
-export function solveMotion(parts:readonly TessellatedPart[],index:number|{driver?:string;relativeDensities?:number[]},signal:AbortSignal,review:(r:Review)=>void,strokes?:Strokes){
+export function solveMotion(parts:readonly TessellatedPart[],index:number|{driver?:string;relativeDensities?:number[]},signal:AbortSignal,review:(r:Review)=>void,strokes?:Strokes,from?:Strokes){
  signal.throwIfAborted()
  if(sessions.has(signal))throw Error('Use a new study for a different mechanism.')
  const worker=new Worker(new URL('./linkage/solve.worker.ts',import.meta.url),{type:'module'})
- return request(worker,signal,{parts,index,strokes},review)
+ return request(worker,signal,{parts,index,strokes,from},review)
 }
 function release(signal:AbortSignal,worker:Worker){
  sessions.delete(signal)
@@ -72,4 +72,5 @@ function request(worker:Worker,signal:AbortSignal,data:object,review:(r:Review)=
  }).finally(()=>cleanup())
 }
 
-export {strokeFields,strokeValues,strokeTargets} from './linkage/stroke-fields'
+export {strokeFields,strokeValues,strokeTargets,circuitFields,circuit} from './linkage/stroke-fields'
+export {moveStrokes,exampleCircuit,type Circuit} from './linkage/travel'

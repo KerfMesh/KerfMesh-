@@ -1,8 +1,9 @@
 <script lang="ts">
- import {strokeFields,strokeTargets,strokeValues} from '../linkage/stroke-fields'
+ import {circuitFields,strokeFields,strokeTargets,strokeValues} from '../linkage/stroke-fields'
  import type {Sweep,Strokes} from '../assembly-motion'
  import type {Changes} from '../studio'
- let {controls,config,prefix,busy,problem,set,solve}:{
+ let {controls,config,prefix,busy,problem,set,solve,forces,progress}:{
+  forces?:number[];progress?:number
   controls:NonNullable<Sweep['controls']>;config:Changes;prefix:string;busy:boolean;problem:string
   set:(changes:Changes)=>void;solve:(targets:Strokes)=>void
  }=$props()
@@ -29,9 +30,28 @@
  </div>
  <div class="stroke-actions">
   <button type="button" disabled={busy} onclick={zero}>Zero</button>
-  <button type="button" disabled={busy||!changed} onclick={()=>solve(draft)}>{busy?'Solving…':'Set strokes'}</button>
+  <button type="button" disabled={busy||!changed} onclick={()=>solve(draft)}>{progress!==undefined?Math.round(progress*100)+'% travel':busy?'Solving…':'Set strokes'}</button>
  </div>
- <div aria-live="polite">Active {controls.strokes.map(x=>Number((x*1000).toFixed(3))).join(' / ')} mm</div>
+ {#if progress!==undefined}<progress aria-label="Stroke travel" max="1" value={progress}></progress>{/if}
+ <div>Active {controls.strokes.map(x=>Number((x*1000).toFixed(3))).join(' / ')} mm</div>
+ <details>
+  <summary>Hydraulics &amp; forces</summary>
+  <div class="stroke-fields">
+   {#each circuitFields() as f}
+    <div class="stroke-field">{f.label}<br/>{f.unit}
+     <input type="number" min={f.min} max={f.max} step="any" disabled={busy} aria-label={f.label} id={prefix+'-'+f.id}
+      value={Number(config[f.id])} oninput={e=>e.stopPropagation()} onchange={e=>change(e,f.id)}/>
+    </div>
+   {/each}
+  </div>
+  {#if forces}
+   <div class="stroke-title"><b>Leg</b><b>Force · N</b><b>Δp · bar</b></div>
+   {#each forces as force,i}
+    <div class="stroke-title"><span>{'ABC'[i]}</span><span>{Number(force.toPrecision(3))}</span><span>{Number((10*force/Number(config.areaMm2)).toPrecision(3))}</span></div>
+   {/each}
+  {:else}<p>Remove the external force to estimate leg loads.</p>{/if}
+  <small>Example settings. Ideal piston force and pressure difference. Positive means extension. No pressure cap or leakage. Shaft pause holds its angle during travel.</small>
+ </details>
  {#if problem}<p role="alert">{problem}</p>{/if}
 </div>
 <style>
@@ -43,5 +63,11 @@
  .stroke button{flex:1;font:inherit}
  .stroke button+button{flex:2;background:#eef1f6;color:#161b23;font-weight:600}
  .stroke button:disabled{opacity:.55}
+ .stroke summary{cursor:pointer;padding:10px 0 4px}
+ .stroke progress{width:100%;accent-color:#88dec6}
+ .stroke details{line-height:1.45}
+ .stroke details .stroke-title{display:grid;grid-template-columns:1fr 2fr 2fr;text-align:right}
+ .stroke details .stroke-title>:first-child{text-align:left}
+ .stroke small{font-size:11px;white-space:normal}
  .stroke p{line-height:1.45;color:#ffcb95;margin:6px 0}
 </style>

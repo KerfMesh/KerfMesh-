@@ -56,3 +56,6 @@
  .ml-layout{grid-template-columns:minmax(0,1fr) 265px}.ml-bar{padding:4px 9px}
  .ml-stage canvas{inset:40px 0 42px;height:calc(100% - 82px)}.ml-key{display:none}.ml-tools{top:4px}.ml-foot{bottom:0;padding:4px}.ml-panel{padding:12px 12px 80px}.motion-lab button{min-height:35px;padding:6px 10px;font-size:13px}
 }
+.ml-start a{color:var(--green);line-height:2.5;text-underline-offset:3px}
+.ml-demo{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:#ecf5f3}
+.ml-demo button{width:100%}

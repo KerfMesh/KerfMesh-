@@ -1,4 +1,4 @@
-import {advance,reading,response,type Load,type MotionState} from './drive'
+import {advance,reading,response,reactionsAt,type Load,type MotionState} from './drive'
 import type {Sweep} from './sweep'
 import type {Vector3SI} from '../physics'
 
@@ -30,10 +30,10 @@ export function createDrive(s:Sweep,gravity:Vector3SI,sign:number,angle:number){
     }
     return {degrees:state.q*sign*180/Math.PI,stopped}
   }
-  function report(){
+  function report(held=false){
     const {q,speed}=state
     const at=s.cycle?((q%s.high)+s.high)%s.high:q
-    return {rpm:speed*sign*30/Math.PI,torque:load.torque*sign,gravity:response(s,{q:at,speed},load).gravity*sign,
+    return {reactions:reactionsAt(s,{q:at,speed},load,held),rpm:speed*sign*30/Math.PI,torque:load.torque*sign,gravity:response(s,{q:at,speed},load).gravity*sign,
       angles:s.followers.map((_,i)=>reading(s,at,8+i)*180/Math.PI)}
   }
   if(s.cycle)state.q=((state.q%s.high)+s.high)%s.high

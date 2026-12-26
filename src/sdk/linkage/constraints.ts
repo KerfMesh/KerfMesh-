@@ -3,6 +3,7 @@ import {radial,sub,type Line} from './features'
 
 export type Frame={moves:M[];angles:number[];error:number}
 export type MechanismPlan={
+ geometry?:import('./spatial').Geometry
  controls?:{rods:number[];lengths:number[];tilt:number;strokes:import("./actuators").Strokes;residual:number}
  fixed?:{id:number;move:M}[]
  adjust?:(strokes:import('./actuators').Strokes)=>MechanismPlan

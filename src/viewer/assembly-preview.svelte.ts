@@ -1,5 +1,5 @@
 import type {Axis,BRepSession,JointPose,MotionStudy,Vector3SI} from '../sdk'
-import type {Sweep,RotaryDrive,Strokes} from '../sdk/assembly-motion'
+import type {Sweep,RotaryDrive,Strokes,Circuit} from '../sdk/assembly-motion'
 
 type SDK = typeof import('../sdk/assembly-motion')
 type Suggest = (driver:string,axis?:Axis)=>void
@@ -8,23 +8,25 @@ const solved=new WeakMap<BRepSession,{sweep:Sweep;revision:number;parts:BRepSess
 
 /** Cache at most one path for the currently loaded revision. Never use the
  * previous file or another occurrence as an implicit drive. */
-async function solve(sdk:SDK,model:BRepSession,signal:AbortSignal,driver?:string,strokes?:Strokes){
+async function solve(sdk:SDK,model:BRepSession,signal:AbortSignal,driver?:string,strokes?:Strokes,from?:Strokes){
   const {assignments,gravityMps2,revision}=model.physics.snapshot()
-  const cached=solved.get(model)
+  const cached=from?undefined:matching(model,revision,driver,strokes)
   const parts=model.parts
-  if(cached&&cached.parts===parts&&cached.revision===revision&&sameSettings(cached.sweep,strokes)){
-    if(driver?parts[cached.sweep.driver]?.id===driver:cached.automatic)
-      return {sweep:cached.sweep,gravityMps2}
-  }
+  if(cached)return {sweep:cached.sweep,gravityMps2}
   const relativeDensities=parts.map(p=>(assignments.get(p.id)?.densityKgM3??sdk.previewDensity)/sdk.previewDensity)
-  const retained=strokes&&sdk.adjustMotion(signal,strokes)
-  const sweep=await (retained??sdk.solveMotion(await model.motionParts(signal),{driver,relativeDensities},signal,()=>{},strokes))
+  const retained=strokes&&sdk.adjustMotion(signal,strokes,from)
+  const sweep=await (retained??sdk.solveMotion(await model.motionParts(signal),{driver,relativeDensities},signal,()=>{},strokes,from))
   signal.throwIfAborted()
   if(model.parts!==parts)throw Error('Assembly changed.')
-  solved.set(model,{sweep,revision,parts,automatic:driver===undefined})
+  if(!from)solved.set(model,{sweep,revision,parts,automatic:driver===undefined})
   return {sweep,gravityMps2}
 }
 
+function matching(model:BRepSession,revision:number,driver?:string,strokes?:Strokes){
+  const cached=solved.get(model)
+  if(!cached||cached.parts!==model.parts||cached.revision!==revision||!sameSettings(cached.sweep,strokes))return
+  if(driver?model.parts[cached.sweep.driver]?.id===driver:cached.automatic)return cached
+}
 function sameSettings(s:Sweep,strokes:Strokes=[0,0,0]){
   return strokes.every((x,i)=>x===(s.controls?.strokes[i]??0))
 }
@@ -32,19 +34,22 @@ export class AssemblyPreview {
   adjusting=$state(false)
   problem=$state('')
   private restored?: Strokes
+  get travel(){return this.sweep?.progress?.u}
   get controls(){return this.sweep?.controls}
   get session(){return this.model}
   get api(){return this.sdk!}
-  async adjust(strokes:Strokes,update:(s:Sweep)=>void){
+  async adjust(strokes:Strokes,circuit:Circuit,update:(s:Sweep)=>void){
     const signal=this.controller?.signal,s=this.sweep
-    if(!signal||!s||this.adjusting)return
+    if(!signal||!s?.controls||this.adjusting)return
     this.problem=''
     this.adjusting=true
     try{
-      const next=await solve(this.api,this.model!,signal,this.order[s.driver],strokes)
+      const model=this.model!,revision=model.physics.snapshot().revision
+      if(sameSettings(s,strokes))return
+      const {sweep}=await solve(this.api,model,signal,this.order[s.driver],strokes,s.controls.strokes)
+      await this.api.moveStrokes(s,sweep,signal,circuit,next=>{this.sweep=next;update(next)})
       signal.throwIfAborted()
-      this.sweep=next.sweep
-      update(next.sweep)
+      solved.set(model,{sweep,revision,parts:model.parts,automatic:false})
     }catch(e){
       if(!signal.aborted)this.problem=(e instanceof Error?e.message:'Cannot solve.')+' Previous pose retained.'
     }finally{if(!signal.aborted)this.adjusting=false}

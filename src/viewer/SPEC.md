@@ -391,3 +391,7 @@ Open a multi-part STEP, clear selection and choose Motion. The Viewer looks for 
 For a supported automatic drive, A, B and C identify the three rods by one-based occurrence number. Enter changes in mm, then use **Set strokes**. Review the active values and tilt. Zero returns all three to their imported lengths. Pitch changes use each grip's own axis. Opposite pitch signs do not indicate counter-rotating hubs.
 
 Apply motion stores the last accepted changes with the axial study. Nonzero changes use STEP project version 7. On reopening, resolve the study from geometry or use a matching cached path. A change of driver or scope starts a new study. A transverse rotation still uses the imported assembly. See [solver assumptions](../sdk/SPEC.md#three-actuator-swashplate--v120).
+
+### Moving actuator controls
+
+Open **Hydraulics & forces** to inspect example effective area, per-leg flow, required axial force and differential pressure. Set strokes and Zero now move continuously. When the shaft is paused the actuators still move, with the shaft held. When playing, the motor keeps its speed state and torque command. The panel shows active lengths relative to the imported pose. Apply motion is disabled until the final setting is reached. Only the final lengths are saved. Hydraulic settings apply to this control session. See [assumptions and numerical limits](../sdk/SPEC.md#flow-limited-actuator-travel--v121).

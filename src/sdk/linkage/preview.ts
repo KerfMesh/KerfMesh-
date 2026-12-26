@@ -11,6 +11,15 @@ export function driveAxis(s:Sweep):Axis|undefined {
 export function sampleTransforms(s:Sweep,q:number,visit:(id:number,r:Quaternion,p:Vector3)=>void){
   const {i,t}=location(s,q)
   const rotation=new Quaternion(),position=new Vector3(),rot=new Quaternion(),pos=new Vector3()
+  if(s.exact&&s.geometry){
+    const {moves}=s.exact(q)
+    const apply=(id:number)=>visit(id,rotation.setFromRotationMatrix(moves[id]),position.setFromMatrixPosition(moves[id]))
+    s.members.forEach(apply)
+    const {legs,plate}=s.geometry.rig
+    plate.forEach(apply)
+    for(const leg of legs){apply(leg.yoke);apply(leg.body);apply(leg.rod)}
+    return
+  }
   s.members.forEach((id,j)=>{
     const a=i*s.stride+7*j,b=a+s.stride
     position.fromArray(s.transforms,a+4).lerp(pos.fromArray(s.transforms,b+4),t)

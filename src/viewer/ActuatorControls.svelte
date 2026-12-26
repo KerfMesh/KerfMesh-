@@ -5,17 +5,21 @@
  import Strokes from '../sdk/ui/Strokes.svelte'
  import type {AssemblyPreview} from './assembly-preview.svelte'
  import {propertySources} from './registered'
- let {studio,linked,update}:{studio?:Studio;linked:AssemblyPreview;update:(next:Sweep)=>void}=$props()
+ let {studio,linked,update,forces}:{forces?:number[];studio?:Studio;linked:AssemblyPreview;update:(next:Sweep)=>void}=$props()
  const api=untrack(()=>linked.api)
  const prefix=untrack(()=>studio?.instance??'viewer')
- let config=$state.raw<Changes>(untrack(()=>api.strokeValues(linked.controls!.strokes)))
+ let config=$state.raw<Changes>(untrack(()=>({...api.exampleCircuit,...api.strokeValues(linked.controls!.strokes)})))
  let inputs:Studio['inputs']
  function set(c:Changes){
   linked.problem=''
   try{
    if(inputs)inputs.apply(inputs.propose(c))
-   else if(Object.values(c).every(x=>Number.isFinite(x)&&Math.abs(+x)<=5))config={...config,...c}
-   else throw Error('Use ±5 mm or less.')
+   else{
+    for(const f of [...api.strokeFields(linked.controls!.rods),...api.circuitFields()]){
+     if(f.id in c&&!(+c[f.id]>=f.min!&&+c[f.id]<=f.max!))throw Error('Invalid '+f.label)
+    }
+    config={...config,...c}
+   }
   }catch(e){linked.problem=e instanceof Error?e.message:'Invalid stroke.'}
  }
  onMount(()=>{
@@ -27,7 +31,7 @@
    if(!history[i])return
    config=history[index=i];revision++;studio?.changed()
   }
-  const fields=api.strokeFields(linked.controls!.rods)
+  const fields=[...api.strokeFields(linked.controls!.rods),...api.circuitFields()]
   inputs=studio.bind({
    document:crypto.randomUUID(),revision:()=>revision,
    fields:()=>fields.map(f=>({...f,path:['Viewer','Joint motion',...f.path]})),
@@ -43,4 +47,4 @@
  })
 </script>
 <Strokes controls={linked.controls!} {config} {prefix} {set} busy={linked.adjusting} problem={linked.problem}
- solve={values=>linked.adjust(values,update)}/>
+ {forces} progress={linked.travel} solve={values=>linked.adjust(values,api.circuit(config),update)}/>

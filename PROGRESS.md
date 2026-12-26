@@ -2,6 +2,16 @@
 
 ## Main branch
 
+### v121 · Continuous three-leg swashplate travel
+
+E8 and E9 remain partial. [Viewer and Motion Lab](src/sdk/SPEC.md#flow-limited-actuator-travel--v121) now use a constrained travel profile and a worker table for shaft response and individual actuator force and pressure estimates. Controls use INPUT-01 and default to 200 mm² and 1 mL/s per cylinder. Optional friction and aggregate air drag in Motion Lab default to zero. The table adds 108 KiB per transition. The on-demand hosted assembly-motion module is 14.43 kB gzip. No dependency was added.
+
+66 focused tests passed, including [an independent sinusoidal lift model](tests/travel.test.ts), a non-closing intermediate, drag signs and flow limits. Both builds and SDK smoke checks passed. Separate integration of the private 93-part rotor used 270 and 540 equal steps over a 1.125 s command (+3, −2, +2 mm), starting at 0.4 rad and 1.4 rad/s under −Y gravity, uniform 2700 kg/m³, without motor, damping or external loads. The three legs stayed seated within 0.001 mm. Final angular speeds differed by less than 0.000001 rad/s. Integrated actuator work was 0.02908 J and the change in kinetic plus potential energy was 0.02913 J, a 0.16% discrepancy. This is a numerical consistency check with the same geometry assumptions. Packaged Viewer and Motion Lab checks covered the 93-part reference, stroke changes, hydraulic inputs, mobile-width layout and four-bar regression. The CPU Viewer recorded 20 visible angle updates in 3.56 seconds in a software-rendered browser. No private geometry is distributed.
+
+The new [Kestrel sample](src/addins/motion/SPEC.md#rotor-sample) has 64 solids and 52 shaft-driven occurrences. An independent Open CASCADE intersection check of the exported initial pose found no pair with overlap above 0.01 mm³. At 90° the four grip pitches respond differently to the preset. The nominal 3° plate reaches 3.99°. Under the same energy test, integrated leg work and energy gain differed by 0.19%. The STEP is fetched only on request.
+
+Physical calibration, pressure-limited hydraulic motion, contact and bearing reactions, rotor airflow, and physical Android profiling remain open. Full regression stays with the scheduled run.
+
 ### v120 · Three lower actuators
 
 E8 and E9 remain partial. [Viewer](src/viewer/SPEC.md#swashplate-actuators) and [Motion Lab](src/addins/motion/SPEC.md) share a [constrained swashplate solver](src/sdk/SPEC.md#three-actuator-swashplate--v120). A, B and C change rod extensions relative to the imported pose. The confirmed setpoint is held during each shaft sweep. Changes run on demand in the retained worker. Zero restores initial lengths. Invalid closure retains the last valid path. Version 7 STEP projects can store a nonzero setting. Original geometry stays unchanged.
