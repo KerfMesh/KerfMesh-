@@ -50,6 +50,7 @@
 
 - [x] v110 · Publish a duct sheet area example and a measured room layout with direct links into the hosted planners. Include both guides in the sitemap.
 - [x] Link both existing planner guides from the homepage footer and test two-click access to the sitemap pages.
+- [x] Include the Search Console verification tag in the hosted homepage.
 - [ ] Confirm Search Console ownership and sitemap status, then check indexing and referral traffic for each planner.
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.

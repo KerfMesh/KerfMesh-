@@ -66,5 +66,6 @@ test('metadata uses one canonical URL, one sitemap and accurate structured data'
  assert.ok(readFileSync('public/sitemap.xml','utf8').includes('<loc>'+data.url+'</loc>'))
  assert.ok(readFileSync('public/robots.txt','utf8').includes(data.url+'sitemap.xml'))
  assert.match(head,/name="description"/)
+ assert.match(head,/<meta name="google-site-verification" content="[A-Za-z0-9_-]+"/)
  assert.equal(data['@type'],'WebApplication')
 })
