@@ -6,7 +6,7 @@
 
 The homepage footer now links directly to the two existing guides. Workspace launch links and the no-script fallback are unchanged. The [discovery tests](tests/discovery110.test.mjs) check that the guides link onward to all eleven feature pages. No pages, dependencies or sitemap entries were added. All 25 focused tests passed across discovery, feature launches, access, the homepage and epic references. Chrome displayed both guide links in preview and on the public site. After deployment all 14 URLs returned HTTP 200.
 
-The hosted [metadata](site/metadata.html) now includes Google's verification tag for the public URL prefix. Keep the tag in place for future ownership checks. Verify ownership and submission status in Search Console separately from indexing.
+The hosted [metadata](site/metadata.html) now includes Google's verification tag for the public URL prefix. Google rejected the implicit HTML head during verification. The entry template now explicitly encloses the metadata in the head, with a focused check for placement. Keep the tag in place for future ownership checks. Verify ownership and submission status in Search Console separately from indexing.
 
 ### v129 · Blower comparison, outdoor costs and four-point AR
 

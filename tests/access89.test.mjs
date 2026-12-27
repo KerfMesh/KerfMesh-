@@ -61,6 +61,11 @@ test('failure of storage degrades gracefully and signup is optional on local hos
 })
 test('metadata uses one canonical URL, one sitemap and accurate structured data',()=>{
  const head=readFileSync('site/metadata.html','utf8')
+ const template=readFileSync('index.html','utf8')
+ const html=template.replace(/<title>[\s\S]*?<\/title>/,()=>head)
+ const explicitHead=html.match(/<head>([\s\S]*?)<\/head>\s*<body\b/)
+ assert.ok(explicitHead,'Google verification requires an explicit HTML head before the body')
+ assert.ok(explicitHead[1].includes(head))
  const data=JSON.parse(head.match(/ld\+json">([^<]+)</)[1])
  assert.ok(head.includes('rel="canonical" href="'+data.url+'"'))
  assert.ok(readFileSync('public/sitemap.xml','utf8').includes('<loc>'+data.url+'</loc>'))
