@@ -2,6 +2,10 @@
 
 ## Main branch
 
+### Planner guide discovery · 27 December 2026
+
+The homepage footer now links directly to the two existing guides. Workspace launch links and the no-script fallback are unchanged. The [discovery tests](tests/discovery110.test.mjs) check that the guides link onward to all eleven feature pages. No pages, dependencies or sitemap entries were added. All 25 focused tests passed across discovery, feature launches, access, the homepage and epic references. Chrome displayed both guide links in the local preview. Search Console ownership, submission and indexing remain unconfirmed.
+
 ### v129 · Blower comparison, outdoor costs and four-point AR
 
 Duct Planner 0.17.0 adds a collapsed [blower comparison and quote](src/addins/duct/SPEC.md#outdoor-blowers), itemised CSV, separate outdoor allowances, and v8 .kmduct migration. E13 remains partial. E22 accepts direction-first dictation and support rates with review. Duct Planner and Interior Designer 0.30.0 share ceiling-first room capture with approximate edge selection. Camera pins request a fresh frame after a miss and confirm against the original reference. The burst is limited to one second plus candidate confirmation. Camera references are session-only.

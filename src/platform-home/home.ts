@@ -64,7 +64,10 @@ root.innerHTML=`
  <div class="examples">${workspaces.map(w=>`<a href="${w.url}&assistant=1">${icon(w.id,22)}<span><small>${w.title}</small>${w.prompt}</span>${icon('launch',17)}</a>`).join('')}</div>
 </section>
 </main>
-<footer class="wrap">${logo}<a href="/checks/">Device checks</a>${hosted?'<a href="/privacy">Privacy</a><a href="/account">Account</a>':''}<a href="#workspaces">Workspaces</a></footer>
+<footer class="wrap">${logo}
+ <a href="/interior-designer/">Interior Designer guide</a>
+ <a href="/duct-planner/">Duct Planner guide</a>
+ <a href="/checks/">Device checks</a>${hosted?'<a href="/privacy">Privacy</a><a href="/account">Account</a>':''}<a href="#workspaces">Workspaces</a></footer>
 <dialog aria-labelledby="featureTitle"><div class="heading"><h2 id="featureTitle">Features</h2><button id="close" aria-label="Close features">${icon('close')}</button></div>
  ${workspaces.map(w=>`<details id="features-${w.id}"><summary>${icon(w.id)}${w.title} ${icon('down',18)}</summary>
   <ul>${w.features.map(([name,body,key])=>`<li><a href="${key?.startsWith('/')?key:w.url+(key?'&feature='+key:'')}">${name}${icon('launch',15)}</a><p>${body}</p></li>`).join('')}</ul>

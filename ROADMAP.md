@@ -49,7 +49,8 @@
 - [ ] Verify production sign-in with each enabled provider and review retention before introducing paid billing.
 
 - [x] v110 · Publish a duct sheet area example and a measured room layout with direct links into the hosted planners. Include both guides in the sitemap.
-- [ ] Check discovery in the verified Search Console property and review referral traffic for each planner.
+- [x] Link both existing planner guides from the homepage footer and test two-click access to the sitemap pages.
+- [ ] Confirm Search Console ownership and sitemap status, then check indexing and referral traffic for each planner.
 
 Use the [epic register](EPICS.md) for scope, current evidence and acceptance gates. Checkboxes track individual increments.
 

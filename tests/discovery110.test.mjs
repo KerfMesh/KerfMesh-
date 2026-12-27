@@ -30,3 +30,18 @@ guides.forEach((slug,i)=>test(slug+' contains a static example and links to its 
  assert.ok(html.includes('href="/'+app.replace('&','&amp;')+'"'))
  for(const file of ['vite.config.ts','src/workspace/Profile.svelte'])assert.ok(read(file).includes('href="/'+slug+'"'))
 }))
+
+test('homepage footer links to both guides and each sitemap page is within two clicks',()=>{
+ const home=read('src/platform-home/home.ts')
+ const footer=home.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1]??''
+ const links=html=>[...html.matchAll(/<a\b[^>]*\bhref="(\/[^"?#]*\/)"[^>]*>/g)].map(m=>new URL(m[1],base).href)
+ const direct=links(footer)
+ const reachable=new Set([base,...direct])
+ for(const slug of guides){
+  assert.ok(direct.includes(base+slug),'Missing homepage link to '+slug)
+  for(const url of links(read('public/'+slug+'index.html')))reachable.add(url)
+ }
+ for(const [,url] of read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)){
+  assert.ok(reachable.has(url),'Unreachable sitemap URL '+url)
+ }
+})
