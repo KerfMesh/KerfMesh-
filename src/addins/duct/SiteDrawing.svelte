@@ -48,9 +48,7 @@
  <Orbit {doc} {geometry} {guides} {pick}/>
 {/snippet}
 {#snippet tracked(fallback:(e:unknown)=>void)}
- {#key [s.v.width,s.v.depth,s.v.height].join('/')}
-  <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} {set}>{@render tools()}</SiteTracking>
- {/key}
+ <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} set={update} {doc}>{@render tools()}</SiteTracking>
 {/snippet}
 <section data-km-compact>
  <div class={['row',{editing}]}>
@@ -84,6 +82,9 @@
  {/if}
  {#if !editing&&original.fan}
   <p>{original.v.blower} · {original.fan.cut.surface} · {+original.fan.outdoor.toFixed(3)} m beyond exit · inlet at {original.fan.port[1]} m</p>
+  {#if original.order}
+   <p>{original.v.fanChoice==='Compare'?'Select blower':original.v.fanChoice} · {original.order.count} outdoor supports · ₹{original.order.extra.toFixed(2)} added</p>
+  {/if}
  {/if}
  {#if s.supports.length}
   <details>

@@ -1,38 +1,67 @@
 <script lang="ts">
  import {onMount,type Snippet} from 'svelte'
- import {follow,type Hit,type Tracker} from '../../sdk/tracking'
+ import type {StudyDoc} from '../../sdk/studies'
+ import {place} from './site-plan'
+ import {ceilingSteps,roomFromCeiling,roomMark,type RoomMark,follow,type Hit,type Tracker} from '../../sdk/tracking'
  import {trackedSurface,type Vec} from '../../sdk/spatial'
  import type {Changes} from '../../sdk/studio'
  import {reference,register,siteMesh,aim} from './site-mesh'
  import type {Site} from './site-plan'
- let {tracker,s,proposal,fallback,set,children}:{
+ let {tracker,s,proposal,fallback,set,children,doc}:{doc:StudyDoc;
   tracker:Tracker;s:Site;proposal?:Site;fallback:(e:unknown)=>void;set:(changes:Changes)=>void;children:Snippet
  }=$props()
  let root:HTMLDivElement,ctl:AbortController|undefined,timer:ReturnType<typeof setTimeout>,last=0
  let marks=$state.raw<Vec[]>([]),hit=$state.raw<Hit>(),live=$state(false),tracking=$state(false),error=$state('')
+ let ceiling=$state(true),raw=$state.raw<Hit>(),points=$state.raw<RoomMark[]>([])
+ let approximate=$state(false),matchedSize=$state('')
+ const review=$derived(points.length===4?roomFromCeiling(points):undefined)
+ const size=$derived([s.v.width,s.v.depth,s.v.height].join('/'))
+ $effect(()=>{if(matchedSize&&size!==matchedSize)reset()})
  const corners=['back left','back right','front left']
  const ready=$derived(marks.length===3)
  const geometry=$derived.by(()=>{
   if(!ready)return new Float32Array()
   return register(siteMesh(s,false,proposal).data,marks)
  })
- function reset(){marks=[];error='';hit=undefined}
+ function reset(){marks=[];points=[];error='';hit=raw=undefined;matchedSize='';approximate=false}
+ function back(){
+  if(ceiling)points=points.slice(0,-1)
+  else marks=marks.slice(0,-1)
+  error='';hit=raw=undefined
+ }
+ function accept(resize:boolean){
+  if(!review)return
+  try{
+   const scan=review
+   if(resize)set(place(doc,scan.size))
+   matchedSize=resize?Object.values(scan.size).join('/'):size
+   approximate=scan.approximate||!resize
+   marks=scan.anchors;points=[];hit=raw=undefined;error=''
+  }catch(e){error=(e as Error).message}
+ }
  function stop(){
   ctl?.abort();ctl=undefined;clearTimeout(timer);reset();live=tracking=false
  }
- function receive(next:Hit|undefined,_project:unknown,tracked:boolean){
+ function receive(next:Hit|undefined,_project:unknown,tracked:boolean,current?:Hit){
+  raw=tracked?current:undefined
   last=performance.now();hit=next;tracking=tracked
-  clearTimeout(timer);timer=setTimeout(()=>{hit=undefined;tracking=false},400)
+  clearTimeout(timer);timer=setTimeout(()=>{hit=raw=undefined;tracking=false},400)
  }
- function mark(){
-  if(!hit||performance.now()-last>350)return
+ function mark(force=false){
+  const target=force?raw:hit
+  if(!tracking||!target||performance.now()-last>350)return
   try{
-   if(ready)set(aim(marks,s.end,hit))
-   else marks=reference(marks,hit,s.v.width,s.v.depth)
-   error='';hit=undefined
+   if(ready)set(aim(marks,s.end,target))
+   else if(ceiling)points=roomMark(points,target,force)
+   else{
+    marks=reference(marks,target,s.v.width,s.v.depth)
+    if(marks.length===3)matchedSize=size
+   }
+   error='';hit=raw=undefined
   }catch(e){error=(e as Error).message}
  }
- async function start(){
+ async function start(scan:boolean){
+  ceiling=scan
   if(live)return
   const request=ctl=new AbortController()
   live=true
@@ -50,19 +79,32 @@
  {#if live}<div class={['aim',{on:!!hit}]}></div>{/if}
  <div class="panel">
   {#if !live}
-   <p>Check the room size first. Mark three floor corners in order to match the saved drawing. Keep your path clear.</p>
-   <button class="primary" onclick={start}>Match room in AR</button>
+   <p>Mark three ceiling corners and any clear floor point. Keep your path clear.</p>
+   <button class="primary" onclick={()=>start(true)}>Scan room in AR</button>
+   <button onclick={()=>start(false)}>Match existing floor</button>
   {:else}
    <div class="actions">
     <button onclick={stop}>Exit AR</button>
     <button onclick={reset}>Realign</button>
-    {#if !ready||s.v.station==='Run'}
-     <button class="primary" disabled={!hit} onclick={mark}>{ready?'Use aimed length':'Mark corner '+(marks.length+1)}</button>
+    {#if !ready&&(points.length||marks.length)}<button onclick={back}>Back</button>{/if}
+    {#if review}
+     <button class="primary" disabled={!tracking||!!doc.room} onclick={()=>accept(true)}>Use scanned size</button>
+     <button disabled={!tracking} onclick={()=>accept(false)}>Keep drawing size</button>
+    {:else if !ready||s.v.station==='Run'}
+     <button class="primary" disabled={!hit} onclick={()=>mark()}>{ready?'Use aimed length':'Mark point'}</button>
+     {#if !ready&&ceiling&&points.length<3}
+      <button disabled={!raw} onclick={()=>mark(true)}>Force selection</button>
+     {/if}
     {/if}
    </div>
    {#if !tracking}<p>Tracking paused. Hold still over a surface.</p>
+   {:else if review}
+    <p>{review.approximate?'Approximate · forced point':'Measured'} · {review.size.width} × {review.size.depth} × {review.size.height} m. Check against the drawing ({s.v.width} × {s.v.depth} × {s.v.height} m).</p>
+    {#if doc.room}<p>Linked room dimensions are locked.</p>{/if}
+   {:else if !ready&&ceiling}
+    <p>{points.length+1}/4 · {ceilingSteps[points.length]}. {points.length<3?'If the corner is hidden, force a nearby edge. This is approximate.':''}</p>
    {:else if !ready}<p>Mark the {corners[marks.length]} floor corner · {s.v.width} × {s.v.depth} m</p>
-   {:else}<p>Room matched. Aimed length snaps to the nearest plan axis. Check before placing. Objects do not hide geometry.</p>{/if}
+   {:else}<p>{approximate?'Approximate alignment.':'Room matched.'} Check alignment before placing. Objects do not hide geometry.</p>{/if}
    {#if error}<p role="alert">{error}</p>{/if}
   {/if}
   {#if !live||ready&&tracking}{@render children()}{/if}

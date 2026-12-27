@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount} from 'svelte'
- import {axes,follow,segment,type Tracker,type Hit,type Project} from '../../sdk/tracking'
+ import {ceilingSteps,roomFromCeiling,roomMark,type RoomMark,axes,follow,segment,type Tracker,type Hit,type Project} from '../../sdk/tracking'
  import type {Point} from '../../sdk/survey'
  import type {Item,Design} from './design'
  import {distanceLine} from './align'
@@ -16,17 +16,20 @@
  let live=$state(false),hits=$state.raw<Point[]>([]),hit=$state.raw<Hit>(),last=0
  let first:Hit|undefined,stale:ReturnType<typeof setTimeout>|undefined
  let problem=$state(''),guide=$state(''),lines=$state(''),valid=$state(false),rotation=$state(0)
+ let ceiling=$state(false),marks=$state.raw<RoomMark[]>([]),raw=$state.raw<Hit>()
  const steps=$derived(distance?['Start point','End point']:item?['Back-left floor corner','Back-right floor corner','Furniture centre on floor']:
-  ['Back-left floor corner','Back-right floor corner','Front-left floor corner','Ceiling'])
+  ceiling?ceilingSteps:['Back-left floor corner','Back-right floor corner','Front-left floor corner','Ceiling'])
  const label=$derived(distance?'Measure in AR':item?'Position '+item.kind+' in AR':'Trace room in AR')
- function reset(){clearTimeout(stale);first=undefined;hits=[];lines=problem=guide='';valid=false;hit=undefined}
+ function reset(){clearTimeout(stale);marks=[];raw=undefined;first=undefined;hits=[];lines=problem=guide='';valid=false;hit=undefined}
  function stop(){
   ctl?.abort();ctl=undefined;live=false;reset()
  }
- function receive(h:Hit|undefined,project:Project){
+ function receive(h:Hit|undefined,project:Project,tracked:boolean,current?:Hit){
+  raw=tracked?current:undefined
   clearTimeout(stale)
-  stale=setTimeout(()=>{valid=false;hit=undefined;lines='';guide='Tracking paused. Hold still to resume.'},350)
+  stale=setTimeout(()=>{valid=false;hit=raw=undefined;lines='';guide='Tracking paused. Hold still to resume.'},350)
   hit=h;last=performance.now();lines='';valid=false
+  if(ceiling){previewCeiling(h);return}
   if(!h){guide='Sweep slowly and hold still over a surface.';return}
   try{
    if(distance){
@@ -34,6 +37,16 @@
     lines=result.path;guide=result.label
    }
    else if(hits.length<3){
+    previewFloor(h,project)
+   }else{
+    const height=h.point[1]-hits[0][1]
+    if(Math.abs(h.up)<.94||height<2.1||height>5)throw Error('Aim at the flat ceiling above the floor.')
+    guide='Height ≈ '+height.toFixed(2)+' m'
+   }
+   valid=true
+  }catch(e){guide=(e as Error).message}
+ }
+ function previewFloor(h:Hit,project:Project){
     floorPoint(h,hits[0])
     if(hits.length===1){
      const frame=axes(hits[0],h.point)
@@ -49,15 +62,36 @@
      if(Math.abs(x)>.15||z<2)throw Error('Aim at the front-left corner, opposite mark 1.')
      guide='Depth ≈ '+z.toFixed(2)+' m'
     }else guide='Ready to mark'
-   }else{
-    const height=h.point[1]-hits[0][1]
-    if(Math.abs(h.up)<.94||height<2.1||height>5)throw Error('Aim at the flat ceiling above the floor.')
-    guide='Height ≈ '+height.toFixed(2)+' m'
-   }
+ }
+ function previewCeiling(h?:Hit){
+  if(!h){guide='Hold steady or force a nearby tracked edge.';return}
+  try{
+   const next=roomMark(marks,h)
+   if(next.length===4){
+    const {size,approximate}=roomFromCeiling(next)
+    guide=(approximate?'Approximate · ':'')+size.width+' × '+size.depth+' × '+size.height+' m'
+   }else guide='Mark the corner or force a nearby point for approximate alignment.'
    valid=true
   }catch(e){guide=(e as Error).message}
  }
+ function capture(force=false){
+  const target=force?raw:hit
+  if(!target||performance.now()-last>350)return
+  try{
+   const next=roomMark(marks,target,force)
+   if(next.length===4){
+    const scan=roomFromCeiling(next)
+    room?.(traced(doc,[...scan.anchors,scan.top]))
+    stop();return
+   }
+   marks=next;hits=next.map(m=>m.point);hit=raw=undefined;valid=false;problem=''
+  }catch(e){problem=(e as Error).message}
+ }
  function mark(){
+  if(ceiling){capture();return}
+  markFloor()
+ }
+ function markFloor(){
   if(!valid||!hit||performance.now()-last>350){valid=false;return}
   const next=[...hits,hit.point]
   problem=''
@@ -72,7 +106,8 @@
    stop()
   }catch(e){problem=(e as Error).message}
  }
- async function start(){
+ async function start(scan=false){
+  ceiling=scan
   reset();live=true;rotation=item?.rotation??0
   const request=ctl=new AbortController()
   try{await follow(tracker,root,request.signal,receive)}
@@ -99,14 +134,16 @@
    {#if problem}<p role="alert">{problem}</p>{/if}
    <div class="arBar">
     <button onclick={stop}>Cancel</button>
-    <button disabled={!hits.length} onclick={()=>{hits=hits.slice(0,-1);if(!hits.length)first=undefined;valid=false;problem=lines=guide=''}}>Back</button>
+    <button disabled={!hits.length} onclick={()=>{marks=marks.slice(0,-1);hits=hits.slice(0,-1);if(!hits.length)first=undefined;valid=false;problem=lines=guide=''}}>Back</button>
     {#if item&&hits.length===2}<button onclick={()=>{rotation=(rotation+90)%360;valid=false}}>Turn 90°</button>{/if}
+    {#if ceiling&&hits.length<3}<button disabled={!raw} onclick={()=>capture(true)}>Force selection</button>{/if}
     <button class="mark" disabled={!valid} onclick={mark}>{hits.length===steps.length-1?'Review':'Mark'}</button>
    </div>
   </div>
  {:else}
-  <button class="launch" onclick={start}>{label}</button>
-  <p>{distance?'Aim at two points and hold steady.':item?'Mark the back wall, then aim at clear floor to preview the full-size outline. Only modelled obstacles are checked.':'Mark three floor corners and the ceiling if depth sensing is unavailable.'} Allow AR access and keep your path clear.</p>
+  <button class="launch" onclick={()=>start(!distance&&!item)}>{label}</button>
+  {#if !item&&!distance}<button onclick={()=>start(false)}>Use floor corners instead</button>{/if}
+  <p>{distance?'Aim at two points and hold steady.':item?'Mark the back wall, then aim at clear floor to preview the full-size outline. Only modelled obstacles are checked.':'Mark three ceiling corners and any clear floor point. Forced points are approximate.'} Allow AR access and keep your path clear.</p>
   {#if problem}<p role="alert">{problem}</p>{/if}
  {/if}
 </div>

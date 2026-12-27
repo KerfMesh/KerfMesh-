@@ -58,7 +58,7 @@ function clearFrame(gl:WebGL2RenderingContext,layer:XRWebGLLayer){
  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 }
-type Receive=(hit:Hit|undefined,project:Project,tracked:boolean)=>void
+type Receive=(hit:Hit|undefined,project:Project,tracked:boolean,raw?:Hit)=>void
 function sample(frame:XRFrame,space:XRReferenceSpace,source:XRHitTestSource,view:XRView,samples:Hit[],update:Receive){
  const hit=frame.getHitTestResults(source)[0]?.getPose(space)
  const project=projection(view.transform.inverse.matrix,view.projectionMatrix)
@@ -66,7 +66,7 @@ function sample(frame:XRFrame,space:XRReferenceSpace,source:XRHitTestSource,view
  const h=surfaceHit(hit,view.transform.position)
  const mark=withSpread(samples,h)
  if(mark)Object.assign(mark,{normal:h.normal})
- update(mark,project,true)
+ update(mark,project,true,h)
 }
 export async function follow(open:Tracker,root:HTMLElement,signal:AbortSignal,update:Receive,create?:LayerFactory){
  signal.throwIfAborted()
@@ -132,4 +132,52 @@ export function segment(a:Hit,b:Hit){
  const spread=(v?:number)=>v!==undefined&&Number.isFinite(v)&&v>=0?Math.ceil(v*1000):null
  const startMm=spread(a.spreadM),endMm=spread(b.spreadM)
  return {length,horizontal,rise,startMm,endMm}
+}
+
+// Rectangular room capture. A forced mark is still a fresh physical hit.
+// Only the first three marks set the plan. The fourth contributes floor Y.
+export type RoomMark={point:Point;forced:boolean}
+export const ceilingSteps=['Back left · ceiling','Back right · ceiling','Front left · ceiling','Any clear floor point']
+function planeMark(hit:Hit,force:boolean,ceiling:boolean){
+ if(!hit.point.every(Number.isFinite)||!Number.isFinite(hit.up))throw Error('Wait for tracking.')
+ const normal=hit.normal?.[1]??hit.up
+ if(!Number.isFinite(normal))throw Error('Wait for a valid surface.')
+ if(!ceiling){
+  if(normal<.94)throw Error('Aim at a clear, level floor.')
+  return
+ }
+ if(!force&&normal>-.94)throw Error('Aim at the underside of the ceiling or use a nearby point.')
+ if(normal>.8)throw Error('Choose a ceiling edge, not the floor.')
+}
+function alignCorner(marks:RoomMark[],p:Point,force:boolean){
+  const a=marks[0].point
+  if(Math.abs(p[1]-a[1])>(force ? .4 : .08))throw Error('Choose a point at the same ceiling level.')
+  p[1]=a[1]
+  if(marks.length===1&&span(a,p)<2)throw Error('Mark the far end of the back wall.')
+  if(marks.length===2){
+   const frame=axes(a,marks[1].point),[x,,z]=frame.local(p)
+   if(z<2)throw Error('Mark the front edge opposite the back wall.')
+   if(!force&&Math.abs(x)>.15)throw Error('Aim opposite point 1 or force a nearby front edge.')
+   p.splice(0,3,...frame.world([0,0,z]))
+  }
+}
+export function roomMark(marks:RoomMark[],hit:Hit,force=false):RoomMark[]{
+ if(marks.length>3)throw Error('Review the current room first.')
+ const ceiling=marks.length<3
+ planeMark(hit,force,ceiling)
+ const p:Point=[...hit.point]
+ if(ceiling&&marks.length)alignCorner(marks,p,force)
+ if(!ceiling){
+  const height=marks[0].point[1]-p[1]
+  if(height<2||height>10)throw Error('Check the floor point. Height must be 2–10 m.')
+ }
+ return [...marks,{point:p,forced:force}]
+}
+export function roomFromCeiling(marks:RoomMark[]){
+ if(marks.length!==4)throw Error('Complete all four marks.')
+ const [a,b,c,floor]=marks.map(m=>m.point)
+ const anchors=[a,b,c].map(([x,,z]):Point=>[x,floor[1],z])
+ const round=(n:number)=>Math.round(n*100)/100
+ const size={width:round(span(a,b)),depth:round(span(a,c)),height:round(a[1]-floor[1])}
+ return {anchors,top:a,size,approximate:marks.some(m=>m.forced)}
 }

@@ -1,6 +1,12 @@
-# Progress and handoff · 26 December 2026
+# Progress and handoff · 27 December 2026
 
 ## Main branch
+
+### v129 · Blower comparison, outdoor costs and four-point AR
+
+Duct Planner 0.17.0 adds a collapsed [blower comparison and quote](src/addins/duct/SPEC.md#outdoor-blowers), itemised CSV, separate outdoor allowances, and v8 .kmduct migration. E13 remains partial. E22 accepts direction-first dictation and support rates with review. Duct Planner and Interior Designer 0.30.0 share ceiling-first room capture with approximate edge selection. Camera pins request a fresh frame after a miss and confirm against the original reference. The burst is limited to one second plus candidate confirmation. Camera references are session-only.
+
+A simulated en-IN transcript in a 390 px browser produced a 6.6 m plan with an exterior blower. The 3D control and blower editor worked. At 320 and 412 px the sample quotation added ₹10,525.50 to ₹5,894.83. [Regression tests](tests/duct129.test.ts) cover migration, pricing, pressure bounds and rotated room coordinates. Physical microphone, device-specific WebXR and on-site recovery latency remain unverified. E12 and E22 remain partial.
 
 ### v128 · Outdoor blowers and reviewed duct routes
 

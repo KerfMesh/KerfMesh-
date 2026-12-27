@@ -40,10 +40,25 @@ export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>voi
  const worker=new Worker(new URL('./view-match.worker.ts',import.meta.url),{type:'module'})
  let busy=false,done=false,frameTime=-1,last=performance.now(),sent=last,waiting=false
  const stable=displayPose()
+ // Keep normal sampling at 10 Hz. After a miss, take the next decoded
+ // frame as soon as the worker is free. The matcher still needs two hits.
+ let pending:number|undefined,missedAt:number|undefined
  const timer=setInterval(sample,100)
+ function resume(){
+  if(done||pending!==undefined)return
+  if(typeof video.requestVideoFrameCallback==='function'){
+   pending=video.requestVideoFrameCallback(()=>{pending=undefined;sample()})
+  }else pending=globalThis.setTimeout(()=>{pending=undefined;sample()},34) as unknown as number
+ }
+ function clearPending(){
+  if(pending===undefined)return
+  if(typeof video.cancelVideoFrameCallback==='function')video.cancelVideoFrameCallback(pending)
+  else clearTimeout(pending)
+  pending=undefined
+ }
  function close(){
   if(done)return
-  done=true;clearInterval(timer);worker.terminate()
+  done=true;clearPending();clearInterval(timer);worker.terminate()
   canvas.width=canvas.height=0
  }
  function fail(message='View matching stopped. You can still align manually.'){
@@ -78,7 +93,13 @@ export function watchView(video:HTMLVideoElement,update:(result:ViewUpdate)=>voi
  worker.onmessage=({data}:MessageEvent<ViewResult>)=>{
   if(done)return
   busy=false
-  if(data.kind!=='weak'&&performance.now()-sent>500)return
+  if(data.kind!=='weak'&&performance.now()-sent>500){resume();return}
+  if(data.kind==='searching'){
+   // Limit the initial burst on phones. Even after sustained loss, take
+   // the confirmation frame immediately when the original pin is likely.
+   missedAt??=performance.now()
+   if(data.candidate||performance.now()-missedAt<1000)resume()
+  }else{missedAt=undefined;clearPending()}
   waiting=false;last=performance.now()
   if(data.kind==='weak')fail('Too few distinct details. Include a door, shelf or sign and pin again.')
   else{

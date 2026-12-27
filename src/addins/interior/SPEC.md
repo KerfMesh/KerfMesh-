@@ -1,4 +1,6 @@
-# INT-01 · Interior Designer 0.29.2
+# INT-01 · Interior Designer 0.30.0
+
+**Trace room in AR** accepts three ceiling points (back left, back right, front left) and any level floor point. **Force selection** accepts an approximate tracked ceiling edge. Review the inferred rectangle before accepting. Floor-first tracing remains available. Furniture and distance measurements retain their own steps.
 
 Start an independent hybrid instance through the public Studio service.
 Use one 5.6 × 4.4 × 2.85 m room and the four original placed components.

@@ -4,6 +4,7 @@ import type {XYZ} from '../../sdk/contracts'
 import type {Obstruction} from '../../sdk/routing'
 import {planPassage} from '../../sdk/lanes'
 import {cutout} from '../../sdk/floor'
+import {selection,equipmentReport} from './selection'
 import {blowerRoute} from './blower'
 import {canopy} from './hood'
 import {crossSection,pricing} from './section'
@@ -116,6 +117,10 @@ function quote(s:V,length:number,bends:number,count:number,issues:string[],hood=
  if(!length||issues.length)return
  return (pricing(s,crossSection(s),length,bends,count).total!+hood)/100
 }
+function siteTotal(v:V,length:number,bends:number,n:number,issues:string[],hood=0,extra=0){
+ const base=quote(v,length,bends,n,issues,hood)
+ return base===undefined?undefined:Math.round((base+extra)*100)/100
+}
 function assertClear(issues:string[]){if(issues.length)throw Error(issues[0])}
 export function drawing(doc:StudyDoc){
  const v=doc.values as V,p=crossSection(v),objects=obstacles(doc,v)
@@ -140,8 +145,9 @@ export function drawing(doc:StudyDoc){
  bends+=fan?.bends??0
  const length=round((fan?.length??0)+parts.reduce((n,s)=>n+s.lengthM,0)+(equipmentSet?.drop??0))
  if(equipmentSet&&prior!=='Down')bends++
- const total=quote(v,length,bends,supports.length,issues,equipmentSet?.hood.total)
- return {v,p,fan,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
+ const order=fan?selection(v,p,length,bends,fan):undefined
+ const total=siteTotal(v,length,bends,supports.length,issues,equipmentSet?.hood.total,order?.extra)
+ return {v,p,fan,order,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
 }
 export type Site=ReturnType<typeof drawing>
 function direction(a:XYZ,b:XYZ){
@@ -183,6 +189,11 @@ export function shopExample(doc:StudyDoc){
  return place(doc,{...base,...changes,station:'Grill'})
 }
 function sheet(s:Site,length:number){return s.p.pipe?'':length*s.p.blankMm/1000}
+function totals(s:Site):Report['summary']{
+ const count=s.order?s.supports.length+' / '+s.order.count:String(s.supports.length)
+ return [['Centreline',s.length+' m'],['Bends',String(s.bends)],[s.order?'Supports · in / out':'Supports',count],
+  [s.fan?'Partial subtotal':'Estimate',s.total===undefined?'—':'₹'+s.total.toFixed(2)]]
+}
 export function siteReport(doc:StudyDoc):Report{
  const s=drawing(doc)
  const rows:Report['rows']=[['Item','X m','Z m','End X m','End Z m','Length m','Supports','Sheet m²','Start height m','End height m']]
@@ -195,11 +206,12 @@ export function siteReport(doc:StudyDoc):Report{
  if(s.fan){
   const [x,y,z]=s.fan.port
   rows.push(['Blower inlet',x,z,'','','','','',y,''])
-  warnings.push('Partial subtotal. Blower, stand, connector, additional supports and discharge excluded.')
+  rows[0].push('Qty','Rate INR','Amount INR','Demand m³/h','Required Pa')
+  equipmentReport(s.order!,rows,warnings,s.v.flow)
+  for(const row of rows)while(row.length<rows[0].length)row.push('')
   if(!s.fan.cut.known)warnings.push('Verify opening dimensions on site.')
  }
- return {summary:[['Centreline',s.length+' m'],['Bends',String(s.bends)],['Supports',String(s.supports.length)],
-  [s.fan?'Partial subtotal':'Estimate',s.total===undefined?'—':'₹'+s.total.toFixed(2)]],warnings,rows,details:s}
+ return {summary:totals(s),warnings,rows,details:s}
 }
 function checkDrop(prior:string,drop:number,height:number){
  if(prior==='Down'&&drop<0)throw Error('The pipe ends below the outlet. Shorten the drop or lower the hood rim.')

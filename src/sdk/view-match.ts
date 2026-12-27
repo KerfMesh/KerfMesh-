@@ -5,7 +5,7 @@ type Point={x:number;y:number}
 type Feature=Point & {bits:Int32Array}
 type Pair={from:Point;to:Point;distance:number}
 export type Pose={a:number;b:number;x:number;y:number}
-export type ViewResult={kind:'weak'}|{kind:'searching'}|{kind:'matched';pose:Pose}
+export type ViewResult={kind:'weak'}|{kind:'searching';candidate?:boolean}|{kind:'matched';pose:Pose}
 const identity:Pose={a:1,b:0,x:0,y:0}
 
 function pattern(){
@@ -225,7 +225,7 @@ export class ViewMatcher {
   // Hide on the first miss. Require two consistent frames after a loss or jump.
   const accepted=!!pose&&delta<(this.visible?40:8)
   this.visible=accepted
-  if(!accepted||!pose){this.last=pose;return {kind:'searching'}}
+  if(!accepted||!pose){this.last=pose;return {kind:'searching',candidate:!!pose}}
   if(delta>.65)this.last=pose
   return {kind:'matched',pose:this.last!}
  }

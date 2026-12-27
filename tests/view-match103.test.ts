@@ -146,6 +146,29 @@ test('sample only live video, limit pending work, ignore late replies and releas
   assert.equal(tasks[2].terminated,1)
   assert.deepEqual(updates.map(u=>u.kind),['searching','matched','searching','error'])
   release()
+  // A fresh frame can confirm the pin before the 100 ms timer ticks.
+  let nextFrame=()=>{},pending=0
+  Object.assign(video,{
+   requestVideoFrameCallback(fn:()=>void){nextFrame=fn;pending++;return 42},
+   cancelVideoFrameCallback(id:number){assert.equal(id,42);pending--}
+  })
+  const end=watchView(video as HTMLVideoElement,m=>updates.push(m))
+  const sent=draws
+  tasks[3].onmessage!({data:{kind:'searching'}})
+  assert.equal(pending,1)
+  video.currentTime++;pending--;nextFrame()
+  assert.equal(draws,sent+1)
+  now+=1200
+  tasks[3].onmessage!({data:{kind:'searching'}})
+  video.currentTime++;pending--;nextFrame()
+  tasks[3].onmessage!({data:{kind:'searching'}})
+  assert.equal(pending,0)
+  video.currentTime++;tick()
+  tasks[3].onmessage!({data:{kind:'searching',candidate:true}})
+  assert.equal(pending,1)
+  end();assert.equal(pending,0)
+  video.currentTime++;nextFrame()
+  assert.equal(draws,sent+3)
  }finally{
   globalThis.setInterval=interval
   for(const [key,prop] of [['Worker',oldWorker],['document',oldDocument]] as const){

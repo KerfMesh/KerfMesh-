@@ -5,6 +5,8 @@
  import {blowerFields,routes} from './site-fields'
  import {drawing,type Site} from './site-plan'
  import {siteMesh} from './site-mesh'
+ import BlowerQuote from './BlowerQuote.svelte'
+ import {spec} from './model'
  import Orbit from './Orbit.svelte'
  import SitePlan from './SitePlan.svelte'
  import Elevation from './Elevation.svelte'
@@ -16,10 +18,12 @@
  const v=$derived({...doc.values,...staged})
  const roof=$derived(v.blower!==routes[2])
  const direct=$derived(v.blower===routes[0])
+ const fields=spec.sections.flatMap(g=>g.fields)
  const result=$derived.by(()=>{
   try{
    if(doc!==source)throw Error('Drawing changed. Close and reopen the blower tool.')
-   for(const f of blowerFields.fields){
+   for(const f of fields){
+    if(!(f.id in staged))continue
     if(f.type!=='number')continue
     const value=Number(v[f.id])
     if(!Number.isFinite(value)||value<f.min!||value>f.max!)throw Error('Check '+f.label+' ('+f.min+'–'+f.max+' '+f.unit+').')
@@ -81,6 +85,7 @@
  {:else}
   <p role="alert">{result.error}</p>
  {/if}
+ <BlowerQuote values={v} q={site?.order} {change}/>
  <details><summary>Opening size{roof?' and inlet height':''}</summary>
   <div class="numbers">
    {#if roof}{@render number('roofInlet','Inlet above roof')}{/if}
@@ -88,7 +93,7 @@
    {@render number('openingHeight',direct?'Clear depth':'Clear height')}
   </div>
  </details>
- <small>Check the opening and inlet on site. The stand and upward discharge are illustrative. Equipment and extra supports are unpriced.</small>
+ <small>Check the opening and inlet on site. The stand and upward discharge are illustrative. Enter supplier prices under Blower & outdoor costs.</small>
  {#if message}<p role="alert">{message}</p>{/if}
  <div class="buttons">
   <button onclick={close}>Cancel</button>

@@ -1,7 +1,7 @@
 import type {Changes,Value} from '../../sdk/studio'
 
 const walls='(left|right|front|back)'
-const roof=new RegExp('^(?:(?:put|place|move|add) )?(?:the |a )?blower on (?:the )?(?:terrace|roof|rooftop)(?: (?:via|through) (?:the )?'+walls+' wall)?$')
+const roof=new RegExp('^(?:(?:put|place|move|add) )?(?:the |a )?blower on (?:the )?(?:terrace|roof|roof ?top)(?: (?:via|through) (?:the )?'+walls+' wall)?$')
 const outside=new RegExp('^(?:(?:put|place|move|add) )?(?:the |a )?blower outside (?:the )?'+walls+' wall$')
 const movement=/^(?:go |run |move )?(\d+(?:\.\d+)?)\s*(metres?|meters?|m|cm|mm|ft|feet) (?:to(?:wards)? (?:the )?)?(left|right|front|back|up|down)$/
 const names=['first','second','third','fourth','fifth','sixth']
@@ -9,6 +9,7 @@ export const routeFields:Record<string,string>={
  'room width':'width','room depth':'depth','room height':'height','start from left':'startX',
  'back gap':'wallGap','ceiling gap':'ceilingGap','exit wall':'exitWall','roof height':'roofLevel',
  'inlet above roof':'roofInlet','blower reach':'fanReach','blower route':'blower',
+ 'outdoor support rate':'outdoorRate','stand price':'standRate','outdoor spacing':'outdoorSpacing',
  'opening width':'openingWidth','opening height':'openingHeight'
 }
 for(const [i,label] of names.entries()){
@@ -20,7 +21,7 @@ function phrase(line:string,moves:string[]){
  if(terrace)return terrace[1]?'wall riser and exit wall '+terrace[1]:'blower route through roof'
  const wall=outside.exec(line)
  if(wall)return 'blower route outside wall and exit wall '+wall[1]
- const step=movement.exec(line)
+ const step=movement.exec(line.replace(/^(?:go |run |move |draw )?(right|left|front|back|up|down) (\d+(?:\.\d+)?\s*(?:m|metres?|meters?|feet|ft|mm|cm))$/, '$2 $1'))
  if(!step)return line
  const name=names[moves.length]
  if(!name)throw Error('Draw up to six sections by request. Continue in Site drawing.')
@@ -34,7 +35,6 @@ export function expandRoute(text:string){
   .replace(/^(?:please )?(?:draw|create|make) (?:a )?(?:duct )?plan(?: for| in)?(?: a)? /,'')
   .replace(/^(?:draw|create) (?=\d)/,'')
   .replace(/(\d+) (?:by|x) (\d+) mm rectangular duct/g,'rectangular duct $1 x $2 mm')
-  .replace(/^(?:go |run )?right (\d+(?:\.\d+)? (?:m|metres?|meters?))$/, '$1 right')
   .replace(/^(\d+(?:\.\d+)? (?:by|x) \d+(?:\.\d+)? (?:by|x) \d+(?:\.\d+)? (?:m|metres|meters)) room/,'room $1')
  if(/^(?:create|draw|make) (?:a )?(?:duct )?plan$/.test(line))throw Error('What length and direction? Try “Draw 3 m right then 2 m front”.')
  return line.split(/\s*(?:,|;|\n|\band then\b|\band\b|\bthen\b|\bwith\b)\s*/).filter(Boolean).map(x=>phrase(x,moves)).join(' and ')

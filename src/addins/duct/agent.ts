@@ -19,11 +19,12 @@ function mode(v:Changes,current:string){
 }
 function checkMode(v:Changes,target:string){
  const run=['Duct run','By length','Site drawing'].includes(target)
+ const runOnly=target==='Site drawing'?['target','spacing']:['flow','target','spacing']
  for(const key of Object.keys(v)){
   if(key==='task')continue
   if(key.startsWith('hood')?target!=='Hood sheets':!run)throw Error('Preview different design modes separately.')
   if(key==='straightLength'&&target!=='By length')throw Error('Use By length for a measured length.')
-  if(['flow','target','spacing'].includes(key)&&target!=='Duct run')throw Error('Use Duct run for airflow and spacing.')
+  if(runOnly.includes(key)&&target!=='Duct run')throw Error('Use Duct run for airflow and spacing.')
  }
 
 }
@@ -53,7 +54,7 @@ export default {
   prepareRoute(v,read)
   shape(v,read('profile'))
   const current=String(read('task'))
-  const next=mode(v,current)
+  const next=current==='Site drawing'&&read('blower')!=='Off'&&'flow' in v?current:mode(v,current)
   const target=String(v.task??next)
   checkMode(v,target)
   if(current!==next)v.task??=next

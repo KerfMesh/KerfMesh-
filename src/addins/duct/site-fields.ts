@@ -1,3 +1,4 @@
+import {selectionDefaults} from './selection'
 import {section} from '../../sdk/studies'
 import type {Changes} from '../../sdk/studio'
 import {profileFields,priceFields,visible} from './section'
@@ -11,7 +12,8 @@ const slots=Array.from({length:limit},(_,i)=>i+1)
 const lengths:Record<string,number>={},headings:Record<string,string>={}
 for(const i of slots){lengths['span'+i]=1;headings['way'+i]='Right'}
 export const routes=['Through roof','Wall to roof','Outside wall']
-export const blowerDefaults={blower:'Off',exitWall:'Back',roofLevel:0,fanReach:1,roofInlet:.75,openingWidth:0,openingHeight:0}
+export const routeDefaults={blower:'Off',exitWall:'Back',roofLevel:0,fanReach:1,roofInlet:.75,openingWidth:0,openingHeight:0}
+export const blowerDefaults={...routeDefaults,...selectionDefaults}
 export const blowerFields=section('Blower',
  ['blower','Blower route',['Off',...routes]],['exitWall','Exit wall',directions],
  ['roofLevel','Roof above floor','m',0,50],['roofInlet','Inlet above roof','m',.15,5],
