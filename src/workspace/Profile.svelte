@@ -64,7 +64,7 @@
    </div>
    {#if !checking}
     {#if $session?.provider===null}
-     <a class="login" href="/account" target="_blank" rel="noopener" onclick={close}>Sign in or sign up <span aria-hidden="true">↗</span></a>
+     <a class="login" href="/account" target="_blank" rel="noopener" onclick={close}>Continue with Google <span aria-hidden="true">↗</span></a>
     {:else}
      <a href="/account" target="_blank" rel="noopener" onclick={close}>My account <span aria-hidden="true">↗</span></a>
     {/if}
@@ -80,7 +80,7 @@
     <div class="exit">
      {#if $session.provider==='Google'}
       <button onclick={logout}>Sign out</button>
-     {:else}
+     {:else if $session.owner}
       <a href="/signout-with-chatgpt?return_to=%2Faccount" target="_blank" rel="noopener" onclick={close}>Sign out <span aria-hidden="true">↗</span></a>
      {/if}
     </div>

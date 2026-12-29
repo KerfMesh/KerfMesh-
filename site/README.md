@@ -1,8 +1,8 @@
 # Hosted workspace · v111
 
-The public editor works without registration. Open **Profile** at the right of the top bar to check the current session. Guests can sign in with Google directly or use ChatGPT. Signed-in visitors see **My account**, **Privacy** and **Sign out**. Only the verified owner sees **Owner analytics**. The green dot indicates an authenticated session. **Apps → Account** also opens the [account page](https://kerfmesh.ideallily8192.chatgpt.site/account).
+The public editor works without registration. Open **Profile** at the right of the top bar to check the current session. Visitors to Motion Lab, Interior Designer and Duct Planner use the same KerfMesh account page with the Google Identity Services button. The owner signs in separately at [/analytics](/analytics) with ChatGPT. Signed-in visitors see **My account**, **Privacy** and **Sign out**. Only the verified owner sees **Owner analytics**. The green dot indicates an authenticated session. **Apps → Account** also opens the [account page](https://kerfmesh.ideallily8192.chatgpt.site/account).
 
-**Save** requires an authenticated session. Guests can edit. Sign in in a separate tab, return and select **Continue** to recheck access. No project data goes to the save-check endpoint. A missing, expired or unverifiable session blocks the hosted save. Registration remains an explicit action. A Google or ChatGPT session can save even if the visitor has not yet joined.
+**Save** requires an authenticated session. Guests can edit. Sign in in a separate tab, return and select **Continue** to recheck access. No project data goes to the save-check endpoint. A missing, expired or unverifiable session blocks the hosted save. Registration remains an explicit action. A verified Google session or the managed owner session can save before joining. Other managed sessions count as guests, including in the cloud assistant. Old memberships and activity are retained separately. Signing in with Google does not automatically transfer previous registrations or plan settings.
 
 The restriction applies to the hosted workspace UI. Projects are local files. This cannot prevent copying local browser data. Standalone builds and third-party SDK hosts retain their independent save policies. The policy does not revoke previously downloaded files or already loaded versions of the editor.
 
@@ -29,14 +29,14 @@ Open [Users & activity](https://kerfmesh.ideallily8192.chatgpt.site/analytics/us
 - Expand Activity & account to see usage or change access. Block prevents the account from saving through hosted controls and joining. It cannot prevent public browsing, editing as a guest, or using a different provider. The owner cannot block their own account. Free and Paid are owner-managed labels with no charges, renewal or feature restrictions.
 - Excel downloads include the selected filter, up to 1,000 users per file. Manage these as private files. Sign-in notices and the privacy page describe collection. Profile records and app totals persist until administratively removed.
 
-## Enable direct Google sign-in
+## Configure customer sign-in
 
-1. Open [Google Auth Platform](https://console.cloud.google.com/auth/clients), select or create a project and complete branding and audience setup if prompted. Use External for public users.
-2. Create a Web application client with the authorized JavaScript origin `https://kerfmesh.ideallily8192.chatgpt.site`. The popup needs no redirect URI. Update the origin when changing domains.
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/clients), select or create a project and set the app name to KerfMesh and configure the KerfMesh logo, homepage, privacy URL and audience. Submit the public brand for Google verification. Use External for public users.
+2. Create a Web application client with the authorized JavaScript origin `https://kerfmesh.ideallily8192.chatgpt.site`. The popup needs no redirect URI. Add the exact new HTTPS origin before switching domains and keep the current origin during the transition.
 3. In Owner analytics under **Direct Google sign-in**, enter only the public Web client ID ending in `.apps.googleusercontent.com`. Select **Save client ID**. Never enter a secret. A valid hosting GOOGLE_CLIENT_ID overrides the saved value.
 4. In a signed-out browser, open **Account → Continue with Google**, finish sign-in and join once. Check repeat saves, logout and owner denial. Verify the audience and publishing status in Google Cloud before launch.
 
-Only the direct sign-in page loads Google Identity Services. The server checks the signed token against Google's keys, issuer, client, expiry and login challenge. A secure HTTP-only cookie holds the Google ID token for at most one hour. The directory stores the provider-specific ID, optional display name, Google email when email_verified is true, and account activity. Google IDs derive from the client and subject, so changing clients changes membership keys. Review provider terms and privacy before commercial launch.
+Both the signed-out account page and the existing /google shortcut render the same Google sign-in. If Google is unavailable, sign-in stays closed and guest editing remains available. The server checks the signed token against Google's keys, issuer, client, expiry and login challenge. A secure HTTP-only cookie holds the Google ID token for at most one hour. The directory stores the provider-specific ID, optional display name, Google email when email_verified is true, and account activity. Google IDs derive from the client and subject, so changing clients changes membership keys. Review provider terms and privacy before commercial launch.
 
 ## Build and release
 

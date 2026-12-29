@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] Use one KerfMesh Google sign-in for Motion Lab, Interior Designer and Duct Planner. Reserve managed ChatGPT sessions for the owner.
+- [ ] Confirm public Google brand verification and test a real customer login on the custom domain after DNS and origin setup.
+
 - [x] v128 · Add measured blower routes and reviewed drawing commands in Duct Planner. [Scope and examples](src/addins/duct/SPEC.md#outdoor-blowers).
 - [x] v129 · Compare blower duty and supplier prices, budget outdoor supports and stands, scan three ceiling points and one floor point, and accelerate camera pin recovery. [Examples](src/addins/duct/SPEC.md#outdoor-blowers).
 - [ ] Verify microphone dictation, AR hits and camera recovery on physical phones. Add independent riser offsets and selectable equipment ports.

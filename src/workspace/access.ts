@@ -12,7 +12,7 @@ export const session={
  }
 }
 function validSession(data:Session|null):Session|undefined{
- if(data&&(data.provider===null||data.provider==='Google'||data.provider==='ChatGPT'))
+ if(data&&(data.provider===null||data.provider==='Google'||(data.provider==='ChatGPT'&&data.owner===true)))
   return {provider:data.provider,member:data.member===true,owner:data.owner===true,blocked:data.blocked===true}
 }
 async function readSession(count:boolean|'save'):Promise<Session|undefined>{

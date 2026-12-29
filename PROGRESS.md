@@ -1,6 +1,12 @@
-# Progress and handoff · 27 December 2026
+# Progress and handoff · 29 December 2026
 
 ## Main branch
+
+### Shared Google sign-in · 29 December 2026
+
+Motion Lab, Interior Designer and Duct Planner now use the KerfMesh account page with Google's official button. The owner enters through `/analytics`. Customer APIs ignore other managed identities, including previously registered accounts. Legacy data stays separate. No membership, billing or block state is copied by email. Authentication stays outside guest editing and the GIS script loads only on the sign-in page.
+
+[Session tests](tests/analytics90.test.mjs) exercise Google exchange with a local test key, legacy-session denial, owner authorization and all three app IDs. [Access tests](tests/access89.test.mjs), [people](tests/people111.test.mjs), [profile](tests/profile91.test.mjs) and [agent](tests/agent113.test.mjs) cover sign-in, registration, blocks, guest saves and cloud usage. Live provider consent, branding approval and the new domain need separate confirmation.
 
 ### Planner guide discovery · 27 December 2026
 

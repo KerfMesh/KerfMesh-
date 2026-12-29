@@ -10,7 +10,7 @@ test('hosted saves check current authentication, ignore stale responses and stop
  const pending=[]
  t.mock.method(globalThis,'fetch',(url,options)=>{
   assert.equal(url,options.method==='POST'?'/api/save-check':'/api/session')
-  return new Promise(resolve=>pending.push((provider,member=false)=>resolve(Response.json({provider,member,owner:false}))))
+  return new Promise(resolve=>pending.push((provider,member=false,owner=false)=>resolve(Response.json({provider,member,owner}))))
  })
  const events=[]
  const stop=session.subscribe(state=>events.push(state?.provider))
@@ -28,13 +28,13 @@ test('hosted saves check current authentication, ignore stale responses and stop
  await stale
  assert.deepEqual(events,[undefined,'Google'])
  save()
- pending[2]('ChatGPT',true)
+ pending[2]('ChatGPT',true,true)
  await tick()
  assert.equal(saves,2)
  save()
  const login=refreshSession()
- pending[3]('ChatGPT')
- pending[4]('ChatGPT')
+ pending[3]('ChatGPT',false,true)
+ pending[4]('ChatGPT',false,true)
  await login
  await tick()
  assert.equal(saves,3)
@@ -42,7 +42,7 @@ test('hosted saves check current authentication, ignore stale responses and stop
  stop()
  save()
  ctl.abort()
- pending[5]('ChatGPT')
+ pending[5]('ChatGPT',false,true)
  await tick()
  assert.equal(saves,3)
  assert.equal(events.length,4)
@@ -50,7 +50,7 @@ test('hosted saves check current authentication, ignore stale responses and stop
  t.after(()=>{if(oldWindow)globalThis.window=oldWindow;else delete globalThis.window})
  // CSS modules are unavailable in this Node environment. Failure to load
  // the dialog must never fall through to the protected callback.
- for(const provider of [null,'unknown']){
+ for(const provider of [null,'unknown','ChatGPT']){
   const notified=new Promise(resolve=>{globalThis.window={alert:resolve}})
   offerAccount(()=>saves++,new AbortController().signal)
   pending.at(-1)(provider)

@@ -23,22 +23,17 @@ function page(title,content,status=200){
 <style>
 *{box-sizing:border-box}body{background:#f3f4f5;color:#191b1e;display:grid;place-items:center;min-height:100dvh;margin:0;padding:16px;font:16px/1.5 system-ui}
 main{background:white;width:min(100%,450px);border-radius:22px;padding:clamp(22px,6vw,38px);box-shadow:0 12px 50px #1111}
-strong{font-size:19px;letter-spacing:-.06em}h1{font-size:30px;line-height:1.1;letter-spacing:-.045em;margin:36px 0 15px}
+strong{display:flex;gap:8px;align-items:center;font-size:21px;letter-spacing:-.06em}h1{font-size:30px;line-height:1.1;letter-spacing:-.045em;margin:36px 0 15px}
 p,small{color:#52555a}small{display:block;margin-top:14px;font-size:14px}a{color:inherit}
 .primary{display:block;background:#191b1e;color:white;text-align:center;border:0;border-radius:12px;padding:14px;width:100%;font:600 16px system-ui;cursor:pointer;margin-top:24px;text-decoration:none}
 footer{border-top:1px solid #dedfe1;margin-top:28px;padding-top:19px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-</style><main><strong>KerfMesh</strong><h1>${title}</h1>${content}
+</style><main><strong><svg width="30" height="27" viewBox="0 0 36 32" aria-hidden="true"><path fill="currentColor" d="M0 2h7v28H0zM10 14 22 2h11L19 16l14 14H22L10 18z"/><path fill="#2163d2" d="M22 16 35 3v10l-8 8z"/></svg>KerfMesh</strong><h1>${title}</h1>${content}
 <footer><a href="/">Open KerfMesh</a><a href="/privacy">Privacy</a></footer></main></html>`,
  {status,headers:{...accountHeaders,'Content-Type':'text/html; charset=utf-8',
  'Referrer-Policy':'strict-origin-when-cross-origin'}})
 }
-function account(signedIn,member,google,configured,owner,blocked){
+function account(member,google,owner,blocked){
  const admin=owner?'<p><a href="/analytics">Owner analytics →</a> · <a href="/analytics/users">Users &amp; activity →</a></p>':''
- const provider=configured&&!signedIn?'<a class="primary" href="/google">Continue with Google</a>':''
- if(!signedIn)return page('Sign up or sign in',provider+`
- <a class="primary" href="/signin-with-chatgpt?return_to=%2Faccount" target="_top">Continue with ChatGPT</a>
- <small>When you sign in, the owner can see your name and email when available, sign-in times and which apps you use. <a href="/privacy">Privacy</a></small>
- <small>Project files stay on your device. Sign in to save. Return to the original tab to continue.</small>`)
  const logout=admin+(google?'<form method="post" action="/api/google/logout"><button class="primary">Sign out of Google on KerfMesh</button></form>':
   '<p><a href="/signout-with-chatgpt?return_to=%2Faccount" target="_top">Sign out</a></p>')
  if(blocked)return page('Account blocked','<p>Saving and registration are disabled for this account. Contact the site owner if you need help.</p>'+logout,403)
@@ -47,7 +42,7 @@ function account(signedIn,member,google,configured,owner,blocked){
  <form method="post" action="/api/join"><button class="primary">Create KerfMesh account</button></form>`+logout)
 }
 const privacy=`<p>KerfMesh counts workspace page loads and application opens by day in India. Guest page loads and blocked save attempts are counted separately. A first-party cookie holds only today’s date until midnight in India to estimate guest browsers. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
- <p>Site sign-in uses ChatGPT or, when enabled, Google directly. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Each provider has a separate membership. Joining is optional and adds a registration date.</p>
+ <p>Sign in to KerfMesh with Google. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Previous accounts from other providers remain separate. Only the site owner can use the hosting provider’s sign-in. Joining is optional and adds a registration date.</p>
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
  <p>Local assistant commands stay on your device. History keeps up to 20 answers and applied edits for the open design in memory. Clear it in the assistant or reload. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Sign in to save a project. Guest editing is available without signing in.</p>
@@ -69,6 +64,10 @@ async function accessState(db,id){
 function isOwner(request,env){
  const configured=env.KERFMESH_OWNER_EMAIL?.trim().toLowerCase()
  return !!configured&&!!identity(request)&&request.headers.get('oai-authenticated-user-email').trim().toLowerCase()===configured
+}
+// The host may forward any existing platform session, including a former member.
+function ownerIdentity(request,env){
+ return isOwner(request,env)?identity(request):null
 }
 async function analytics(request,env){
  const url=new URL(request.url)
@@ -115,7 +114,7 @@ export default {
    if(!read&&(h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1'))return json({error:'Invalid origin'},403)
    try{
     const google=hasGoogleToken(request)&&await googleProfile(request,await configuredClient(env))
-    const id=google?.id||identity(request)
+    const id=google?.id||ownerIdentity(request,env)
     if(id&&(await accessState(env.DB,id)).blocked)return json({error:'Account blocked.'},403)
     return await agentRequest(request,env,id,json)
    }catch{return json({error:'Assistant unavailable.'},503)}
@@ -141,7 +140,7 @@ export default {
    })
    const google=client&&await googleProfile(request,client)
    if(hasGoogleToken(request)&&!google&&['/api/join','/account'].includes(path))return googleLogout(go('/account'))
-   const person=google||sitePerson(request,identity(request))
+   const person=google||sitePerson(request,ownerIdentity(request,env))
    const id=person?.id
    if(appEvent){
     const app=h.get('X-KerfMesh-App')
@@ -151,7 +150,12 @@ export default {
     if(person)await recordUserApp(db,person,app,open)
     return json({recorded:true})
    }
-   if(path==='/google')return client&&!id?googleButton(client,page):go('/account')
+   if(path==='/google'&&id)return go('/account')
+   if(!id&&(path==='/account'||path==='/google')){
+    const login=client?googleButton(client,page):page('Sign-in unavailable',
+     '<p>Google sign-in is temporarily unavailable. Your work is still open. You can keep editing as a guest and try again later.</p><a href="/account">Try again</a>',503)
+    return markLogin(login,await observe(request,db,null))
+   }
    if(path==='/api/visit'){
     await db.prepare("INSERT INTO daily_visits(day_ist,hits) VALUES(date('now','+330 minutes'),1) ON CONFLICT(day_ist) DO UPDATE SET hits=hits+1").run()
    }
@@ -169,7 +173,7 @@ export default {
    const owner=isOwner(request,env)
    const provider=google?'Google':id?'ChatGPT':null
    // Session checks expose only access flags to the editor.
-   const response=path==='/account'?account(!!id,member,!!google,!!client,owner,blocked):
+   const response=path==='/account'?account(member,!!google,owner,blocked):
     json({member,provider,owner,...(blocked?{blocked:true}:{})},blocked&&saving?403:200)
    return markLogin(response,marker)
   }catch{

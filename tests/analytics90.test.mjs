@@ -61,8 +61,8 @@ test('only valid opens count. Hits remain independent and guest responses do not
  assert.equal((await post('/api/open-app',{origin:'https://other.test','X-KerfMesh-App':'kerfmesh.home'})).status,403)
  await post('/api/visit')
  await post('/api/visit')
- await post('/api/join',user)
- await post('/api/join',user)
+ await post('/api/join',owner)
+ await post('/api/join',owner)
  const html=await (await call('/analytics?days=7',owner)).text()
  assert.match(html,/50.00%/)
  assert.match(html,/3 opens/)
@@ -80,9 +80,9 @@ test('the public Google client setting is validated and writable only by the sit
  assert.equal((await setup(client,user)).status,403)
  assert.equal((await setup(client,{...owner,origin:'https://other.invalid'})).status,403)
  assert.match((await setup('not-a-client',owner)).headers.get('location'),/invalid/)
- assert.equal((await call('/google')).status,303)
+ assert.equal((await call('/google')).status,503)
  assert.match((await setup(client,owner)).headers.get('location'),/saved/)
- assert.match(await (await call('/account')).text(),/Continue with Google/)
+ assert.match(await (await call('/account')).text(),/Sign in to KerfMesh/)
  const page=await call('/google')
  assert.match(page.headers.get('Set-Cookie'),/HttpOnly/)
  assert.match(await page.text(),/accounts.google.com\/gsi\/client/)
@@ -91,7 +91,7 @@ test('the public Google client setting is validated and writable only by the sit
 test('a verified Google sign-in works without ChatGPT, has an independent membership and no owner privileges',async t=>{
  const {env,call,post}=fixture()
  env.GOOGLE_CLIENT_ID=client
- const login=await call('/google')
+ const login=await call('/account',user)
  const challenge=login.headers.get('Set-Cookie').split(';')[0]
  const nonce=challenge.split('=')[1]
  const alg={name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'}
@@ -117,7 +117,12 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
  const cookie=r.headers.getSetCookie().filter(c=>/^__Host-km-(google|login)=/.test(c)).map(c=>c.split(';')[0]).join('; ')
  assert.equal((await call('/analytics',{cookie})).status,401)
  assert.equal((await call('/analytics/users',{cookie})).status,401)
- assert.equal((await post('/api/open-app',{cookie,'X-KerfMesh-App':'kerfmesh.interior'})).status,200)
+ for(const app of ['kerfmesh.motion','kerfmesh.interior','kerfmesh.duct']){
+  const headers={...user,cookie,'X-KerfMesh-App':app}
+  assert.equal((await post('/api/open-app',headers)).status,200)
+  assert.equal((await (await post('/api/save-check',headers)).json()).provider,'Google')
+  assert.equal((await (await call('/api/agent',headers)).json()).signedIn,true)
+ }
  assert.match(await (await call('/analytics/users',owner)).text(),/Google Tester/)
  assert.equal((await post('/api/save-check',{cookie})).status,200)
  assert.match(await (await call('/account',{cookie})).text(),/Create KerfMesh account/)
@@ -133,13 +138,13 @@ test('a verified Google sign-in works without ChatGPT, has an independent member
 test('profile controls follow verified sessions before and after registration',async()=>{
  const {call,post,env}=fixture()
  env.GOOGLE_CLIENT_ID=client
- for(const [headers,provider,isOwner] of [[{},null,false],[user,'ChatGPT',false],[owner,'ChatGPT',true]]){
+ for(const [headers,provider,isOwner] of [[{},null,false],[user,null,false],[owner,'ChatGPT',true]]){
   const r=await post('/api/visit',headers)
   assert.match(r.headers.get('Cache-Control'),/no-store/)
   assert.deepEqual(await r.json(),{member:false,provider,owner:isOwner})
   const account=await (await call('/account',headers)).text()
-  assert.equal(account.includes('Continue with Google'),!provider)
-  assert.equal(account.includes('Continue with ChatGPT'),!provider)
+  assert.equal(account.includes('google.accounts.id.renderButton'),!provider)
+  if(!provider)assert.doesNotMatch(account,/chatgpt/i)
   assert.equal(account.includes('Owner analytics'),isOwner)
   if(provider){
    assert.equal((await call('/google',headers)).headers.get('Location'),'/account')
@@ -169,9 +174,9 @@ test('guest saves fail closed, count attempts independently and count date-stamp
   assert.equal(denied.status,401)
   assert.equal((await denied.json()).provider,null)
  }
- const signed=await post(path,user)
+ const signed=await post(path,owner)
  assert.equal(signed.status,200)
- assert.deepEqual(await signed.json(),{member:false,provider:'ChatGPT',owner:false})
+ assert.deepEqual(await signed.json(),{member:false,provider:'ChatGPT',owner:true})
  assert.equal(sql.prepare('SELECT count(*) AS n FROM members').get().n,0)
  const data=await report(env.DB,'7')
  assert.deepEqual([data.hits,data.guestHits,data.days.at(-1).browsers,data.blocked],[4,3,2,2])
@@ -191,4 +196,38 @@ test('owner registration details show only signup time in IST and provider',asyn
  assert.match(html,/\d\d:\d\d:\d\d<\/td><td>ChatGPT</)
  assert.doesNotMatch(html,/neverpublish|private-account/)
  assert.doesNotMatch(await (await call('/analytics',user)).text(),/Recent registrations/)
+})
+
+test('only the managed owner can use platform sign-in, including legacy members and cloud commands',async()=>{
+ const {call,post,env,sql}=fixture()
+ env.GOOGLE_CLIENT_ID=client
+ sql.exec("INSERT INTO members(site_user_id) VALUES('reader')")
+ assert.match(await (await call('/analytics')).text(),/signin-with-chatgpt\?return_to=%2Fanalytics/)
+ for(const path of ['/account','/google']){
+  const page=await call(path,user)
+  const html=await page.text()
+  assert.equal(page.status,200)
+  assert.match(html,/Sign in to KerfMesh/)
+  assert.match(html,/Motion Lab, Interior Designer and Duct Planner/)
+  assert.doesNotMatch(html,/chatgpt|signout-with|another method/i)
+  assert.match(html,/google.accounts.id.renderButton/)
+  assert.match(page.headers.get('Set-Cookie'),/__Host-km-nonce=.*HttpOnly/)
+  assert.equal(page.headers.get('Cross-Origin-Opener-Policy'),'same-origin-allow-popups')
+ }
+ for(const headers of [user,{...user,cookie:'__Host-km-google=invalid'}]){
+  assert.deepEqual(await (await call('/api/session',headers)).json(),{member:false,provider:null,owner:false})
+  assert.equal((await post('/api/save-check',headers)).status,401)
+  assert.equal((await post('/api/agent',headers)).status,401)
+  assert.equal((await (await call('/api/agent',headers)).json()).signedIn,false)
+  for(const app of ['kerfmesh.motion','kerfmesh.interior','kerfmesh.duct']){
+   for(const path of ['/api/open-app','/api/presence'])assert.ok((await post(path,{...headers,'X-KerfMesh-App':app})).ok)
+  }
+ }
+ await post('/api/join',{...user,'oai-authenticated-user-id':'other'})
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM members').get().n,1)
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM user_profiles').get().n,0)
+ assert.equal((await (await call('/api/agent',owner)).json()).signedIn,true)
+ delete env.KERFMESH_OWNER_EMAIL
+ assert.equal((await post('/api/save-check',owner)).status,401)
+ assert.equal((await post('/api/agent',owner)).status,401)
 })

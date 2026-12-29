@@ -187,7 +187,7 @@
          <button disabled={busy||!prompt.trim()||!status.remaining} onclick={()=>remote(provider)}><Icon name="cloud"/>Ask {provider}</button>
         {/each}
         <small>{status.remaining} of {status.limit} left today. Only your request and app type go to the selected provider.</small>
-       {:else}<a href="/account" target="_blank" rel="noopener">Sign in for cloud AI</a>{/if}
+       {:else}<a href="/account" target="_blank" rel="noopener">Continue with Google for cloud AI</a>{/if}
       {/if}
      </div>
     {/if}

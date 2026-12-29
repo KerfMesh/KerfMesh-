@@ -13,7 +13,7 @@ function fixture(){
   const stmt=db.prepare(sql)
   return {first:()=>stmt.get(),run:()=>stmt.run(),bind:(...args)=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})}
  }}
- const call=(path,method='GET',headers={})=>worker.fetch(new Request(origin+path,{method,headers}),{DB})
+ const call=(path,method='GET',headers={})=>worker.fetch(new Request(origin+path,{method,headers}),{DB,KERFMESH_OWNER_EMAIL:'test@example.org'})
  const post=(path,headers={})=>call(path,'POST',{origin,'X-KerfMesh':'1',...headers})
  return {db,call,post}
 }
@@ -32,17 +32,18 @@ test('simultaneous anonymous and signed-in page loads count once each, independe
 test('protected join is explicit, same-origin, idempotent and only returns the current membership',async()=>{
  const {db,call,post}=fixture()
  const account=await call('/account')
- assert.match(await account.text(),/signin-with-chatgpt\?return_to=%2Faccount/)
+ assert.equal(account.status,503)
+ assert.doesNotMatch(await account.text(),/chatgpt/i)
  assert.match(account.headers.get('cache-control'),/no-store/)
  assert.equal((await post('/api/join')).status,303)
  assert.equal((await post('/api/join',{...auth,origin:'https://unrelated.test'})).status,403)
  assert.equal((await call('/api/join','GET',auth)).status,405)
  const session=h=>call('/api/session','GET',h).then(r=>r.json())
- assert.deepEqual(await session(auth),{member:false,provider:'ChatGPT',owner:false})
+ assert.deepEqual(await session(auth),{member:false,provider:'ChatGPT',owner:true})
  assert.match(await (await call('/account','GET',auth)).text(),/Create KerfMesh account/)
  for(let i=0;i<2;i++)assert.equal((await post('/api/join',auth)).status,303)
- assert.deepEqual(await session(auth),{member:true,provider:'ChatGPT',owner:false})
- assert.deepEqual(await session({...auth,'oai-authenticated-user-id':'different'}),{member:false,provider:'ChatGPT',owner:false})
+ assert.deepEqual(await session(auth),{member:true,provider:'ChatGPT',owner:true})
+ assert.deepEqual(await session({...auth,'oai-authenticated-user-email':'different@example.org'}),{member:false,provider:null,owner:false})
  assert.deepEqual(await session({}),{member:false,provider:null,owner:false})
  const rows=db.prepare('select * from members').all()
  assert.equal(rows.length,1)

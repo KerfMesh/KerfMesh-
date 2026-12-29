@@ -1,3 +1,4 @@
+import {googleClient,googleId,googleKeys,googleCookie} from './google-session.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {DatabaseSync} from 'node:sqlite'
@@ -9,7 +10,8 @@ const host='https://test.invalid'
 const identity=(id,email,name)=>({'oai-authenticated-user-id':id,'oai-authenticated-user-email':email,
  'oai-authenticated-user-full-name':encodeURIComponent(name),'oai-authenticated-user-full-name-encoding':'percent-encoded-utf-8'})
 const owner=identity('private-boss','boss@example.org','Site Manager')
-const person=identity('private-subject','someone@example.org','سمير <Test> & Co.')
+const former=identity('private-subject','someone@example.org','سمير <Test> & Co.')
+const person={cookie:googleCookie('private-subject','someone@example.org','سمير <Test> & Co.')}
 const root='/analytics/users'
 function fixture(){
  const db=new DatabaseSync(':memory:')
@@ -19,7 +21,7 @@ function fixture(){
   const bind=(...args)=>({bind,first:()=>statement.get(...args),run:()=>statement.run(...args),all:()=>({results:statement.all(...args)})})
   return bind()
  },batch:statements=>statements.map(s=>s.all())}
- const env={DB,KERFMESH_OWNER_EMAIL:'boss@example.org'}
+ const env={DB,GOOGLE_CLIENT_ID:googleClient,KERFMESH_OWNER_EMAIL:'boss@example.org'}
  const call=(path,headers={},method='GET',body)=>worker.fetch(new Request(host+path,{headers,method,body}),env)
  const post=(path,headers={},body)=>call(path,{origin:host,'X-KerfMesh':'1',...headers},'POST',body)
  const app=(key,user,open=true)=>post(open?'/api/open-app':'/api/presence',{...user,'X-KerfMesh-App':key})
@@ -27,33 +29,35 @@ function fixture(){
  const users=async(filter='all')=>(await peopleReport(DB,'private-boss',filter,1,25)).users
  return {db,env,call,post,app,manage,users}
 }
-test('private directory, export and account commands require an owner, including before any DB read',async()=>{
+test('private directory, export and account commands require an owner, including before any DB read',async t=>{
+ googleKeys(t)
  const {call,manage,env}=fixture()
  env.DB=undefined
  for(const path of [root,root+'.xlsx']){
-  for(const [headers,status] of [[{},401],[person,403],[{'oai-authenticated-user-email':'boss@example.org'},401]]){
+  for(const [headers,status] of [[{},401],[former,403],[{'oai-authenticated-user-email':'boss@example.org'},401]]){
    const r=await call(path,headers)
    assert.equal(r.status,status)
    assert.match(r.headers.get('cache-control'),/no-store/)
    assert.doesNotMatch(await r.text(),/someone@example|Export Excel/)
   }
  }
- assert.equal((await manage(1,'block',person)).status,403)
+ assert.equal((await manage(1,'block',former)).status,403)
  assert.equal((await manage(1,'paid',{...owner,origin:'https://elsewhere.invalid'})).status,403)
  assert.equal((await call(root+'/manage',owner)).status,405)
  delete env.KERFMESH_OWNER_EMAIL
  assert.equal((await call(root,owner)).status,403)
 })
-test('sign-ins, membership and app activity stay separate with escaped owner-only records',async()=>{
+test('sign-ins, membership and app activity stay separate with escaped owner-only records',async t=>{
+ googleKeys(t)
  const {db,post,call,app,users}=fixture()
  await app('kerfmesh.duct',{})
  assert.equal((await users()).length,0)
  const first=await post('/api/visit',person)
  const cookie=first.headers.get('Set-Cookie').split(';')[0]
  assert.doesNotMatch(cookie,/someone|private-subject|example/)
- const logged={...person,cookie}
+ const logged={cookie:person.cookie+'; '+cookie}
  const session=await call('/api/session',logged)
- assert.deepEqual(await session.json(),{member:false,owner:false,provider:'ChatGPT'})
+ assert.deepEqual(await session.json(),{member:false,owner:false,provider:'Google'})
  await post('/api/visit',logged)
  await post('/api/save-check',logged)
  await call('/account',logged)
@@ -83,15 +87,16 @@ test('sign-ins, membership and app activity stay separate with escaped owner-onl
  db.exec("UPDATE user_profiles SET app_seen=datetime('now','-3 minutes')")
  assert.equal((await users('recent')).length,0)
 })
-test('legacy membership preserves registration, empty values, per-account billing labels and access restrictions',async()=>{
+test('legacy membership preserves registration, empty values, per-account billing labels and access restrictions',async t=>{
+ googleKeys(t)
  const {db,call,post,manage,users}=fixture()
- db.exec("INSERT INTO members VALUES('private-subject','2026-09-02 18:40:00')")
+ db.prepare("INSERT INTO members VALUES(?,'2026-09-02 18:40:00')").run(googleId('private-subject'))
  const [legacy]=await users()
  assert.equal(legacy.joined,'2026-09-03 00:10:00')
  assert.equal(legacy.email,null)
  assert.equal(legacy.login,null)
  const first=await call('/account',person)
- const logged={...person,cookie:first.headers.get('Set-Cookie').split(';')[0]}
+ const logged={cookie:person.cookie+'; '+first.headers.get('Set-Cookie').split(';')[0]}
  const id=legacy.person
  assert.equal((await manage(id,'paid')).status,303)
  assert.equal((await users('paid'))[0].email,'someone@example.org')
@@ -111,7 +116,8 @@ test('legacy membership preserves registration, empty values, per-account billin
  assert.equal((await manage(self.person,'block')).status,400)
  assert.equal((await manage(self.person,'paid')).status,400)
 })
-test('blocked nonmembers cannot join and guest app activity remains aggregate',async()=>{
+test('blocked nonmembers cannot join and guest app activity remains aggregate',async t=>{
+ googleKeys(t)
  const {db,app,post,manage,users}=fixture()
  await post('/api/visit',person)
  const [u]=await users()
@@ -121,9 +127,10 @@ test('blocked nonmembers cannot join and guest app activity remains aggregate',a
  assert.equal(db.prepare('SELECT count(*) AS n FROM members').get().n,0)
  assert.equal((await users())[0].apps.length,0)
 })
-test('login list is bounded, filters and pagination are validated, Excel uses literal cells',async()=>{
+test('login list is bounded, filters and pagination are validated, Excel uses literal cells',async t=>{
+ googleKeys(t)
  const {call,post,db,env}=fixture()
- const input=identity('private-subject','a@example.org','=SUM(2,3)')
+ const input={cookie:googleCookie('private-subject','a@example.org','=SUM(2,3)')}
  for(let i=0;i<23;i++)await post('/api/visit',input)
  assert.equal(db.prepare('SELECT count(*) AS n FROM user_logins').get().n,20)
  for(let i=0;i<27;i++)db.prepare('INSERT INTO members(site_user_id) VALUES (?)').run('prior-'+i)

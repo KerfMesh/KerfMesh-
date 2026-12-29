@@ -8,7 +8,7 @@ export function invite(save:()=>void,signal:AbortSignal,status:typeof session,au
  box.innerHTML=`<header><strong>KerfMesh</strong><button type="button" aria-label="Cancel save">×</button></header>
  <h2 id="km-invite-title">Sign in to save</h2>
  <p role="status"></p>
- <a href="/account" rel="noopener noreferrer" target="_blank">Sign up or sign in <span aria-hidden="true">↗</span></a>
+ <a href="/account" rel="noopener noreferrer" target="_blank">Continue with Google <span aria-hidden="true">↗</span></a>
  <small>Return to this tab after signing in.</small>
  <button type="button" class="local" hidden>Continue</button>
  <small>Files save to your device. There is no cloud backup.</small>`
@@ -36,7 +36,7 @@ export function invite(save:()=>void,signal:AbortSignal,status:typeof session,au
    local.hidden=true
    return
   }
-  box.querySelector('a')!.textContent='Sign up or sign in ↗'
+  box.querySelector('a')!.textContent='Continue with Google ↗'
   const guest=state?.provider===null
   heading.textContent=guest?'Sign in to save':state?.provider?'Ready to save':'Check your connection'
   box.querySelector('p')!.textContent=guest?'You can edit as a guest. Sign in in a new tab to save without losing your work.':

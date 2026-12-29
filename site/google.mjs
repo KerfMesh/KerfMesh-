@@ -1,4 +1,4 @@
-// Optional Google Identity Services for visitors only. No Google credential
+// Direct Google Identity Services for visitors only. No Google credential
 // authorizes the owner's dashboard. Never forward bearer tokens for validation.
 const jwksUrl='https://www.googleapis.com/oauth2/v3/certs'
 const googleToken='__Host-km-google'
@@ -50,10 +50,12 @@ export async function googleProfile(request,client){
 }
 export function googleButton(client,page){
  const nonce=crypto.randomUUID()
- const response=page('Continue with Google',`<p>The site owner can see your Google name, verified email, sign-in times and app activity. Your design stays on this device. <a href="/privacy">Privacy</a></p>
+ const response=page('Sign in to KerfMesh',`<p>Use your Google account across Motion Lab, Interior Designer and Duct Planner.</p>
  <div id="signin"></div>
  <p role="status" id="result">Loading Google…</p>
- <a href="/account">Back to account</a>
+ <small>After signing in, return to your original tab to continue. Projects stay on your device.</small>
+ <small>The site owner can see your Google name, verified email, sign-in times and app activity.</small>
+ <noscript>Enable JavaScript to sign in with Google.</noscript>
  <script nonce="${nonce}">
  const result=document.getElementById('result')
  window.receiveGoogle=async ({credential})=>{
@@ -69,8 +71,9 @@ export function googleButton(client,page){
   google.accounts.id.initialize({client_id:'${client}',nonce:'${nonce}',callback:window.receiveGoogle,auto_select:false,ux_mode:'popup'})
   google.accounts.id.renderButton(document.getElementById('signin'),{type:'standard',theme:'outline',size:'large',text:'continue_with'})
   result.textContent=''
+  setTimeout(()=>{if(!document.querySelector('#signin iframe')&&!result.textContent)result.textContent='If Google did not load, allow sign-in in your browser and reload.'},8000)
  }
- gis.onerror=()=>{result.textContent='Google is unavailable. Go back to use another method.'}
+ gis.onerror=()=>{result.textContent='Google is unavailable. Reload to try again.'}
  gis.src='https://accounts.google.com/gsi/client'
  document.head.append(gis)
  </script>`)
