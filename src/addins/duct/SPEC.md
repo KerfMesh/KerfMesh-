@@ -1,4 +1,35 @@
-# Duct Planner 0.20.0
+# Duct Planner 0.21.0
+
+## Balance, velocity and fan curves
+
+[Try the rooftop example](https://kerfmesh.com/?app=kerfmesh.duct&site=balance) or open **Site drawing → Hoods & air** on a placed pipe. The sample uses illustrative coefficients and includes the route through the roof. Check the real installation before using its results.
+
+1. Enter design demands in **Outlets**. In **Losses** supply missing coefficients. The map needs flows and sizes. The balance and fan review also need a complete pressure calculation.
+2. **Balance** holds the total flow fixed and estimates the split with no balancing resistance. It compares each open flow with its target. The largest path pressure sets the design duty. Each other outlet needs extra resistance equal to the pressure difference. Equivalent K is this difference divided by the velocity pressure at that outlet. Confirm a suitable method with the installer, including any restrictions for grease exhaust. These values are theoretical targets. The software does not specify a device position or change the installed equipment.
+3. In **Velocity**, switch between **Design** and **Before balance**. The map uses the plan coordinates. Broken lines, arrows and numeric speeds identify sections above the target, including the separate portions before and after a junction. Rings mark vertical runs or drops. Transitions show the faster port. Stacked pipes can overlap in plan, so use the section table to resolve individual values. Change the velocity target or review proposed sizes in **Auto size**.
+4. **Fan curves** compares the current design with the manufacturer data below. The square marks the design point, the dot marks predicted operation at the listed speed. Expand another row to inspect its curve. **Use** stages a rated model. **Apply changes** saves it to the project with Undo support. A connection is included only when drawn. **Place blower → Blower & outdoor costs → Compare fan curves** checks the proposed mounting route before placement. Enter your supplier price in this panel. The catalogue does not set prices.
+5. Apply any staged edits before exporting. **Export balance CSV** and **Export blower CSV** use SI flow, pressure and shaft power and omit private pricing. Export follows the existing account rules. Project files retain the outlet demands and selected blower. Reopening or editing recalculates the analysis.
+
+### Example and method
+
+For 1,500 m³/h with the roof connection, the design path to B2 requires 139.10 Pa. Holding total flow fixed gives the following estimates.
+
+| Outlet | Open m³/h | Design m³/h | Add Pa | Equivalent K |
+|---|---:|---:|---:|---:|
+| Main | 744.21 | 750 | 31.75 | 1.203 |
+| B1 | 491.27 | 400 | 55.75 | 3.043 |
+| B2 | 264.52 | 350 | 0 | 0 |
+
+Starting at the last junction, compute each leg’s resistance from the local pressure loss divided by squared flow. Shared upstream losses cancel at the junction. For two parallel quadratic resistances the flows divide in proportion to the inverse square roots of their resistances. Combine those loads, then sweep from the fan to the outlets to recover flows. This assumes constant friction and fitting factors. Unknown or degenerate resistances suppress the open prediction. Verify the design with field measurements. See the [independent branch and continuity checks](../../../tests/duct-balance.test.ts).
+
+### Catalogue limits
+
+The [S&P USA STXD catalogue, March 2022, PDF pages 11–12](https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf#page=11) supplies three fixed-speed rows, size 10 at 1000 and 1600 rpm and size 12 at 1500 rpm. These are Type A ratings with free inlet, free outlet and birdscreen. The comparison treats the critical path estimate as required fan static pressure. Verify the pressure basis, discharge, inlet effects and any accessory losses with the supplier. Confirm actual motor availability, installation, replacement air, electrical controls, fire protection and service suitability separately.
+
+- Assume the catalogue reference density is 1.2 kg/m³. At fixed speed scale pressure and brake power by the air density ratio, keeping volume fixed. The displayed watts are shaft power. Motor nameplate hp and electrical consumption are separate. See [AMCA Publication 201-23](https://www.amca.org/assets/resources/public/Standards%20for%20Member%20Download/amca-201-23.pdf).
+- Interpolate volume and brake horsepower between adjacent static pressure samples. Intersect each fan segment with the [system curve](https://www.amca.org/educate/articles-and-technical-papers/amca-inmotion-articles/straightening-out-fan-curves.html), using design pressure × (flow / design flow)². This assumes balanced outlets and quadratic scaling of all losses, including the other-loss allowance. Check fixed losses and changing filter resistance separately.
+- Rank eligible models by spare flow at design pressure. The model must cover demand, have both a supported duty and intersection, and stay within motor power at the intersection. No extrapolation beyond rated points. A saved model can remain priced when the check fails. Check the warning after edits. The separate single-run quick check uses the next pressure step and can be more conservative.
+- In the example, the closest row is STXD 10 at 1600 rpm. At 139.10 Pa it can supply about 1,704 m³/h. At fixed speed its predicted intersection is 1,604.2 m³/h at 159.09 Pa, about 164 W shaft power. Review flow control to achieve the design total. These figures illustrate the [calculation](../../../tests/duct-duty.test.ts) and do not certify a fan for purchase.
 
 ## Hoods and air
 
@@ -80,9 +111,9 @@ In **Duct run**, select **Set inlet** or **Set outlet** and tap the plan. The co
 2. Choose **Through roof**, **Wall to roof** or **Outside wall**. Select an exit wall where applicable. Enter roof height above the kitchen floor for a rooftop placement. Drag sideways in the side view or enter the reach. The wall-to-roof preset uses equal distances outside and inside the wall. The outside-wall inlet follows S1 height. A roof opening is vertically above the start. A wall opening is projected from it.
 3. Check the side view, plan and 3D. **Use this plan** accepts one undoable edit. **Edit blower** changes or removes it. Cancel keeps the original. Change the first pipe offset to relocate the opening.
 
-Open **Blower & outdoor costs**. Enter required airflow and any additional pressure losses. Select a blower or use the suggested speed. Check the supplier data for the actual application and installation.
+Open **Blower & outdoor costs**. Enter required airflow and any additional pressure losses. Use Compare fan curves to review a model or choose one manually for pricing. Check the supplier data for the actual application and installation.
 
-- Three reference rows from the [S&P USA STXD performance tables, sizes 10 and 12](https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf) compare flow at the next published pressure at or above the estimate. Values beyond the table remain unverified. The first row covering demand is highlighted. This is a preliminary comparison only. It does not verify grease service, power supply, mounting or local approval.
+- Three reference rows from the [S&P USA STXD performance tables, sizes 10 and 12](https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf) compare flow at the next published pressure at or above the estimate. Values beyond the table remain unverified. Use the detailed curve view for the estimated operating point. This is a preliminary comparison only. It does not verify grease service, power supply, mounting or local approval.
 - **Supplier curve** approximates performance from shutoff pressure and free airflow with a quadratic curve. Replace the example inputs before relying on the result.
 - Enter the selected blower price, the rate per outdoor support and one stand price in INR. Empty or zero rates stay unpriced. Rates are stored separately by blower. For budgeting, each span beyond the opening contributes its length divided by the selected interval, rounded up separately. The initial 1.8 m interval is editable and requires field verification. Indoor hanger counts stay separate. Check structural loads and fixing locations independently. The CSV records quantities, rates, amounts and duty.
 

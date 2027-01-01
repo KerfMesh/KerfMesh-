@@ -10,10 +10,10 @@
  import Orbit from './Orbit.svelte'
  import LossReview from './LossReview.svelte'
 
- let {doc,base,studio,apply,close}:{doc:StudyDoc;base:Site;studio:Studio;apply:(c:Changes)=>void;close:()=>void}=$props()
+ let {doc,base,studio,apply,close,demo}:{demo:boolean;doc:StudyDoc;base:Site;studio:Studio;apply:(c:Changes)=>void;close:()=>void}=$props()
  const source=untrack(()=>doc),original=untrack(()=>base)
  const ends=['Main',...original.branches.map(b=>b.id)]
- let edits=$state.raw<Changes>({}),tab=$state('Outlets'),view=$state('Plan'),message=$state('')
+ let edits=$state.raw<Changes>({}),tab=$state(untrack(()=>demo?'Balance':'Outlets')),view=$state('Plan'),message=$state('')
  const v=$derived<Changes>({...source.values,...edits})
  const unit=$derived(String(v.airUnit))
  const review=$derived(reviewAir(source,edits))
@@ -27,7 +27,10 @@
  const canSave=$derived(!problem&&(dirty||sizing?.changed))
  const flowText=(q:number)=>+displayFlow(q,unit).toFixed(3)+' '+unit
  function change(id:string,value:number|string){
-  edits={...edits,[id]:value}
+  const next={...edits,[id]:value}
+  // Changing duty invalidates a new, uncommitted blower recommendation.
+  if(id!=='fanChoice'&&id!=='airUnit'&&next.fanChoice!=='Compare')delete next.fanChoice
+  edits=next
   message=''
  }
  function attached(id:string){return id==='Main'?v.station!=='Run':v['hoodOn'+id.slice(1)]==='On'}
@@ -49,15 +52,15 @@
   if(!canSave)return
   try{apply(sizing?.proposed??edits);close()}catch(e){message=(e as Error).message}
  }
- function download(){
+ function download(kind:string,report:()=>string){
   const current=review
   if(problem||!current.site||!current.analysis.critical||dirty)return
   requestSave(studio,()=>{
    if(studio.signal.aborted||current!==review||source!==doc)return
-   const csv=pressureCSV(current.site!,current.analysis!)
+   const csv=report()
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
-   a.download='Duct-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+   a.download='Duct-'+kind+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
   })
  }
 </script>
@@ -78,8 +81,8 @@
    {/each}
   </div>
  </div>
- <div class="group" role="group" aria-label="Airflow tools">
-  {#each ['Outlets','Auto size','Losses'] as name}
+ <div class="tabs" role="group" aria-label="Airflow tools">
+  {#each ['Outlets','Auto size','Losses','Balance','Velocity','Fan curves'] as name}
    <button aria-pressed={tab===name} onclick={()=>tab=name}>{name}</button>
   {/each}
  </div>
@@ -137,6 +140,26 @@
    <p>New transition · use the coefficient for the smaller port. Leave blank if unknown.</p>
   {/if}
   <p>{original.p.round?'Uses listed diameters from 100 to 800 mm.':'Uses 25 mm steps up to 1600 mm. Rectangular height stays fixed.'} Review the fit before applying.</p>
+ {:else if tab==='Fan curves'}
+  {#if review.site&&!problem}
+   {#await import('./FanReview.svelte')}
+    <p role="status">Opening fan curves…</p>
+   {:then panel}
+    <panel.default site={review.site} analysis={review.analysis} {unit} choose={name=>change('fanChoice',name)} {download} {dirty}/>
+   {:catch}
+    <p role="alert">Fan curves unavailable. Check the connection and try again.</p>
+   {/await}
+  {/if}
+ {:else if tab==='Balance'||tab==='Velocity'}
+  {#if review.site&&!problem}
+   {#await import('./BalanceReview.svelte')}
+    <p role="status">Opening airflow review…</p>
+   {:then panel}
+    <panel.default site={review.site} analysis={review.analysis} {unit} velocity={tab==='Velocity'} {download} {dirty}/>
+   {:catch}
+    <p role="alert">Airflow review unavailable. Check the connection and try again.</p>
+   {/await}
+  {/if}
  {:else}
   {#if review.analysis&&!problem}
    <LossReview analysis={review.analysis} {unit}/>
@@ -157,11 +180,11 @@
   </details>
   {#if review.analysis?.critical&&!problem}
    {#if dirty}<p>Apply changes before exporting the pressure report.</p>
-   {:else}<button onclick={download}>Export pressure CSV</button>{/if}
+   {:else}<button onclick={()=>download('pressure',()=>pressureCSV(review.site!,review.analysis!))}>Export pressure CSV</button>{/if}
   {/if}
  {/if}
  {#if problem}<p role="alert">{problem}</p>{/if}
- {#if plan&&tab!=='Losses'&&!problem}
+ {#if plan&&['Outlets','Auto size'].includes(tab)&&!problem}
   <div class="bar"><b>Preview</b><div class="group">
    {#each ['Plan','3D'] as name}<button aria-pressed={view===name} onclick={()=>view=name}>{name}</button>{/each}
   </div></div>
@@ -175,6 +198,7 @@
 </div>
 <style>
  .air{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px;color:#182123;font:14px/1.45 system-ui;overflow-wrap:anywhere}
+ .tabs{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
  .group,.pair,.outlet,.size{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
  .group{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);align-items:stretch}
  .outlet,.size{grid-template-columns:minmax(0,1fr) 92px;gap:10px}

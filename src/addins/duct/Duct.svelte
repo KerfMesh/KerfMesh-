@@ -50,7 +50,7 @@
   {:else if doc.values.task==='Site drawing'}
    {#if shown}
     {#await import('./SiteDrawing.svelte')}<p>Opening site drawing…</p>
-    {:then module}<module.default {doc} {studio} {set} {ticket}/>
+    {:then module}<module.default {doc} {studio} {set} {ticket} fresh={offerGuide}/>
     {:catch}<p role="alert">Unable to open drawing tools. Reload and try again.</p>{/await}
    {/if}
   {:else}

@@ -6,7 +6,7 @@ import type {Site} from './site-plan'
 type Profile=Site['p']
 type Part=Site['parts'][number]
 type Loss={straightPa:number;fittingsPa:number;peakMps:number}
-type Path=Loss&{id:string;flow:number;additionalPa:number;totalPa:number}
+type Path=Loss&{tapPa?:number;id:string;flow:number;additionalPa:number;totalPa:number}
 type Span={id:string;flow:number;speedMps:number}
 export type AirAnalysis={totalFlow:number;paths:Path[];critical?:string;missing:string[];spans:Span[]}
 const speed=(p:Profile,flow:number)=>flow/3600/p.areaM2
@@ -58,7 +58,7 @@ function branchPath(s:Site,common:Loss,b:Site['branches'][number],flow:number,mi
  const lateral={...common},hood=s.branchHoods.find(h=>h.id===b.id)
  run(s.v,lateral,b.p,flow,b.lengthM+(hood?.drop??0),Number(!!hood))
  fitting(s.v,lateral,b.p,flow,readK(s.v,missing,b.kind==='T'?'teeK':'wyeK'))
- return finish(s.v,lateral,b.id,b.p,flow)
+ return {...finish(s.v,lateral,b.id,b.p,flow),tapPa:common.straightPa+common.fittingsPa}
 }
 // Traverse from the fan to terminals, opposite exhaust flow. At each tap copy
 // the shared loss, then calculate the two paths at their respective velocities.

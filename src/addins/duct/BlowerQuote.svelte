@@ -1,8 +1,10 @@
 <script lang="ts">
  import type {Changes} from '../../sdk/studio'
  import {catalogue,priceKey,options,type Selection} from './selection'
+ import type {Site} from './site-plan'
  import {spec} from './model'
- let {values,q,change}:{values:Changes;q?:Selection;change:(c:Changes)=>void}=$props()
+ let {site,values,q,change}:{site?:Site;values:Changes;q?:Selection;change:(c:Changes)=>void}=$props()
+ let curves=$state(false)
  const price=$derived(priceKey(String(values.fanChoice)))
  const pricingOnly=$derived(q!==undefined&&q.pa===undefined)
  const fields=spec.sections.flatMap(s=>s.fields)
@@ -19,25 +21,32 @@
 <details>
  <summary>Blower &amp; outdoor costs <span>{price?values.fanChoice:pricingOnly?'Select for pricing':'Compare models'}</span></summary>
  {#if pricingOnly}
-  <p class="warn">Pricing only. Verify network airflow and pressure with the supplier.</p>
+  <p class="warn">Compare curves for the network. Verify installed duty with the supplier.</p>
  {:else}
   <div class="grid">
    {@render input('flow','Required airflow')}
    {@render input('additionalPa','Other losses')}
   </div>
  {/if}
- {#if q?.pa!==undefined}
-  <p>Estimated duty <strong>{values.flow} m³/h at {Math.ceil(q.pa)} Pa</strong></p>
-  {#if q.suggested&&q.suggested.name!==values.fanChoice}
-   <button onclick={()=>change({fanChoice:q!.suggested!.name})}>Use {q.suggested.name}</button>
-  {:else if !q.suggested}
-   <p>No catalogue match. Check a supplier curve.</p>
+ {#if !curves&&q?.pa!==undefined}
+  <p>Quick table check <strong>{values.flow} m³/h at {Math.ceil(q.pa)} Pa</strong></p>
+ {/if}
+ {#if site}
+  <button aria-expanded={curves} onclick={()=>curves=!curves}>{curves?'Hide fan curves':'Compare fan curves'}</button>
+  {#if curves}
+   {#await import('./FanReview.svelte')}
+    <p role="status">Opening fan curves…</p>
+   {:then panel}
+    <panel.default {site} unit={String(values.airUnit)} choose={name=>change({fanChoice:name})}/>
+   {:catch}
+    <p role="alert">Fan curves unavailable. Check the connection and try again.</p>
+   {/await}
   {/if}
  {/if}
  <label>Selected blower
   <select value={values.fanChoice} onchange={e=>change({fanChoice:e.currentTarget.value})}>
    {#each options as name}
-    {const capacity=$derived(q?.rows.find(r=>r.name===name))}
+    {const capacity=$derived(!curves&&q?.rows.find(r=>r.name===name))}
     <option value={name}>{pricingOnly&&name==='Compare'?'Select for pricing':name}{capacity?' · '+(capacity.available===undefined?'outside range':Math.floor(capacity.available)+' m³/h'):''}</option>
    {/each}
   </select>
@@ -48,12 +57,12 @@
    {@render input('free','Free airflow')}
   </div>
   <small>Two-point approximation. Replace example values with supplier data.</small>
- {:else if !pricingOnly}
+ {:else if !pricingOnly&&!curves}
   <small><a href={catalogue} target="_blank" rel="noreferrer">S&amp;P STXD reference</a> · Next published pressure step. Verify duty, mounting and grease service with the supplier.</small>
  {/if}
  {#if price}
-  {#if q&&!pricingOnly}
-  <p class={{warn:!q.meets}}>{q.check}</p>{/if}
+  {#if q&&!pricingOnly&&(!curves||values.fanChoice==='Supplier curve')}
+  <p class={{warn:!q.meets}}>Quick check · {q.check}</p>{/if}
   {@render input(price,'Blower price')}
  {/if}
  <div class="grid">

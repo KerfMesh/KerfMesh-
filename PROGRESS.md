@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Duct Planner 0.21.0 · 1 January 2027
+
+- [Rooftop example](https://kerfmesh.com/?app=kerfmesh.duct&site=balance) for P1 items 12–13. Balance predicts open outlet flows at fixed total demand and gives the pressure and equivalent K to add at each terminal. Velocity switches between design and open conditions, splits trunk readings at each takeoff and labels excess speed with dashes and arrows. The existing price, input, Undo and file version 11 paths retain the selected model.
+- Fan curves checks the [March 2022 S&P USA STXD tables](src/addins/duct/SPEC.md#catalogue-limits) at three rated speeds. The example needs 1,500 m³/h at 139.10 Pa. The closest row predicts 1,604.2 m³/h at 159.09 Pa and 164 W shaft power. Missing input, unsupported intersections and motor overloads cannot yield a recommendation. Balance and blower exports exclude prices. Field commissioning, grease suitability, exact motor availability and physical device performance remain unverified.
+- 252 focused tests passed, including [independent flow splits](tests/duct-balance.test.ts), [velocity sections](tests/duct-velocity.test.ts), [intersections](tests/duct-curves.test.ts) and [pricing and exports](tests/duct-duty.test.ts). [Touch tests](tests/duct_balance.py) used 320, 390 and 1280 px and local account fixtures. The existing controls, outdoor blower, drawing, quote, touch, CPU and WebGL checks also passed.
+- The unchanged 76 KiB shared startup gate caught extra framework code from an SVG attribute spread. Explicit geometry attributes kept the Interior startup graph at 76,353 bytes. Duct and SiteDrawing JS grew by 51 and 378 bytes at gzip level 6 compared with the previous live build. Balance and velocity share a lazy view. The manufacturer comparison loads separately. A local Node 24 sample of 700 three-hood calculations after 120 warm-ups took 0.27 ms median and 0.89 ms p95 for drawing, pressure, balancing, two velocity layouts and curve screening, excluding browser rendering.
+
 ### Imported glTF and GLB animation · 1 January 2027
 
 - [E5 and E3](src/sdk/SPEC.md#imported-motion) extend the worker, SDK and Viewer to preserve node motion and animated positions. A separate, demand-loaded preview keeps measurements at rest. No new runtime dependency. The [Blender converter](tools/blender/README.md) runs outside the browser.

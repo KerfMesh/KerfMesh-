@@ -13,8 +13,9 @@
  import Orbit from './Orbit.svelte'
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
- let {doc,set,studio,ticket}:{ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
- let editor=$state<'route'|'branch'|'air'>()
+ let {doc,set,studio,ticket,fresh}:{fresh:boolean;ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let demo=$state(untrack(()=>fresh&&new URLSearchParams(location.search).get('site')==='balance'&&Number(doc.values.legCount)>0))
+ let editor=$state<'route'|'branch'|'air'|undefined>(untrack(()=>demo?'air':undefined))
  let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
@@ -57,7 +58,7 @@
   {#await import('./AirPanel.svelte')}
    <p role="status">Opening airflow tools…</p>
   {:then component}
-   <component.default {doc} base={original} {studio} apply={update} close={()=>editor=undefined}/>
+   <component.default {doc} base={original} {studio} {demo} apply={update} close={()=>{demo=false;editor=undefined}}/>
   {:catch}
    <p role="alert">Airflow tools unavailable. Check your connection.</p>
    <button onclick={()=>editor=undefined}>Close</button>

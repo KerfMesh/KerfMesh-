@@ -85,7 +85,7 @@
  {:else}
   <p role="alert">{result.error}</p>
  {/if}
- <BlowerQuote values={v} q={site?.order} {change}/>
+ <BlowerQuote {site} values={v} q={site?.order} {change}/>
  <details><summary>Opening size{roof?' and inlet height':''}</summary>
   <div class="numbers">
    {#if roof}{@render number('roofInlet','Inlet above roof')}{/if}
