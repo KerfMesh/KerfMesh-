@@ -92,6 +92,13 @@
    {/if}
   {/each}
  {/if}
+ {#each s.branchHoods as e}
+  <g transform={'translate('+e.origin[0]*u+' '+e.origin[2]*u+') rotate('+e.yaw*180/Math.PI+')'}>
+   <title>{e.id} hood · {e.hood.l} × {e.hood.d} mm</title>
+   <rect width={e.hood.l*u/1000} height={e.hood.d*u/1000} stroke="#27373c" fill="#e5eceb"/>
+   <rect x={e.hood.side*u/1000} y={e.hood.back*u/1000} width={e.hood.top*u/1000} height={e.hood.depth*u/1000} stroke="#819392" fill="none"/>
+  </g>
+ {/each}
  {#if !varied}
   <polyline points={s.points.map(([x,,z])=>[x*u,z*u].join(',')).join(' ')} fill="none" stroke={colour}
    stroke-linejoin="round" stroke-width={Math.max(3,size)}/>
@@ -106,7 +113,16 @@
     <polygon points={section.points} fill={colour}/>
     {#if 'kind' in l}
      <circle r="5" fill="white" stroke={colour} stroke-width="2"/>
-     <circle cx={l.lengthM*u} r="6" fill={colour} stroke="white" stroke-width="2"/>
+     {const e=$derived(s.branchHoods.find(h=>h.id===l.id))}
+     {#if e}
+      <g transform={'translate('+l.lengthM*u+' 0)'} fill={colour} stroke="white" stroke-width="2">
+       <title>{e.id} drop · {e.drop} m</title>
+       {#if e.p.round}<circle r={half}/>
+       {:else}<rect x={-e.p.height*u/2000} y={-half} width={e.p.height*u/1000} height={2*half}/>{/if}
+      </g>
+     {:else}
+      <circle cx={l.lengthM*u} r="6" fill={colour} stroke="white" stroke-width="2"/>
+     {/if}
     {:else if l!==s.parts[0]}
      <circle r={Math.max(1.5,l.fromP.width*u/2000)} fill={colour}/>
     {/if}

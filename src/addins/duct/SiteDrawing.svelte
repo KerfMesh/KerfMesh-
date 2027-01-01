@@ -14,7 +14,7 @@
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
  let {doc,set,studio,ticket}:{ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
- let editor=$state<'route'|'branch'>()
+ let editor=$state<'route'|'branch'|'air'>()
  let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
@@ -53,7 +53,16 @@
  <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} set={update} {doc}>{@render tools()}</SiteTracking>
 {/snippet}
 <section data-km-compact>
- {#if editor}
+ {#if editor==='air'}
+  {#await import('./AirPanel.svelte')}
+   <p role="status">Opening airflow tools…</p>
+  {:then component}
+   <component.default {doc} base={original} {studio} apply={update} close={()=>editor=undefined}/>
+  {:catch}
+   <p role="alert">Airflow tools unavailable. Check your connection.</p>
+   <button onclick={()=>editor=undefined}>Close</button>
+  {/await}
+ {:else if editor}
   {#await import('./NetworkPanel.svelte')}
    <p role="status">Opening preview…</p>
   {:then component}
@@ -73,6 +82,7 @@
   {/each}
   {#if original.parts.length}
    <button onclick={()=>{draft=undefined;editor='branch'}}>Branch / size</button>
+   <button onclick={()=>{draft=undefined;editor='air'}}>Hoods &amp; air</button>
    <button class="blower" onclick={()=>{draft=undefined;editing=true}}>{original.fan?'Edit blower':'Place blower'}</button>
   {/if}
   {/if}

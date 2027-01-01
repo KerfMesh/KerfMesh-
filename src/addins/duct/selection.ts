@@ -68,7 +68,7 @@ export function selection(v:V,p:ReturnType<typeof crossSection>,length:number,be
  return {...sizing,extra,missing,count,items,check}
 }
 export type Selection=ReturnType<typeof selection>
-export function equipmentReport(q:Selection,rows:Report['rows'],warnings:string[],flow:number){
+export function equipmentReport(q:Selection,rows:Report['rows'],warnings:string[],flow:number|''){
  for(const item of q.items)rows.push([item.name,'','','','','','','','','',item.count,item.rate||'Unpriced',item.amount??'Unpriced'])
  rows.push(['Duty · '+q.check,'','','','','','','','','','','','',flow,q.pa===undefined?'':Math.ceil(q.pa)])
  warnings.push('Partial subtotal. Check connector and discharge costs.'+(q.missing.length?' Unpriced · '+q.missing.join(', ')+'.':''))

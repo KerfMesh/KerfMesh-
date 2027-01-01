@@ -89,7 +89,7 @@
   if(!problem)panel='Elbow'
  }
  function removeLast(){
-  apply({...resizeEdit(placed,0,0),legCount:placed-1,nextWay:placed>1?doc.values['way'+(placed-1)]:last})
+  apply({...resizeEdit(placed,0,0),['lockS'+placed]:'Off',legCount:placed-1,nextWay:placed>1?doc.values['way'+(placed-1)]:last})
  }
 </script>
 {#snippet spanEditor()}

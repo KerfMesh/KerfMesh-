@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Duct Planner 0.20.0 · 1 January 2027
+
+- P1 items 9–11 in the [20-feature roadmap](src/addins/duct/ROADMAP.md). [Try the three-hood example](https://kerfmesh.com/?app=kerfmesh.duct&site=air). Hoods & air connects canopy drops, combines named outlet flows, previews stock sizes with locks and checks friction and fitting losses on each fan path. Quotes include all hoods and drops. Shared sections contribute once per path. Missing required coefficients block the critical result and pressure CSV.
+- The example uses 1,500 m³/h and a 5 m/s target. Sizing keeps 8.075 m of measured route, with B2 changing from 98.37 to 32.44 Pa. [Independent pressure checks](tests/duct-pressure.test.ts) reproduce 14.25 and 45.85 Pa. Review the [assumptions](src/addins/duct/SPEC.md#pressure-method-and-limits) with the installer. Branch balancing, measured fan data and physical device verification remain open.
+- File version 11 retains versions 1–10. Five files generated with 0.19.0 retained every existing field, centreline, support, length and total, including ₹10,452.31 for the shop. Node 24 builds and 234 focused tests passed. [Touch tests](tests/duct_air.py) covered 320, 390 and 1280 px, loading on demand, CFM input, size locks and blocked geometry, a new transition, CSV, undo and reopening with local account fixtures.
+- At gzip level 6, Duct JS grew by 1,597 bytes and SiteDrawing by 802. The editor loads 8,627 bytes of JS and 894 bytes of CSS on first use. A local Node 24 sample of 700 three-hood checks after 120 warm-ups took 0.25 ms median and 0.58 ms at p95 for analysis and checked sizing, excluding UI and rendering. [Chromium checks](tests/duct_frames.py) on join, network and air batched four zooms in one redraw, stayed idle and released the WebGL buffer across ten reopen cycles per drawing. CPU fallback also stayed idle.
+
 ### Duct Planner 0.19.0 · 1 January 2027
 
 - [P0 items 3–5](src/addins/duct/ROADMAP.md) add T/Y takeoffs, local section sizes and detour review to Site drawing. Use [Branch / size](https://kerfmesh.com/?app=kerfmesh.duct&site=network) or tap the blocked straight direction in the [detour example](https://kerfmesh.com/?app=kerfmesh.duct&site=detour). Apply and Undo each affect one transaction. Earlier projects migrate to version 10.

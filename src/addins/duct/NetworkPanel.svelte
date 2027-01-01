@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {resetOutlet} from './air-fields'
  import {untrack} from 'svelte'
  import type {StudyDoc} from '../../sdk/studies'
  import type {Changes} from '../../sdk/studio'
@@ -47,7 +48,7 @@
  }
  function validReach(m:number,station:number){return m>=.1&&m<=30&&station>=.05&&station<=30}
  function edit(){
-  if(mode==='Branch'&&remove)return clearBranch(slot)
+  if(mode==='Branch'&&remove)return {...clearBranch(slot),...resetOutlet(slot)}
   if(mode==='Size'&&inherit)return resizeEdit(parent,0,0)
   const h=rectangle?height:width
   if(![width,h].every(n=>Number.isFinite(n)&&n>=80&&n<=max))throw Error('Enter a size from 80 to '+max+' mm.')
@@ -125,7 +126,7 @@
     <button aria-pressed={inherit} onclick={()=>inherit=!inherit}>Inherit previous size</button>
    {/if}
   {:else if existing}
-   <button aria-pressed={remove} onclick={()=>remove=!remove}>Remove {existing.id}</button>
+   <button aria-pressed={remove} onclick={()=>remove=!remove}>Remove {existing.id}{source.values['hoodOn'+slot]==='On'?' and hood':''}</button>
   {/if}
  {/if}
  <div class="row"><strong>Preview</strong>

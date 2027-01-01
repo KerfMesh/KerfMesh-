@@ -29,12 +29,9 @@ export const quantity=(n:number)=>String(+n.toFixed(6))
 type Add=(name:string,quantity:number,unit:string,cost:number)=>void
 function addEquipment(site:Site|undefined,add:Add,notes:string[]){
  if(!site)return
- const {equipment,order}=site
- if(equipment){
-  const hood=equipment.hood
-  add('Hood panels',hood.gross,'m²',hood.total)
-  if(equipment.bench)notes.push('Grill and table excluded.')
- }
+ const {equipment,order,panels}=site
+ if(panels)add(panels.count===1?'Hood panels':panels.count+' hoods · panels',panels.gross,'m²',panels.total)
+ if(equipment?.bench)notes.push('Grill and table excluded.')
  if(order){
   for(const i of order.items)add(i.name,i.count,'each',amount(i.amount??0))
   notes.push('Connector and discharge excluded. Confirm fan duty and opening.')

@@ -31,14 +31,14 @@
 <svg viewBox="0 0 360 202" role="img" aria-label="Side elevation from duct to blower" {@attach (node:SVGSVGElement)=>planGesture(node,begin)}>
  <rect x={left} y={top} width={size*scale} height={186-top} fill="white" stroke="#718086" stroke-width="2"/>
  {#if f.roof}<line x1={left} x2={left+size*scale} y1={roof} y2={roof} stroke="#445059" stroke-width="3"/>{/if}
- {#if s.equipment}
-  {const e=$derived(s.equipment)}
-  {const x=$derived(project(s.end)[0])}
+ {#each s.equipment?[s.equipment,...s.branchHoods]:s.branchHoods as e}
+  {const x=$derived(project(e.end)[0])}
   {const y=$derived(186-e.top*scale)}
-  {const width=$derived((e.shell.max[axis]-e.shell.min[axis])*scale)}
-  <line x1={x} y1={project(s.end)[1]} x2={x} y2={y} stroke="#677882" stroke-width={Math.max(4,scale*s.tip.height/1000)}/>
-  <path d={'M'+(x-width*.3)+' '+y+'h'+(width*.6)+'l'+(width*.2)+' '+(scale*e.hood.h/1000)+'h-'+width+'Z'} fill="#91a2a8" stroke="#47575b"/>
- {/if}
+  {const w=$derived((e.shell.max[axis]-e.shell.min[axis])*scale)}
+  {const lo=$derived(project(e.shell.min)[0])}
+  <line x1={x} y1={project(e.end)[1]} x2={x} y2={y} stroke="#677882" stroke-width={Math.max(4,scale*(e.neck.max[axis]-e.neck.min[axis]))}/>
+  <path d={'M'+(lo+w*.2)+' '+y+'h'+(w*.6)+'l'+(w*.2)+' '+(scale*e.hood.h/1000)+'h-'+w+'Z'} fill="#91a2a8" stroke="#47575b"/>
+ {/each}
  {#if s.branches.length||s.parts.some(l=>l.taperM)}
   {#each [...s.parts,...s.branches] as l}
    {const section=$derived(projected(l,project(l.a),project(l.b),scale,'height'))}

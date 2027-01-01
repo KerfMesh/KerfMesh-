@@ -1,4 +1,31 @@
-# Duct Planner 0.19.0
+# Duct Planner 0.20.0
+
+## Hoods and air
+
+[Open the three-hood example](https://kerfmesh.com/?app=kerfmesh.duct&site=air). The example uses illustrative design flows and loss coefficients. Verify them for the actual installation.
+
+1. In **Site drawing**, place a pipe. Add any tees and wyes with **Branch / size**. Open **Hoods & air → Outlets**. Enter the demand at Main and at each B outlet. Demand belongs to the outlet even if there is no hood. Main uses the existing Demand field. The first span carries the sum. Toggle between CFM and m³/h without changing the stored flow.
+2. Tap **+ Hood** at an outlet. Up to eight branch hoods can share a run with the main hood. Expand the dimensions to set length, depth and rim level. Blank branch dimensions inherit the main settings. Style, rise and sheet rates are shared. A grill table belongs to the main hood only. Inspect drop clearance, room bounds and collisions in Plan or 3D. Angled rectangular collars rotate with the branch. Conservative bounds may flag close fits for manual review. The quote counts each drop, bend and canopy once. Removing a branch also removes its hood, demand and lock.
+3. In **Auto size**, set a target velocity and lock any fixed sizes. Review the proposed drawing, then **Apply sizes**. One Undo reverses the edit. For a run with the same cross section between transitions, use the largest flow along that span. Choose the smallest listed diameter from 100 through 800 mm that meets the target. Square and rectangular sheet use 25 mm width increments from 100 to 1600 mm. Rectangular height stays fixed. Group risers and spans without room for a transition with their preceding span. Inlet gaps adjust to keep measured centrelines fixed. A conflict, an unavailable size or an invalid fit blocks the entire proposal.
+4. Open **Losses**. Supply missing fitting coefficients. Zero explicitly omits a loss. Blank junction and transition coefficients stay unknown. Review each path, apply any changes and use **Export pressure CSV** for the committed SI results and assumptions. The editor and calculation modules load only when opened.
+
+**Example check.** Main 750, B1 400 and B2 350 m³/h give 1,500 m³/h at the inlet. At a target of 5 m/s the preview selects 355, 280, 180 and 160 mm for S1, S2, B1 and B2. The largest path loss stays on B2, changing from 98.37 to 32.44 Pa. Installed length stays 8.075 m.
+
+### Pressure method and limits
+
+Convert CFM to m³/h using 60 × 0.3048³. Walk from the fan toward the outlets, subtracting each demand at its measured takeoff. Split friction at each change in flow. For each straight length L with hydraulic diameter D, use Darcy factor f and velocity pressure q = ρv²/2. Straight loss is f(L/D)q. A fitting contributes Kq. A transition replaces 300 mm of straight stock. Common sections including the blower connection contribute once to each path using their combined flow. The critical path is the maximum complete path loss.
+
+| Input | Velocity reference |
+|---|---|
+| T or Y junction | Branch |
+| Straight through a junction | Remaining main flow |
+| Transition | Smaller port |
+| Elbow | Duct on the fan side of the turn |
+| Terminal | Outlet, once per path |
+
+One coefficient per fitting type applies across this drawing. Allow for other equipment in **Other losses**, a single Pa allowance per path. Match each input to the geometry and reference velocity in its source. Different hood or filter losses, pressure recovery and balancing require separate engineering review. A pressure estimate does not validate fan duty or certify capture, installation or fire safety. Check the [independent calculations](../../../tests/duct-pressure.test.ts), [ASHRAE duct design methods](https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch21/f21_ch21_si.aspx) and [NIST unit conventions](https://www.nist.gov/system/files/documents/2017/05/09/fs376-b.pdf#page=15). No fitting database is bundled.
+
+File version 11 opens versions 1–10. Existing outlets start without branch hoods, locks or assigned branch flows. Supply these flows before sizing or calculating pressure. Keep originals for older app releases.
 
 ## Branches, local sizes and automatic routes
 
@@ -10,11 +37,11 @@
 4. In **Column**, place a column or add an overhead beam. Use **Elbow** to set a horizontal destination beyond the obstacle. Tap a blocked direction or choose **Route around obstacle**. Review each proposed leg, including any change in height, then tap **Apply route**. Cancel leaves the drawing intact. One Undo reverses the whole change.
 5. In **Quote this drawing → Private costs**, set a price per tee, wye and transition as needed. Junctions are add-ons to straight material. Each transition replaces 300 mm of straight material and its price includes that material. Installation uses full centreline length. Stock and waste are aggregated once. New fitting rates start unpriced, and the customer quote stays unavailable until required prices and drawing conflicts are resolved.
 
-**Scope.** There are up to 24 main spans and eight straight outlets attached to horizontal main spans. Each outlet has one parent, so a loop or a branch of a branch cannot be drawn. Main spans and outlets share one profile family, material and rate basis. Check the common rates against each size. Changes use registered study parameters, validation and undo. File version 10 reads versions 1–9 with no outlets, inherited sizes and the site beam disabled. Keep an original copy if you need an older app to reopen it.
+**Scope.** There are up to 24 main spans and eight straight outlets attached to horizontal main spans. Each outlet has one parent, so a loop or a branch of a branch cannot be drawn. Main spans and outlets share one profile family, material and rate basis. Check the common rates against each size. Changes use registered study parameters, validation and undo. The version 10 migration reads versions 1–9 with no outlets, inherited sizes and the site beam disabled. Keep an original copy if you need an older app to reopen it.
 
 **Routing limits.** The search first checks a direct path and simple lanes. It can then try staggered lanes or a vertical detour, subject to clearance, room, support and span limits. The destination and placed sections stay fixed. A route requiring backward travel or a combination of different search planes may need manual waypoints. Imported room obstacles are included. Conservative envelopes can rule out tight fits.
 
-**Review before fabrication.** A T or Y is shown as intersecting duct surfaces. No cut patterns, junction takeouts, structural sizing or network pressure calculation are implied. Branch flow and losses need independent verification. On mixed-size or branched routes the blower selector retains pricing and suppresses the single-run duty recommendation.
+**Review before fabrication.** A T or Y is shown as intersecting duct surfaces. Junction cut patterns, takeouts and structural sizing require separate checks. Branch flow and losses need independent verification. On mixed-size or branched routes the blower selector retains pricing and suppresses the single-run duty recommendation.
 
 
 ## Quoting a site visit

@@ -126,6 +126,7 @@ export function detour(s:Site,doc:StudyDoc):Changes{
  const to=advance(end,v.nextWay,v.nextLength)
  // Leave the connecting tail free but protect other pipework and outlets.
  const obstacles=[...s.objects,...s.parts.slice(0,-1).map(l=>l.bounds),...s.branches.map(b=>b.bounds)]
+ for(const e of s.branchHoods)obstacles.push(e.shell,e.neck)
  // The shared single-lane search accepts at most 48 obstacles. For larger
  // scenes use it for room bounds validation, then sweep all occupied boxes.
  const bounded=obstacles.length<=48

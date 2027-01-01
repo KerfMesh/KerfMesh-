@@ -87,7 +87,7 @@ function branch(i:number,v:V,values:Changes,parent:Part,objects:Obstruction[]){
 }
 type Branch=ReturnType<typeof branch>
 // Clip the actual T or diagonal Y centreline against the expanded obstacle.
-function intersects(l:Branch,o:Obstruction,gap=0){
+export function intersects(l:Branch,o:Obstruction,gap=0){
  let lo=0,hi=1
  for(let i=0;i<3;i++){
   const delta=l.b[i]-l.a[i],r=(i===1?l.p.height:l.p.width)/2000+gap-1e-6

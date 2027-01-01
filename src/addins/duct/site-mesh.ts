@@ -94,9 +94,20 @@ function duct(m:Skin,s:Site,preview:boolean){
  return short
 }
 function branches(m:Skin,s:Site){
- for(const {a,b,p,lengthM} of s.branches){
-  drawRun(m,{...section(p,unit(add(b,a,-1)),false),a,b,length:lengthM},.89)
+ let short=false
+ for(const {id,a,b,p} of s.branches){
+  const e=s.branchHoods.find(h=>h.id===id),axis=unit(add(b,a,-1))
+  const outlet:Vec=e?[b[0],e.top,b[2]]:b
+  const turn=e?corner([a,b,outlet],1,p,axis):undefined
+  const arc=turn?.arc??[],to=arc[0]?.center??b
+  drawRun(m,{...section(p,axis,false),a,b:to,length:span(a,to)},.89)
+  if(!turn)continue
+  for(let i=1;i<arc.length;i++)connect(m,turn.shape,arc[i-1],arc[i],.87)
+  const from=arc.at(-1)?.center??b
+  drawRun(m,{...turn.shape,a:from,b:outlet,length:span(from,outlet)},.89)
+  if(turn.short)short=true
  }
+ return short
 }
 function supports(m:Skin,s:Site){
  const spans=s.branches.length?[...s.parts,...s.branches]:s.parts
@@ -116,8 +127,28 @@ function supports(m:Skin,s:Site){
   }
  }
 }
-function translate(data:Float32Array,offset:Vec){
- for(let i=0;i<data.length;i+=7)for(let j=0;j<3;j++)data[i+j]+=offset[j]
+function canopyData(e:Site['branchHoods'][number]){
+ const data=canopyMesh(e.hood).data,c=Math.cos(e.yaw),s=Math.sin(e.yaw)
+ for(let i=0;i<data.length;i+=7){
+  if(e.yaw){
+   // Positions and normals need the same collar orientation.
+   for(let j=i;j<=i+3;j+=3){
+    const x=data[j],z=data[j+2]
+    data[j]=x*c-z*s;data[j+2]=x*s+z*c
+   }
+  }
+  for(let j=0;j<3;j++)data[i+j]+=e.origin[j]
+ }
+ return data
+}
+function assemble(body:Float32Array<ArrayBuffer>,s:Site){
+ if(!s.equipment&&!s.branchHoods.length)return body
+ const faces=s.branchHoods.map(canopyData)
+ if(s.equipment)faces.push(canopyData(s.equipment))
+ const data=new Float32Array(faces.reduce((n,f)=>n+f.length,body.length))
+ let i=body.length
+ data.set(body)
+ for(const f of faces){data.set(f,i);i+=f.length}
  return data
 }
 function blowerBody(m:Skin,f:Blower){
@@ -147,22 +178,20 @@ function collar(m:Skin,f:Blower){
  block(m,x+(a?t:0),y,z+(a?0:t),a?r*.2:r*1.7,r*1.7,a?r*1.7:r*.2,.44)
 }
 export function siteMesh(s:Site,showRoom=true,proposal?:Site){
- const mesh=new Skin(),{v,equipment:e}=s
+ const mesh=new Skin(),{v}=s
  if(showRoom)frame(mesh,s)
  for(const {min:a,max:b} of s.objects){
   block(mesh,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[0]-a[0],b[1]-a[1],b[2]-a[2],.52)
  }
  const short=duct(mesh,proposal??s,!!proposal)
- branches(mesh,proposal??s)
+ const shortDrop=branches(mesh,proposal??s)
  if(s.fan)blowerBody(mesh,s.fan)
  supports(mesh,proposal??s);table(mesh,s)
  if(!s.parts.length)block(mesh,s.end[0],s.level,s.end[2],.12,.12,.12,1.5)
- const body=mesh.finish(),hood=e?translate(canopyMesh(e.hood).data,e.shell.min):new Float32Array()
- const data=new Float32Array(body.length+hood.length)
- data.set(body);data.set(hood,body.length)
+ const data=assemble(mesh.finish(),proposal??s)
  const {center,radius}=extent(v,s.fan)
  return {data,center,radius,
-  label:siteLabel(s,short,proposal),
+  label:siteLabel(s,short||shortDrop,proposal),
   anchors:[[0,0,0],[v.width,0,0]] as [Vec,Vec]}
 }
 

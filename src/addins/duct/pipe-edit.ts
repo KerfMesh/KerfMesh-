@@ -23,15 +23,20 @@ export function joints(heading:string){
 export function nudge(value:number,step:number,min:number,max:number){
  return Math.max(min,Math.min(max,Math.round((value+step)*1e6)/1e6))
 }
+function siteLaunch(start:string|null,text?:string){
+ return text===undefined&&!!start&&['start','join','shop','blower','network','detour','air'].includes(start)
+}
 // Links initialise a fresh study only. Project files always determine their own values.
 export function launchDuct(query:string,text?:string):StudyDoc{
  const doc=openStudy(spec,text)
  const start=new URLSearchParams(query).get('site')
- if(text!==undefined||!start||!['start','join','shop','blower','network','detour'].includes(start))return doc
+ if(!siteLaunch(start,text))return doc
  doc.values.task='Site drawing'
  if(start==='detour')Object.assign(doc.values,{legCount:1,span1:1.5,column:'On',nextLength:2.6})
- if(start==='network')Object.assign(doc.values,{legCount:2,span1:2,span2:2,wallGap:1875,nextLength:.7},
+ if(start==='network'||start==='air')Object.assign(doc.values,{legCount:2,span1:2,span2:2,wallGap:1875,nextLength:.7},
   resizeEdit(2,200,200),branchEdit(1,1,'T','Right',.85,1.3,160,160),branchEdit(2,2,'Y','Left',.8,1.5,125,125))
+ if(start==='air')Object.assign(doc.values,{station:'Hood',hoodStyle:'Island',hoodLength:1000,hoodDepth:600,
+  rimLevel:1.9,hoodOn1:'On',hoodOn2:'On',air1:400,air2:350,teeK:.6,wyeK:.35,throughK:.15,transitionK:.2})
  if(start==='blower')Object.assign(doc.values,shopExample(doc),{blower:'Wall to roof',roofLevel:4})
  if(start==='shop')Object.assign(doc.values,shopExample(doc))
  if(start==='join'){
