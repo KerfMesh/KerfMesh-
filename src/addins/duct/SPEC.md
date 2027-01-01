@@ -1,4 +1,10 @@
-# Duct Planner 0.17.1
+# Duct Planner 0.17.2
+
+## Mobile 3D and recovery
+
+In **3D**, rotate with one finger or pinch with two. The preview draws the latest pose once per display frame and updates the dotted paths with the same pose. Returning to the page refreshes the drawing. The **Plan** button returns to the measured view.
+
+For a local backup, open **Apps → Device recovery → Enable for this workspace**. Hosted saves require sign-in. Check the time and the **This workspace** label. Each automatic update checks the data that the browser returns after the write. If recovery pauses, keep the drawing open. Use **Retry last copy** after restoring access or freeing space. If another tab changed or removed the original, choose **Save separate copy**. **Download current project** exports the open drawing. **Download stored copy** exports the selected recovery snapshot. Device storage can be cleared, so keep a separate .kmduct file.
 
 ## Touch editing
 

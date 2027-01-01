@@ -15,6 +15,10 @@
 - [x] P0 05 · Rehearse ten process interruptions with Interior Designer and two independent Duct Planner files, including a priced rooftop blower.
 - [ ] P0 08 · Repeat the [touch workflow](tests/duct_touch.py) on Android Chrome and iPhone Safari. Include real sign-in, backgrounding, the software keyboard and denied camera access. Repeat in Interior Designer.
 
+- [x] P0 05 · Check recovery writes before reporting success. Exercise failed writes, quota, session interruption and a concurrent tab in [mobile browser tests](tests/planner_recovery.py).
+- [x] P0 06–07 · Combine Duct Planner view changes within a display frame and check idle frames plus resource release on view changes. [Rendering scenarios](tests/duct_frames.py).
+- [ ] P0 06 · Repeat the 100k assembly test in three cold sessions per physical device. Record software and hardware results separately.
+
 ## Engineering work
 
 - [x] v126 · [Platform homepage](site/README.md#platform-entry--v126) and [Motion Lab assistant](src/addins/motion/SPEC.md#design-assistant--v126). Retain existing workspaces, feature links and the P0 validation plan.

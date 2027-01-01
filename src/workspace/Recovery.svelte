@@ -70,7 +70,7 @@
  </button>
  {#if opened}
   {#if warning||error}<p role="alert">{error||warning}</p>{/if}
-  {#if updated}<p>Last update from this workspace · {new Date(updated).toLocaleString()}</p>{/if}
+  {#if updated}<p>Last confirmed on this device · {new Date(updated).toLocaleString()}</p>{/if}
   {#if current?.ready}
    <div class="actions">
     <button class={{go:!enabled&&!paused}} aria-pressed={enabled} onclick={()=>enabled?run(()=>toggle(false)):protectedSave(()=>toggle(true))}>{enabled?'Stop automatic updates':paused?'Retry last copy':'Enable for this workspace'}</button>
@@ -80,6 +80,7 @@
     <button onclick={()=>protectedSave(()=>download(current!.exportCurrent()))}><Icon name="download" size={15}/>Download current project</button>
     {#if paused}<button onclick={()=>run(()=>current?.stop())}>Stop recovery</button>{/if}
    </div>
+   {#if enabled}<p role="status">Recovery is on for this workspace. Each committed edit is checked against the local copy.</p>{/if}
    <p>{paused?'A separate copy resumes updates here without replacing any stored copy. Download the current project if storage is full.':'Updates include committed edits, measurements and prices. Copies stay on this browser until deleted or cleared.'}</p>
   {/if}
   {#if !suite.disk}<p>Device storage unavailable.</p>{/if}
@@ -91,6 +92,7 @@
   {#each entries as row}
    <div class="entry" role="group" aria-label={row.app+' recovery from '+new Date(row.at).toLocaleString()}>
     <b>{suite.packages.find(p=>p.meta.id===row.app)?.meta.name??row.app} · {row.document.slice(0,8)}</b>
+    {#if current?.owns(row.key)}<span class="marker">{paused?'Previous copy':'This workspace'}</span>{/if}
     <p>{new Date(row.at).toLocaleString()} · {Math.ceil(row.bytes/1000)} kB</p>
     <div class="actions">
      <button disabled={suite.busy} onclick={()=>run(()=>void suite.openProject(stored(row)))}>Open a copy</button>
@@ -105,6 +107,7 @@
  section{margin:10px 0;color:var(--ink);font:13px/1.45 system-ui}
  section button.summary{width:100%;justify-content:flex-start}
  span{margin-left:auto;color:var(--secondary)}
+ .marker{display:inline-block;margin:3px 0 0 6px;border:1px solid var(--rule);padding:2px 7px;border-radius:10px;font-size:12px}
  .entry{border-top:1px solid var(--rule);margin-top:10px;padding:10px 0}
  .actions{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
  section button{min-height:44px}

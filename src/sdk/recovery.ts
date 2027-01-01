@@ -60,6 +60,9 @@ export class RecoveryStore{
   const raw=JSON.stringify({generation,app:m.id,document,extension:m.project!.extension,at,text})
   if(raw.length>2_500_000)throw Error('Recovery copy too large.')
   this.storage.setItem(key,raw)
+  // A write can be ignored or overtaken. Only acknowledge the exact bytes
+  // we can read back. Never undo a write that may now belong to another tab.
+  if(this.storage.getItem(key)!==raw)throw Error('Could not confirm the recovery copy. Check device storage or save a file.')
   return {key,generation,at}
  }
  verify(m:Manifest,document:string,slot:string,expected:string){

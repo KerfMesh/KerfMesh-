@@ -129,3 +129,45 @@ for(const interior of [true,false])test((interior?'Interior':'Duct')+' reopens t
   f.ctl.abort()
  }
 })
+
+test('silent rejection cannot acknowledge an initial save, retry or separate copy',async()=>{
+ const f=fixture(),{p,row,d}=f.add()
+ const original=f.memory.setItem.bind(f.memory)
+ const saved=f.memory.getItem(row.key)
+ f.memory.setItem=()=>{}
+ d.budget=94000
+ p.changed()
+ assert.ok(p.paused)
+ assert.equal(p.lastUpdate,row.at)
+ assert.throws(()=>p.start(),/confirm/)
+ assert.throws(()=>p.saveSeparate(),/confirm/)
+ assert.ok(p.owns(row.key)&&p.paused)
+ assert.equal(f.memory.getItem(row.key),saved)
+ const first=new Checkpoint(f.disk,meta,()=>true)
+ first.bind(d.id,()=>serialize(d))
+ assert.throws(()=>first.start(),/confirm/)
+ assert.equal(first.lastUpdate,undefined)
+ assert.ok(!first.active)
+ f.memory.setItem=original
+ p.start()
+ assert.ok(p.active)
+ assert.equal(decode(await f.disk.file(f.disk.list()[0],meta).text()).budget,94000)
+})
+
+test('a competing write during readback is preserved and duplicate notifications never rewrite',()=>{
+ const f=fixture(),{p,row,d}=f.add()
+ const original=f.memory.setItem.bind(f.memory)
+ let writes=0
+ f.memory.setItem=(key,value)=>{
+  writes++
+  original(key,JSON.stringify({...JSON.parse(value),generation:crypto.randomUUID(),text:serialize({...d,budget:65000})}))
+ }
+ p.changed()
+ assert.equal(writes,0)
+ d.budget=81000
+ p.changed()
+ assert.ok(p.paused)
+ assert.throws(()=>p.start(),/changed/)
+ assert.equal(writes,1)
+ assert.equal(decode(JSON.parse(f.memory.getItem(row.key)!).text).budget,65000)
+})

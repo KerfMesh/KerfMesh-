@@ -22,7 +22,7 @@
  let tap:{id:number;x:number;y:number;way:string;source:Routes}|undefined
  function down(e:Pointer){
   const r=canvas.getBoundingClientRect()
-  const way=hitGuide(view,e.clientX-r.left,e.clientY-r.top)
+  const way=drawn===guides?hitGuide(view,e.clientX-r.left,e.clientY-r.top):undefined
   tap=way&&e.isPrimary&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY,way,source:guides}:undefined
   gestures.down(e)
  }
@@ -40,26 +40,50 @@
   const r=canvas.getBoundingClientRect()
   if(hitGuide(view,e.clientX-r.left,e.clientY-r.top)===t.way)pick?.(t.way)
  }
+ // Sample the latest pose once per display frame. Keep guide hit targets
+ // tied to the mesh that actually reached the canvas.
+ let frame:number|undefined,drawn:Routes
+ const pose=$derived({painter,model,guides,yaw,pitch,zoom,x,y})
  function paint(){
-  painter?.render(model.data,model.center,model.radius,yaw,pitch,zoom,x,y)
-  view=painter&&guides?layout(guides,painter.project,canvas.clientWidth,canvas.clientHeight):undefined
+  frame=undefined
+  const {painter,model,guides,yaw,pitch,zoom,x,y}=pose
+  if(!painter||!canvas.clientWidth||!canvas.clientHeight)return
+  painter.render(model.data,model.center,model.radius,yaw,pitch,zoom,x,y)
+  view=guides?layout(guides,painter.project,canvas.clientWidth,canvas.clientHeight):undefined
+  drawn=guides
  }
- $effect(paint)
+ function schedule(){
+  if(frame===undefined&&painter&&!document.hidden)frame=requestAnimationFrame(paint)
+ }
+ function interrupt(){
+  tap=undefined;gestures.clear()
+  if(frame!==undefined)cancelAnimationFrame(frame)
+  frame=undefined
+ }
+ function visibility(){if(document.hidden)interrupt();else schedule()}
+ $effect(()=>{void pose;schedule()})
  function turn(x:number,y:number){
   yaw+=x;pitch=Math.max(-1.55,Math.min(1.55,pitch+y))
  }
- function reset(){gestures.clear();x=y=0;yaw=.46;pitch=.47;zoom=1}
+ function reset(){tap=undefined;gestures.clear();x=y=0;yaw=.46;pitch=.47;zoom=1}
  onMount(()=>{
-  const observer=new ResizeObserver(paint)
+  const observer=new ResizeObserver(schedule)
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('blur',clearGesture)
+  window.addEventListener('resize',clearGesture)
+  function clearGesture(){tap=undefined;gestures.clear()}
   function init(){
    try{painter=orbit(canvas);message='';observer.observe(canvas)}
    catch{message='3D drawing unavailable. The measured drawings remain available below.'}
   }
-  function lost(e:Event){e.preventDefault();painter=undefined;message='Graphics paused. Waiting for recovery.'}
+  function lost(e:Event){e.preventDefault();interrupt();drawn=undefined;view=undefined;painter=undefined;message='Graphics paused. Waiting for recovery.'}
   init()
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
   return ()=>{
-   gestures.clear();observer.disconnect();painter?.dispose()
+   interrupt();observer.disconnect();painter?.dispose()
+   document.removeEventListener('visibilitychange',visibility)
+   window.removeEventListener('blur',clearGesture)
+   window.removeEventListener('resize',clearGesture)
    canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
   }
  })

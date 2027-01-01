@@ -2,6 +2,19 @@
 
 ## Main branch
 
+### Duct Planner 0.17.2 · 1 January 2027 · P0 05–08
+
+Recovery compares the serialized browser value with each new write before acknowledging it. A mismatch pauses updates to an existing copy. Failed initial writes stay off. The check cannot guarantee persistence through power loss or make local storage transactions atomic across tabs. Apps → Device recovery shows the last confirmation and identifies the workspace copy. Sign-in and opt-in requirements are unchanged.
+
+[Mobile recovery](tests/planner_recovery.py) matched every project field across 10 new-page reopenings per planner in Chromium 141 at 390 × 844. The session provider was simulated. At 320 × 640, ignored writes, quota errors, failed save authorization, retry and a deletion in another tab preserved open edits. The Node 24 interruption check also recovered 30 generated projects. [Readback tests](tests/recovery125.test.ts) failed on the old implementation and passed after the fix.
+
+The 3D view now renders the latest camera pose and route labels together. [Frame checks](tests/duct_frames.py) measured four zoom changes in one display frame. WebGL drew four times before the change and once afterward. The software fallback also drew once. Neither backend redrew while idle. The WebGL test verified buffer deletion on ten further open and close cycles. [Touch workflows](tests/duct_touch.py) passed at 320 and 390 px.
+
+[Assembly checks](tests/device_frames.py) used the 480 × 360 Canvas 2D fixture in a 390 × 844 emulated viewport. Under concurrent browser load, repeat p95 reached 194 ms for 100k triangles and 628 ms for 1M. Both matched all six picks. The 10M import was rejected and the memory check completed ten cycles without GPU counters. In isolation, two batches of three cold Chromium launches had 100k median first draws of 278.2 and 326.5 ms. Repeat p95 values were 25.0, 24.3, 27.0 and 30.8, 26.0, 27.6 ms. These timings describe the test host only.
+
+After npm run build, use Python Playwright to run the linked scripts, passing --cpu to device_frames.py. CHROMIUM optionally selects a headless shell. Both builds and SDK checks passed. Interior entry gzip was 29,142 bytes and initial JavaScript was 76,371 bytes.
+
+
 ### Duct Planner 0.17.1 · P0 05–08
 
 A touch held on the column plan while rotating from 320 × 640 to landscape could land on Undo and remove the previous pipe. Column and blower drags now cancel on a second contact, lost capture, viewport resize, blur or visibility change. The SVG keeps capture until browser release and prevents a second synthetic tap. Duct run endpoints change only on a completed tap. No file format, calculation, sign-in policy or renderer change.
