@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {quoteDefaults,spec} from '../src/addins/duct/model'
+import {quoteDefaults,networkDefaults,spec} from '../src/addins/duct/model'
 import {drawing,extend,place,shopExample,siteReport} from '../src/addins/duct/site-plan'
 import {aim,reference,register,siteMesh} from '../src/addins/duct/site-mesh'
 import {siteDefaults} from '../src/addins/duct/site-fields'
@@ -92,7 +92,7 @@ test('v5 project upgrade keeps manual length and rates and starts an empty site'
  const d=openStudy(spec)
  Object.assign(d.values,{task:'By length',straightLength:2.18,pipeRate:568})
  const old=JSON.parse(saveStudy(spec,d));old.version=5
- for(const key in quoteDefaults)delete old.values[key]
+ for(const key in {...quoteDefaults,...networkDefaults})delete old.values[key]
  for(const key of Object.keys(siteDefaults))delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  delete old.values.ductWidth

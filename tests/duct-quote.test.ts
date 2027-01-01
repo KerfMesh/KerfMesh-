@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {quote,sale} from '../src/addins/duct/quote'
-import {spec,quoteDefaults,type V} from '../src/addins/duct/model'
+import {spec,quoteDefaults,networkDefaults,type V} from '../src/addins/duct/model'
 import {startDuctWorkspace} from '../src/addins/duct/feature-start'
 import {drawing} from '../src/addins/duct/site-plan'
 import {launchDuct} from '../src/addins/duct/pipe-edit'
@@ -65,10 +65,10 @@ test('gross margin is not markup and monetary rounding happens once per step',()
  for(const bad of [NaN,-1,100,0.001])assert.throws(()=>sale(100,bad,0))
  assert.throws(()=>sale(Number.MAX_SAFE_INTEGER,95,100))
 })
-test('v8 upgrades without losing site data and v9 quotation edits are scoped and undoable',()=>{
+test('v8 upgrades without losing site data and v10 quotation edits are scoped and undoable',()=>{
  const d=launchDuct('?site=shop')
  const old=JSON.parse(saveStudy(spec,d));old.version=8
- for(const k in quoteDefaults)delete old.values[k]
+ for(const k in {...quoteDefaults,...networkDefaults})delete old.values[k]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  delete old.values.fanChoice
  assert.throws(()=>openStudy(spec,JSON.stringify(old)))

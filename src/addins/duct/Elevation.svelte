@@ -1,5 +1,6 @@
 <script lang="ts">
  import {planGesture} from './plan-gesture'
+ import {projected} from './span-projection'
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
  import type {XYZ} from '../../sdk/contracts'
@@ -35,10 +36,21 @@
   {const x=$derived(project(s.end)[0])}
   {const y=$derived(186-e.top*scale)}
   {const width=$derived((e.shell.max[axis]-e.shell.min[axis])*scale)}
-  <line x1={x} y1={project(s.end)[1]} x2={x} y2={y} stroke="#677882" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+  <line x1={x} y1={project(s.end)[1]} x2={x} y2={y} stroke="#677882" stroke-width={Math.max(4,scale*s.tip.height/1000)}/>
   <path d={'M'+(x-width*.3)+' '+y+'h'+(width*.6)+'l'+(width*.2)+' '+(scale*e.hood.h/1000)+'h-'+width+'Z'} fill="#91a2a8" stroke="#47575b"/>
  {/if}
- <polyline points={s.points.map(project).join(' ')} stroke="#677882" fill="none" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+ {#if s.branches.length||s.parts.some(l=>l.taperM)}
+  {#each [...s.parts,...s.branches] as l}
+   {const section=$derived(projected(l,project(l.a),project(l.b),scale,'height'))}
+   <g transform={section.transform}>
+    <title>{l.id} · {l.p.label}</title>
+    <polygon points={section.points} fill="#677882"/>
+    <circle r={section.half} fill="#677882"/>
+   </g>
+  {/each}
+ {:else}
+  <polyline points={s.points.map(project).join(' ')} stroke="#677882" fill="none" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
+ {/if}
  <polyline points={f.points.map(project).join(' ')} stroke="#087d71" fill="none" stroke-width={Math.max(4,scale*s.p.height/1000)}/>
  <circle cx={cut[0]} cy={cut[1]} r="7" stroke="#bc5715" fill="none" stroke-width="2"/>
  <g transform={'translate('+start.join(' ')+')'}>

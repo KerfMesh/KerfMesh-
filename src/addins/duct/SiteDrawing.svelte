@@ -14,6 +14,7 @@
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
  let {doc,set,studio,ticket}:{ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let editor=$state<'route'|'branch'>()
  let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
@@ -42,7 +43,7 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools {ticket} undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
+ <SiteTools reroute={()=>editor='route'} {ticket} undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
   orbit={view==='3D'?orbitView:undefined}/>
 {/snippet}
 {#snippet orbitView(pick:(way:string)=>void)}
@@ -52,6 +53,16 @@
  <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} set={update} {doc}>{@render tools()}</SiteTracking>
 {/snippet}
 <section data-km-compact>
+ {#if editor}
+  {#await import('./NetworkPanel.svelte')}
+   <p role="status">Opening preview…</p>
+  {:then component}
+   <component.default {doc} base={s} route={editor==='route'} apply={update} close={()=>editor=undefined}/>
+  {:catch}
+   <p role="alert">Preview unavailable. Check the connection and try again.</p>
+   <button onclick={()=>editor=undefined}>Close</button>
+  {/await}
+ {:else}
  <div class={['row',{editing}]}>
   <strong>{editing?'Place blower':'Site drawing'}</strong>
   {#if !editing}
@@ -61,6 +72,7 @@
    </button>
   {/each}
   {#if original.parts.length}
+   <button onclick={()=>{draft=undefined;editor='branch'}}>Branch / size</button>
    <button class="blower" onclick={()=>{draft=undefined;editing=true}}>{original.fan?'Edit blower':'Place blower'}</button>
   {/if}
   {/if}
@@ -90,12 +102,15 @@
    <p>{original.v.fanChoice==='Compare'?'Select blower':original.v.fanChoice} · {original.order.count} outdoor supports · ₹{original.order.extra.toFixed(2)} added</p>
   {/if}
  {/if}
+ {#if original.network}
+  <p>{original.branches.length} {original.branches.length===1?'branch':'branches'} · End {original.tip.label}. Check junction and transition prices in Quote this drawing → Private costs.</p>
+ {/if}
  {#if s.supports.length}
   <details>
    <summary>Mounting schedule · {s.supports.length} pairs of rods</summary>
    <p>Candidate positions from the left and back walls. Rod lengths include the duct height. Check fittings, brackets, fixings and load capacity on site.</p>
    {#each s.supports as h}
-    <p>{h.id} · X {h.x.toFixed(3)} m · Z {h.z.toFixed(3)} m · {Math.round(h.dropM*1000+s.p.height)} mm · {h.blockers.length?'Blocked':'Check attachment'}</p>
+    <p>{h.id} · X {h.x.toFixed(3)} m · Z {h.z.toFixed(3)} m · {Math.round(h.dropM*1000+h.sectionHeight)} mm · {h.blockers.length?'Blocked':'Check attachment'}</p>
    {/each}
   </details>
  {/if}
@@ -104,6 +119,7 @@
   <p>Use Save for a .kmduct file. Reopen it from Apps → Open project, then choose Place in camera to match the same room. The video is never saved.</p>
   <p>Preliminary centreline estimate with standard elbow and support rates. Check actual bend deductions, hangers, clearances and grill ventilation before fabrication.</p>
  </footer>
+ {/if}
 </section>
 <style>
  section{background:white;border-radius:12px;padding:14px;min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}

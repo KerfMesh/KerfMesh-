@@ -1,3 +1,4 @@
+import {branchEdit,resizeEdit} from './network'
 import type {Changes} from '../../sdk/studio'
 import {openStudy,type StudyDoc} from '../../sdk/studies'
 import {spec} from './model'
@@ -26,8 +27,11 @@ export function nudge(value:number,step:number,min:number,max:number){
 export function launchDuct(query:string,text?:string):StudyDoc{
  const doc=openStudy(spec,text)
  const start=new URLSearchParams(query).get('site')
- if(text!==undefined||!start||!['start','join','shop','blower'].includes(start))return doc
+ if(text!==undefined||!start||!['start','join','shop','blower','network','detour'].includes(start))return doc
  doc.values.task='Site drawing'
+ if(start==='detour')Object.assign(doc.values,{legCount:1,span1:1.5,column:'On',nextLength:2.6})
+ if(start==='network')Object.assign(doc.values,{legCount:2,span1:2,span2:2,wallGap:1875,nextLength:.7},
+  resizeEdit(2,200,200),branchEdit(1,1,'T','Right',.85,1.3,160,160),branchEdit(2,2,'Y','Left',.8,1.5,125,125))
  if(start==='blower')Object.assign(doc.values,shopExample(doc),{blower:'Wall to roof',roofLevel:4})
  if(start==='shop')Object.assign(doc.values,shopExample(doc))
  if(start==='join'){
@@ -50,7 +54,7 @@ export function turns(s:Site){
   const straight={name:'Straight',way:s.prior,path:arrows[s.prior==='Up'?3:1]}
   // A rectangular riser retains its long axis. A further quarter-roll needs a transition.
   const ways=directions.map((way,i)=>({name:way+' 90°',way,path:arrows[i]}))
-  return [straight,...ways.filter(({way})=>s.p.width===s.p.height||
+  return [straight,...ways.filter(({way})=>s.tip.width===s.tip.height||
    (directions.indexOf(way)-directions.indexOf(s.heading))%2===0)]
  }
  return [...joints(s.prior),
@@ -58,7 +62,7 @@ export function turns(s:Site){
   {name:'Down 90°',way:'Down',path:'M2 5H11Q16 5 16 10V21M11 16L16 21L21 16'}]
 }
 export function available(s:Site,way:string){
- const room=way==='Up'?s.v.height-s.end[1]-s.p.height/2000:s.end[1]
+ const room=way==='Up'?s.v.height-s.end[1]-s.tip.height/2000:s.end[1]
  return Math.max(0,Math.floor(room*1000+1e-6)/1000)
 }
 export function selectTurn(s:Site,way:string):Changes{

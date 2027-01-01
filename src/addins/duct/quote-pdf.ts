@@ -46,9 +46,11 @@ export function quoteFile(q:CustomerQuote){
   rule(307)
   text('SCOPE OF WORK',365,22,false,650,muted)
   text('QUANTITY',365,22,true,650,muted)
+  // Reserve space for totals and exclusions when all fitting types are present.
+  const step=Math.min(60,Math.floor((1500-385-324-(q.notes.length-1)*42)/q.items.length))
   let y=385
   for(const item of q.items){
-   y+=60;text(item.name,y,28,false,500,ink,650);text(item.quantity,y,28,true)
+   y+=step;text(item.name,y,28,false,500,ink,650);text(item.quantity,y,28,true)
   }
   rule(y+35)
   text('Before tax',y+95);text(money(q.beforeTax),y+95,26,true)

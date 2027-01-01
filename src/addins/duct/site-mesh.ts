@@ -36,21 +36,28 @@ function section(p:Profile,horizontal:Vec,lift:boolean){
  const out:Vec=lift?unit(cross(horizontal,[0,1,0])):[0,1,0]
  return {wide:(lift?p.height:p.width)/1000,high:(lift?p.width:p.height)/1000,round:p.round,out}
 }
-function corner(points:Vec[],i:number,p:Profile,horizontal:Vec){
+type Part=Site['parts'][number]
+type Changes=Map<Vec,Part>
+function corner(points:Vec[],i:number,p:Profile,horizontal:Vec,changes?:Changes){
  const a=points[i-1],end=points[i],b=points[i+1]
+ // Keep the full measured taper available between bends, including short runs.
+ const left=changes?.get(a),right=changes?.get(end)
+ if(right&&Math.hypot(...cross(add(end,a,-1),add(b,end,-1)))<1e-10)return
+ const first=left?add(a,unit(add(end,a,-1)),left.taperM):a
+ const last=right?add(b,unit(add(end,b,-1)),right.taperM):b
  const lift=a[1]!==end[1]||end[1]!==b[1]
  const shape=section(p,a[1]!==end[1]?unit(add(b,end,-1)):horizontal,lift)
- const arc=bend(a,end,b,shape.wide,i===points.length-2?.8:.4)
+ const arc=bend(first,end,last,shape.wide,i===points.length-2?.8:.4)
  return {shape,arc,short:!arc.length}
 }
-function routePoints(s:Site){
+function routePoints(s:Site,changes?:Changes){
  const points:Vec[]=[]
  // Collinear entries share a single sweep, even when the outlet completes a drop.
  const path=[...(s.fan?.points.slice(1).reverse()??[]),...s.points]
  if(s.equipment?.drop)path.push([s.end[0],s.equipment.top,s.end[2]])
  for(const b of path){
   const a=points.at(-2),p=points.at(-1)
-  if(a&&p&&Math.hypot(...cross(add(p,a,-1),add(b,p,-1)))<1e-10)points.pop()
+  if(a&&p&&!changes?.has(p)&&Math.hypot(...cross(add(p,a,-1),add(b,p,-1)))<1e-10)points.pop()
   points.push(b)
  }
  return points
@@ -58,16 +65,27 @@ function routePoints(s:Site){
 function previewTone(preview:boolean,remaining:number,standard:number){
  return preview&&remaining===0?-1:standard
 }
+function taperedSpans(s:Site){
+ let changes:Changes|undefined
+ for(const part of s.parts)if(part.taperM)(changes??=new Map()).set(part.a,part)
+ return changes
+}
+function reducer(m:Skin,l:Part,start:Vec,axis:Vec){
+ const end=add(start,axis,l.taperM)
+ connect(m,section(l.fromP,axis,false),{center:start,axis},{center:end,axis},.82,section(l.p,axis,false))
+ return end
+}
 function duct(m:Skin,s:Site,preview:boolean){
- const points=routePoints(s)
- let start=points[0],horizontal:Vec=[1,0,0],short=false
+ const changes=taperedSpans(s),points=routePoints(s,changes)
+ let start=points[0],horizontal:Vec=[1,0,0],short=false,p=s.p
  for(let i=1;i<points.length;i++){
-  const a=points[i-1],end=points[i],lift=a[1]!==end[1]
+  const a=points[i-1],end=points[i],lift=a[1]!==end[1],change=changes?.get(a)
   if(!lift)horizontal=unit(add(end,a,-1))
-  const turn=i+1<points.length?corner(points,i,s.p,horizontal):undefined
+  if(change){start=reducer(m,change,start,horizontal);p=change.p}
+  const turn=i+1<points.length?corner(points,i,p,horizontal,changes):undefined
   const arc=turn?.arc??[]
   const b=arc[0]?.center??end
-  drawRun(m,{...section(s.p,horizontal,lift),a:start,b,length:span(start,b)},previewTone(preview,points.length-1-i,1))
+  drawRun(m,{...section(p,horizontal,lift),a:start,b,length:span(start,b)},previewTone(preview,points.length-1-i,1))
   const tone=previewTone(preview,points.length-2-i,.87)
   for(let j=1;j<arc.length;j++)connect(m,turn!.shape,arc[j-1],arc[j],tone)
   if(turn?.short)short=true
@@ -75,17 +93,27 @@ function duct(m:Skin,s:Site,preview:boolean){
  }
  return short
 }
+function branches(m:Skin,s:Site){
+ for(const {a,b,p,lengthM} of s.branches){
+  drawRun(m,{...section(p,unit(add(b,a,-1)),false),a,b,length:lengthM},.89)
+ }
+}
 function supports(m:Skin,s:Site){
- for(const l of s.parts)for(const r of l.supports){
+ const spans=s.branches.length?[...s.parts,...s.branches]:s.parts
+ for(const l of spans)for(const r of l.supports){
   if(r.blockers.length)continue
-  const across=l.a[0]===l.b[0]
-  const w=s.p.width/1000+.08
-  const h=r.dropM+s.p.height/1000
+  const w=l.p.width/1000+.08,h=r.dropM+l.p.height/1000
+  const side:Vec=[(l.b[2]-l.a[2])/l.lengthM,0,(l.a[0]-l.b[0])/l.lengthM]
   for(const i of [-1,1]){
    const offset=i*(w/2-.014)
-   block(m,r.x+(across?offset:0),s.v.height-h/2,r.z+(across?0:offset),.014,h,.014,.65)
+   block(m,r.x+side[0]*offset,s.v.height-h/2,r.z+side[2]*offset,.014,h,.014,.65)
   }
-  block(m,r.x,s.v.height-h-.012,r.z,across?w:.03,.024,across?.03:w,.7)
+  const y=s.v.height-h-.012
+  if(!side[0]||!side[2])block(m,r.x,y,r.z,side[0]?w:.03,.024,side[0]?.03:w,.7)
+  else{
+   const c:Vec=[r.x,y,r.z]
+   drawRun(m,{a:add(c,side,-w/2),b:add(c,side,w/2),out:[0,1,0],wide:.03,high:.024,round:false,length:w},.7)
+  }
  }
 }
 function translate(data:Float32Array,offset:Vec){
@@ -125,6 +153,7 @@ export function siteMesh(s:Site,showRoom=true,proposal?:Site){
   block(mesh,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,b[0]-a[0],b[1]-a[1],b[2]-a[2],.52)
  }
  const short=duct(mesh,proposal??s,!!proposal)
+ branches(mesh,proposal??s)
  if(s.fan)blowerBody(mesh,s.fan)
  supports(mesh,proposal??s);table(mesh,s)
  if(!s.parts.length)block(mesh,s.end[0],s.level,s.end[2],.12,.12,.12,1.5)
@@ -168,5 +197,9 @@ export function aim(marks:Vec[],end:Vec,hit:Hit){
 }
 
 function siteLabel(s:Site,short:boolean,proposal?:Site){
- return proposal?'Preview · '+proposal.prior+' · '+proposal.v.nextLength+' m':s.parts.length?s.p.label+' · '+s.length+' m'+(short?' · short bend shown square':''):'Start marker · place the first section'
+ if(proposal)return 'Preview · '+proposal.prior+' · '+proposal.v.nextLength+' m'
+ if(!s.parts.length)return 'Start marker · place the first section'
+ const size=s.parts.some(l=>l.taperM)?'Outlet '+s.tip.label:s.p.label
+ const taps=s.branches.length?' · '+s.branches.length+' branch'+(s.branches.length>1?'es':''):''
+ return size+taps+' · '+s.length+' m'+(short?' · short bend shown square':'')
 }

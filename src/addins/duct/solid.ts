@@ -45,11 +45,12 @@ function ring(r:Size,station:Ring){
   return {point,normal:add(add([0,0,0],u,nx),v,ny)}
  })
 }
-export function connect(mesh:Skin,r:Size,first:Ring,last:Ring,tone:number){
- const a=ring(r,first),b=ring(r,last)
+export function connect(mesh:Skin,r:Size,first:Ring,last:Ring,tone:number,exit:Size=r){
+ const a=ring(r,first),b=ring(exit,last)
  for(let i=0;i<a.length;i++){
   const j=(i+1)%a.length
-  if(r.round){
+  // Use face normals on tapered walls. Cylindrical normals would hide the slope.
+  if(r.round&&r===exit){
    mesh.triangle(a[i].point,a[j].point,b[j].point,tone,[a[i].normal,a[j].normal,b[j].normal])
    mesh.triangle(a[i].point,b[j].point,b[i].point,tone,[a[i].normal,b[j].normal,b[i].normal])
   }else mesh.quad(a[i].point,a[j].point,b[j].point,b[i].point,tone)

@@ -1,6 +1,6 @@
 # Duct Planner · 20-feature roadmap
 
-**1 January 2027 · 0.18.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
+**1 January 2027 · 0.19.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
 
 Numbers identify the original proposals. Delivery follows dependencies. The D numbers refer to the [platform roadmap](../../../ROADMAP.md#duct-planner). This sequence brings the single-run part of D09 and D10 forward. It leaves their full manufacturing and revision requirements open.
 
@@ -8,16 +8,16 @@ Numbers identify the original proposals. Delivery follows dependencies. The D nu
 
 | ID | Feature | State and next acceptance check | Reuse |
 |---|---|---|---|
-| 1 | Automatic quote from a drawing | **Available for one run.** Reconcile a committed shop drawing to ₹10,452.31 at the sample rates. Exclude previews and block incomplete prices. Extend to networks after 3–4. | D09, D10 |
+| 1 | Automatic quote from a drawing | **Available for the trunk and outlets.** Reconcile a committed shop drawing to ₹10,452.31 at the sample rates. Exclude previews and block incomplete prices. Check the ₹6,853.60 mixed-size example against the [independent arithmetic](../../../tests/duct-network-price.test.ts). | D09, D10 |
 | 2 | Business-branded PDF and WhatsApp sharing | **First release.** Business name, scope, quantities, exclusions and totals on one A4 page. Check the phone share sheet with WhatsApp on real devices. Keep download available. Add logo and expiry later. | D10, account save checks |
 | 6 | Quick price without drawing | **Available.** By length accepts sheet or pipe. Verify a 5 m rectangular example at ₹8,437 with 20% margin and 18% tax. | D09, section calculation |
 | 7 | Supplier rates and private gross margin | **Project rates available.** Reopen the project, change a rate and confirm the customer PDF omits costs and margin. Next add named, dated supplier rate cards with explicit review before replacing project rates. | D09, COST-01 |
-| 8 | Automatic fittings and accessories | **Current geometry covered.** Reconcile elbows, supports, hood panels and selected outdoor items once. Add tees, wyes and reducers as 3–4 land. | D02, D04, D09 |
-| 3 | T and Y branches | **Next.** Split a selected span, add a junction and connect two outlets. Preserve trunk IDs, count shared length once, reject disconnected ends and cycles, undo and reopen a legacy run. | D03, D04 |
-| 4 | Different sizes in one route | **Next after 3.** Change one branch only. Preview an explicit transition, deduct its takeout once and verify sizes, quantities and cost in plan, 3D and export. | D03, D04, D09 |
-| 5 | Automatic routing around beams and columns | **Existing clearance and routing checks are partial.** Offer a tappable detour respecting locked points and the local duct envelope. Test a beam, a column, a riser and an impossible path. Never silently reroute. | D01, D04, E32 |
+| 8 | Automatic fittings and accessories | **Current geometry covered.** Reconcile elbows, supports, hood panels and selected outdoor items once. Include tees, wyes and transitions with separate fitting rates. | D02, D04, D09 |
+| 3 | T and Y branches | **Available.** Attach up to eight straight outlets to horizontal spans. Parent IDs and measured attachment points preserve trunk length once. Nested branches remain open. | D03, D04 |
+| 4 | Different sizes in one route | **Available within a profile family.** Preview 300 mm transitions and independently sized outlets in plan and 3D. Check the net stock, local sizes and total in the export. Cross-profile adapters remain open. | D03, D04, D09 |
+| 5 | Automatic routing around beams and columns | **Available for horizontal destinations.** Preview a checked path around columns and staggered obstacles or under a beam. Preserve placed spans. Complex paths may need manual waypoints. | D01, D04, E32 |
 
-**Next pull request** — Introduce stable nodes and spans behind the existing single-run editor. Prove a lossless read of v9 studies and a single undoable tee insertion before exposing the branch tool. Keep the old straight-run price and rendering checks as baselines. Follow with local sizes, then detours. Reconcile the complete network to an independent takeoff before allowing customer export.
+**Next field check** — [Try a mixed route](SPEC.md#branches-local-sizes-and-automatic-routes) with a fabricator and compare actual fitting allowances, available sizes and support positions. The quote covers an estimate. Complete the outlet connection and flow model before recommending blowers for a network.
 
 ## P1 · Engineer the network, prepare the shop and manage revisions
 

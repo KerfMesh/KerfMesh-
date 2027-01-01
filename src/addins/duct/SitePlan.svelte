@@ -1,5 +1,6 @@
 <script lang="ts">
  import {planGesture} from './plan-gesture'
+ import {projected} from './span-projection'
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
  import {aimWall,angle,type Preview} from './elbow'
@@ -64,6 +65,9 @@
  const target=$derived(proposal?.site?.end)
  const tint=$derived(proposal?.problem?'#b23a19':'#008575')
  const size=$derived(s.p.width*u/1000)
+ const colour=$derived(s.issues.length?'#b43b15':'#24595b')
+ const varied=$derived(s.parts.some(l=>l.taperM))
+ const spans=$derived(s.branches.length?[...s.parts,...s.branches]:s.parts)
 </script>
 {#if placing}
  <div class="hint">{#if preview}Left {preview.columnX.toFixed(3)} m · Back {preview.columnZ.toFixed(3)} m
@@ -88,14 +92,30 @@
    {/if}
   {/each}
  {/if}
- <polyline points={s.points.map(([x,,z])=>[x*u,z*u].join(',')).join(' ')} fill="none" stroke={s.issues.length?'#b43b15':'#24595b'}
-  stroke-linejoin="round" stroke-width={Math.max(3,size)}/>
- {#each s.parts as l}
+ {#if !varied}
+  <polyline points={s.points.map(([x,,z])=>[x*u,z*u].join(',')).join(' ')} fill="none" stroke={colour}
+   stroke-linejoin="round" stroke-width={Math.max(3,size)}/>
+ {/if}
+ {#each spans as l}
   {const horizontal=$derived(l.a[0]!==l.b[0])}
+  {const section=$derived(varied||'kind' in l?projected(l,[l.a[0]*u,l.a[2]*u],[l.b[0]*u,l.b[2]*u],u,'width'):undefined)}
+  {const half=$derived(section?.half??size/2)}
+  {#if section}
+   <g transform={section.transform}>
+    <title>{l.id} · {l.p.label} · {+l.lengthM.toFixed(3)} m</title>
+    <polygon points={section.points} fill={colour}/>
+    {#if 'kind' in l}
+     <circle r="5" fill="white" stroke={colour} stroke-width="2"/>
+     <circle cx={l.lengthM*u} r="6" fill={colour} stroke="white" stroke-width="2"/>
+    {:else if l!==s.parts[0]}
+     <circle r={Math.max(1.5,l.fromP.width*u/2000)} fill={colour}/>
+    {/if}
+   </g>
+  {/if}
   {#each l.supports as r}
-   <path transform={'translate('+r.x*u+' '+r.z*u+') rotate('+(horizontal?0:90)+')'} d={'M0 '+(-size/2-4)+'v'+(size+8)} stroke="#15191a" stroke-width="3"/>
+   <path transform={'translate('+r.x*u+' '+r.z*u+') rotate('+(section?.rotation??(horizontal?0:90))+')'} d={'M0 '+(-half-4)+'v'+(2*half+8)} stroke="#15191a" stroke-width="3"/>
   {/each}
-  <text x={(l.a[0]+l.b[0])*u/2+(horizontal?0:20)} y={(l.a[2]+l.b[2])*u/2+(horizontal?-size/2-7:4)}>{l.id}{l.a[1]===l.b[1]?'':l.b[1]>l.a[1]?' ↑':' ↓'}</text>
+  <text x={(l.a[0]+l.b[0])*u/2+(horizontal?0:section?half+15:20)} y={(l.a[2]+l.b[2])*u/2+(horizontal?-half-7:4)}>{l.id}{'kind' in l?' '+l.kind:l.a[1]===l.b[1]?'':l.b[1]>l.a[1]?' ↑':' ↓'}</text>
  {/each}
  {#if s.fan}
   {const f=$derived(s.fan)}
@@ -121,7 +141,7 @@
    <circle cx={tx} cy={tz} r="18" fill={tint} stroke="white" stroke-width="2"/>
    <path transform={'translate('+tx+' '+tz+') rotate('+(v.nextWay==='Up'?0:180)+')'} d="M0 11V-10M-8 -2L0 -10L8 -2" stroke="white" fill="none" stroke-width="4"/>
   {:else if !view}
-   <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width={Math.max(8,size)} opacity=".21"/>
+   <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width={Math.max(8,s.tip.width*u/1000)} opacity=".21"/>
    <line x1={s.end[0]*u} y1={s.end[2]*u} x2={tx} y2={tz} stroke={tint} stroke-width="6" stroke-dasharray="10 6"/>
    <path transform={'translate('+tx+' '+tz+') rotate('+angle(v.nextWay)+')'} d="M-19 -13 L5 0 L-19 13 L-14 0Z" stroke="white" stroke-width="2" fill={tint}/>
   {/if}

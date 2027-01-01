@@ -45,20 +45,32 @@ function item(name:string,count:number,rate:number){
  const paise=Math.round(rate*100)
  return {name,count,rate:paise/100,amount:paise?paise*count/100:undefined}
 }
-export function selection(v:V,p:ReturnType<typeof crossSection>,length:number,bends:number,fan:Blower){
- const sizing=duty(v,p,length,bends)
+export function priceKey(name:string){
+ return name==='Supplier curve'?'supplierPrice' as const:ratings.find(r=>r.name===name)?.price
+}
+// A single uniform run cannot stand in for the flows and losses of a network.
+// Keep the chosen supplier's price but do not evaluate or recommend a model.
+function priceOnly(name:string){
+ return {pa:undefined,rows:[],suggested:undefined,price:priceKey(name),meets:undefined}
+}
+function dutyLabel(pa:number|undefined,meets:boolean|undefined){
+ if(pa===undefined)return 'Network duty unverified'
+ return meets===false?'Below required airflow':meets?'Meets estimated duty':'Duty unverified'
+}
+export function selection(v:V,p:ReturnType<typeof crossSection>,length:number,bends:number,fan:Blower,mixed=false){
+ const sizing=mixed?priceOnly(v.fanChoice):duty(v,p,length,bends)
  const count=fan.spans.slice(1).reduce((n,l)=>n+Math.ceil(l.lengthM/v.outdoorSpacing-1e-9),0)
  const items=[item('Outdoor supports',count,v.outdoorRate),item('Blower stand',1,v.standRate),
   item(sizing.price?v.fanChoice:'Blower to select',1,sizing.price?v[sizing.price]:0)]
  const extra=Math.round(100*items.reduce((sum,i)=>sum+(i.amount??0),0))/100
  const missing=items.filter(i=>i.amount===undefined).map(i=>i.name)
- const check=sizing.meets===false?'Below required airflow':sizing.meets?'Meets estimated duty':'Duty unverified'
+ const check=dutyLabel(sizing.pa,sizing.meets)
  return {...sizing,extra,missing,count,items,check}
 }
 export type Selection=ReturnType<typeof selection>
 export function equipmentReport(q:Selection,rows:Report['rows'],warnings:string[],flow:number){
  for(const item of q.items)rows.push([item.name,'','','','','','','','','',item.count,item.rate||'Unpriced',item.amount??'Unpriced'])
- rows.push(['Duty · '+q.check,'','','','','','','','','','','','',flow,Math.ceil(q.pa)])
+ rows.push(['Duty · '+q.check,'','','','','','','','','','','','',flow,q.pa===undefined?'':Math.ceil(q.pa)])
  warnings.push('Partial subtotal. Check connector and discharge costs.'+(q.missing.length?' Unpriced · '+q.missing.join(', ')+'.':''))
- if(q.price&&!q.meets)warnings.push(q.check+'. Check supplier data.')
+ if(q.pa===undefined||q.price&&!q.meets)warnings.push(q.check+'. Check supplier data.')
 }

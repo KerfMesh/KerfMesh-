@@ -46,9 +46,11 @@ export function studyAdapter(spec:StudySpec):DocumentAdapter<StudyDoc,Edit>{
  return {format:spec.manifest.id,version:spec.version??1,
   validate(doc){
    if(typeof doc.id!=='string'||!/^[-a-z0-9]{3,60}$/.test(doc.id))throw Error('Invalid study identity.')
-   const fields=registry(spec,doc.id)
-   if(!doc.values||Object.keys(doc.values).length!==fields.length)throw Error('Incomplete parameters.')
-   for(const f of fields)check(f,doc.values[f.id])
+   // Validation needs the field constraints only. Leave the document-scoped
+   // paths and targets to registry() when a consumer requests descriptors.
+   const count=spec.sections.reduce((n,s)=>n+s.fields.length,0)
+   if(!doc.values||Object.keys(doc.values).length!==count)throw Error('Incomplete parameters.')
+   for(const section of spec.sections)for(const f of section.fields)check(f,doc.values[f.id])
    if(doc.room){
     if(!spec.importRoom)throw Error('Unexpected room link.')
     readSpace(JSON.stringify(doc.room))

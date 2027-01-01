@@ -6,7 +6,7 @@
  let {values,set,spanEditor}:{values:Changes;set:(c:Changes)=>void;spanEditor?:Snippet}=$props()
 </script>
 <div class="pipe">
- <div class="heading"><b>Pipe shape</b><small>{values.profile==='Round pipe'?'Purchased pipe':'Sheet duct'} · whole run</small></div>
+ <div class="heading"><b>Pipe shape</b><small>{values.profile==='Round pipe'?'Purchased pipe':'Sheet duct'} · {values.task==='Site drawing'?'inlet size':'whole run'}</small></div>
  <div role="group" aria-label="Pipe shape" class="shapes">
   {#each shapes as shape}
    <button aria-pressed={values.profile===shape.id} onclick={()=>set({profile:shape.id})}>

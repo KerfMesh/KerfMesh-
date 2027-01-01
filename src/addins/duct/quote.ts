@@ -27,7 +27,8 @@ export function sale(cost:number,margin:number,taxPct:number){
 export const quantity=(n:number)=>String(+n.toFixed(6))
 
 type Add=(name:string,quantity:number,unit:string,cost:number)=>void
-function addEquipment(site:Site,add:Add,notes:string[]){
+function addEquipment(site:Site|undefined,add:Add,notes:string[]){
+ if(!site)return
  const {equipment,order}=site
  if(equipment){
   const hood=equipment.hood
@@ -45,10 +46,17 @@ function addWork(v:V,add:Add,notes:string[]){
  if(v.freight)add('Delivery',1,'job',amount(v.freight))
  if(!v.installRate&&!v.fabrication)notes.push('Installation excluded.')
 }
+function sizeLabel(site:Site){
+ const sizes=new Set([site.p.label])
+ for(const l of site.parts)sizes.add(l.p.label)
+ for(const l of site.branches)sizes.add(l.p.label)
+ return sizes.size===1?site.p.label:'Mixed sizes ('+sizes.size+')'
+}
 function source(v:V,site?:Site){
  if(site ? site.v!==v||v.task!=='Site drawing' : v.task!=='By length')throw Error('Reopen the current drawing to quote it.')
  const p=site?.p??crossSection(v),length=site?.length??v.straightLength
- const scope=(site?'Site drawing':'Straight run')+' · '+v.profile+' · '+p.label+' · '+quantity(length)+' m'
+ const size=site?.network?sizeLabel(site):p.label
+ const scope=(site?'Site drawing':'Straight run')+' · '+v.profile+' · '+size+' · '+quantity(length)+' m'
  return {p,length,scope}
 }
 // The site argument is the committed drawing, never the dotted preview.
@@ -62,11 +70,15 @@ export function quote(v:V,site?:Site){
   items.push({name,quantity,unit,cost})
  }
  if(!length)missing.push('Draw at least one section.')
- else {
+ else if(site?.network){
+  items.push(...site.network.items)
+  missing.push(...site.network.missing)
+  notes.push('Check sizes and junctions against the drawing before fabrication.')
+ }else {
   const {rows}=pricing(v,p,length,site?.bends??0,site?.supports.length??0)
   for(const r of rows)add(r.sku,r.net,r.unit,r.cost!)
  }
- if(site)addEquipment(site,add,notes)
+ addEquipment(site,add,notes)
  addWork(v,add,notes)
  const cost=items.reduce((sum,i)=>sum+i.cost,0)
  let customer:CustomerQuote|undefined

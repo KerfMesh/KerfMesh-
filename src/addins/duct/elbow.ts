@@ -30,14 +30,14 @@ export function stageTurn(doc:StudyDoc,s:Site,way:string):Draft{
  if(way===s.prior||way===s.v.nextWay)return {base:doc,changes:{nextWay:way,nextLength}}
  return {base:doc,changes:{nextLength,...selectTurn(s,way)}}
 }
-export function append(s:Site,bypass=false):Changes{
- return {...extend(s,bypass),nextWay:s.v.nextWay,nextLength:s.v.nextLength}
+export function append(s:Site,bypass=false,way=s.v.nextWay):Changes{
+ return {...extend(s,bypass,way),nextWay:way,nextLength:s.v.nextLength}
 }
 export type Preview={site?:Site;problem:string}
-export function previewTurn(doc:StudyDoc,s:Site,straight=false):Preview|undefined{
- if(!s.prior||s.v.station!=='Run'||(!straight&&s.prior===s.v.nextWay))return
+export function previewTurn(doc:StudyDoc,s:Site,straight=false,way=s.v.nextWay):Preview|undefined{
+ if(!s.prior||s.v.station!=='Run'||(!straight&&s.prior===way))return
  try{
-  const site=drawing({...doc,values:{...doc.values,...append(s)}})
+  const site=drawing({...doc,values:{...doc.values,...append(s,false,way)}})
   return {site,problem:site.issues[0]??''}
  }catch(e){return {problem:(e as Error).message}}
 }

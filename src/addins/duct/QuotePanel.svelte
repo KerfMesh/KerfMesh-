@@ -55,12 +55,20 @@
   {#each result.items as i}
    <div class="line"><span>{i.name} · {quantity(i.quantity)} {i.unit}</span><b>{i.cost?money(i.cost):'Unpriced'}</b></div>
   {/each}
+  {#if site?.network}
+   <div class="pair">
+    {#if site.branches.some(b=>b.kind==='T')}{@render field('teeRate','T junction')}{/if}
+    {#if site.branches.some(b=>b.kind==='Y')}{@render field('wyeRate','Y junction')}{/if}
+    {#if site.parts.some(l=>l.taperM)}{@render field('reducerRate','Transition')}{/if}
+   </div>
+   <p>Enter each junction as an add-on and each transition including material. Verify rates across sizes.</p>
+  {/if}
   <div class="pair">{@render field('fabrication','Extra labour')}{@render field('freight','Delivery cost')}</div>
   <p>Labour, delivery and tax are shared with Estimate. Its discount and contingency stay separate. Verify installation is charged only once.</p>
  </details>
  {#if result.missing.length}
   <div role="status">{#each result.missing as issue}<p>{issue}</p>{/each}
-   <p>Review the drawing, Rates and any blower or hood prices. An incomplete quote cannot be exported.</p>
+   <p>Review Private costs, Rates and any blower or hood prices. An incomplete quote cannot be exported.</p>
   </div>
  {:else if result.customer}
   {const q=$derived(result.customer!)}
@@ -86,7 +94,7 @@
  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  label{display:grid;gap:4px;font-weight:550;min-width:0;align-content:end}
  input,button{font:inherit;min-width:0;min-height:44px;border:1px solid #bbc9c9;border-radius:8px;padding:8px;color:inherit;background:white;width:100%;box-sizing:border-box}
- input{font-size:16px}button,summary{cursor:pointer;font-weight:600}
+ input{font-size:16px;height:44px}button,summary{cursor:pointer;font-weight:600}
  button:last-child{background:#173d38;color:white;border-color:#173d38}
  p{margin:0;color:#465859}summary{padding:12px 0}details{border-block:1px solid #d6dfdf}
  details .pair{margin:10px 0}details p{padding-bottom:10px}

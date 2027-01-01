@@ -7,21 +7,17 @@ import {turns} from './pipe-edit'
 import {limit,vertical} from './site-fields'
 
 // Guide placement and its visible dots always use the length in the stepper.
-function aimed(s:Site,way:string):Site{
- return {...s,v:{...s.v,nextWay:way}}
-}
 export function addGuide(doc:StudyDoc,s:Site,way:string){
  if(vertical(way)||!turns(s).some(t=>t.way===way))throw Error('Select an available path.')
- return place(doc,append(aimed(s,way)))
+ return place(doc,append(s,false,way))
 }
 // Resolve measured paths only when the drawing changes, never during orbit.
 export function routes(doc:StudyDoc,s:Site,chosen:boolean){
  if(!s.prior||s.v.station!=='Run'||s.v.legCount>=limit)return
  const paths=turns(s).filter(t=>!vertical(t.way)).map(({way,name})=>{
-  const option=aimed(s,way)
-  const preview=previewTurn(doc,option,true)!
+  const preview=previewTurn(doc,s,true,way)!
   return {way,label:name.replace(' 90°',''),selected:chosen&&way===s.v.nextWay,
-   blocked:!!preview.problem,end:advance(s.end,way,option.v.nextLength)}
+   blocked:!!preview.problem,end:advance(s.end,way,s.v.nextLength)}
  })
  return {origin:s.end,paths}
 }

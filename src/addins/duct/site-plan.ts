@@ -1,3 +1,5 @@
+import {networkPrice,stock} from './network-price'
+import {outletsFor,spanSize} from './network'
 import type {StudyDoc,Report} from '../../sdk/studies'
 import type {Changes} from '../../sdk/studio'
 import type {XYZ} from '../../sdk/contracts'
@@ -36,12 +38,20 @@ function obstacles(doc:StudyDoc,v:V){
   const cut=cutout(plan)
   if(cut)objects.push(box('Room cut',cut.center[0],cut.center[2],cut.size[0],cut.size[2],0,v.height))
  }
+ addFixtures(v,objects)
+ return objects
+}
+function addFixtures(v:V,objects:Obstruction[]){
+ if(v.siteBeam==='On'){
+  const beam=box('Beam',v.beamX,v.beamZ,v.beamW,v.beamD,v.height-v.drop,v.height)
+  if(!inside(beam,v))throw Error('Keep the beam inside the room.')
+  objects.push(beam)
+ }
  if(v.column==='On'){
   const column=box('Column',v.columnX,v.columnZ,v.columnW,v.columnD,0,v.height)
   if(!inside(column,v))throw Error('Move the column inside the room.')
   objects.push(column)
  }
- return objects
 }
 function outlet(v:V,way:string,p:ReturnType<typeof crossSection>){
  const across=way==='Right'||way==='Left'
@@ -73,7 +83,7 @@ function spanData(a:XYZ,b:XYZ,i:number,v:V,objects:Obstruction[],heading:string,
  }
  const bounds=box(id,(a[0]+b[0])/2,(a[2]+b[2])/2,Math.abs(a[0]-b[0])+p.width/1000,
   Math.abs(a[2]-b[2])+p.width/1000,a[1]-p.height/2000,a[1]+p.height/2000)
- const supports=hangers({id,start:a,end:b,lengthM,massKg},{...v,level:a[1],sectionHeight:p.height},objects)
+ const supports=hangers({id,start:a,end:b,lengthM,massKg},{height:v.height,spacing:v.spacing,gap:v.gap,level:a[1],sectionHeight:p.height},objects)
  return {a,b,lengthM,id,bounds,...supports}
 }
 function verifyPath(parts:ReturnType<typeof spanData>[],objects:Obstruction[],v:V){
@@ -122,32 +132,71 @@ function siteTotal(v:V,length:number,bends:number,n:number,issues:string[],hood=
  return base===undefined?undefined:Math.round((base+extra)*100)/100
 }
 function assertClear(issues:string[]){if(issues.length)throw Error(issues[0])}
-export function drawing(doc:StudyDoc){
- const v=doc.values as V,p=crossSection(v),objects=obstacles(doc,v)
+function sectionData(a:XYZ,b:XYZ,i:number,v:V,objects:Obstruction[],heading:string,size:ReturnType<typeof spanSize>){
+ const {fromP,p,taperM}=size
+ const line=spanData(a,b,i,v,objects,heading,p)
+ if(taperM){
+  // Include both ports in the clearance envelope, even on a reduction.
+  const r=fromP.width/2000
+  for(const j of [0,1,2]){
+   const pad=j===1?fromP.height/2000:r
+   line.bounds.min[j]=Math.min(line.bounds.min[j],a[j]-pad)
+   line.bounds.max[j]=Math.max(line.bounds.max[j],a[j]+pad)
+  }
+ }
+ return {...line,...size}
+}
+function trunk(doc:StudyDoc,v:V,p:ReturnType<typeof crossSection>,objects:Obstruction[]){
  const level=v.height-(v.ceilingGap+p.height/2)/1000
  const points:XYZ[]=[[v.startX,level,(v.wallGap+p.width/2)/1000]]
- const parts:ReturnType<typeof spanData>[]=[]
- let bends=0,prior='',heading=''
+ const parts:ReturnType<typeof sectionData>[]=[]
+ let bends=0,prior='',heading='',tip=p
  for(let i=1;i<=v.legCount;i++){
-  const way=String(doc.values['way'+i]),a=points.at(-1)!,b=advance(a,way,Number(doc.values['span'+i]))
+  const way=String(doc.values['way'+i]),length=Number(doc.values['span'+i])
+  const a=points.at(-1)!,b=advance(a,way,length)
+  const size=spanSize(v,doc.values,i,tip,vertical(way),length)
   bends+=checkTurn(prior,way)
-  heading=headingAfter(prior,way,heading,p)
-  parts.push(spanData(a,b,i,v,objects,heading,p));points.push(b);prior=way
+  heading=headingAfter(prior,way,heading,tip)
+  parts.push(sectionData(a,b,i,v,objects,heading,size))
+  points.push(b);prior=way;tip=size.p
  }
- const end=points.at(-1)!,equipmentSet=equipment(v,end,heading,prior,p)
- const issues=verifyPath(parts,objects,v)
+ return {level,heading,prior,points,parts,bends,tip,end:points.at(-1)!}
+}
+function price(v:V,t:ReturnType<typeof trunk>,branches:ReturnType<typeof outletsFor>,fan:ReturnType<typeof blowerRoute>,
+ e:ReturnType<typeof equipment>,count:number,issues:string[]){
+ const drop=e?.drop??0,extra=fan?.length??0
+ const bends=t.bends+(fan?.bends??0)+Number(!!e&&t.prior!=='Down')
+ const length=round(extra+[...t.parts,...branches].reduce((n,s)=>n+s.lengthM,0)+drop)
+ const mixed=branches.length||t.parts.some(l=>l.taperM)
+ const network=mixed?networkPrice(v,t.parts,branches,extra,bends,count,drop):undefined
+ const order=fan?selection(v,t.parts[0]?.fromP??t.tip,length,bends,fan,!!network):undefined
+ return {bends,length,order,network,total:totalFor(v,network,length,bends,count,issues,e?.hood.total,order?.extra)}
+}
+function totalFor(v:V,network:ReturnType<typeof networkPrice>|undefined,length:number,bends:number,count:number,issues:string[],hood=0,extra=0){
+ if(!network)return siteTotal(v,length,bends,count,issues,hood,extra)
+ if(issues.length||network.missing.length)return
+ return (network.total+hood+Math.round(extra*100))/100
+}
+export function drawing(doc:StudyDoc){
+ const v=doc.values as V,p=crossSection(v),objects=obstacles(doc,v)
+ const t=trunk(doc,v,p,objects)
+ const equipmentSet=equipment(v,t.end,t.heading,t.prior,t.tip)
+ const issues=verifyPath(t.parts,objects,v)
  checkStation(equipmentSet,objects,v,issues)
- const supports=parts.flatMap(s=>s.supports)
- const occupied=parts.map(s=>s.bounds)
- if(equipmentSet)occupied.push(equipmentSet.shell,equipmentSet.neck)
- const fan=blowerRoute(v,p,points[0],String(doc.values.way1),objects,occupied)
+ const occupied=t.parts.map(s=>s.bounds)
+ const obstaclesForBranch=[...objects]
+ if(equipmentSet){
+  occupied.push(equipmentSet.shell,equipmentSet.neck)
+  obstaclesForBranch.push(equipmentSet.shell,equipmentSet.neck)
+  if(equipmentSet.bench)obstaclesForBranch.push(equipmentSet.bench)
+ }
+ const branches=outletsFor(v,doc.values,t.parts,obstaclesForBranch,issues)
+ const supports=[...t.parts,...branches].flatMap(s=>s.supports)
+ occupied.push(...branches.map(s=>s.bounds))
+ const fan=blowerRoute(v,p,t.points[0],String(doc.values.way1),objects,occupied)
  if(fan)assertClear(issues)
- bends+=fan?.bends??0
- const length=round((fan?.length??0)+parts.reduce((n,s)=>n+s.lengthM,0)+(equipmentSet?.drop??0))
- if(equipmentSet&&prior!=='Down')bends++
- const order=fan?selection(v,p,length,bends,fan):undefined
- const total=siteTotal(v,length,bends,supports.length,issues,equipmentSet?.hood.total,order?.extra)
- return {v,p,fan,order,level,heading,prior,objects,parts,points,end,issues,supports,length,bends,total,equipment:equipmentSet}
+ const costs=price(v,t,branches,fan,equipmentSet,supports.length,issues)
+ return {v,p,fan,...t,...costs,objects,branches,issues,supports,equipment:equipmentSet}
 }
 export type Site=ReturnType<typeof drawing>
 function direction(a:XYZ,b:XYZ){
@@ -155,18 +204,28 @@ function direction(a:XYZ,b:XYZ){
  if(a[0]!==b[0])return b[0]>a[0]?'Right':'Left'
  return b[2]>a[2]?'Front':'Back'
 }
-export function extend(s:Site,bypass=false){
- const {v,p,end,objects}=s
+function clearSize(values:Changes,n:number,changes:Changes){
+ if(values['size'+n]||values['high'+n]){
+  changes['size'+n]=0;changes['high'+n]=0
+ }
+}
+export function extend(s:Site,bypass=false,way=s.v.nextWay){
+ const {v,tip:p,end,objects}=s
  if(v.station!=='Run')throw Error('Remove end equipment before extending.')
- if(bypass&&vertical(v.nextWay))throw Error('Route around obstacles on a horizontal section.')
- const to=advance(end,v.nextWay,v.nextLength)
+ if(bypass&&vertical(way))throw Error('Route around obstacles on a horizontal section.')
+ const to=advance(end,way,v.nextLength)
  const points=bypass?planPassage({...v,from:end,to,obstacles:objects,radiusM:p.width/2000,
    halfHeightM:p.height/2000,gapM:v.gap/1000}).points:[end,to]
+ return spanChanges(s,points)
+}
+export function spanChanges(s:Site,points:XYZ[]):Changes&{legCount:number}{
+ const {v}=s
  let count=v.legCount
  const changes:Changes={}
  for(const [i,b] of points.slice(1).entries()){
   const a=points[i]
   changes['way'+(++count)]=direction(a,b)
+  clearSize(v,count,changes)
   const length=round(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))
   if(length<.1)throw Error('Leave at least 100 mm for each section.')
   changes['span'+count]=length
@@ -188,7 +247,16 @@ export function shopExample(doc:StudyDoc){
  const changes=extend(drawing({...doc,values:{...doc.values,...base}}),true)
  return place(doc,{...base,...changes,station:'Grill'})
 }
-function sheet(s:Site,length:number){return s.p.pipe?'':length*s.p.blankMm/1000}
+function sheet(p:Site['p'],length:number){return p.pipe?'':stock(p,length)}
+function schedule(s:Site,rows:Report['rows']){
+ for(const l of [...s.parts,...s.branches,...(s.fan?.spans??[])]){
+  const p='p' in l?l.p:s.p,taper='taperM' in l?l.taperM:0
+  const label='kind' in l?l.id+' · '+l.kind+' on '+l.parent:l.id
+  const name=s.network?label+' · '+p.label:label
+  rows.push([name,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,sheet(p,l.lengthM-taper),l.a[1],l.b[1]])
+  if('fromP' in l&&taper)rows.push([l.id+' transition included · '+l.fromP.label+' to '+p.label+' · '+taper+' m','','','','','','','','',''])
+ }
+}
 function totals(s:Site):Report['summary']{
  const count=s.order?s.supports.length+' / '+s.order.count:String(s.supports.length)
  return [['Centreline',s.length+' m'],['Bends',String(s.bends)],[s.order?'Supports · in / out':'Supports',count],
@@ -197,12 +265,12 @@ function totals(s:Site):Report['summary']{
 export function siteReport(doc:StudyDoc):Report{
  const s=drawing(doc)
  const rows:Report['rows']=[['Item','X m','Z m','End X m','End Z m','Length m','Supports','Sheet m²','Start height m','End height m']]
- for(const l of [...s.parts,...(s.fan?.spans??[])])rows.push([l.id,l.a[0],l.a[2],l.b[0],l.b[2],l.lengthM,l.supports.length,sheet(s,l.lengthM),l.a[1],l.b[1]])
+ schedule(s,rows)
  if(s.equipment){
-  if(s.equipment.drop)rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,sheet(s,s.equipment.drop),s.end[1],s.equipment.top])
+  if(s.equipment.drop)rows.push(['Drop',s.end[0],s.end[2],s.end[0],s.end[2],s.equipment.drop,0,sheet(s.tip,s.equipment.drop),s.end[1],s.equipment.top])
   rows.push(['Hood',s.end[0],s.end[2],'','','','',s.equipment.hood.gross,s.v.rimLevel,s.equipment.top])
  }
- const warnings=[...s.issues]
+ const warnings=[...s.issues,...(s.network?.missing??[])]
  if(s.fan){
   const [x,y,z]=s.fan.port
   rows.push(['Blower inlet',x,z,'','','','','',y,''])

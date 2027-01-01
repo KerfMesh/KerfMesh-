@@ -12,7 +12,7 @@ export const steps:Step[]=[
  ],action:'Open room tools',target:{task:site,panel:'Room'}},
  {title:'Place the first pipe',topic:'Pipe size',path:'Site drawing / Pipe',tips:[
   'Pick Round pipe for purchased tube, or Square, Rectangle or Round sheet for fabricated duct. Enter the diameter or sides in mm.',
-  'Set the first length in metres, choose the wall to head towards and tap Add pipe. The same shape and size apply to the whole route.'
+  'Set the first length in metres, choose the wall to head towards and tap Add pipe. Use Branch / size on a placed span to add a T or Y outlet or change the size.'
  ],action:'Open pipe tools',target:{task:site,panel:'Pipe'}},
  {title:'Enter your supplier’s rates',topic:'Material rates',path:'Edit dimensions & rates / Section and Rates',tips:[
   'In Section, enter the material, sheet thickness and total seam in mm. In Rates, choose Per m² or Per kg and enter your price. Check density for weight pricing.',
@@ -23,7 +23,7 @@ export const steps:Step[]=[
   'This example uses zero seam and 10% extra stock. By length prices a straight section only. Opening it keeps your own dimensions and rates.'
  ],action:'Open By length',target:{task:'By length',group:'Length'}},
  {title:'Route around obstacles',topic:'Elbows & supports',path:'Site drawing / Column and Elbow',tips:[
-  'Tap the plan to position a column. Set the next pipe length, then tap a dotted path in Plan or 3D. Left and right follow the pipe. An × marks a blocked path.',
+  'Tap the plan to position a column. Set the next pipe length, then tap a dotted path in Plan or 3D. Left and right follow the pipe. An × marks a blocked path. Use Route around obstacle to preview a detour past a column or beam.',
   'Choose Up or Down for a vertical turn, then Add. Set Max spacing in Room and check the proposed rods in Mounting schedule.'
  ],action:'Open elbow tools',target:{task:site,panel:'Elbow'}},
  {title:'Connect the exhaust hood',topic:'Hood & grill',path:'Site drawing / Hood',tips:[
@@ -36,7 +36,7 @@ export const steps:Step[]=[
  ],action:'Open canopy sheet rates',target:{task:'Hood sheets',group:'Sheet'}},
  {title:'Review the site total',topic:'Site total',path:'Site drawing / Estimate above the drawing',tips:[
   'Check centreline length, bends, supports and the sheet area for each span. Resolve drawing warnings if the total shows a dash.',
-  'Choose Quote this drawing below the plan to include placed elbows, supports and hood panels. Confirm supplier rates and fitting allowances. The grill table is excluded.'
+  'Choose Quote this drawing below the plan to include placed elbows, supports and hood panels. Enter junction and transition rates in Private costs. The grill table is excluded.'
  ],action:'Show site total',target:{task:site}},
  {title:'Prepare an itemised quote',topic:'Quote & tax',path:'Estimate / Scope and Charges',tips:[
   'Estimate is a separate worksheet. It does not copy site spans, elbows or supports. Choose By length, Pipe + sheet or No run. Enter the measured lengths and include the canopy or fitting as needed.',

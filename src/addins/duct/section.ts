@@ -28,10 +28,14 @@ export function visible(id:string,v:Changes){
 type Settings=typeof added & {diameter:number;gauge:number;seam:number;metal:number;elbowRate:number;supportRate:number}
 function sectionLabel(round:boolean,w:number,h:number){return round?'Ø'+w+' mm':w+' × '+h+' mm'}
 function sheetRate(v:Settings,kgM2:number){return v.rateBasis==='Per kg'?v.metal*kgM2:v.areaRate}
-export function crossSection(v:Settings){
+function dimensions(v:Settings,local?:{width:number;height:number}){
  const pipe=v.profile==='Round pipe',round=String(v.profile).startsWith('Round')
- const width=round?v.diameter:v.ductWidth
- const height=v.profile==='Rectangular sheet'?v.ductHeight:width
+ const width=local?.width??(round?v.diameter:v.ductWidth)
+ const height=v.profile==='Rectangular sheet'?local?.height??v.ductHeight:width
+ return {pipe,round,width,height}
+}
+export function crossSection(v:Settings,local?:{width:number;height:number}){
+ const {pipe,round,width,height}=dimensions(v,local)
  const label=sectionLabel(round,width,height)
  const areaM2=(round?Math.PI*width**2/4:width*height)/1e6
  const hydraulicM=(round?width:2*width*height/(width+height))/1000
@@ -44,15 +48,17 @@ export function crossSection(v:Settings){
  return {pipe,round,width,height,label,areaM2,hydraulicM,perimeterMm,blankMm,kgM,
   unitRate:pipe?v.pipeRate:areaRate}
 }
-export function pricing(v:Settings,profile:ReturnType<typeof crossSection>,length:number,bends:number,supports:number){
+// A network supplies its combined net stock (metres of pipe or square metres
+// of sheet). Installation still follows the full centreline, including tapers.
+export function pricing(v:Settings,profile:ReturnType<typeof crossSection>,length:number,bends:number,supports:number,netStock?:number){
  const usage:Usage[]=[],rates:Record<string,Rate>={}
  function line(sku:string,quantity:number,unit:Usage['unit'],rate:number,waste=0){
   if(!quantity)return
   usage.push({part:'Run',sku,quantity,unit})
   rates[sku]={paise:Math.round(rate*100),unit,waste}
  }
- if(profile.pipe)line('Pipe',length,'m',profile.unitRate,v.waste)
- else line('Sheet',profile.blankMm/1000*length,'m²',profile.unitRate,v.waste)
+ if(profile.pipe)line('Pipe',netStock??length,'m',profile.unitRate,v.waste)
+ else line('Sheet',netStock??profile.blankMm/1000*length,'m²',profile.unitRate,v.waste)
  line('Elbow',bends,'each',v.elbowRate)
  line('Support',supports,'each',v.supportRate)
  if(v.installRate)line('Installation',length,'m',v.installRate)

@@ -29,7 +29,7 @@ def check(pw, cpu):
         watch(CanvasRenderingContext2D.prototype,'putImageData','cpu')
     }""")
     try:
-        page.goto(ORIGIN + '/?app=kerfmesh.duct&site=join')
+        page.goto(ORIGIN + '/?app=kerfmesh.duct&site=' + os.getenv('KM_FRAME_SITE', 'join'))
         button = lambda label: page.get_by_role('button', name=label, exact=True)
         button('3D').tap()
         button('View controls').tap()

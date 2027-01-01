@@ -1,9 +1,10 @@
 <script lang="ts">
  import type {Changes} from '../../sdk/studio'
- import {catalogue,ratings,options,type Selection} from './selection'
+ import {catalogue,priceKey,options,type Selection} from './selection'
  import {spec} from './model'
  let {values,q,change}:{values:Changes;q?:Selection;change:(c:Changes)=>void}=$props()
- const price=$derived(values.fanChoice==='Supplier curve'?'supplierPrice':ratings.find(r=>r.name===values.fanChoice)?.price)
+ const price=$derived(priceKey(String(values.fanChoice)))
+ const pricingOnly=$derived(q!==undefined&&q.pa===undefined)
  const fields=spec.sections.flatMap(s=>s.fields)
  const money=(amount?:number)=>amount===undefined?'Unpriced':'₹'+amount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 </script>
@@ -16,12 +17,16 @@
  </label>
 {/snippet}
 <details>
- <summary>Blower &amp; outdoor costs <span>{price?values.fanChoice:'Compare models'}</span></summary>
- <div class="grid">
-  {@render input('flow','Required airflow')}
-  {@render input('additionalPa','Other losses')}
- </div>
- {#if q}
+ <summary>Blower &amp; outdoor costs <span>{price?values.fanChoice:pricingOnly?'Select for pricing':'Compare models'}</span></summary>
+ {#if pricingOnly}
+  <p class="warn">Pricing only. Verify network airflow and pressure with the supplier.</p>
+ {:else}
+  <div class="grid">
+   {@render input('flow','Required airflow')}
+   {@render input('additionalPa','Other losses')}
+  </div>
+ {/if}
+ {#if q?.pa!==undefined}
   <p>Estimated duty <strong>{values.flow} m³/h at {Math.ceil(q.pa)} Pa</strong></p>
   {#if q.suggested&&q.suggested.name!==values.fanChoice}
    <button onclick={()=>change({fanChoice:q!.suggested!.name})}>Use {q.suggested.name}</button>
@@ -33,21 +38,21 @@
   <select value={values.fanChoice} onchange={e=>change({fanChoice:e.currentTarget.value})}>
    {#each options as name}
     {const capacity=$derived(q?.rows.find(r=>r.name===name))}
-    <option value={name}>{name}{capacity?' · '+(capacity.available===undefined?'outside range':Math.floor(capacity.available)+' m³/h'):''}</option>
+    <option value={name}>{pricingOnly&&name==='Compare'?'Select for pricing':name}{capacity?' · '+(capacity.available===undefined?'outside range':Math.floor(capacity.available)+' m³/h'):''}</option>
    {/each}
   </select>
  </label>
- {#if values.fanChoice==='Supplier curve'}
+ {#if !pricingOnly&&values.fanChoice==='Supplier curve'}
   <div class="grid">
    {@render input('fanPa','Shutoff pressure')}
    {@render input('free','Free airflow')}
   </div>
   <small>Two-point approximation. Replace example values with supplier data.</small>
- {:else}
+ {:else if !pricingOnly}
   <small><a href={catalogue} target="_blank" rel="noreferrer">S&amp;P STXD reference</a> · Next published pressure step. Verify duty, mounting and grease service with the supplier.</small>
  {/if}
  {#if price}
-  {#if q}
+  {#if q&&!pricingOnly}
   <p class={{warn:!q.meets}}>{q.check}</p>{/if}
   {@render input(price,'Blower price')}
  {/if}

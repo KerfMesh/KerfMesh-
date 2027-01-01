@@ -1,3 +1,5 @@
+import {networkDefaults,networkSections,networkVisible} from './network'
+export {networkDefaults} from './network'
 import {selectionFields,selectionDefaults,ratings} from './selection'
 import {routeDefaults,blowerDefaults,blowerFields,indoorDefaults,siteDefaults,siteSections,siteVisible} from './site-fields'
 import {siteReport} from './site-plan'
@@ -30,10 +32,11 @@ const v8={...v2,...extras}
 export const quoteDefaults={quoteBusiness:'KerfMesh',marginPct:0}
 const quoteFields=section('Quote',['marginPct','Gross margin','%',0,95])
 quoteFields.fields.unshift({id:'quoteBusiness',label:'Business name',target:'study',path:['Quote'],type:'text',unit:''})
-const defaults={...v8,...quoteDefaults}
+const v9={...v8,...quoteDefaults}
+const defaults={...v9,...networkDefaults}
 const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
 export type V=typeof defaults
-const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,blowerFields,selectionFields,...jobSections,quoteFields,
+const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,blowerFields,selectionFields,...jobSections,quoteFields,...networkSections,
  section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...transitionFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
@@ -109,7 +112,8 @@ function quoteField(id:string,task:Changes[string]){
  if(quoting&&['fabrication','freight','taxPct'].includes(id))return true
 }
 function display(id:string,v:Changes){
- return quoteField(id,v.task)??modeVisible(id,v)
+ if(v.task==='Site drawing'&&['beamX','beamZ','beamW','beamD','drop'].includes(id))return v.siteBeam==='On'
+ return networkVisible(id,v)??quoteField(id,v.task)??modeVisible(id,v)
 }
 function modeVisible(id:string,v:Changes){
  const active=v.task==='Site drawing'&&v.blower!=='Off'
@@ -161,7 +165,7 @@ function calculate(d:StudyDoc):Report{
     r.profile.pipe?'':s.sheetM2,s.massKg,s.supports.length,r.supportsClear?'Candidate':'Blocked'])]}
 }
 function migrate(values:Changes,from:number){
- const prior=[legacy,v2,v3,v4,v5,v6,v7,v8][from-1]
+ const prior=[legacy,v2,v3,v4,v5,v6,v7,v8,v9][from-1]
  const keys=Object.keys(prior)
  if(!values||Object.keys(values).length!==keys.length||!keys.every(k=>Object.hasOwn(values,k)))throw Error('Invalid legacy duct study.')
  const tasks=['Duct run','Hood sheets','By length']
@@ -169,9 +173,9 @@ function migrate(values:Changes,from:number){
  if(from>=6)tasks.push('Site drawing')
  if(from>=5)tasks.push('Estimate')
  if(from>=3&&!tasks.includes(String(values.task)))throw Error('Invalid legacy mode.')
- return {...added,...extras,...blowerDefaults,...quoteDefaults,...values}
+ return {...added,...extras,...blowerDefaults,...quoteDefaults,...networkDefaults,...values}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:9,
+export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:10,
  select(id,value,values){
   return transitionKeys.has(id)?choose(id,value,values):selectSize(id,value,values)
  },
