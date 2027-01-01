@@ -4,6 +4,8 @@ export type Part = {
   id: string
   name: string
   positions: Float32Array
+  /** Optional source playback metadata, attached only to the first part. */
+  animation?: import('./clip-data').ClipData
   /** Import-only hint. The base is a sibling's world stream in this document. */
   repeat?: { base: Float32Array; offset: [number,number,number] }
   /** Reduced base triangles for temporary CPU navigation only. */

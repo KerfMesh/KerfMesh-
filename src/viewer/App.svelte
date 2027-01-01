@@ -2,6 +2,7 @@
   import CapDetails from "./CapReport.svelte"
   import { propertiesBinding } from './registered'
   import { onMount, untrack } from 'svelte'
+  import { penExample } from './pen-demo'
   import { viseFile, viseFiles } from './vise'
   import AssemblyProgress from './AssemblyProgress.svelte'
   import DimensionBook from './DimensionBook.svelte'
@@ -52,7 +53,7 @@
   let properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
   let saveDialog: ReturnType<typeof SaveProject>
-  let source = $state.raw<File>()
+  let source = $state.raw<File>(), showcase = $state(false)
   let sourceScale = $state(1)
   let sourceColors = $state(true)
   let companions = $state.raw<File[]>([])
@@ -205,17 +206,14 @@
     id = ''
     sync()
   }
-
   function tryAssembly(triangles:100000|1000000) {
     const {file,files}=assemblyFixture(triangles)
     void open(file,1,'mesh',files)
   }
-
   function tryMaterials() {
     const {file,files} = conveyorFiles(true,true)
     void open(file,1,'mesh',files)
   }
-
   const available = () => navigation.active && ready && !busy && !pending
   const commands = viewerCommands({
     studio:untrack(()=>navigation.studio),available, document: () => doc, selected: () => id,
@@ -242,7 +240,6 @@
       if (action !== 'hide') fit()
     },
   })
-
   function toggleVisibility(partId: string) {
     const hidden = new Set(doc.hidden)
     if (!hidden.delete(partId)) hidden.add(partId)
@@ -278,6 +275,18 @@
     cutting = !cutting
     updateCut()
   }
+  function launchExample(example:string,params:URLSearchParams) {
+    if (example === 'gears') void tryGears()
+    if (example === 'review') void tryReview()
+    if (example === 'assembly') tryAssembly(params.get('detail')==='high' ? 1000000 : 100000)
+    if (example === 'materials') tryMaterials()
+    if (example === 'stitching-pen') void open(undefined,1,'pen')
+    if (example === 'gltf' || example === 'mtl') {
+      const {file,files} = example === 'gltf' ? conveyorFiles(true) : viseFiles()
+      void open(file,example === 'gltf' ? 1 : .001,'mesh',files)
+    }
+    if (example === 'vise') void open(viseFile(),0.001)
+  }
   onMount(() => {
     session.subscribe(({ type, snapshot }) => {
       doc = snapshot
@@ -302,23 +311,8 @@
       if (!example && params.get('guide')==='formats') void guide.show()
       const style = params.get('display')
       if (!example && (style==='edges' || style==='wireframe' || style==='hlr' || style==='hlv')) void setDisplay(style)
-      if (!example && params.get('section')==='cross') {
-        fill='cross'
-        toggleCut()
-      }
-      if (example === 'gears') void tryGears()
-      if (example === 'review') void tryReview()
-      if (example === 'assembly') tryAssembly(params.get('detail')==='high' ? 1000000 : 100000)
-      if (example === 'materials') tryMaterials()
-      if (example === 'gltf') {
-        const {file,files} = conveyorFiles(true)
-        void open(file,1,'mesh',files)
-      }
-      if (example === 'mtl') {
-        const {file,files} = viseFiles()
-        void open(file,.001,'mesh',files)
-      }
-      if (example === 'vise') void open(viseFile(),0.001)
+      if (!example && params.get('section')==='cross') { fill='cross'; toggleCut() }
+      if (example) launchExample(example,params)
     } catch {
       error = 'Cannot start the 3D viewport. Try a browser with WebGL 2 or Canvas 2D.'
     }
@@ -390,7 +384,7 @@
     if (preview) finishMotion('cancel')
     return open(undefined, 1, 'gears')
   }
-  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' = 'mesh',
+  async function open(file?: File, scale = 1, kind: 'mesh' | 'step' | 'project' | 'gears' | 'pen' = 'mesh',
       files?:File[], sampleFiles?:File[]) {
     const startedAtMs=performance.now()
     selection++
@@ -413,6 +407,7 @@
     error = ''
     try {
       const loaded = await session.replace(async signal => {
+        if (kind === 'pen') candidateFile = await penExample(signal)
         const archive = kind === 'gears' ? await gearProject() : kind === 'project' ? file : undefined
         const project = archive && await openProject(archive, signal)
         if (project) {
@@ -459,6 +454,7 @@
         else viewer.load(parts, candidate,startedAtMs)
         projectRows=nextRows
         study = nextStudy
+        showcase = kind === 'pen'
         source = candidateFile
         companions = files ?? []
         sourceScale = scale
@@ -634,6 +630,11 @@
     {/if}
     <article class={{ grid, demo, wireframe:display==='wireframe' || display==='hlr' || display==='hlv', inspecting: measuring || cutting }}>
       <canvas class={{ measuring }} aria-label="3D model viewport" bind:this={canvas}></canvas>
+      {#if doc.parts[0]?.animation}
+        {#key doc.generation}{#await import('./ClipPreview.svelte') then module}
+          <module.default {doc} {showcase} {createViewer} {dark} {navigation} data={doc.parts[0].animation} />
+        {:catch}<div role="alert">Unable to load animation tools.</div>{/await}{/key}
+      {/if}
       {#if reduced}<span class="navigation-preview">Navigation preview</span>{/if}
       {#if previewWarning}<div class="preview-warning" role="alert">{previewWarning}</div>{/if}
       {#if preview}

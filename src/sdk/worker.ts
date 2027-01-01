@@ -19,8 +19,21 @@ self.onmessage = async ({ data }: MessageEvent<{file:File;scale:number;companion
       if (part.appearance?.surface?.map) buffers.add(part.appearance.surface.map.image.data.buffer)
       if (part.appearance?.map) buffers.add(part.appearance.map.image.data.buffer)
     }
+    transferClips(parts[0]?.animation,buffers)
     self.postMessage({ parts }, { transfer: [...buffers] })
   } catch (e) {
     self.postMessage({ missing: e instanceof MissingCompanions ? e.names : undefined, error: e instanceof Error ? e.message : 'Import failed' })
+  }
+}
+
+function transferClips(data:import('./clip-data').ClipData|undefined,buffers:Set<Transferable>) {
+  if (!data) return
+  for (const clip of data.clips) for (const channel of clip.channels) {
+    buffers.add(channel.times.buffer)
+    buffers.add(channel.values.buffer)
+  }
+  for (const binding of data.bindings) {
+    if (binding.indices) buffers.add(binding.indices.buffer)
+    for (const delta of binding.deltas ?? []) buffers.add(delta.buffer)
   }
 }

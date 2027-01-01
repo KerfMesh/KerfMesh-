@@ -87,3 +87,10 @@ test('size and selection limits reject unusable sources and keep OBJ geometry-on
   await blocked([file('empty.stp','')],/empty/)
   await assert.rejects(planImport([],true),/Choose a model/)
 })
+
+test('the guide describes motion and keeps Blender conversion local and explicit',async()=>{
+  assert.match(formatFor('moving.glb')!.guidance,/node animation/)
+  assert.match(formatFor('shape.gltf')!.guidance,/position morphs/)
+  assert.equal(formatFor('design.blend')!.route,'convert')
+  await blocked([file('design.blend')],/to_glb\.py/)
+})

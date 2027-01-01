@@ -1,3 +1,4 @@
+import { applyClipFrame } from './clip-display'
 import { meshCenter, poseMesh, projectGuide, applyPoses } from './joint-display'
 import type { XYZ } from './contracts'
 import * as T from 'three'
@@ -277,6 +278,7 @@ export function createViewer(
       if (!mesh) throw Error('Unknown occurrence')
       return meshCenter(mesh).toArray()
     },
+    presentClip(frame) { applyClipFrame(meshes,frame,!!context); draw() },
     motion(poses, project, witness) {
       rest()
       if(poses.length)applyPoses(poses,byId??=new Map(meshes.map(m=>[m.name,m])),moving)

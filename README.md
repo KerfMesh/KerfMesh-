@@ -573,12 +573,34 @@ provide 19 parts. Check the 480 mm rail, hide one roller and choose
 **Save project as**. The resulting `.km` contains the original JSON and
 both buffers. Reopen it directly to restore visibility on a current build.
 
-The Viewer reads the default scene of static glTF 2.0 in metres. It accepts
+The Viewer reads the default scene of glTF 2.0 in metres. It accepts
 dense floating-point positions, optional unsigned indices and triangle
 lists. Limits are 25 MiB combined, 64 companion files, 500 parts and one
 million triangles after expanding repeated placements. Use uncompressed
-geometry without required extensions, skins, animations or morph targets.
+geometry without required extensions, skins or sparse accessors.
 Treat a saved project as containing every selected source file.
+
+## Preview an imported animation
+
+[Try the stitching pen](https://kerfmesh.com/?demo=stitching-pen) for a
+10-second thread handoff and reload cycle. Only this link requests the
+4.4 MB example. It loops in Detail view. Tap **Play** if your device
+prefers reduced motion. The model shows the proposed sequence, with no
+physical validation of thread grip or tension.
+
+Open an animated GLB or select a glTF file with its local companions. The
+Viewer opens the first clip paused. Press **Play**, turn on **Loop** for
+repeated cycles or drag the time slider. **Detail** focuses on flexible
+parts when the file includes shape changes. **Full model** fits the assembly.
+**Close** returns to inspection at the original rest geometry. Hide parts in
+the tree and reopen **Animation** to study the remaining mechanism.
+
+The [SDK](src/sdk/SPEC.md#imported-motion) plays authored translations,
+rotations, scales and position morphs. The preview does not calculate
+contact, thread tension or material strength. Saving a mesh project keeps
+the original source tracks. Playback time and camera are temporary.
+For trusted Blender sources, use the [local export tool](tools/blender/README.md)
+to bake supported shapes and transforms into a GLB first.
 
 ## Inspect imported colors and textures
 
@@ -1066,7 +1088,7 @@ After the build, generate the sample with `node --import tsx examples/export.ts`
 
 ## Scope
 
-This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. GLB support is limited to basic static triangle meshes in a single binary, without animation, skins or required extensions. The worker flattens transforms and preserves supported base colors and textures. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Full material effects, persistent identity across imports and CAD topology are outside this preview. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
+This is a public technical preview. Open trusted files up to 25 MiB. GLB imports are capped at 500 mesh groups and 1,000,000 triangles after expansion. Use a self-contained binary with triangle meshes and optional node or shape animation. Skins and required extensions remain unsupported. The worker flattens rest transforms for inspection and preserves supported base colors and textures. Names and triangle geometry are useful for inspection. The viewer keeps mesh parent paths for navigation. Full material effects, persistent identity across imports and CAD topology are outside this preview. STL is a single part. No automatic project saving. Large inputs can exhaust memory even below the limit. The sample is illustrative and is not a mechanically validated design.
 
 The project uses one Vite package with independent materials, physics and project libraries under `src/lib`. Svelte owns the shell. The SDK owns visibility history, worker import and the Three.js adapter. Rendering is on demand on the main thread. See ROADMAP.md for the next engineering gates.
 

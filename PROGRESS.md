@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Imported glTF and GLB animation · 1 January 2027
+
+- [E5 and E3](src/sdk/SPEC.md#imported-motion) extend the worker, SDK and Viewer to preserve node motion and animated positions. A separate, demand-loaded preview keeps measurements at rest. No new runtime dependency. The [Blender converter](tools/blender/README.md) runs outside the browser.
+- [Import](tests/clip-import.test.ts), [sampling](tests/clip-player.test.ts) and [browser](tests/clip_browser.py) checks cover clips, shape changes, bounded decoding, archiving, controls and renderer isolation. Chromium checks use desktop WebGL and mobile-size CPU rendering. Physical phone performance and real mechanism behaviour remain unverified.
+- [Stitching pen](https://kerfmesh.com/?demo=stitching-pen) loads the original GLB example on request. The [mobile check](tests/stitching_pen.py) covers automatic looping in Detail, reduced motion, scrubbing, fitting and returning to the sample.
+
 ### Duct Planner 0.20.0 · 1 January 2027
 
 - P1 items 9–11 in the [20-feature roadmap](src/addins/duct/ROADMAP.md). [Try the three-hood example](https://kerfmesh.com/?app=kerfmesh.duct&site=air). Hoods & air connects canopy drops, combines named outlet flows, previews stock sizes with locks and checks friction and fitting losses on each fan path. Quotes include all hoods and drops. Shared sections contribute once per path. Missing required coefficients block the critical result and pressure CSV.

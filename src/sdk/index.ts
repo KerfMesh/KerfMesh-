@@ -20,3 +20,6 @@ export {DocumentService,type DocumentAdapter,type DocumentView} from './document
 export {Contributions,type Tool as ExtensionTool,type PanelContribution} from './extensions'
 export {sheetAdapter,billOfMaterials,projectPoint,type Sheet,type SheetViewport} from './sheet'
 export {Placement} from './placement'
+export type { ClipData, SourceClip } from './clip-data'
+export type { ClipPose } from './clip-player'
+export const loadClipPlayer = () => import('./clip-player')

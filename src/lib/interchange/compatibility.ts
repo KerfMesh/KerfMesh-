@@ -13,7 +13,7 @@ export interface FormatInfo {
 }
 
 const external = 'No native reader. Resolve linked parts in the source application, then export one STEP assembly or use a licensed translator outside KerfMesh. No upload is enabled. Confirm the files and destination before translation. Check units, placement and part count after conversion.'
-const neutral = 'No direct reader. Request a STEP export for CAD inspection or a static GLB for visual review. Mesh exports lose native CAD faces.'
+const neutral = 'No direct reader. Request a STEP export for CAD inspection or a GLB for visual review. Mesh exports lose native CAD faces.'
 const drawing = 'No drawing reader in 3D Viewer. Request the original 3D model exported as STEP. A drawing alone cannot restore solid geometry.'
 const formats:FormatInfo[] = [
   {label:'KerfMesh project v1–3',extensions:['km','kerfmesh'],route:'project',
@@ -24,12 +24,14 @@ const formats:FormatInfo[] = [
     label:label+(['glb','gltf'].includes(extension)?' 2.0':''),
     extensions:[extension],route:'local' as const,
     guidance:{
-      gltf:'Static scene in metres. Select the .gltf with its referenced buffers and PNG or JPEG images. Skip animation, skins and required extensions.',
-      glb:'Static, uncompressed mesh in metres. Embed all buffers and images in one binary file. External links are blocked.',
+      gltf:'Select the .gltf with local buffers and PNG or JPEG images. Supports node animation and position morphs in metres. Omit skins, sparse data and required extensions.',
+      glb:'Embed uncompressed geometry and images in one file. Supports node animation and position morphs in metres. External links and skins are blocked.',
       obj:'Choose the original units. Include referenced MTL files and PNG or JPEG textures, or use Geometry only to skip materials.',
       stl:'Choose the original units. Binary or ASCII triangle mesh. Assembly structure, textures and CAD faces are unavailable.',
     }[extension],
   })),
+  {label:'Blender',extensions:['blend'],route:'convert',
+    guidance:'Convert trusted .blend files locally in Blender. Use tools/blender/to_glb.py to bake fixed-topology shapes and motion, then open the exported GLB here.'},
   {label:'SOLIDWORKS',extensions:['sldasm','sldprt'],route:'convert',guidance:external},
   {label:'Inventor',extensions:['iam','ipt'],route:'convert',guidance:external},
   {label:'CATIA',extensions:['catproduct','catpart'],route:'convert',guidance:external},
@@ -116,7 +118,7 @@ export async function planImport(files:readonly File[],stepAvailable:boolean):Pr
     if (head.byteLength<12 || head.getUint32(0,true)!==0x46546c67)
       return blocked('Invalid GLB header. Verify the original file or export a new binary GLB 2.0.')
     if (head.getUint32(4,true)!==2)
-      return blocked('Unsupported GLB version '+head.getUint32(4,true)+'. Export a static GLB 2.0.')
+      return blocked('Unsupported GLB version '+head.getUint32(4,true)+'. Export a GLB 2.0.')
     if (head.getUint32(8,true)!==file.size)
       return blocked('GLB length mismatch. Download the full file again or re-export it.')
   }

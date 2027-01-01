@@ -26,27 +26,32 @@ const stl: Importer = async (bytes, name, scale) => {
     },
   ]
 }
-const glb: Importer = async (bytes,_name,_scale,_files,progress) => {
+function header(bytes:ArrayBuffer,scale:number) {
+  if (scale !== 1) throw Error('GLB uses metres')
+  if (bytes.byteLength > 25*1024*1024) throw Error('GLB exceeds 25 MiB')
   const h = new DataView(bytes)
   if (bytes.byteLength < 20 || h.getUint32(0, true) !== 0x46546c67 || h.getUint32(4, true) !== 2) throw Error('Expected GLB 2.0')
   const size = h.getUint32(12, true)
   if (h.getUint32(8, true) !== bytes.byteLength || h.getUint32(16, true) !== 0x4e4f534a ||
       size > bytes.byteLength - 20) throw Error('Incomplete or invalid GLB file')
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)))
+  const json = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes,20,size)))
+  return {json,h,size}
+}
+const glb: Importer = async (bytes,_name,scale,_files,progress) => {
+  const {json,h,size}=header(bytes,scale)
   if (
     json.skins?.length ||
-    json.animations?.length ||
     json.extensionsRequired?.length ||
-    json.buffers?.some((b: { uri?: string }) => b.uri)
+    json.buffers?.some((b: { uri?: string }) => b.uri!==undefined)
   )
-    throw Error('Use a static uncompressed GLB without links')
-  if (json.images?.length) {
+    throw Error('Use an uncompressed GLB without skins, required extensions or links')
+  if (json.images?.length || json.animations!==undefined) {
     const start = 20+size
     const length = json.buffers?.[0]?.byteLength
-    if (bytes.byteLength > 25*1024*1024 || json.buffers?.length !== 1 || !Number.isSafeInteger(length) || length <= 0 ||
+    if (json.buffers?.length !== 1 || !Number.isSafeInteger(length) || length <= 0 ||
         start+8 > bytes.byteLength || h.getUint32(start+4,true) !== 0x004e4942 ||
         h.getUint32(start,true) !== bytes.byteLength-start-8 || Math.ceil(length/4)*4 !== bytes.byteLength-start-8 ||
-        json.images.some((image:{uri?:string})=>image.uri !== undefined))
+        json.images?.some((image:{uri?:string})=>image.uri !== undefined))
       throw Error('Use a GLB with one embedded binary chunk and embedded image views')
     return readScene(json,[],bytes.slice(start+8,start+8+length),undefined,progress)
   }

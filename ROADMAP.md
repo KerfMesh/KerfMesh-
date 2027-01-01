@@ -8,6 +8,8 @@
 - [ ] Verify microphone dictation, AR hits and camera recovery on physical phones. Add independent riser offsets and selectable equipment ports.
 - [x] v127 · Guide new Duct Planner users from measurements and routing through supplier rates, sheet quantities, canopy costs, estimates and export.
 
+- [x] E5 / E3 · [Preview glTF and GLB animation](src/viewer/SPEC.md#imported-animation-preview) with hierarchical transforms and position morphs. Bake supported Blender motion with the [offline converter](tools/blender/README.md).
+
 ## Pilot maturity · v125
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.

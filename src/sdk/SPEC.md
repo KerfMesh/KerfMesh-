@@ -1,4 +1,4 @@
-The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. GLB supports static, self-contained geometry and embedded base color textures.
+The viewer consumes createViewer(canvas, pick) and Document commands. Geometry exists in metres. Part IDs are unique within a document. A new load replaces history only on success. Visibility commands never mutate mesh buffers. Renderer owns GPU resources. Each E5 Importer maps bytes to a Part array in a disposable worker. Files stay local. GLB supports self-contained geometry, embedded base color textures and imported motion.
 
 The optional orientation callback emits projected cube faces. The renderer uses WebGL 2 when available and a Canvas 2D software depth buffer otherwise. Both paths use the same orthographic camera, orbit controls, ray picking and scene geometry. The software rendering path assumes unindexed triangle meshes with optional base color textures and caps the render target at approximately 1.5 million pixels.
 
@@ -72,6 +72,30 @@ and JPEG payloads for portability. IO-04 adds base color display. Keep the
 most 32 KiB additional standalone HTML over 1,158,967 bytes. No dependency
 changes. Verify multiple buffers, independent placements, recovery,
 archive corruption, bounds and existing GLB/OBJ behavior.
+
+## Imported motion
+
+Read self-contained GLB or local companion glTF 2.0 in the same mesh worker.
+Retain the scene hierarchy, world transforms at rest, indexed position deltas
+and source clips on the first part. Transfer the typed buffers once. Reject
+unknown targets, ambiguous or unsupported channels, out-of-scene nodes,
+non-finite keys, non-invertible rest poses and invalid time sequences.
+Enforce 32 clips, 4,096 channels, 1.5 million combined time and value
+components, 128 position targets per primitive, 2 million source target vectors
+and 12 million expanded corner-target pairs per file. The normal mesh
+and byte limits also apply. No skinning, sparse accessors, scripts, linked
+GLB files or required extensions.
+
+Load playback through `loadClipPlayer()` from the SDK. Supply imported parts
+and their animation to `createClipPlayer`, then load the returned parts in
+a dedicated renderer. `sample(index, seconds)` returns a borrowed frame
+for `presentClip`. Sampling reuses scratch space. Evaluate parent transforms
+first, apply morph changes relative to their rest weights and regenerate
+triangle shading from positions. Support STEP, LINEAR with quaternion
+slerp, and CUBICSPLINE with time-scaled tangents and normalized rotations.
+Playback does not modify inspection positions, picks or saved dimensions.
+See the [decoder checks](../../tests/clip-import.test.ts) and
+[player checks](../../tests/clip-player.test.ts).
 
 ## IO-04 / E5, E3 · Source appearance
 

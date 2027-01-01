@@ -177,7 +177,7 @@
         </div>
       {:else}
         <h3>No matching format</h3>
-        <p>Check the file extension or request a STEP or static GLB export from the designer.</p>
+        <p>Check the file extension or request a STEP or GLB export from the designer.</p>
         <button onclick={()=>show()}>Show all formats</button>
       {/each}
     {/if}

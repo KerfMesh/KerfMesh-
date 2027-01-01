@@ -1,11 +1,11 @@
+import { accessor, at, nat, type View, type Accessor } from './gltf-accessor'
+import { clipImport, type ClipDefinition, type Morph } from './clip-import'
 import { progressStream, type MeshReadOptions } from './import-progress'
 import { imageReader, wrapping, type Appearance, type BaseMap, type Decode } from './texture'
 import { Color, Matrix4, Quaternion, Vector3 } from 'three'
 import { checkSelection, resources, type Companion } from '../lib/interchange/companions'
 import type { Group, Importer, Part } from './document'
 
-interface View { buffer:number; byteOffset?:number; byteLength:number; byteStride?:number }
-interface Accessor { bufferView:number; byteOffset?:number; type:string; componentType:number; count:number; sparse?:unknown; normalized?:boolean }
 interface MapInfo {index:number;texCoord?:number;extensions?:{KHR_texture_transform?:unknown}}
 interface Material {
   alphaMode?:'OPAQUE'|'MASK'|'BLEND'
@@ -19,9 +19,9 @@ interface Material {
     roughnessFactor?:number
   }
 }
-interface Primitive { attributes:{POSITION:number;[key:string]:number}; material?:number; indices?:number; mode?:number; targets?:unknown[] }
+interface Primitive { attributes:{POSITION:number;[key:string]:number}; material?:number; indices?:number; mode?:number; targets?:Morph[] }
 interface NodeDef {
-  name?:string; children?:number[]; mesh?:number
+  name?:string; children?:number[]; mesh?:number; weights?:number[]; skin?:number
   translation?:number[]; rotation?:number[]; scale?:number[]; matrix?:number[]
   extensions?:{ EXT_mesh_gpu_instancing?:unknown }
 }
@@ -30,15 +30,10 @@ interface Model {
   textures?: {source:number; sampler?:number}[]
   samplers?: {wrapS?:number; wrapT?:number}[]
   asset:{version:string}; scene?:number; scenes:{nodes:number[]}[]; nodes:NodeDef[]
-  meshes:{name?:string;primitives:Primitive[]}[]
+  meshes:{name?:string;primitives:Primitive[];weights?:number[]}[]
   buffers:{uri:string;byteLength:number}[]; bufferViews:View[]; accessors:Accessor[]
   images?:{uri?:string;bufferView?:number;mimeType?:string}[]
-  animations?:unknown[]; skins?:unknown[]; extensionsRequired?:unknown[]
-}
-function nat(n:number) { return Number.isSafeInteger(n) && n >= 0 }
-function at<T>(items:T[], index:number) {
-  if (!nat(index) || index >= items.length || !items[index]) throw Error('Invalid glTF reference')
-  return items[index]
+  animations?:ClipDefinition[]; skins?:unknown[]; extensionsRequired?:unknown[]
 }
 function tuple(value:number[], n:number) {
   if (!Array.isArray(value) || value.length !== n || !value.every(Number.isFinite)) throw Error('Invalid node transform')
@@ -92,26 +87,6 @@ function resolveViews(model:Model, files:readonly Companion[], binary?:ArrayBuff
   return { views, imageViews }
 }
 
-function accessor(model:Model, views:DataView[], index:number, kind:'position'|'index'|'uv') {
-  const a = at(model.accessors,index)
-  const view = at(views,a.bufferView)
-  const size = a.componentType === 5121 ? 1 : a.componentType === 5123 ? 2 : a.componentType === 5125 ? 4 : 0
-  const float = a.componentType === 5126 && !a.normalized
-  const valid = kind === 'position' ? a.type === 'VEC3' && float :
-    kind === 'index' ? a.type === 'SCALAR' && size && !a.normalized :
-    a.type === 'VEC2' && (float || ((size === 1 || size === 2) && a.normalized === true))
-  if (!valid || a.sparse) throw Error('Unsupported glTF ' + kind + ' accessor')
-  const component = float ? 4 : size
-  const step = kind === 'position' ? 12 : kind === 'index' ? size : 2*component
-  const stride = model.bufferViews[a.bufferView].byteStride ?? step
-  const start = a.byteOffset ?? 0
-  const alignment = component
-  if (!nat(start) || start%alignment || view.byteOffset%alignment || !nat(a.count) || !a.count ||
-      stride < step || (kind === 'index' && stride !== step) || start + (a.count-1)*stride + step > view.byteLength)
-    throw Error('Invalid glTF accessor range or alignment')
-  return {view,start,stride,count:a.count,component}
-}
-
 function coordinate(view:DataView, offset:number, size:number) {
   return size === 4 ? view.getFloat32(offset,true) : size === 2 ? view.getUint16(offset,true)/65535 : view.getUint8(offset)/255
 }
@@ -120,7 +95,8 @@ interface Binding { appearance?:Appearance; channel?:number; surfaceChannel?:num
 
 function triangles(model:Model, views:DataView[], primitive:Primitive, world:Matrix4, budget:number,
     {channel,surfaceChannel}:Binding) {
-  if ((primitive.mode ?? 4) !== 4 || primitive.targets?.length) throw Error('Export static triangle primitives without morph targets')
+  if ((primitive.mode ?? 4) !== 4) throw Error('Export glTF triangle primitives')
+  if (primitive.targets!==undefined && !Array.isArray(primitive.targets)) throw Error('Invalid morph targets')
   const p = accessor(model,views,primitive.attributes.POSITION,'position')
   const ix = primitive.indices === undefined ? undefined : accessor(model,views,primitive.indices,'index')
   const n = ix?.count ?? p.count
@@ -141,6 +117,7 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
   const result = new Float32Array(n*3)
   const v = new Vector3()
   const mirror = world.determinant() < 0
+  const indices = primitive.targets?.length && (ix || mirror) ? new Uint32Array(n) : undefined
   for (let i=0;i<n;i++) {
     let index = i
     if (ix) {
@@ -151,6 +128,7 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
     const b = p.start + index*p.stride
     v.set(p.view.getFloat32(b,true),p.view.getFloat32(b+4,true),p.view.getFloat32(b+8,true)).applyMatrix4(world)
     const corner = mirror ? i + 2 - 2*(i%3) : i
+    if (indices) indices[corner]=index
     v.toArray(result,3*corner)
     for (let j=0;j<streams.length;j++) {
       const {tex,uv} = streams[j]
@@ -162,7 +140,7 @@ function triangles(model:Model, views:DataView[], primitive:Primitive, world:Mat
   // Validate after Float32 storage, where a finite transform can overflow.
   for (let i=0;i<result.length;i++) if (!Number.isFinite(result[i])) throw Error('Non-finite glTF geometry')
   if (streams.some(s=>!s.uv.every(Number.isFinite))) throw Error('Non-finite glTF texture coordinates')
-  return {positions:result,uv,surfaceUV}
+  return {positions:result,uv,surfaceUV,count:p.count,indices}
 }
 
 function label(value:unknown, fallback:string) {
@@ -278,51 +256,57 @@ export const gltf:Importer = async (bytes,name,scale,files=[],progress) => {
 }
 
 export async function readScene(model:Model,files:readonly Companion[],binary?:ArrayBuffer,decode?:Decode,progress?:MeshReadOptions['progress']) {
-  if (model?.asset?.version !== '2.0' || model.animations?.length || model.skins?.length || model.extensionsRequired?.length)
-    throw Error('Use static glTF 2.0 without skins, animation or required extensions')
+  if (model?.asset?.version !== '2.0' || model.skins?.length || model.extensionsRequired?.length)
+    throw Error('Use glTF 2.0 without skins or required extensions')
   for (const list of [model.scenes,model.nodes,model.meshes,model.buffers,model.bufferViews,model.accessors])
     if (!Array.isArray(list) || !list.length || list.length > 65536) throw Error('Missing or oversized glTF table')
   if (model.buffers.length > 256 || !Array.isArray(model.images ?? []) || (model.images?.length ?? 0) > 256)
     throw Error('Invalid or excessive glTF resources')
   const {views,imageViews} = resolveViews(model,files,binary)
+  const clips = clipImport(model.animations,(id,kind)=>accessor(model,views,id,kind))
   const colors = appearances(model,imageViews,decode)
   const seen = new Set<number>()
   const parts:Part[] = []
   const stream=progressStream(progress)
   const match=repeatedPrimitives()
   let remaining = 3_000_000
-  function visit(index:number, parent:Matrix4, groups:Group[]) {
+  function visit(index:number, parent:Matrix4, groups:Group[],parentIndex=-1) {
     const node = at(model.nodes,index)
     if (groups.length >= 64 || seen.has(index) || seen.size >= 10000) throw Error('Repeated, cyclic or oversized glTF node tree')
+    if (node.skin!==undefined) throw Error('Skinned glTF meshes are unsupported')
     if (node.extensions?.EXT_mesh_gpu_instancing) throw Error('Expand GPU instances before export')
     seen.add(index)
     const world = local(node).premultiply(parent)
     if (!world.elements.every(Number.isFinite)) throw Error('Invalid glTF world transform')
     const group = { id:'g'+index,name:label(node.name,'Group '+(index+1)) }
-    if (node.mesh !== undefined) {
-      const mesh = at(model.meshes,node.mesh)
+    const mesh = node.mesh===undefined ? undefined : at(model.meshes,node.mesh)
+    clips?.node(index,parentIndex,node,mesh)
+    if (mesh) {
       if (!Array.isArray(mesh.primitives) || !mesh.primitives.length || mesh.primitives.length+parts.length>500)
         throw Error('Empty glTF mesh or more than 500 parts')
       const multi = mesh.primitives.length > 1
       mesh.primitives.forEach((primitive,i) => {
         const binding = colors.resolve(primitive.material)
-        const {positions,uv,surfaceUV} = triangles(model,views,primitive,world,remaining,binding)
+        if (!clips && primitive.targets?.length) throw Error('Export static triangle primitives without morph targets')
+        const {positions,uv,surfaceUV,count,indices} = triangles(model,views,primitive,world,remaining,binding)
         remaining -= positions.length/3
         const id = String(parts.length+1)
         const title = label(node.name,label(mesh.name,'Part '+id))
         parts.push({id, name:multi ? title+' · '+(i+1) : title, groups:multi ? [...groups,group] : groups,
           positions,uv,surfaceUV,appearance:binding.appearance,shade:0x999999,lift:0})
-        match(primitive,parts[parts.length-1],world)
+        if (clips) clips.bind(id,index,world,positions,count,primitive.targets,indices)
+        else match(primitive,parts[parts.length-1],world)
         stream.append(parts[parts.length-1])
       })
     }
     if (!Array.isArray(node.children ?? [])) throw Error('Invalid glTF children')
-    for (const child of node.children ?? []) visit(child,world,[...groups,group])
+    for (const child of node.children ?? []) visit(child,world,[...groups,group],index)
   }
   const roots = at(model.scenes,model.scene ?? 0).nodes
   if (!Array.isArray(roots)) throw Error('Missing glTF scene nodes')
   for (const root of roots) visit(root,new Matrix4(),[])
   if (!parts.length) throw Error('No meshes in glTF scene')
+  if (clips) parts[0].animation=clips.finish()
   stream.finish()
   await colors.finish()
   return parts

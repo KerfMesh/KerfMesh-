@@ -102,6 +102,8 @@ export interface PreparedMesh {
 }
 
 export interface Renderer {
+  /** Only for a viewport loaded with createClipPlayer(...).parts. */
+  presentClip?(frame: readonly import('./clip-player').ClipPose[]):void
   prepareMesh?(parts:Part[],signal:AbortSignal,progress:(count:number)=>void):Promise<PreparedMesh>
   /** Recent CPU draw or WebGL submission durations. Excludes idle time. */
   drawStats?():DrawStats

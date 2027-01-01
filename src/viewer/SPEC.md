@@ -179,6 +179,27 @@ parts, a 480 mm rail, 1,272 triangles and a save summary listing two
 companion files. Reopening the .km restores visibility with no prompt
 for missing names.
 
+## Imported animation preview
+
+Load the animation tools only for a mesh carrying a source clip. Open paused
+in a dedicated viewport with the current hidden parts and source appearance.
+Offer Play, Pause, Loop, Restart, steps of 1/30 s, a time slider in seconds
+and Next clip for multiple clips. The registered playhead is a tool input.
+Only explicit seeks enter tool history. Use Full model or Detail, orbit
+and zoom. Stop on a hidden page. On close or replacement cancel staging,
+stop playback and dispose the preview. Resume inspection at the rest pose.
+No joint inference or physical simulation is involved.
+
+The hosted `?demo=stitching-pen` route uses the same cancellable import with
+one fixed local asset. Only the built-in demo starts in Detail with Loop on.
+Play automatically on visible pages unless reduced motion is requested.
+Run `python tests/stitching_pen.py` against a completed hosted build.
+
+Run `python tests/clip_browser.py` after a standalone build, with Playwright
+and Chromium available. Set `CHROMIUM` to override the executable. It generates
+two clips locally, checks geometry changes in both renderer paths, restores
+the preview and replaces it with a static file.
+
 ## IO-04 · Source colors
 
 Show Source colors in the viewport and command palette for imported
