@@ -4,6 +4,7 @@
 
 ### Search visibility and 3D platform · 2 January 2027
 
+- Retain both Google verification tags for the original host and the kerfmesh.com URL-prefix property.
 - The hosted build renders the public homepage as HTML. The [engine illustration](src/platform-home/flange.ts) compares a cylinder, triangular faces and a section without starting a CAD kernel. The public site links to actual examples, SDK templates and four new [technical guides](scripts/engine-guides.mjs).
 - [Discovery checks](tests/discovery-engine.test.mjs) cover 18 canonical pages on kerfmesh.com. [Browser coverage](tests/landing.py) checks responsive layouts, interactive views, lazy loading and direct workspace entry. Search indexing and placement require independent verification.
 
