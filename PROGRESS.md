@@ -1,6 +1,22 @@
-# Progress and handoff · 29 December 2026
+# Progress and handoff · 1 January 2027
 
 ## Main branch
+
+### Duct Planner 0.17.1 · P0 05–08
+
+A touch held on the column plan while rotating from 320 × 640 to landscape could land on Undo and remove the previous pipe. Column and blower drags now cancel on a second contact, lost capture, viewport resize, blur or visibility change. The SVG keeps capture until browser release and prevents a second synthetic tap. Duct run endpoints change only on a completed tap. No file format, calculation, sign-in policy or renderer change.
+
+[Chromium touch checks](tests/duct_touch.py) at 320 × 640 and 390 × 844 cover both orientations, cancelled edits, undo and redo, blower reach, pinch and reset, camera denial, save and reopen, matching project values and identical estimate CSV. The session and permission responses are fixtures. Run after building with Python Playwright and optionally set CHROMIUM to the headless shell. [Controls](tests/duct_controls.py) now identify the guide's Back button separately from the pipe direction.
+
+[Restart checks](scripts/restart-check.mjs) recovered 30 generated projects after ten forced Node 24 interruptions. Each cycle compares both bytes and recalculated results for Interior Designer, a straight duct estimate and an independently priced rooftop drawing. Signed-in physical device trials remain open.
+
+### Viewer section picks · E7 / E23
+
+[Run 53080574291](https://github.com/KerfMesh/KerfMesh-/actions/runs/53080574291) stopped after Flip on the 992 × 691 CPU canvas. The old (70, 10) mm probe projects to (607, 457) px inside the horizontal span of the floating tray. Playwright reported Saved dimensions at that point. The open STL adds an issues row when the section worker finishes.
+
+The [smoke test](tests/browser_smoke.py) waits for the report, checks the button separately and verifies that the same exposed point reaches the canvas before and after Flip. Desktop uses the X cut and touch uses the Y cut. [Ray tests](tests/inspection.test.ts) retain the original probe and verify both replacements. Viewer code and performance budgets are unchanged.
+
+The test waits for the numeric distance after the two markers appear and allows the section worker up to the existing 10-second page timeout for the assembly report. All 12 standalone scenarios passed locally on Chromium 141 with two workers. The focused Node 24 runs passed 143 tests including rendering and recovery. Scheduled Node 22 and 24 runs remain separate evidence.
 
 ### Shared Google sign-in · 29 December 2026
 

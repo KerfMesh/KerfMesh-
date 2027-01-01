@@ -44,6 +44,24 @@ test('snap uses world-space vertices of the hit triangle and excludes clipped co
   assert.ok(anchorAt(hitAt(0.08, 0.005), 'surface', cut))
 })
 
+test('the viewer section probes snap to the retained corner only after Flip', () => {
+  for (const [axis, x, y, corner] of [
+    ['x', 70, 10, [100, 0]], // Original 1280 × 800 probe, independent of the tray.
+    ['x', 88, 4, [100, 0]],
+    ['y', 8, 48, [0, 60]],
+  ] as const) {
+    const hit = hitAt(x / 1000, y / 1000)
+    assert.ok(hit, `(${x}, ${y}) must hit the triangle`)
+    const cut = {axis, fraction: 0.5, flipped: false}
+    assert.equal(anchorAt(hit, 'vertex', sectionPlane(box, cut)), undefined)
+    const flipped = sectionPlane(box, {...cut, flipped: true})
+    const snap = anchorAt(hit, 'vertex', flipped)
+    assert.ok(snap)
+    const expected = new Vector3(corner[0] / 1000, corner[1] / 1000, 0).add(triangle.position)
+    assert.ok(snap.position.distanceTo(expected) < 1e-8)
+  }
+})
+
 test('CPU cut interpolates distances for fragments within one triangle', () => {
   const image = {width: 4, height: 4, data: new Uint8ClampedArray(64)} as ImageData
   const depth = new Float32Array(16).fill(Infinity)

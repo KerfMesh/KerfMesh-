@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {planGesture} from './plan-gesture'
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
  import {aimWall,angle,type Preview} from './elbow'
@@ -13,62 +14,46 @@
   const r=svg.getBoundingClientRect()
   return hitGuide(view,e.clientX-r.left,e.clientY-r.top)
  }
- let tap:{id:number;x:number;y:number;way?:string;source:Routes}|undefined
- let svg:SVGSVGElement,drag:{id:number;dx:number;dz:number}|undefined
+ let svg:SVGSVGElement
  let preview=$state.raw<ReturnType<typeof columnAt>>(),warning=$state('')
  function local(e:PointerEvent){
   const transform=svg.getScreenCTM()!
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(transform.inverse())
   return {x:p.x/u,z:p.y/u,pad:23/(transform.a*u)}
  }
- function begin(e:PointerEvent){
-  if(!e.isPrimary){tap=undefined;return}
-  if(e.button!==0||drag)return
-  const {x,z,pad}=local(e)
+ function begin(start:PointerEvent){
+  const {x,z,pad}=local(start)
   const grab=grabColumn(v,x,z,pad)
-  const way=guideAt(e)
+  const way=guideAt(start),source=guides,site=s,mode=placing
   if(!placing&&(!grab||way)){
-   if(turn)tap={id:e.pointerId,x:e.clientX,y:e.clientY,way,source:guides}
-   return
+   if(!turn)return
+   return {finish(e:PointerEvent,tap:boolean){
+    if(!tap||source!==guides||site!==s||mode!==placing)return
+    const hit=guideAt(e)
+    if(hit||way){
+     if(hit&&hit===way)add(hit)
+     return
+    }
+    const {x,z,pad}=local(e)
+    const dx=x-s.end[0],dz=z-s.end[2]
+    if(Math.hypot(dx,dz)>pad*.45)turn?.(aimWall(dx,dz))
+   }}
   }
-  warning=''
-  svg.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,...(grab??{dx:0,dz:0})}
-  move(e)
- }
- function move(e:PointerEvent){
-  if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9)tap=undefined
-  if(drag?.id!==e.pointerId)return
-  const {x,z}=local(e)
-  try{preview=columnAt(v,x-drag.dx,z-drag.dz)}
-  catch(err){warning=(err as Error).message;preview=undefined}
- }
- function cancel(e:PointerEvent){
-  tap=undefined
-  if(drag?.id!==e.pointerId)return
-  drag=undefined;preview=undefined
- }
- function aim(e:PointerEvent){
-  const start=tap
-  tap=undefined
-  if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)return
-  const hit=guideAt(e)
-  if(start.source!==guides)return
-  if(hit||start.way){
-   if(hit&&hit===start.way)add(hit)
-   return
+  const {dx,dz}=grab??{dx:0,dz:0}
+  function move(e:PointerEvent){
+   const {x,z}=local(e)
+   try{preview=columnAt(v,x-dx,z-dz);warning=''}
+   catch(err){warning=(err as Error).message;preview=undefined}
   }
-  const {x,z,pad}=local(e)
-  const dx=x-s.end[0],dz=z-s.end[2]
-  if(Math.hypot(dx,dz)>pad*.45)turn?.(aimWall(dx,dz))
- }
- function finish(e:PointerEvent){
-  if(tap)return aim(e)
-  if(drag?.id!==e.pointerId)return
-  move(e)
-  const drop=preview
-  cancel(e)
-  if(drop){select();apply(drop)}
+  function cancel(){preview=undefined;warning=''}
+  move(start)
+  return {move,cancel,finish(e:PointerEvent){
+   if(site!==s||mode!==placing)return cancel()
+   move(e)
+   const drop=preview
+   preview=undefined
+   if(drop){select();apply(drop)}
+  }}
  }
  const v=$derived(s.v),u=$derived(Math.min(680/v.width,380/v.depth))
  const w=$derived(v.width*u),d=$derived(v.depth*u)
@@ -82,12 +67,11 @@
 </script>
 {#if placing}
  <div class="hint">{#if preview}Left {preview.columnX.toFixed(3)} m · Back {preview.columnZ.toFixed(3)} m
- {:else}Tap the plan to place the column or drag it to move.{/if}</div>
+ {:else}Tap to place. Drag to move. Lift to confirm.{/if}</div>
 {/if}
 {#if warning}<div role="alert">{warning}</div>{/if}
 <div class="drawing">
-<svg bind:this={svg} bind:clientWidth={width} bind:clientHeight={height} class={{placing,choosing:!!guides}} onpointerdown={begin} onpointermove={move} onpointerup={finish}
- onpointercancel={cancel} onlostpointercapture={cancel} viewBox={[ox-38,oz-38,vw+76,vh+76].join(' ')} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
+<svg bind:this={svg} bind:clientWidth={width} bind:clientHeight={height} class={{placing,choosing:!!guides}} {@attach (node:SVGSVGElement)=>planGesture(node,begin)} viewBox={[ox-38,oz-38,vw+76,vh+76].join(' ')} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
  <rect width={w} height={d} fill="#f5f6f6" stroke="#283134" stroke-width="2"/>
  <text x={w/2} y="-15">Back wall · {v.width} m</text>
  <text transform={'translate(-15 '+d/2+') rotate(-90)'}>Left · {v.depth} m</text>

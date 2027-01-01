@@ -14,15 +14,23 @@ async function worker(mode,i){
  const {default:meta}=await import('../src/addins/interior/manifest.ts')
  const {spec}=await import('../src/addins/duct/model.ts')
  const {openStudy,saveStudy}=await import('../src/sdk/studies.ts')
+ const {launchDuct}=await import('../src/addins/duct/pipe-edit.ts')
+ const {ratings}=await import('../src/addins/duct/selection.ts')
  const disk=new RecoveryStore(localStorage)
  const adapters=[
   {app:meta,create:sample,encode:serialize,decode,result:quote,
    edit:d=>{d.parts[0].mass=18+i;d.budget=200000+i}},
   {app:spec.manifest,create:()=>openStudy(spec),encode:d=>saveStudy(spec,d),
    decode:t=>openStudy(spec,t),result:spec.calculate,
-   edit:d=>Object.assign(d.values,{task:'By length',straightLength:3+i,profile:'Round pipe'})}
+   edit:d=>Object.assign(d.values,{task:'By length',straightLength:3+i,profile:'Round pipe'})},
+  {app:spec.manifest,create:()=>launchDuct('?site=blower'),encode:d=>saveStudy(spec,d),
+   decode:t=>openStudy(spec,t),result:spec.calculate,
+   edit:d=>Object.assign(d.values,{fanChoice:ratings[0].name,fan10Low:8900+i,outdoorRate:125.5,standRate:1500})}
  ]
- const evidence=(a,d)=>[a.encode(d),JSON.stringify(a.result(d))]
+ // Two separate Duct workspaces must survive in the same store. Match by
+ // document identity, independent of the order in which slots are listed.
+ const evidence=(a,d)=>[d.id,a.encode(d),JSON.stringify(a.result(d))]
+ const ordered=items=>items.sort(([a],[b])=>a.localeCompare(b))
  if(mode==='write'){
   assert.equal(localStorage.length,0)
   const docs=adapters.map(a=>{
@@ -32,13 +40,15 @@ async function worker(mode,i){
   })
   for(const {point} of docs){point.changed();assert.ok(point.active&&point.lastUpdate)}
   // No explicit flush, shutdown or disk reads before interruption.
-  process.send(docs.map(d=>d.expected))
+  process.send(ordered(docs.map(d=>d.expected)))
   process.on('message',()=>{}) // keep the writer alive until the parent terminates it
  }else{
   const rows=disk.list(),reopened=[]
-  assert.equal(rows.length,2)
-  for(const a of adapters){
-   const row=rows.find(r=>r.app===a.app.id)
+  assert.equal(rows.length,adapters.length)
+  assert.equal(new Set(rows.map(r=>r.document)).size,rows.length)
+  for(const row of rows){
+   const a=adapters.find(a=>a.app.id===row.app)
+   assert.ok(a)
    const file=disk.file(row,a.app)
    const project=await readProject(file,[a.app],()=>'Enabled',new AbortController().signal)
    const doc=a.decode(project.text)
@@ -46,7 +56,7 @@ async function worker(mode,i){
    assert.equal(a.encode(doc),project.text)
    reopened.push(evidence(a,doc))
   }
-  process.send(reopened)
+  process.send(ordered(reopened))
  }
 }
 function trial(mode,path,i){

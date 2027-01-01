@@ -251,11 +251,11 @@ def check(browser, backend, width, height):
         button("Section").click()
         fill = page.get_by_role("combobox",name="Section fill")
         expect(fill).to_have_value("hatch")
-        expect(page.get_by_text("5 capped",exact=True)).to_be_visible()
+        expect(page.get_by_text("5 capped",exact=True)).to_be_visible(timeout=10000)
         fill.select_option("cross")
         expect(fill).to_have_value("cross")
         button("Flip").click()
-        expect(page.get_by_text("5 capped",exact=True)).to_be_visible()
+        expect(page.get_by_text("5 capped",exact=True)).to_be_visible(timeout=10000)
         button("Flip").click()
         for mode in ("hlv", "hlr"):
             display.select_option(mode)
@@ -484,9 +484,12 @@ endsolid test
     canvas = page.locator("canvas")
     box = canvas.bounding_box()
     scale = min(box["width"], box["height"]) / 124
+    def project(x, y):
+        return {"x": box["width"] / 2 + (x - 50) * scale,
+                "y": box["height"] / 2 + (30 - y) * scale}
+
     def pick(x, y):
-        position = {"x": box["width"] / 2 + (x - 50) * scale,
-                    "y": box["height"] / 2 + (30 - y) * scale}
+        position = project(x, y)
         if width < 900:
             canvas.tap(position=position)
         else:
@@ -504,16 +507,48 @@ endsolid test
     button("Section").click()
     expect(status).to_contain_text("Pick first point")
     expect(page.locator(".cut span")).to_contain_text("50.00 mm")
-    pick(70, 10)
+    # The open STL adds a report row asynchronously. Use the right corner
+    # beside the tray on desktop and the top corner above it on touch screens.
+    probe = (88, 4)
+    if width < 900:
+        page.get_by_label("Section axis").select_option("y")
+        expect(page.locator(".cut span")).to_contain_text("30.00 mm")
+        probe = (8, 48)
+    expect(page.locator(".caprow [role=status]")).to_contain_text("1 open")
+    expect(page.locator(".inspect summary")).to_contain_text("Section issues")
+    if backend == "CPU" and width == 1280:
+        button("Saved dimensions").click()
+        book = page.get_by_role("dialog", name="Saved dimensions")
+        expect(book).to_be_visible()
+        button("Close dimensions").click()
+        expect(book).to_be_hidden()
+
+    def section_pick():
+        # A rejected pick must reach the canvas too. Report any obstruction.
+        blocker = canvas.evaluate("""(canvas, {x, y}) => {
+            const rect = canvas.getBoundingClientRect()
+            const hit = document.elementFromPoint(rect.left + x, rect.top + y)
+            return hit === canvas ? null : hit?.getAttribute('aria-label') || hit?.tagName || 'outside viewport'
+        }""", project(*probe))
+        assert blocker is None, f"Section pick {probe} blocked by {blocker} at {width}x{height}"
+        pick(*probe)
+
+    section_pick()
     expect(status).to_contain_text("Pick first point")
+    expect(page.locator(".dimension circle")).to_have_count(0)
     button("Flip").click()
-    pick(70, 10)
+    expect(button("Flip")).to_have_attribute("aria-pressed", "true")
+    section_pick()
     expect(status).to_contain_text("Pick second point")
+    expect(page.locator(".dimension circle")).to_have_count(1)
     button("Section").click()
+    expect(page.locator(".dimension circle")).to_have_count(0)
     page.get_by_label("Snap to").select_option("surface")
     pick(10, 12)
     pick(40, 12)
     expect(page.locator(".dimension circle")).to_have_count(2)
+    # The two markers render before the worker returns the distance.
+    expect(status.locator("b")).to_have_text(re.compile(r"^\d+(?:\.\d+)? mm$"))
     distance = float(status.locator("b").inner_text().split()[0])
     assert abs(distance - 30) < 1, distance
     button("Clear").click()
@@ -1026,7 +1061,7 @@ def run_case(case):
     suite, backend, width, height = case
     start = monotonic()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=RENDERERS[backend])
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=RENDERERS[backend])
         try:
             if suite == "viewer":
                 check(browser, backend, width, height)

@@ -60,6 +60,10 @@ Use the candidate commit, environment, dated result and reviewer for every decis
 **v123 evidence baseline · 4/20 verified (20 points), 4 P0 checks open.** This measures demonstrated checks under the new rubric. There is no historical trend yet. [Release evidence](PROGRESS.md) records the tested scope. Capture future results as date, commit, check ID, device, fixture, expected, observed, outcome, reviewer and evidence link.
 
 
+## 1 January 2027 · Duct Planner 0.17.1
+
+Checks 05–08 remain open. The [restart rehearsal](scripts/restart-check.mjs) recovered three concurrent files per interruption across ten Node 24 trials. The [touch checks](tests/duct_touch.py) recovered the same saved drawing and CSV at two emulated phone sizes after interrupted gestures and camera denial. The 12 standalone browser scenarios passed locally. Signed-in device recovery, measured physical frame pacing, the 30-minute device session, and the complete mobile workflow on both planners are still pending. Check 16 also needs two consecutive scheduled passes and a rollback exercise. Verified checks remain at 4 of 20.
+
 ## v125 evidence update
 
 Check 05 stays open. Ten forced process interruptions followed by ten fresh readers recovered all 20 generated projects and their computed output in Node 24. A desktop browser trial also detected deletion in a second tab before the next edit and reopened a separate copy. See [results and limitations](PROGRESS.md). The remaining evidence requires signed-in sessions on reference devices. Verified checks stay at 4 of 20.

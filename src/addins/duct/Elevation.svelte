@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {planGesture} from './plan-gesture'
  import type {Site} from './site-plan'
  import type {Changes} from '../../sdk/studio'
  import type {XYZ} from '../../sdk/contracts'
@@ -14,22 +15,19 @@
  const r=$derived(Math.max(8,scale*f.half))
  const top=$derived(186-v.height*scale)
  const roof=$derived(186-f.floor*scale)
- let drag:{id:number;x:number;reach:number;factor:number}|undefined
- function begin(e:PointerEvent & {currentTarget:SVGSVGElement}){
-  if(!e.isPrimary||e.button!==0)return
-  const xy=e.currentTarget.getScreenCTM()!
-  drag={id:e.pointerId,x:e.clientX,reach:v.fanReach,factor:f.sign/(scale*xy.a)}
-  e.currentTarget.setPointerCapture(e.pointerId)
- }
- function end(e:PointerEvent){
-  if(drag?.id!==e.pointerId)return
-  const dragX=drag.x
-  const n=drag.reach+(e.clientX-drag.x)*drag.factor
-  drag=undefined
-  if(Math.abs(e.clientX-dragX)>3&&n>=.15&&n<=30)change({fanReach:+n.toFixed(2)})
+ function begin(start:PointerEvent,svg:SVGSVGElement){
+  const xy=svg.getScreenCTM()
+  if(!xy?.a)return
+  const source=s,factor=f.sign/(scale*xy.a)
+  return {finish(e:PointerEvent){
+   const dx=e.clientX-start.clientX
+   if(source!==s||Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-start.clientY)))return
+   const n=v.fanReach+dx*factor
+   if(n>=.15&&n<=30)change({fanReach:+n.toFixed(2)})
+  }}
  }
 </script>
-<svg viewBox="0 0 360 202" role="img" aria-label="Side elevation from duct to blower" onpointerdown={begin} onpointerup={end} onpointercancel={()=>drag=undefined}>
+<svg viewBox="0 0 360 202" role="img" aria-label="Side elevation from duct to blower" {@attach (node:SVGSVGElement)=>planGesture(node,begin)}>
  <rect x={left} y={top} width={size*scale} height={186-top} fill="white" stroke="#718086" stroke-width="2"/>
  {#if f.roof}<line x1={left} x2={left+size*scale} y1={roof} y2={roof} stroke="#445059" stroke-width="3"/>{/if}
  {#if s.equipment}
@@ -51,7 +49,7 @@
  </g>
  <text x={left+size*scale/2} y="177" text-anchor="middle">Kitchen</text>
 </svg>
-<small>Drag sideways to move the blower. The ring marks the exit.</small>
+<small>Drag sideways to adjust reach. The ring marks the exit.</small>
 <style>
  svg{display:block;width:100%;max-height:29svh;background:#f2f5f6;border-radius:10px;touch-action:pan-y;cursor:ew-resize}
  text{font:12px system-ui;fill:#55666a}

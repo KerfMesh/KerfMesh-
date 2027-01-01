@@ -36,7 +36,7 @@ def check(browser, width):
         button('All steps').click()
         button('4 Sheet example').click()
         expect(guide).to_contain_text('₹5,720')
-        button('Back').click()
+        guide.get_by_role('button', name='Back', exact=True).click()
         button('Open duct rates').click()
         expect(button('Rates')).to_have_attribute('aria-pressed', 'true')
         button('Resume workflow guide').click()

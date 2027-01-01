@@ -1,4 +1,10 @@
-# Duct Planner 0.17.0
+# Duct Planner 0.17.1
+
+## Touch editing
+
+In **Site drawing**, choose **Column** and tap the plan to place it. Drag to preview the centre distances from the left and back walls. Lift to apply both coordinates in one edit. Use **Undo** to restore the previous position. The blower side view accepts a horizontal drag and keeps the reach in the preview until **Use this plan**.
+
+In **Duct run**, select **Set inlet** or **Set outlet** and tap the plan. The coordinate changes on release. Scrolling, touching with a second finger, rotating the screen or leaving the page during an edit cancels the pending gesture. The 3D view keeps its separate two-finger controls.
 
 ## Outdoor blowers
 

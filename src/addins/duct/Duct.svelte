@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {planGesture} from './plan-gesture'
  import Icon from '../../sdk/ui/Glyph.svelte'
  import Guide from './WorkflowGuide.svelte'
  import type {Tool} from './workflow'
@@ -98,14 +99,18 @@
    {#each ['Inspect','Set inlet','Set outlet'] as option}
     <button aria-pressed={end===option} onclick={()=>end=option}>{option}</button>
    {/each}</div>
-   <svg viewBox={'-.12 -.12 '+(v.width+.24)+' '+(v.depth+.24)} role="img" aria-label="Duct plan and supports" onpointerdown={e=>{
-    if(end==='Inspect'||!e.isPrimary||e.button!==0)return
-    const xy=e.currentTarget.getScreenCTM()
-    if(!xy)return
-    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(xy.inverse())
-    const x=Math.round(p.x*20)/20,z=Math.round(p.y*20)/20
-    set(end==='Set inlet'?{fromX:x,fromZ:z}:{toX:x,toZ:z})
-   }}>
+   <svg viewBox={'-.12 -.12 '+(v.width+.24)+' '+(v.depth+.24)} role="img" aria-label="Duct plan and supports" {@attach (node:SVGSVGElement)=>planGesture(node,(_,svg)=>{
+    if(end==='Inspect')return
+    const mode=end,base=revision
+    return {finish(e,tap){
+     if(!tap||mode!==end||base!==revision||!shown)return
+     const xy=svg.getScreenCTM()
+     if(!xy)return
+     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(xy.inverse())
+     const x=Math.round(p.x*20)/20,z=Math.round(p.y*20)/20
+     set(mode==='Set inlet'?{fromX:x,fromZ:z}:{toX:x,toZ:z})
+    }}
+   })}>
     <rect width={v.width} height={v.depth} fill="#f5f5f3" stroke="#323639" stroke-width=".025"/>
     {#each r.obstacles as o}
      <rect x={o.min[0]} y={o.min[2]} width={o.max[0]-o.min[0]} height={o.max[2]-o.min[2]} fill={route.blockers.includes(o.id)?'#da8a68':'#bac0c6'} stroke="#777" stroke-width=".012"><title>{o.id} · {o.min[1]}–{o.max[1]} m</title></rect>

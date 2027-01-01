@@ -12,6 +12,9 @@
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.
 
+- [x] P0 05 · Rehearse ten process interruptions with Interior Designer and two independent Duct Planner files, including a priced rooftop blower.
+- [ ] P0 08 · Repeat the [touch workflow](tests/duct_touch.py) on Android Chrome and iPhone Safari. Include real sign-in, backgrounding, the software keyboard and denied camera access. Repeat in Interior Designer.
+
 ## Engineering work
 
 - [x] v126 · [Platform homepage](site/README.md#platform-entry--v126) and [Motion Lab assistant](src/addins/motion/SPEC.md#design-assistant--v126). Retain existing workspaces, feature links and the P0 validation plan.
@@ -443,6 +446,7 @@ Mesh results depend on tessellation and point placement. Verify critical dimensi
 - [x] E3 / VIEW-02 — Hidden lines removed and Hidden lines visible for orthographic meshes. Depth-tested dashes, section contours and silhouettes on CPU and WebGL.
 - [ ] E3 — Verify hidden-line pixel quality on device GPUs and phones. Cover thin features, cutouts and repeated document replacement at high pixel ratios.
 - [x] E3 / VIEW-03 — Section fill for closed opaque meshes with open, solid, hatch and cross-hatch choices. Preserve holes and report open or skipped parts.
+- [x] E7 / E23 — Verify the updated [section picks](tests/browser_smoke.py) after the open-mesh report appears on CPU and WebGL at all three viewer sizes.
 - [ ] E3 — Validate caps on physical devices and imported thin shells. Extend to kernel section curves and identified per-part diagnostics.
 - [x] Viewer and Drawing visual refresh — graphite app frame, camera controls, orientation axes, direct part visibility and improved sample presentation.
 - [x] P2 extensions — third-party contribution contracts, general panel and toolbar registration and isolated framework-neutral Web Components with table/card/tree samples.
