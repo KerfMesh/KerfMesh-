@@ -80,8 +80,11 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
    if(expired)requested.delete(expired)
    ui.thumbnail(r.kind,tile.toDataURL(),expired)
   }else if(!r.cancelled&&active&&r.revision>=last&&(!queued||r.fast)){
-   image=r;last=r.revision;visibleIds=sentIds
-   canvas.width=r.w;canvas.height=r.h
+   // Only picking IDs need to outlive the canvas upload. Reusing the
+   // backing store avoids two clears/reallocations on same-size frames.
+   image={w:r.w,h:r.h,ids:r.ids,revision:r.revision};last=r.revision;visibleIds=sentIds
+   if(canvas.width!==r.w)canvas.width=r.w
+   if(canvas.height!==r.h)canvas.height=r.h
    ctx.putImageData(new ImageData(r.pixels,r.w,r.h),0,0)
    const timing=interactive?times.moving:times.settled
    timing.record(performance.now()-sentAt)
@@ -226,7 +229,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   },
   lighting(dark:boolean){night=dark;draw(true)},
   update(next:Design,ghost?:Item,motion?:Pose,quick=false){geometryChanged=true;data=next;preview=ghost;pose=motion;draw(quick||!motion)},
-  visible(show:boolean){active=show;if(show)draw(true);else {abort();worker.postMessage({cancel:true})}},
+  visible(show:boolean){active=show;if(show)draw(true);else {abort();clearTimeout(timer);worker.postMessage({cancel:true})}},
   dispose(){controller.abort();observer.disconnect();worker.terminate();clearTimeout(timer)}
  }
 }

@@ -1,4 +1,6 @@
-# Motion Lab · 1.0.0
+# Motion Lab · 1.0.1
+
+Closing the workspace stops playback, cancels pending studies and releases orbit controls before the canvas leaves the document. Switching to another app pauses playback and keeps the current study available.
 
 Open Apps → Motion Lab or use `?app=kerfmesh.motion`. Try four-bar loads the bundled STEP through the same reader as a local file. Use Open STEP for a trusted Part 21 assembly. The filename and model stay in this tab. The browser downloads a pinned Open CASCADE engine on first use. If WebGL 2 is unavailable the existing CPU rasterizer displays the same poses, with lower performance on large models. The study does not persist the CAD data or edit the original document.
 

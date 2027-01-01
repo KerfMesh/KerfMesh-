@@ -36,11 +36,28 @@
   x=next.x;y=next.y;yaw=next.yaw;pitch=next.pitch;zoom=next.zoom;roll=next.roll
  },()=>({mode:'camera',move:!turn}))
  const mesh=$derived(model())
+ // The camera feed and CSS pan/zoom run independently of mesh rotation.
+ // Draw the latest rotation once even when several touches arrive together.
+ const pose=$derived({mesh,yaw,pitch})
+ let frame:number|undefined
  function paint(){
-  try{painter?.render(mesh.data,mesh.center,mesh.radius,yaw,pitch,1)}
+  frame=undefined
+  if(!painter||document.hidden)return
+  const {mesh,yaw,pitch}=pose
+  try{painter.render(mesh.data,mesh.center,mesh.radius,yaw,pitch,1)}
   catch{problem='3D preview unavailable. You can still edit dimensions.'}
  }
- $effect(paint)
+ function schedule(){
+  if(frame===undefined&&painter&&!document.hidden)frame=requestAnimationFrame(paint)
+ }
+ function pause(){
+  if(frame!==undefined)cancelAnimationFrame(frame)
+  frame=undefined
+  clearGesture()
+ }
+ function clearGesture(){gestures.clear();marks=undefined}
+ function visibility(){if(document.hidden)pause();else schedule()}
+ $effect(()=>{void pose;schedule()})
  function reset(){gestures.clear();marks=undefined;matchNote='';x=y=roll=0;yaw=.35;pitch=.28;zoom=1;turn=true}
  const limit=(n:number,max:number)=>Math.min(max,Math.max(-max,n))
  function move(dx:number,dy:number){
@@ -84,16 +101,22 @@
   queueMicrotask(()=>node.value=String(value(f.id)))
  }
  onMount(()=>{
-  const observer=new ResizeObserver(paint)
+  const observer=new ResizeObserver(schedule)
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('blur',clearGesture)
+  window.addEventListener('resize',clearGesture)
   function init(){
    try{painter=orbit(canvas);problem='';observer.observe(canvas)}
    catch{problem='3D drawing unavailable.'}
   }
-  function lost(e:Event){e.preventDefault();painter=undefined;problem='Graphics paused.'}
+  function lost(e:Event){e.preventDefault();pause();painter=undefined;problem='Graphics paused.'}
   init()
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',init)
   return ()=>{
-   gestures.clear();clearPin();observer.disconnect();painter?.dispose()
+   pause();clearPin();observer.disconnect();painter?.dispose()
+   document.removeEventListener('visibilitychange',visibility)
+   window.removeEventListener('blur',clearGesture)
+   window.removeEventListener('resize',clearGesture)
    canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',init)
   }
  })

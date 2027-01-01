@@ -12,6 +12,8 @@
 
 [Roadmap to 80%](MATURITY.md) tracks pilot evidence separately from feature coverage and the original release checklist. P0 checks 01–04 cover shared navigation warnings, recovery, storage conflicts and startup budgets. Next close 05–08 on reference hardware, then validate independent calculations, service access and pilot workflows. Retain the existing physics and add-in priorities.
 
+- [x] P0 06–08 · Release rotor input listeners before teardown, isolate lazy room panels, reuse software preview buffers and combine camera redraws. Exercise interruption, save, reopen and estimate export in the [Interior touch workflow](tests/interior_touch.py).
+- [ ] P0 07 · Repeat the [single-tab memory test](tests/workspace_soak.py) on the reference hardware with comparable browser instrumentation. Record native device and GPU limitations separately.
 - [x] P0 05 · Rehearse ten process interruptions with Interior Designer and two independent Duct Planner files, including a priced rooftop blower.
 - [ ] P0 08 · Repeat the [touch workflow](tests/duct_touch.py) on Android Chrome and iPhone Safari. Include real sign-in, backgrounding, the software keyboard and denied camera access. Repeat in Interior Designer.
 

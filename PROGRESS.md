@@ -2,6 +2,31 @@
 
 ## Main branch
 
+### Mobile rendering and memory · P0 05–08 · 1 January 2027
+
+Duct Planner 0.17.3 and Interior Designer 0.30.1 share the manual camera renderer. A burst of four rotation updates now draws once per frame. The software path reused one colour buffer over 20 additional rotations at fixed size. Matching depth storage is cleared before reuse. [Frame tests](tests/mobile_frames.py) cover WebGL and Canvas 2D, resizing, idle frames, camera stop and explicit restart. [Pixel tests](tests/camera99.test.ts) cover transparent backgrounds and stale depth.
+
+Interior no longer retains the last uploaded colour frame for picking or resets an unchanged canvas size. Leaving the page suspends the room viewport. A pinch interrupted at 140% previously continued to 200% after blur. [Touch tests](tests/interior_touch.py) and the [Duct workflow](tests/duct_touch.py) passed at 320 and 390 px with simulated sessions and camera denial. They check undo, reopen and identical estimate exports. The keyboard test resizes the viewport. Document visibility is simulated because this headless shell keeps tabs visible. [Recovery](tests/planner_recovery.py) passed 10 fresh-page recoveries per app plus the storage and authorization failure cases.
+
+**Memory investigation.** On 5b89ede, two warm-ups plus four measured cycles left seven detached canvases and increased the JS heap by 28.87% from the warmed baseline. A document keyboard listener kept each closed rotor scene reachable. Motion Lab 1.0.1 disconnects controls before Svelte removes the canvas. The first room was also reachable from a stylesheet preload callback. Room panel imports now run outside the component instance. Browser automation can itself retain element handles, so the rehearsal uses coordinate input and boolean readiness checks.
+
+The [single-tab test](tests/workspace_soak.py) used Chromium 141.0.7390.0 with SwiftShader, a 390 × 844 touch viewport, synthetic camera input and the checksum-verified STEP runtime. Each cycle opens and closes a Duct drawing with 3D and camera, an Interior room with pinch input, and the 64-part Kestrel rotor during playback. After settling and two garbage collections, every sample had zero live workers, camera tracks and tracked detached canvases. One built-in viewer canvas remained. The measured window starts after warm-up and ends at the first complete cycle after 1,800 seconds. Concurrent runs share host resources. Counts are main-page JS heap bytes and exclude GPU memory.
+
+| Warm-up cycles | Measured cycles | Elapsed | Baseline bytes | Final bytes | Growth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 · development build | 56 | 1811.5 s | 9,387,228 | 12,377,216 | +31.85% |
+| 5 · driver stopped | 55 | 1691.9 s | 10,377,040 | 12,362,892 | +19.14% |
+| 10 · driver stopped | 50 | 1404.5 s | 10,846,908 | 12,378,480 | +14.12% |
+| 10 · release with cached fixtures | 108 | 1825.8 s | 11,631,156 | 12,773,296 | +9.82% |
+
+The final run passed the 10% warmed heap check by 0.18 percentage points. Relative to its first cold cycle, growth was 41.23%. The main document and built-in viewer retained 5,364 DOM nodes and 131 listeners across all 118 readings. These comparisons are sensitive to compilation, the test driver and warm-up duration.
+
+**P0 07 remains open.** The first run preceded the component size refactor and exceeded the 10% limit. In two more runs Playwright's Node driver exhausted its 2 GiB heap after 60 total cycles, including warm-ups. The table includes their last complete samples. The test now serves the pinned engine and STEP sample from isolated browser Cache Storage, avoiding repeated transfers of large fixtures through Playwright. The production files are unchanged by this test adapter. Each cycle still checks the runtime bytes, compiles the kernel and parses the assembly. A separate diagnostic run found that Chromium code entries grew by 2,146,412 bytes between cycles 2 and 10 while object entries grew by 8,048 bytes. Between cycles 10 and 20 these increases were 349,968 and 2,604 bytes. This prompted the ten-cycle warm-up comparison. No compiled bytes were subtracted from any result. A separate Node 24.24.0 rehearsal ran for 1,800 seconds with 180 cycles, 540 generated projects, zero occupied recovery slots and 19,207,488 to 20,507,896 heap bytes (+6.77%). It does not exercise browser rendering.
+
+Run `node --expose-gc --import tsx scripts/workspace-soak.mjs 1800 10`. After `npm run build`, set `KM_OCCT` to the directory containing the pinned replicad_single.js and replicad_single.wasm files. Run `python tests/workspace_soak.py --seconds 1800 --warmup 10` with Python Playwright. The optional `CHROMIUM` variable selects the browser. Use the same warm-up count and browser build for comparisons. Test physical Android, iPhone and desktop next. Preserve the raw 10% gate and measure native resources separately.
+
+**Build and frame checks.** 158 focused tests, both builds, SDK smoke, both mobile control suites and four deployment domain tests passed. Initial Interior gzip was 29,131 bytes for the entry and 76,353 bytes for the static JS graph. The [100k fixture](tests/device_frames.py) matched all six picks in each of three new processes per backend. Median first draw measured 313 ms on Canvas 2D and 263.1 ms on WebGL 2 with SwiftShader. Repeat p95 intervals were 25.8, 60.6 and 31.4 ms on Canvas and 94.7, 99.0 and 105.1 ms on SwiftShader. Both backends missed the 50 ms target in at least one trial. These are software renderers on the test host. Physical device checks remain open.
+
 ### Duct Planner 0.17.2 · 1 January 2027 · P0 05–08
 
 Recovery compares the serialized browser value with each new write before acknowledging it. A mismatch pauses updates to an existing copy. Failed initial writes stay off. The check cannot guarantee persistence through power loss or make local storage transactions atomic across tabs. Apps → Device recovery shows the last confirmation and identifies the workspace copy. Sign-in and opt-in requirements are unchanged.

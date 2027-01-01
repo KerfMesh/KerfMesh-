@@ -134,3 +134,32 @@ test('software camera overlay renders solid pixels with transparent surroundings
  }
  painter.dispose()
 })
+
+test('software previews reuse same-size buffers and clear colour and depth across poses and resize',t=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'window')
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{devicePixelRatio:1}})
+ t.after(()=>{if(original)Object.defineProperty(globalThis,'window',original);else Reflect.deleteProperty(globalThis,'window')})
+ const images=new Set<ImageData>()
+ let pixels=new Uint8ClampedArray()
+ const ctx={
+  createImageData:(width:number,height:number)=>({width,height,data:new Uint8ClampedArray(4*width*height)}),
+  putImageData:(image:ImageData)=>{images.add(image);pixels=image.data.slice()}
+ }
+ const canvas={clientWidth:320,clientHeight:240,getContext:(kind:string)=>kind==='2d'?ctx:null}
+ const painter=orbit(canvas as unknown as HTMLCanvasElement)
+ const mesh=scene({id:'duct',values:spec.defaults})
+ const draw=(data=mesh.data)=>painter.render(data,mesh.center,mesh.radius,.35,.28,1)
+ draw()
+ const originalPixels=pixels
+ assert.ok(originalPixels.some(Boolean))
+ draw(new Float32Array())
+ assert.ok(!pixels.some(Boolean))
+ draw()
+ assert.deepEqual(pixels,originalPixels)
+ assert.equal(images.size,1)
+ canvas.clientWidth=240;canvas.clientHeight=320
+ draw()
+ assert.equal(images.size,2)
+ assert.ok(pixels.some(Boolean))
+ painter.dispose()
+})

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import * as panels from './panels'
  import type {Snippet} from 'svelte'
  import {additional} from './collection/size'
  import {collection,catalogPage} from './stock'
@@ -143,7 +144,6 @@
  const busyEdit=$derived(!!draft||!!preview||running)
  const previewChange=$derived(!!preview&&doc.parts.some(p=>p.id===preview?.id&&p.kind!==preview?.kind))
  const params=$derived(fields(doc))
- const inspector=()=>import('./InspectorFields.svelte')
  $effect(()=>{
   if(tab!=='Design')return
   if(!selected||(!drawer&&matchMedia('(max-width:900px)').matches))return
@@ -213,8 +213,8 @@
       else if(f.path[1]==='Simulation'){selected=f.target;tab='Physics';tool='Move'}
       else {selected=f.target;tab='Design'}
       drawer=true
-      const ready=tab==='Physics'?import('./Physics.svelte'):tab==='Budget'?import('./Budget.svelte'):Promise.resolve()
-      void Promise.all([ready,inspector()]).then(()=>requestAnimationFrame(()=>side?.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus()),()=>{})
+      const ready=tab==='Physics'?panels.loadPhysics():tab==='Budget'?panels.loadBudget():Promise.resolve()
+      void Promise.all([ready,panels.inspector()]).then(()=>requestAnimationFrame(()=>side?.querySelector<HTMLElement>('[data-field="'+id+'"]')?.focus()),()=>{})
     }})
  }
  function select(id:string,expand=true){
@@ -317,12 +317,23 @@
    const rotation=angle(spin.initial.rotation+delta,e.shiftKey?'Free':doc.snapAngle)
    if(preview?.rotation!==rotation)stagePiece({...spin.initial,rotation},true)
  }
+ function interrupt(){
+   scene?.abort()
+   if(!spin)return
+   const before=spin.before
+   spin=undefined;turning=false;preview=before
+   scene?.update(doc,before)
+ }
+ function visibility(){
+   if(document.hidden)interrupt()
+   scene?.visible(awake&&!document.hidden)
+ }
  function turnEnd(e:PointerEvent,abort=false){
    if(!spin||spin.id!==e.pointerId)return
-   if(!abort)turnMove(e)
+   if(abort)return interrupt()
+   turnMove(e)
    const {before}=spin,moved=turning
    spin=undefined;turning=false
-   if(abort){preview=before;scene?.update(doc,before);return}
    if(!moved)rotate(90)
    else if(!before&&valid)place(drawer)
    else if(!valid)drawer=false
@@ -444,7 +455,11 @@
      fail:()=>error='Room renderer unavailable. Reopen the add-in.'})
    scene.update(doc)
    host.dirty(()=>doc!==saved||!!draft||!!preview)
-   host.visible(v=>{awake=v;scene?.visible(v);if(!v){metrics=false;opening++;scanning=measuring=undefined;resetStudy()}})
+   host.visible(v=>{
+     awake=v
+     if(!v){interrupt();metrics=false;opening++;scanning=measuring=undefined;resetStudy()}
+     scene?.visible(v&&!document.hidden)
+   })
    const unregister=host.catalog.register({id:providerId,items,
     async discoverPage(page,signal){
      if(!page)await loadShelf(undefined,false,false)
@@ -461,9 +476,10 @@
    return ()=>{awake=false;removeLocal?.();unregister();stop();scene?.dispose()}
  })
 </script>
-<svelte:window onkeydown={keys}/>
+<svelte:window onkeydown={keys} onblur={interrupt} onresize={interrupt}/>
+<svelte:document onvisibilitychange={visibility}/>
 {#snippet editor(mode:string,actions?:Snippet)}
- {#await inspector()}
+ {#await panels.inspector()}
   <p role="status">Loading properties…</p>
  {:then view}
   <view.default {mode} {params} {doc} {part} changes={draft?.changes} disabled={!!preview} {edit} {actions}/>
@@ -471,7 +487,7 @@
 {/snippet}
 <div class={['interior',{night}]}>
  {#if scanning}
-  {#await import('./Scan.svelte')}
+  {#await panels.loadScan()}
    <span role="status">Loading scanner…</span>
   {:then module}
    <module.default studio={host} {doc} item={positioning?focus:undefined} arrange={positionScan} accept={acceptScan} close={()=>scanning=undefined}/>
@@ -480,7 +496,7 @@
   {/await}
  {/if}
  {#if measuring}
-  {#await import('./Ruler.svelte')}
+  {#await panels.loadRuler()}
    <span role="status">Loading camera ruler…</span>
   {:then module}
    <module.default {doc} tracker={host.tracker} camera={host.camera} title={part?targetName:'Living room'}
@@ -513,7 +529,7 @@
     <button class="bulb" aria-label="Toggle lighting" onclick={()=>{night=!night;scene?.lighting(night)}}><Icon name={night?'moon':'sun'}/><span>{night?'Evening':'Daylight'}</span></button>
    </div>
    {#if metrics&&scene}
-    {#await import('./Timings.svelte') then timing}
+    {#await panels.loadTimings() then timing}
      <timing.default times={scene.times}/>
     {:catch}<p role="alert">Frame timings unavailable.</p>{/await}
    {/if}
@@ -523,7 +539,7 @@
      {#if hasDoor(doc)}<path class="swingArc" d={planGuide.arc}/>{/if}
      <path class="sizeLine" d={planGuide.lines}/>
     </svg>
-    {#await import('./PlanControls.svelte') then controls}
+    {#await panels.loadPlanControls() then controls}
      <controls.default {doc} guide={planGuide} disabled={busyEdit} locate={id=>inputs.locate(id)}
        stage={(id,v)=>{select('room');edit(id,v)}}/>
     {:catch}<p role="alert">Plan controls unavailable. Use room properties.</p>{/await}
@@ -552,7 +568,7 @@
      {preview?valid?preview.kind+' · '+preview.x.toFixed(2)+' × '+preview.z.toFixed(2)+' m':'Blocked · Find clear floor':'Drag onto the floor'}
     </div>
    {:else if preview}
-    {#await import('./PlacementBar.svelte')}
+    {#await panels.loadPlacementBar()}
      <div class="placingBar" role="status">Opening placement controls… <button onclick={cancel}><Icon name="close" size={15}/>Cancel</button></div>
     {:then controls}
      <controls.default {preview} {valid} {previewChange} {impact} {warning} {findSpace} {cancel} {move}
@@ -623,7 +639,7 @@
       </div>
       {#if part&&replacing}
        {#if part.existing}<p>Replacement keeps existing status and uses catalog dimensions. Clear Existing to include it in purchases.</p>{/if}
-       {#await import('./Replacements.svelte') then picker}
+       {#await panels.loadReplacements() then picker}
         <picker.default selected={part.kind} {swap} {thumbnail} disabled={busyEdit}/>
        {:catch}<p role="alert">Replacement library unavailable.</p>{/await}
       {/if}
@@ -631,7 +647,7 @@
      {@render editor('Design',part?actions:undefined)}
      <button class="wide" disabled={busyEdit||!!measuring} onclick={openRuler}><Icon name="camera"/>Camera ruler</button>
      {#if !part}
-      {#await import('./RoomReport.svelte') then roomReport}
+      {#await panels.loadRoomReport() then roomReport}
        <roomReport.default {doc} {revision} disabled={busyEdit}/>
       {:catch}<p role="alert">Room report unavailable. Try again.</p>{/await}
      {/if}
@@ -651,7 +667,7 @@
        <button class="wide" aria-expanded={manage} onclick={()=>{manage=!manage;if(manage)void loadShelf()}}>Links and presets{part.definition?' · v'+part.definition.version:''}</button>
        {#if manage}
         {#key part}
-         {#await import('./Groups.svelte')}
+         {#await panels.loadGroups()}
           <p role="status">Loading…</p>
          {:then groups}
           <groups.default {host} {doc} {part} {shelf} resolve={async(id,signal)=>await host.catalog.resolve(savedProvider,id,signal) as import('./shelf').Saved|undefined} {select} {transact} busy={busyEdit} changed={()=>host.changed()}/>
@@ -671,14 +687,14 @@
       <button class="wide" disabled={!!draft||!!preview} onclick={()=>setTab('Physics')}>Test {part.kind.toLowerCase()} physics →</button>
      {/if}
     {:else if tab==='Physics'}
-     {#await import('./Physics.svelte')}
+     {#await panels.loadPhysics()}
       <p role="status">Loading physics…</p>
      {:then physics}
       <physics.default {doc} {images} {providerId} {part} {selected} {targetName} {editor} draft={!!draft}
        {running} {proposal} {result} {pose} {displaced} {status} bind:picking {pickTarget} {test} {resetStudy} {applyPosition}/>
      {:catch}<p role="alert">Physics unavailable. Reopen the panel to retry.</p>{/await}
     {:else}
-     {#await import('./Budget.svelte')}
+     {#await panels.loadBudget()}
       <p>Loading estimate…</p>
      {:then budget}
       {#key revision}

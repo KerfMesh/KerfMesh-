@@ -154,10 +154,10 @@
  function pick(){
   const f=picker.files?.[0];picker.value='';if(f)void open(f)
  }
+ export function releaseScene(){stop();scan?.abort();job?.abort();scene?.dispose();scene=undefined}
  onMount(()=>{
   if(new URLSearchParams(location.search).get('sample')==='rotor')void open(undefined,true)
   studio.visible(active=>{visible=active;if(!active)stop()})
-  return ()=>{stop();releaseContact();job?.abort();scene?.dispose()}
  })
 </script>
 <div class="motion-lab">

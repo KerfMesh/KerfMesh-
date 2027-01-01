@@ -20,7 +20,7 @@ Use the candidate commit, environment, dated result and reviewer for every decis
 | 04 | Build | Keep Interior entry ≤30 KiB gzip and its initial JS graph ≤76 KiB gzip. Keep recovery UI, catalog, physics worker and assistant panel off this path. Pass both builds and SDK smoke. | Verified · v123 [build limits](scripts/interior-budget.mjs) |
 | 05 | Platform QA | On each reference device interrupt each signed-in planner 10 times after an acknowledged checkpoint. Reopen in a fresh session with IDs, units, placements, quantities and prices intact. Test offline, quota exhaustion and two tabs. No silent overwrite. | Open · [restart rehearsal](scripts/restart-check.mjs) and [cross-tab tests](tests/recovery125.test.ts). Signed-in physical device trials pending. |
 | 06 | Rendering | Run the 500-part 100k and 1M fixtures and the 10M rejection on each device. For 100k require median first draw ≤3 s and repeat p95 frame interval ≤50 ms. Record 1M limits, fallback, cancellation, picks and cold startup for both planners. No crash or lost edits. | Open · [CPU comparison](scripts/bench-opaque.mjs) and [device runner](tools/device/run.js). Physical frame pacing pending. |
-| 07 | Runtime | Measure a 30-minute session cycling both planners and the rotor on each device. After warm-up, repeat 10 open/close cycles. No orphaned workers, tracks or canvases. After settling, retained heap growth ≤10% with comparable tooling. Investigate missing counters separately. | Open · [assembly release check](tools/device/release.js) and [headless rehearsal](scripts/workspace-soak.mjs). Full device session pending. |
+| 07 | Runtime | Measure a 30-minute session cycling both planners and the rotor on each device. After warm-up, repeat 10 open/close cycles. No orphaned workers, tracks or canvases. After settling, retained heap growth ≤10% with comparable tooling. Investigate missing counters separately. | Open · [assembly release check](tools/device/release.js) and [headless rehearsal](scripts/workspace-soak.mjs). The [30-minute browser rehearsal](tests/workspace_soak.py) released tracked resources and measured +9.82% after ten warm-ups. Earlier trials exceeded the heap target. See [measurements](PROGRESS.md). Physical sessions pending. |
 | 08 | Mobile QA | Complete create, edit, undo, save, reopen and export in both planners on each device. Test background, rotation, soft keyboard, denied camera, pinch and touch cancellation. No blocked actions, clipped controls or accidental commits. | Open · [Interior](tests/interior_controls.py) and [Duct](tests/duct_controls.py) viewport tests cover part of this |
 
 ## P1 · Validate output with practitioners
@@ -59,6 +59,10 @@ Use the candidate commit, environment, dated result and reviewer for every decis
 
 **v123 evidence baseline · 4/20 verified (20 points), 4 P0 checks open.** This measures demonstrated checks under the new rubric. There is no historical trend yet. [Release evidence](PROGRESS.md) records the tested scope. Capture future results as date, commit, check ID, device, fixture, expected, observed, outcome, reviewer and evidence link.
 
+
+## 1 January 2027 · Mobile lifecycle
+
+Checks 05–08 remain open. [Interior](tests/interior_touch.py) and [Duct](tests/duct_touch.py) passed edit, undo, file round trips and estimate export at two emulated phone sizes. [Simulated backgrounding](tests/mobile_frames.py) released camera tracks. The [memory results](PROGRESS.md) report the warm-up baselines, driver failures and heap growth separately. Repeat on the reference hardware with real sessions, keyboard and camera permissions.
 
 ## 1 January 2027 · Duct Planner 0.17.2
 

@@ -1,4 +1,6 @@
-# INT-01 · Interior Designer 0.30.0
+# INT-01 · Interior Designer 0.30.1
+
+Pinch with two fingers to zoom. Changing orientation, switching workspaces or leaving the window cancels the active gesture. A cancelled rotation restores the previous preview. The room renderer pauses when the page is hidden and redraws on return.
 
 **Trace room in AR** accepts three ceiling points (back left, back right, front left) and any level floor point. **Force selection** accepts an approximate tracked ceiling edge. Review the inferred rectangle before accepting. Floor-first tracing remains available. Furniture and distance measurements retain their own steps.
 

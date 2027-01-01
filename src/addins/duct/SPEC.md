@@ -1,4 +1,6 @@
-# Duct Planner 0.17.2
+# Duct Planner 0.17.3
+
+In **Camera**, rotation updates share one drawing per display frame. Pan, zoom and roll use the overlay transform. On devices without WebGL the software preview reuses its colour and depth buffers at the current canvas size. A new camera alignment is required if the viewport changes during corner matching.
 
 ## Mobile 3D and recovery
 
