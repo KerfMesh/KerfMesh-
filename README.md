@@ -580,10 +580,20 @@ million triangles after expanding repeated placements. Use uncompressed
 geometry without required extensions, skins or sparse accessors.
 Treat a saved project as containing every selected source file.
 
+## Test the stitching pen
+
+[Open the mobile force study](https://kerfmesh.com/?demo=stitching-pen&study=physics).
+Select **Press once** or **Run 6**. **Below** shows the handoff and **Seam**
+shows the stitches. Use **Test failures** to compare the original jaw,
+a slipping foot, thicker cloth and five more trials. **Estimates** shows
+the calculated margins and [model assumptions](src/sdk/SPEC.md#filament-and-stitch-study).
+The study guides the loop through an assumed path. A physical prototype
+must still demonstrate that each new loop secures the previous one.
+
 ## Preview an imported animation
 
 [Try the stitching pen](https://kerfmesh.com/?demo=stitching-pen) for a
-10-second thread handoff and reload cycle. Only this link requests the
+10-second thread handoff and reload cycle. Only the pen demo routes request the
 4.4 MB example. It loops in Detail view. Tap **Play** if your device
 prefers reduced motion. The model shows the proposed sequence, with no
 physical validation of thread grip or tension.

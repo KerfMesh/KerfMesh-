@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Guided stitching pen · 1 January 2027
+
+- [Try the force study](https://kerfmesh.com/?demo=stitching-pen&study=physics). E9 adds an on-demand reel, guide friction, spring and fabric probe. The viewer reuses the existing pen and clip renderer with separate cloth, jaws, pads, feet and thread. No new dependency.
+- [Geometry](tests/pen-geometry.test.ts) measures the original seat, fixed foot gap and keeper interference. A revised guide path and a relief of 0.22 mm on each blade clear the sampled rigid surfaces. Raised pads are the intended compliant contact.
+- [Numerical checks](tests/stitch-press.test.ts) cover 12 cycles and eight stopped trials. Default estimates give 50.4 mm feed, 298.94 mm reel payout, 0.293 N peak tension and 1.162 N peak feed demand against 1.20 N traction. An extra 0.03 mm offset or increasing cloth thickness to 1.2 mm loses capture. A 45 mm reel reaches the third press and stops with two complete stitches.
+- [Touch checks](tests/stitch_physics.py) cover CPU and WebGL, repeated presses, reduced motion, camera changes, failures and return to playback. [Assumptions](src/sdk/SPEC.md#filament-and-stitch-study) need physical testing. The model prescribes the loop path and cannot prove interlocking.
+
 ### Duct Planner 0.21.0 · 1 January 2027
 
 - [Rooftop example](https://kerfmesh.com/?app=kerfmesh.duct&site=balance) for P1 items 12–13. Balance predicts open outlet flows at fixed total demand and gives the pressure and equivalent K to add at each terminal. Velocity switches between design and open conditions, splits trunk readings at each takeoff and labels excess speed with dashes and arrows. The existing price, input, Undo and file version 11 paths retain the selected model.

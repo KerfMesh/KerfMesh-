@@ -420,3 +420,17 @@ Open **Hydraulics & forces** to inspect example effective area, per-leg flow, re
 ## Actuator cutoff
 
 Hydraulics & forces shares the [v122 pressure cutoff](../sdk/SPEC.md#actuator-pressure) with Motion Lab. Enter zero for unlimited differential pressure. A positive limit stops a new stroke request if any leg exceeds the configured value. Contact and blade settings are available in Motion Lab.
+
+## Stitch physics
+
+Open `?demo=stitching-pen&study=physics` or choose **Physics** from the example.
+Only that example loads the dedicated study. Switch between the cutaway,
+cloth, underside, reel and entire pen. The seam view hides metal and trims
+the upstream supply to show the deposited path. Press once advances to the
+end of the current cycle. Run advances up to six cycles per batch. Stop at
+12 stitches or at the first failed constraint. The animation uses slowed
+playback, respects reduced motion and pauses while hidden. Failure presets
+start independent trials. They are commands and do not add document fields.
+Closing returns to the original paused animation and frees the study view.
+[Model and limitations](../sdk/SPEC.md#filament-and-stitch-study) ·
+[Touch browser checks](../../tests/stitch_physics.py).

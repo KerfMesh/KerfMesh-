@@ -412,3 +412,59 @@ A lost or unreadable target pauses automatic updates. A failed hosted session ch
 The [tests](../../tests/recovery125.test.ts) exercise missed events, generation changes, failed writes and reopening. The [restart rehearsal](../../scripts/restart-check.mjs) runs with Node 24 using temporary file-backed Web Storage. It interrupts a writer after both planners acknowledge their changes. A fresh reader checks document bytes, IDs and recalculated results for each pair. Each trial uses separate storage and generated designs. Run with `node scripts/restart-check.mjs`.
 
 Browser storage has no atomic cross-tab compare-and-swap. The generation guard detects observed changes and cannot exclude simultaneous writes between validation and storage. Keep a download for important projects. Test real session interruption, background suspension, eviction and offline behavior independently.
+
+## Filament and stitch study
+
+Load the source SDK with `await loadStitchStudy()`. The solvers have no renderer
+dependency. `createFilament(initialPathM, settings)` advances by
+`step(freeM, lockedM, dtS, gripLegs)` and returns immutable samples. Each
+sample conserves relaxed length plus elastic extension across the two paths,
+the take-up and any slack. Locked length cannot decrease. Thread slides over a
+massless guide at the capstan limit. A fixed-radius reel with reflected
+inertia, viscous damping and one-way brake is integrated implicitly.
+The take-up stores two lengths per unit of pulley travel. A slip or empty flag
+requires the caller to stop or change constraints. `fabricProbe()` estimates
+normal load, dissipated work and local indentation for one prescribed tip.
+Neither solver assumes the topology of a stitch.
+
+`createPressTest(mode, overrides)` is the guided two-needle example. A step
+advances the same thread inventory through a finite 12-pair swatch. Use
+`sim.state`, `sim.settings` and `sim.step()`. A terminal sample is stable. The
+default 1.2 s cycle has 360 internal steps independent of frame cadence.
+The initial clamp anchors the tail one pitch behind A. A carries the same
+thread through its captive eye on every stroke. B closes around a bight,
+the fork enters and spreads, and B releases it. A reload counts after that
+transfer. A stitch counts after a full 4.2 mm feed with the tips clear.
+Failure of the foot can therefore leave one more reload than completed stitch.
+A fixed 64 mm internal route connects the exit to the reel in addition to
+the variable spring reserve. Unused thread on the reel excludes the preload.
+
+| Quantity | Estimate used by the revised example |
+| --- | --- |
+| Cloth | 0.585 mm, local stiffness 3700 N/m, damping 3 N·s/m, puncture 1.25 N per needle, drag 0.19 N |
+| Thread | 0.182 mm, equivalent axial stiffness 500 N/m, break 3 N, guide friction 0.12 at 1.57 rad |
+| Reel | 1 m available, 7 mm radius, inertia 1.5 × 10⁻⁷ kg·m², brake 1.4 mN·m, viscous drag 0.30 N·s/m |
+| Take-up | 14 mm pulley stroke, 0.07 N preload, 8 N/m referred to stored length |
+| Pickup | 0.17 mm half-width, 0.22 mm blade relief per side with raised seats, 0.035 mm linings at 52 N/mm, friction 0.35 |
+| Keeper | 0.85 N assumed capacity, minimum 0.025 N tension during transfer, maximum 0.25 mm slack at transfer and 0.6 mm on return |
+| Feed | 3 N clamp, friction 0.4, 0.30 N resistance and 12 g moving load |
+| Drive | 18 N through 4 mm at 64% efficiency gives a 46.08 mJ work budget |
+
+The jaw check uses twice the face friction limit of one pad against the
+two-leg tension bound. Feed demand includes inertia, swatch resistance and
+the upper bound of three loaded legs. Positive thread work, penetration,
+withdrawal and feed drag consume the stroke budget. This energy check cannot
+verify instantaneous cam force, peak torque or mechanical losses. The
+`original` preset applies the measured unpadded seat to the same guided model.
+Lack of a friction pinch does not exclude trapping at the narrow nose.
+
+`createStitchScene(parts, data)` is specific to the bundled GLB. Sample into
+a separate clip surface. The pose buffer and all generated geometry are reused.
+The input document remains unchanged. The model prescribes the arm motion,
+flexure profile, alternating feet, hole shapes, guide contacts, loop transfer
+and settling. It does not solve frictional entanglement or fabric failure.
+The jaw and keeper checks cover selected surfaces at sampled times. They
+do not establish full assembly clearance, pad pressure, seam locking or
+wear. Measure tip forces, pull-out load, spool drag and foot traction on
+coupons, record capture from below and test for unravelling after tie-off
+before evaluating a prototype.

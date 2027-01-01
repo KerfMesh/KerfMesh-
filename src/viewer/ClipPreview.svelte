@@ -128,8 +128,18 @@
     beforeDrag??=time
     pose(slider.valueAsNumber)
   }
+  let study=$state(false)
+  function testPress() {
+    close()
+    study=true
+  }
+  function back() {
+    study=false
+    void open()
+  }
   async function firstOpen() {
     detail=repeating=showcase
+    if (showcase && new URLSearchParams(location.search).get('study')==='physics') return testPress()
     await open()
     if (showcase && ready && navigation.active && !document.hidden &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) toggle()
@@ -141,7 +151,7 @@
     document.addEventListener('visibilitychange',hide)
     return ()=>{document.removeEventListener('visibilitychange',hide);dispose()}
   })
-  $effect(()=>{if (!navigation.active && dialog.open) close()})
+  $effect(()=>{if (!navigation.active) { study=false; if(dialog.open) close() }})
 </script>
 
 <button class="launch" aria-label="Open animation" onclick={open}>
@@ -157,7 +167,8 @@
     {#if data.clips.length>1}
       <button aria-label="Next clip" onclick={nextClip} disabled={!ready}>{which+1} / {data.clips.length} →</button>
     {/if}
-    <button class="close" aria-label="Close animation" onclick={close}>Close ✕</button>
+    {#if showcase}<button class="primary" onclick={testPress}>Physics</button>{/if}
+    <button class="close"  aria-label="Close animation" onclick={close}>Close ✕</button>
   </div>
   <div class="stage">
     <canvas aria-label="Animated model" bind:this={canvas}></canvas>
@@ -194,6 +205,14 @@
     </div>
   </div>
 </dialog>
+
+{#if study && navigation.active}
+  {#await import('./StitchStudy.svelte') then module}
+    <module.default {doc} {data} {dark} {createViewer} dismiss={back} />
+  {:catch}
+    <button class="launch" onclick={back}>Test unavailable · Return to animation</button>
+  {/await}
+{/if}
 
 <style>
   .launch,.views,.zoom {position:absolute;background:var(--bg);box-shadow:0 3px 15px #0001;

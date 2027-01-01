@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] E9 · Reusable [filament and local puncture models](src/sdk/SPEC.md#filament-and-stitch-study) with a guided, repeated pen example, moving cloth, thread payout and failed trials.
+- [ ] E9 · Calibrate with measured inputs, verify pad contact and cam effort, and independently demonstrate loop capture, release and seam strength on cloth.
+
 - [x] Use one KerfMesh Google sign-in for Motion Lab, Interior Designer and Duct Planner. Reserve managed ChatGPT sessions for the owner.
 - [ ] Confirm public Google brand verification and test a real customer login on the custom domain after DNS and origin setup.
 

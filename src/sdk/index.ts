@@ -23,3 +23,4 @@ export {Placement} from './placement'
 export type { ClipData, SourceClip } from './clip-data'
 export type { ClipPose } from './clip-player'
 export const loadClipPlayer = () => import('./clip-player')
+export const loadStitchStudy = () => import('./stitch-study')
