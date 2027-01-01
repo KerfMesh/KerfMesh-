@@ -36,14 +36,14 @@ export const steps:Step[]=[
  ],action:'Open canopy sheet rates',target:{task:'Hood sheets',group:'Sheet'}},
  {title:'Review the site total',topic:'Site total',path:'Site drawing / Estimate above the drawing',tips:[
   'Check centreline length, bends, supports and the sheet area for each span. Resolve drawing warnings if the total shows a dash.',
-  'The preliminary total includes the run, elbows, supports, installation and connected hood. Verify quantities and fixing positions on site. The grill table has no price.'
+  'Choose Quote this drawing below the plan to include placed elbows, supports and hood panels. Confirm supplier rates and fitting allowances. The grill table is excluded.'
  ],action:'Show site total',target:{task:site}},
  {title:'Prepare an itemised quote',topic:'Quote & tax',path:'Estimate / Scope and Charges',tips:[
   'Estimate is a separate worksheet. It does not copy site spans, elbows or supports. Choose By length, Pipe + sheet or No run. Enter the measured lengths and include the canopy or fitting as needed.',
   'Check Rates, then enter labour, delivery, discount, contingency and tax in Charges. Account for any omitted items before sharing a price.'
  ],action:'Open estimate scope',target:{task:'Estimate',group:'Scope'}},
  {title:'Save and share your work',topic:'Save & export',path:'Save / Tools / Export CSV or Export report',tips:[
-  'Return to Site drawing for the layout or Estimate for the quote. On a phone, tap Tools for exports. CSV contains the active table. Export report includes the model and results.',
+  'Choose Quote this drawing or By length / Quick price. Review rates, set your margin and share the customer PDF. Keep project files, CSV and full reports private.',
   'Use Save for an editable .kmduct file. Sign in if prompted. Reopen it from Apps under Open project. Use Guide to revisit any step.'
  ],action:'Show export tools',target:{task:'current'}}
 ]

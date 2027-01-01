@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quote from './Quote.svelte'
  import type {Tool} from './workflow'
  import {untrack} from 'svelte'
  import {drawing,shopExample} from './site-plan'
@@ -79,6 +80,9 @@
    <button onclick={example}>Try shop example</button>
    <p>Load a 6 × 4 m room with a column, hood and grill. Undo restores your settings.</p>
   </div>
+ {/if}
+ {#if !editing&&original.parts.length&&view!=='Place in camera'}
+  <Quote {studio} v={original.v} site={original} {set}/>
  {/if}
  {#if !editing&&original.fan}
   <p>{original.v.blower} · {original.fan.cut.surface} · {+original.fan.outdoor.toFixed(3)} m beyond exit · inlet at {original.fan.port[1]} m</p>

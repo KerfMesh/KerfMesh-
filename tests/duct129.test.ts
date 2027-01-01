@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openStudy,saveStudy} from '../src/sdk/studies'
-import {spec} from '../src/addins/duct/model'
+import {quoteDefaults,spec} from '../src/addins/duct/model'
 import {drawing,place,siteReport} from '../src/addins/duct/site-plan'
 import {launchDuct} from '../src/addins/duct/pipe-edit'
 import {atPressure,ratings,selectionDefaults} from '../src/addins/duct/selection'
 import {roomMark,roomFromCeiling,type Hit} from '../src/sdk/tracking'
 
 const example=()=>launchDuct('?site=blower')
-test('Independent outdoor spans, per-model quotations and paise survive a v8 round trip',()=>{
+test('Independent outdoor spans, per-model quotations and paise survive a v9 round trip',()=>{
  const d=example(),s=drawing(d)
  assert.equal(s.order?.count,5)
  assert.equal(s.order?.missing.length,3)
@@ -49,6 +49,7 @@ test('Pressure comparison rounds up, flags poor or unknown duty and never extrap
 test('v7 retains the rooftop assembly and starts without price assumptions',()=>{
  const d=example(),old=JSON.parse(saveStudy(spec,d))
  old.version=7
+ for(const key in quoteDefaults)delete old.values[key]
  for(const key in selectionDefaults)delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  delete old.values.roofLevel

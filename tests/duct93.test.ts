@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openStudy,saveStudy,studyAdapter,registry,tableCSV} from '../src/sdk/studies'
 import {airLoss} from '../src/sdk/airflow'
-import {spec,run,extras} from '../src/addins/duct/model'
+import {quoteDefaults,spec,run,extras} from '../src/addins/duct/model'
 import {added} from '../src/addins/duct/section'
 import {DocumentService} from '../src/sdk/documents'
 import type {Changes} from '../src/sdk/studio'
@@ -69,6 +69,7 @@ test('v1 opening keeps round dimensions and original rates, v2 round-trips profi
  const d=study({diameter:275,metal:122})
  const legacy=JSON.parse(saveStudy(spec,d))
  legacy.version=1
+ for(const key in quoteDefaults)delete legacy.values[key]
  for(const key of Object.keys({...added,...extras}))delete legacy.values[key]
  const migrated=openStudy(spec,JSON.stringify(legacy))
  assert.deepEqual(migrated,d)
@@ -76,9 +77,10 @@ test('v1 opening keeps round dimensions and original rates, v2 round-trips profi
  assert.throws(()=>openStudy(spec,JSON.stringify(legacy)))
  const v2=study({profile:'Square sheet',material:'GI',installRate:80})
  const saved=saveStudy(spec,v2)
- assert.equal(JSON.parse(saved).version,8)
+ assert.equal(JSON.parse(saved).version,9)
  const old=JSON.parse(saved)
  old.version=2
+ for(const key in quoteDefaults)delete old.values[key]
  for(const key of Object.keys(extras))delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),v2)
  delete old.values.pipeRate

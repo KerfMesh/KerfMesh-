@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Duct Planner 0.18.0 · 1 January 2027
+
+- Added the [20-feature sequence](src/addins/duct/ROADMAP.md). First P0 increment for 1, 2, 6, 7 and 8 reuses site and section quantities, INR rates, the input registry and save authorization. Version 9 stores business name and margin, and migrates earlier studies. Network editing, supplier history and quote revisions remain open.
+- The quote panel loads on demand. With gzip level 6, hosted Duct JS grew from 37,261 to 37,943 bytes and SiteDrawing from 19,709 to 19,764. QuotePanel JS is 5,054 bytes compressed and absent from the initial requests. No additional dependency or rendering loop.
+- Production builds, type checks and SDK checks passed. Focused [pricing tests](tests/duct-quote.test.ts) and [browser tests](tests/duct_quote.py) cover guest gating, missing rates, quantity and margin math, migration, phone sharing with fixtures, download fallback and PDF structure. Inspected one A4 shop PDF at ₹10,452.31. Touch, controls, blower and frame tests passed in Chromium, including CPU idle and ten WebGL reopen/release cycles. Actual phone share targets and physical site quantities need field checks.
+
 ### Mobile rendering and memory · P0 05–08 · 1 January 2027
 
 Duct Planner 0.17.3 and Interior Designer 0.30.1 share the manual camera renderer. A burst of four rotation updates now draws once per frame. The software path reused one colour buffer over 20 additional rotations at fixed size. Matching depth storage is cleared before reuse. [Frame tests](tests/mobile_frames.py) cover WebGL and Canvas 2D, resizing, idle frames, camera stop and explicit restart. [Pixel tests](tests/camera99.test.ts) cover transparent backgrounds and stale depth.

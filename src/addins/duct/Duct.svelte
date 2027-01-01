@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quote from './Quote.svelte'
  import {planGesture} from './plan-gesture'
  import Icon from '../../sdk/ui/Glyph.svelte'
  import Guide from './WorkflowGuide.svelte'
@@ -59,6 +60,7 @@
     <button class="join" onclick={()=>set({task:'Site drawing'})}>{doc.values.legCount?'Continue site drawing':'Join pipes in Site drawing'} →</button>
    </section>
   {/if}
+  {#if shown&&doc.values.task==='By length'}<Quote {studio} v={doc.values as V} {set}/>{/if}
   <section class="preview">
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>

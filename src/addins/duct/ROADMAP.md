@@ -1,0 +1,49 @@
+# Duct Planner · 20-feature roadmap
+
+**1 January 2027 · 0.18.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
+
+Numbers identify the original proposals. Delivery follows dependencies. The D numbers refer to the [platform roadmap](../../../ROADMAP.md#duct-planner). This sequence brings the single-run part of D09 and D10 forward. It leaves their full manufacturing and revision requirements open.
+
+## P0 · Price a job and handle site changes
+
+| ID | Feature | State and next acceptance check | Reuse |
+|---|---|---|---|
+| 1 | Automatic quote from a drawing | **Available for one run.** Reconcile a committed shop drawing to ₹10,452.31 at the sample rates. Exclude previews and block incomplete prices. Extend to networks after 3–4. | D09, D10 |
+| 2 | Business-branded PDF and WhatsApp sharing | **First release.** Business name, scope, quantities, exclusions and totals on one A4 page. Check the phone share sheet with WhatsApp on real devices. Keep download available. Add logo and expiry later. | D10, account save checks |
+| 6 | Quick price without drawing | **Available.** By length accepts sheet or pipe. Verify a 5 m rectangular example at ₹8,437 with 20% margin and 18% tax. | D09, section calculation |
+| 7 | Supplier rates and private gross margin | **Project rates available.** Reopen the project, change a rate and confirm the customer PDF omits costs and margin. Next add named, dated supplier rate cards with explicit review before replacing project rates. | D09, COST-01 |
+| 8 | Automatic fittings and accessories | **Current geometry covered.** Reconcile elbows, supports, hood panels and selected outdoor items once. Add tees, wyes and reducers as 3–4 land. | D02, D04, D09 |
+| 3 | T and Y branches | **Next.** Split a selected span, add a junction and connect two outlets. Preserve trunk IDs, count shared length once, reject disconnected ends and cycles, undo and reopen a legacy run. | D03, D04 |
+| 4 | Different sizes in one route | **Next after 3.** Change one branch only. Preview an explicit transition, deduct its takeout once and verify sizes, quantities and cost in plan, 3D and export. | D03, D04, D09 |
+| 5 | Automatic routing around beams and columns | **Existing clearance and routing checks are partial.** Offer a tappable detour respecting locked points and the local duct envelope. Test a beam, a column, a riser and an impossible path. Never silently reroute. | D01, D04, E32 |
+
+**Next pull request** — Introduce stable nodes and spans behind the existing single-run editor. Prove a lossless read of v9 studies and a single undoable tee insertion before exposing the branch tool. Keep the old straight-run price and rendering checks as baselines. Follow with local sizes, then detours. Reconcile the complete network to an independent takeoff before allowing customer export.
+
+## P1 · Engineer the network, prepare the shop and manage revisions
+
+| ID | Feature | Dependency and acceptance check | Reuse |
+|---|---|---|---|
+| 9 | Multiple hoods on one network | After 3–4, connect two collars, combine demands and count the common trunk once. Flag unattached hoods. | D02, D04 |
+| 10 | Size from CFM or m³/h | After 4, convert to SI once. Equivalent inputs must suggest the same stocked size. Respect locks and explain no match. | D05, E14 |
+| 11 | Pressure loss per branch | After 9–10, reproduce the existing 14.25 Pa reference and a separate branched case including fittings. Show critical path and unknown coefficients. | D05, E14 |
+| 12 | Airflow balancing and velocity view | After 11, check node continuity and show numeric branch flows alongside colours. Invalidate stale results on edits. | D05, E14 |
+| 13 | Manufacturer blower comparison | After 11, compare dated, sourced fan curves at duty. Show pressure, flow, power and a no-match state. Keep manually priced units separate. | D06, E11 |
+| 15 | Shop drawings with seams and bends | After 4, validate allowances, fold direction and flat dimensions against physical hood and transition samples. | D07, D11 |
+| 14 | Sheet cutting and waste optimization | After 15, nest verified patterns with kerf, trim and grain. Reject overlaps and compare sheet count, scrap and cost to the original layout. | D08, E34 |
+| 16 | Import a PDF floor plan | Independent. Load on request, calibrate a page from a known dimension and verify a second distance before tracing. Test rotation, oversize pages and cancellation. | D01, E27 |
+| 17 | Quote revisions and price differences | After 1–2 and 7, freeze each issued version. Show quantity, rate and tax changes separately. Never expose internal deltas to the customer. | D09, D10 |
+| 18 | Offline phone editing and sync | Build on local recovery and 17. Edit in airplane mode, reopen, reconnect and resolve two-device conflicts without overwriting either revision. Keep account access checks. | Project recovery, document service |
+
+## P2 · Track delivery and profitability
+
+| ID | Feature | Dependency and acceptance check | Reuse |
+|---|---|---|---|
+| 19 | Part QR codes and delivery checks | After 15 and 17, link an opaque part ID to a revision. Handle duplicate scans, wrong jobs, partial deliveries and manual code entry. Keep pricing out of the code. | D14, E34 |
+| 20 | Estimated versus actual installation cost | After 17, compare purchased material, labour, transport and waste with the accepted quote. Reconcile variance and gross margin to a completed job, privately. | D09, D10, E34 |
+
+## Release checks
+
+- At 320 and 390 px, complete the primary task without horizontal scrolling. Keep touch actions at least 44 px high. Offer manual entry with no camera or AR requirement.
+- Reuse the input registry, undo, project migration, pricing, renderer and existing save rules. Load heavy tools only when opened. Compare bundle sizes, idle frames and release of 3D resources.
+- Check sample and missing prices, blocked geometry, project round trips and customer privacy on every new priced component. Document assumptions and exclusions. Separate preliminary estimates from validated fabrication and engineering outputs.
+- For field trials, record time to a first usable price, manual corrections to the takeoff, and successful share or download. Start with observed sessions. Do not collect project data or add persistent guest IDs.

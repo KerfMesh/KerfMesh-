@@ -1,4 +1,18 @@
-# Duct Planner 0.17.3
+# Duct Planner 0.18.0
+
+## Quoting a site visit
+
+See the [20-feature roadmap](ROADMAP.md). In **Site drawing**, place at least one pipe and finish any blower edit. Tap **Quote this drawing** outside the camera view. Only the committed drawing contributes to quantities. Review bends, supports, hood panels, priced outdoor equipment and any installation charge. Dotted previews, loose bench equipment and unmodelled connections do not enter the total. A blocked drawing or an unpriced required item prevents export.
+
+For **By length → Quick price**, select the section and rate basis, then enter length and supplier rate. No drawing is required. The default sheet-cost example is 400 × 250 mm over 5 m. At ₹800/m², 6.5 m² plus 10% waste costs ₹5,720. With 20% gross margin the pre-tax amount is ₹7,150. At 18% tax the total is ₹8,437. These are illustrative rates.
+
+**Private costs** shows supplier amounts and optional extra labour and delivery. Verify sample prices and avoid double charging installation. Quantities show net usage, while pricing includes the existing waste allowance. Gross margin is a percentage of the pre-tax selling price. Divide private cost by one minus the margin fraction and round to paise, then calculate tax on that sale and round again. Margin allows 0–95%, with at most two decimal places. Labour, delivery and tax are shared with Estimate. Its discount and contingency are separate.
+
+Enter a business name and review **Customer quote**. **Download PDF** creates a local, image-based A4 page. **Share PDF** uses the device share menu when file sharing is available. Choose WhatsApp there or attach the downloaded PDF manually. The PDF contains the business name, date, scope, quantities, selling totals and exclusions. Keep the project file, private panel and working reports internal. The hosted site requires sign-in for file output. A customer quote is preliminary, with no fabrication approval, customer database or archived revision.
+
+Version 9 adds the business name and gross margin to the project. Older supported files open with KerfMesh and zero margin. Changes use the study input registry and undo history.
+
+## Camera rendering
 
 In **Camera**, rotation updates share one drawing per display frame. Pan, zoom and roll use the overlay transform. On devices without WebGL the software preview reuses its colour and depth buffers at the current canvas size. A new camera alignment is required if the viewport changes during corner matching.
 
@@ -64,7 +78,7 @@ Open **Site drawing** to create a connected exhaust layout. **Try shop example**
 3. Without AR, face the back wall and rotate the preview to the same perspective. Choose **Match room corners**. Tap the back-left and back-right floor corners on video. The two taps adjust screen translation, rotation and scale only. Check the other corners. Select **Pin this view** to recognise the same view again during this camera session. This mode uses manual measurements.
 4. Choose the common profile and measured span, then **Place first pipe**. Under **Elbow** choose a wall, ceiling or floor, check the next length and apply the joint. Choose **Column** and tap its position on the plan. Drag to move or type its measured centre and size. In the camera or 3D view this opens a small plan without closing the preview. Aim beyond it or enter the distance to a point beyond it. **Route around obstacle** tries the shared single-lane planner and applies all new spans in one undoable edit. If blocked, join shorter sections around it. **Placed spans** in the parameter panel edits previous measurements.
 5. Set the hood and bench dimensions. **Hood → Elbow down + connect hood** creates the vertical connection and matches the aperture to the selected profile. **Add grill table** centres the worktop under the hood. Plan, 3D and camera views share the same measured drawing.
-6. **Save** downloads a version 8 .kmduct project after sign-in on the hosted site. **Apps → Open project** reopens the drawing. Choose **Site drawing → Place in camera** and align the corners again. Room coordinates and design parameters persist. Video, screen transforms and session poses are discarded. Versions 1–5 open with an empty site layout.
+6. **Save** downloads a version 9 .kmduct project after sign-in on the hosted site. **Apps → Open project** reopens the drawing. Choose **Site drawing → Place in camera** and align the corners again. Room coordinates and design parameters persist. Video, screen transforms and session poses are discarded. Versions 1–5 open with an empty site layout.
 
 ### Changes of elevation
 

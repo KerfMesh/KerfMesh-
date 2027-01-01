@@ -1,7 +1,7 @@
 import {siteDefaults} from '../src/addins/duct/site-fields'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spec,type V} from '../src/addins/duct/model'
+import {quoteDefaults,spec,type V} from '../src/addins/duct/model'
 import {job,jobKeys,jobReport,example} from '../src/addins/duct/job'
 import {canopy} from '../src/addins/duct/hood'
 import {transition} from '../src/addins/duct/transition'
@@ -62,6 +62,7 @@ test('v4 upgrade preserves the previous fitting. One command applies and undoes 
  const d=openStudy(spec)
  Object.assign(d.values,{task:'Transition',outWidth:320})
  const old=JSON.parse(saveStudy(spec,d));old.version=4
+ for(const key in quoteDefaults)delete old.values[key]
  for(const key of [...jobKeys,...Object.keys(siteDefaults)])delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  const svc=new DocumentService().register(studyAdapter(spec)),owner=svc.create(d),view=owner.attach(true)
