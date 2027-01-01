@@ -16,6 +16,7 @@ export function applyClipFrame(meshes: readonly Mesh[], frame: readonly ClipPose
     if (!pose.deformed) continue
     const g = m.geometry
     g.getAttribute('position').needsUpdate = true
+    if (gpu && pose.uvChanged && g.hasAttribute('uv')) g.getAttribute('uv').needsUpdate = true
     if (gpu) g.computeVertexNormals()
     g.computeBoundingBox()
     g.computeBoundingSphere()

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Stitching motion and close-up · 1 January 2027
+
+- [Mobile study](https://kerfmesh.com/?demo=stitching-pen&study=physics) now runs at the estimated 1.2 seconds per stroke or quarter speed. Pickup tracks the jaw. Cloth, cut edge and weave move with the feed. Spring supports, light reflections and contact shading are visible in the dedicated study.
+- [Response tests](tests/stitch-response.test.ts) link shaft drag to signed cloth deflection and loop movement to tension. At pickup, estimated clearance falls from 0.027 mm on flat fabric to 0.016 mm under load. At 360 steps per press the revised model completes 12 strokes with 0.292 N peak tension and 1.164 N peak feed demand. Sticky thread stalls before the second reload.
+- [Geometry tests](tests/pen-geometry.test.ts) check the solved thread path against both tines during successive transfers. The cam and loop guides are prescribed. The estimates need bench calibration and an independent seam test.
+
 ### Duct Planner 0.22.0 · 1 January 2027
 
 - [Fabrication and cutting](https://kerfmesh.com/?app=kerfmesh.duct&site=fabrication) covers P1 items 14 and 15. Each flat blank carries its job ID into SVG/DXF drawings and SVG/CSV stock layouts. On the 26-blank sample, default stock drops from seven to six sheets. The optimizer fits rectangular envelopes. It does not cut inside holes or perform freeform nesting.

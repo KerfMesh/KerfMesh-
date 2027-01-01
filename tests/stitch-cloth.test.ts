@@ -1,8 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Ray, Vector3 } from 'three'
+import { BufferAttribute, Matrix4, OrthographicCamera, Plane, Ray, Scene, Vector3 } from 'three'
 import { makeStitchCloth } from '../src/sdk/stitch-cloth'
 import type { Part } from '../src/sdk/document'
+import { tileMM } from '../src/sdk/stitch-weave'
+import { applyClipFrame } from '../src/sdk/clip-display'
+import { stage, release } from '../src/sdk/mesh-stage'
+import { softwareRenderer } from '../src/sdk/software'
+import { plain } from '../src/sdk/opaque'
 
 const a=-1.39, b=2.108
 function near(v:number,w:number,tolerance=.0001) {
@@ -103,4 +108,102 @@ test('the inspection cut leaves the original seam and thickness intact, and can 
   assert.throws(()=>update(0,[0,Infinity],0,4.2,.58))
   assert.throws(()=>update(0,[0,0],0,4.2,0))
   near(range(parts,2)[1],49.6)
+})
+
+test('a lifting needle can raise the nearby fabric independently of the descending one',()=>{
+  const {parts,update}=makeStitchCloth()
+  update(0,[-.27,.34],0,4.2,.585)
+  near(surface(parts,a,0),.27)
+  near(surface(parts,b,0),-.34)
+  near(surface(parts,9,0),0)
+  assert.throws(()=>update(0,[-11,0],0,4.2,.585))
+})
+
+test('the twill stays fixed to the material as cloth passes the cut and a new bore opens',()=>{
+  const {parts,update}=makeStitchCloth()
+  const [top,back,bore,edge]=parts
+  const uv=top.uv!,rest=uv.slice()
+  const image=top.appearance!.map!.image
+  assert.notEqual(image,back.appearance!.map!.image)
+  assert.equal(bore.appearance!.map,edge.appearance!.map)
+  assert.ok(image.data.every((v,i)=>i%4!==3 || v===255))
+  assert.ok(new Set(image.data).size>64)
+  for(const p of parts) assert.equal(p.uv?.length,p.positions.length*2/3)
+  update(2.3,[.32,-.1],0,4.2,.585)
+  assert.equal(top.uv,uv)
+  for(let i=0;i<uv.length;i++) near(uv[i],rest[i])
+  update(8.4,[.32,-.1],2,4.2,.585,[true,false],true)
+  for(const p of [top,back]) {
+    for(let i=0,j=0;i<p.positions.length;i+=3,j+=2) {
+      near(p.uv![j]*tileMM,p.positions[i]*1000)
+      near(p.uv![j+1]*tileMM,p.positions[i+2]*1000+8.4)
+    }
+  }
+  assert.notDeepEqual(uv,rest)
+  update(0,[0,0],0,4.2,.585)
+  assert.deepEqual(uv,rest)
+})
+
+test('the GPU receives changes to generated UVs only on request and reuses the geometry',()=>{
+  const {parts,update}=makeStitchCloth(),built=stage(parts)
+  try {
+    const matrix=new Matrix4().elements
+    const poses=parts.map(part=>({part,matrix,deformed:true,uvChanged:false}))
+    const uv=built.next[0].geometry.getAttribute('uv')
+    assert.ok(uv instanceof BufferAttribute)
+    assert.equal(uv.array,parts[0].uv)
+    applyClipFrame(built.next,poses,true)
+    assert.equal(uv.version,0)
+    update(0,[.12,.18],0,4.2,.585,[true,true],true)
+    for(const p of poses) p.uvChanged=true
+    applyClipFrame(built.next,poses,true)
+    assert.equal(uv.version,1)
+    assert.ok(built.next.every(m=>m.material.map))
+    assert.equal(built.next[2].material.map,built.next[3].material.map)
+  } finally {
+    built.next.forEach(release)
+    built.materials.dispose()
+  }
+})
+
+test('the tiled CPU pass matches the general texture rasterizer on both sides and at the cut',()=>{
+  const {parts,update}=makeStitchCloth(),built=stage(parts,false)
+  let pixels:Uint8ClampedArray=new Uint8ClampedArray()
+  const renderer=softwareRenderer({getContext:()=>({
+    createImageData:(width:number,height:number)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+    putImageData:(im:ImageData)=>{pixels=im.data.slice()},
+  })} as unknown as HTMLCanvasElement)
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'devicePixelRatio')
+  try {
+    Object.defineProperty(globalThis,'devicePixelRatio',{configurable:true,value:1})
+    renderer.setSize(196,162)
+    const scene=new Scene(),camera=new OrthographicCamera(-.011,.011,.009,-.009,.001,1)
+    const matrix=new Matrix4(),poses=parts.map(part=>({part,matrix:matrix.elements,deformed:true,uvChanged:true}))
+    scene.add(...built.next)
+    for(let i=0;i<4;i++) {
+      const {uv,appearance}=parts[i]
+      assert.equal(plain(built.next[i].geometry.getAttribute('position'),matrix,null,null,null,0,
+        appearance?.map,null,uv),i<2)
+    }
+    for(const y of [.035,.2,-.09]) {
+      update(11.1,[.25,-.05],3,4.2,.585,[true,false],y>0)
+      applyClipFrame(built.next,poses,false)
+      camera.position.set(.053,y,.1)
+      camera.lookAt(0,0,0)
+      camera.updateMatrixWorld()
+      renderer.clippingPlanes=[]
+      renderer.render(scene,camera)
+      const fast=pixels
+      assert.ok(fast.some(c=>c))
+      renderer.clippingPlanes=[new Plane(new Vector3(1,0,0),1e4)]
+      renderer.render(scene,camera)
+      assert.deepEqual(pixels,fast)
+    }
+  } finally {
+    if(prior)Object.defineProperty(globalThis,'devicePixelRatio',prior)
+    else Reflect.deleteProperty(globalThis,'devicePixelRatio')
+    renderer.dispose()
+    built.next.forEach(release)
+    built.materials.dispose()
+  }
 })

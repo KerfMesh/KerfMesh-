@@ -4,6 +4,7 @@ import { coverage, pixel } from './surface'
 import type { CapPaint } from './section-layer'
 import type { Stroke } from './display-mode'
 import {opaquePass,plain} from './opaque'
+import {panelHighlight,type contactShade} from './closeup'
 import type { Part } from './document'
 
 function sample(map:BaseMap, uv:Float32Array, i:number, u:number, v:number) {
@@ -207,11 +208,9 @@ function contours(image:ImageData,depth:Float32Array,camera:OrthographicCamera,i
 export function softwareRenderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error('Canvas unavailable')
-  let image: ImageData | undefined
-  let ratio = 1
+  let image: ImageData | undefined, ratio = 1
   let depth = new Float32Array()
-  const a = new Vector3(), b = new Vector3(), c = new Vector3()
-  const normal = new Vector3(), edge = new Vector3()
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), normal = new Vector3(), edge = new Vector3()
   const light = new Vector3(-0.45, 0.8, 0.55).normalize()
   const opaque=opaquePass(light)
   const half = light.clone().add(new Vector3(0,0,1)).normalize()
@@ -234,7 +233,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       depth = new Float32Array(width * height)
       projection.makeScale(width / 2, -height / 2, 1).setPosition((width - 1) / 2, (height - 1) / 2, 0)
     },
-    render(scene: Scene, camera: OrthographicCamera, navigationSelection?:string) {
+    render(scene: Scene, camera: OrthographicCamera, navigationSelection?:string,contact?:typeof contactShade) {
       if (!image) return 0
       let reduced=0
       image.data.fill(0)
@@ -285,6 +284,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
         drawMesh(mesh,image,1)
       }
       sorted.length = 0
+      contact?.(image,depth,Math.abs(screen.elements[0]/screen.elements[10]))
       ctx.putImageData(image,0,0)
       return reduced
       function drawMesh(mesh:Mesh, target:ImageData, side:number, concealed=false) {
@@ -318,8 +318,8 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
             reduced++
           }
         }
-        if(plain(positions,modelView,line,cap,cut,side,map,surface))
-          return opaque(target,depth,positions.array as Float32Array,modelView,screen,rgb)
+        if(plain(positions,modelView,line,cap,cut,side,map,surface,part.uv))
+          return opaque(target,depth,positions.array as Float32Array,modelView,screen,rgb,map,part.uv)
         for (let i = 0; i < positions.count; i += 3) {
           a.fromBufferAttribute(positions, i).applyMatrix4(modelView)
           b.fromBufferAttribute(positions, i + 1).applyMatrix4(modelView)
@@ -349,7 +349,7 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
           const diffuse = cap ? 1 : 0.42 + 0.68 * Math.max(0, light.dot(normal))
           rasterize(target,depth,a.set(ax,ay,a.z*s[10]+s[14]),b.set(bx,by,b.z*s[10]+s[14]),c.set(cx,cy,c.z*s[10]+s[14]),
             red*diffuse, da, db, dc, green*diffuse, blue*diffuse, surface ? 0 : 18*normal.z**12, map, part.uv, 2*i,
-            surface,part.surfaceUV,Math.max(0,normal.dot(half)),line,flags,outline,concealed,cap)
+            surface,part.surfaceUV,panelHighlight(material,normal,half),line,flags,outline,concealed,cap)
         }
       }
     },

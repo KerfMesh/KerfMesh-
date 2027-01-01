@@ -1,5 +1,6 @@
+import { contacts, loopResponse } from './response'
 import { createFilament, type FilamentState } from '../physics/filament'
-import { fabricProbe } from '../physics/puncture'
+import type { fabricProbe } from '../physics/puncture'
 import { penPose, pitch, yarnRoute, xA, type Pose } from './path'
 
 /** Values read from the original mesh, checked by tests/pen-geometry.test.ts.
@@ -10,6 +11,7 @@ export const sourcePen=Object.freeze({
 export const experiments = {
   revised:'Revised', original:'As drawn', weak:'Weak jaw', loose:'No take-up',
   skid:'Foot slip', misaligned:'Offset jaw', thick:'Thick cloth', short:'Short reel', low:'Light press',
+  snag:'Sticky thread',
 } as const
 export type Experiment=keyof typeof experiments
 export const maxPresses=12
@@ -18,12 +20,13 @@ export const nominal={
   takeUpMM:28, reelMM:1000, brakeNm:.0014, breakN:3, threadNPerM:500, keeperN:.85,
   clampN:3, footMu:.4, feedResistanceN:.3, movingKg:.012,
   inputN:18, travelMM:4, efficiency:.64, periodS:1.2, steps:360,
+  supportNm:850, supportDamping:8, slideResistanceN:.045, slideDamping:3.3,
   stiffness:3700, damping:3, ruptureN:1.25, dragN:.19,
 }
 export type StitchSettings=typeof nominal
 const variations:Record<Experiment,Partial<StitchSettings>>={
   revised:{}, original:{padMM:0,takeUpMM:0,clampN:0}, weak:{padNPerMM:16},
-  loose:{takeUpMM:0},skid:{footMu:.07},misaligned:{offsetMM:.03},thick:{thicknessMM:1.2},short:{reelMM:45},low:{inputN:1},
+  loose:{takeUpMM:0},skid:{footMu:.07},misaligned:{offsetMM:.03},thick:{thicknessMM:1.2},short:{reelMM:45},low:{inputN:1},snag:{slideDamping:9},
 }
 function checked(mode:Experiment,custom:Partial<StitchSettings>) {
   const p={...nominal,...variations[mode],...custom}
@@ -52,17 +55,11 @@ function threadSystem(p:StitchSettings) {
   return reel
 }
 type Probe=ReturnType<ReturnType<typeof fabricProbe>['step']>
-function contacts(p:StitchSettings) {
-  const a=fabricProbe(p), b=fabricProbe(p)
-  return (pose:Pose,dt:number):[Probe,Probe]=>[
-    a.step(-pose.tip[0]/1000,dt), b.step(-pose.tip[1]/1000,dt),
-  ]
-}
 /** Intersect a straight, tensioned leg running from the hole to the eye
  * with the plane through the pickup seat. Both capture axes must clear. */
-export function captureMargin(p:StitchSettings) {
+export function captureMargin(p:StitchSettings,deflectionMM=0) {
   const {eye,jaw}=penPose(.29)
-  const y=-p.thicknessMM-.14
+  const y=-p.thicknessMM-.14-deflectionMM
   const strand=xA+.15+(eye[0]-xA-.15)*(jaw[1]-y)/(eye[1]-y)
   const lateral=p.catcherMM-Math.abs(strand-jaw[0]-p.offsetMM)
   const transverse=sourcePen.openMM/2-p.padMM
@@ -87,15 +84,20 @@ export interface PressFrame {
   pose:Pose
   contact:[Probe,Probe]
   thread:FilamentState
+  pickupMarginMM:number|null
   feedLoadN:number
   workMJ:number
   maxGripLoadN:number
   maxSlackMM:number
   failure:string
 }
-function pickupCheck(s:PressFrame,p:StitchSettings) {
+function marginAtGrip(phase:number,state:PressFrame,p:StitchSettings,pose:Pose) {
+  if(phase<.31) return null
+  return state.pickupMarginMM??captureMargin(p,pose.flex[0])
+}
+function pickupCheck(s:PressFrame) {
   if (!s.contact.every(c=>c.pierced)) return 'Fabric did not puncture'
-  if (captureMargin(p)<=0) return 'Jaw missed the strand'
+  if ((s.pickupMarginMM??0)<=0) return 'Jaw missed the strand'
   if (!s.thread.gripN) return 'No pinch at the jaw seat'
   return ''
 }
@@ -115,14 +117,19 @@ function failed(s:PressFrame,p:StitchSettings) {
   const f=s.thread
   if (f.broken) return 'Thread broke'
   if (f.empty) return 'Reel exhausted'
-  if (s.phase>=.31 && s.phase<.32) return pickupCheck(s,p) || checkDraw(s,p)
+  if (s.phase>=.865 && s.pose.release<1) return 'Loop did not reach the keeper'
+  if (s.phase>=.31 && s.phase<.32) return pickupCheck(s) || checkDraw(s,p)
   return checkDraw(s,p)
+}
+function unseated(s:PressFrame) {
+  return s.cycle && s.phase>=.658 && s.pose.seat<1
 }
 function checkDraw(s:PressFrame,p:StitchSettings) {
   const f=s.thread
+  if (unseated(s)) return 'Previous loop still open'
   if (f.slip) return 'Thread slipped in jaws'
   if (s.phase>.31 && f.slackM>.0006) return 'Too much slack on return'
-  if (s.phase>=.79 && s.phase<=.865) return transferCheck(s,p) || checkDrive(s,p)
+  if (s.phase>=.79 && s.phase<.87) return transferCheck(s,p) || checkDrive(s,p)
   return checkDrive(s,p)
 }
 function feedLoad(p:StitchSettings,t:number,thread:FilamentState) {
@@ -133,16 +140,17 @@ function feedLoad(p:StitchSettings,t:number,thread:FilamentState) {
 }
 export function createPressTest(mode:Experiment='revised',custom:Partial<StitchSettings>={}) {
   const p=checked(mode,custom), reel=threadSystem(p), dt=p.periodS/p.steps
-  let probe=contacts(p)
   const first=penPose(0)
-  let state:PressFrame={mode,cycle:0,completed:0,phase:0,reloads:0,feedMM:0,pose:first,thread:reel.state,
+  let probe=contacts(p,first), dynamics=loopResponse(p)
+  let state:PressFrame={mode,cycle:0,completed:0,phase:0,reloads:0,feedMM:0,pose:first,thread:reel.state,pickupMarginMM:null,
     workMJ:0,maxGripLoadN:0,maxSlackMM:0,feedLoadN:0,failure:'',contact:probe(first,dt)}
   let count=0, positiveWork=0
   function step():PressFrame {
     if(state.failure || state.completed>=maxPresses) return state
-    if(count%p.steps===0){probe=contacts(p);positiveWork=0}
+    if(count && count%p.steps===0){probe=contacts(p,first);dynamics=loopResponse(p);positiveWork=0}
     const cycle=Math.floor(count/p.steps),phase=(count%p.steps+1)/p.steps
     const pose=penPose(phase), contact=probe(pose,dt)
+    dynamics(pose,phase,state,dt)
     const {freeMM,lockedMM}=yarnRoute(cycle,phase,p.thicknessMM,pose)
     const previous=state.thread
     const thread=reel.step(freeMM/1000,lockedMM/1000,dt,pose.grip?2:0)
@@ -151,6 +159,7 @@ export function createPressTest(mode:Experiment='revised',custom:Partial<StitchS
     positiveWork+=Math.max(0,draw)*(thread.tensionN+previous.tensionN)*.5
     const workMJ=positiveWork+1000*(contact[0].workJ+contact[1].workJ)+pose.feed*pitch*p.feedResistanceN
     const next={mode,cycle,phase,completed:cycle,reloads:cycle,pose,contact,thread,
+      pickupMarginMM:marginAtGrip(phase,state,p,pose),
       feedLoadN:feedLoad(p,phase,thread),workMJ,failure:'',feedMM:pitch*(cycle+pose.feed),
       maxGripLoadN:Math.max(state.maxGripLoadN,thread.loadN),
       maxSlackMM:Math.max(state.maxSlackMM,thread.slackM*1000)}

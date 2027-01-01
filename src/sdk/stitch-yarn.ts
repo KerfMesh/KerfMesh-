@@ -6,6 +6,7 @@ type Route=ReturnType<typeof yarnRoute>
 const radiusMM=.091, sides=8, arcSteps=8
 // 12 sewn pairs, one live pickup and its supply, then optional take-up guides.
 const maxGuides=12*19+27+30, maxRings=maxGuides+arcSteps-1
+const meshRings=3*maxRings
 const vectors=(n:number)=>Array.from({length:n},()=>new Vector3())
 const cos=Array.from({length:sides},(_,i)=>radiusMM*Math.cos(i*2*Math.PI/sides))
 const sin=Array.from({length:sides},(_,i)=>radiusMM*Math.sin(i*2*Math.PI/sides))
@@ -31,7 +32,12 @@ function centerline(points:Vector3[]) {
   function bow(n:number,slack:number) {
     const start=points[n-1], h=height(start.distanceTo(tip),slack)
     offset.subVectors(tip,start)
-    offset.set(0,-offset.z,offset.y).normalize()
+    // Project gravity onto the plane normal to the free span.
+    offset.normalize()
+    const y=offset.y
+    offset.multiplyScalar(y)
+    offset.y-=1
+    offset.normalize()
     if (!offset.lengthSq()) offset.set(0,0,1)
     for (let j=1;j<arcSteps;j++)
       points[n++].lerpVectors(start,tip,j/arcSteps).addScaledVector(offset,h*arc[j])
@@ -49,10 +55,40 @@ function centerline(points:Vector3[]) {
       if (!(tip.lengthSq()<1e10)) throw Error('Invalid yarn point')
       // Several pickup guides coalesce while the catcher closes.
       if (n && tip.distanceToSquared(points[n-1])<1e-6) continue
-      if (n && i===eyeAt+5 && slack>1e-5) n=bow(n,slack)
+      if (n && i===eyeAt+3 && slack>1e-5) n=bow(n,slack)
       points[n++].copy(tip)
     }
     return n
+  }
+}
+
+// Round the display between contact guides. The free bend scale sqrt(B/T)
+// uses an illustrative bending rigidity B of 1.5e-8 N m². Close to the eye,
+// jaw and tines the surface, rather than free bending, sets the turn radius.
+// This tessellation never changes the solver's conserved material lengths.
+function curve(raw:Vector3[],points:Vector3[]) {
+  const u=new Vector3(),v=new Vector3()
+  return (n:number,tensionN:number)=>{
+    const bend=Math.min(.42,Math.sqrt(.015/Math.max(.001,tensionN)))
+    let count=0
+    points[count++].copy(raw[0])
+    for(let i=1;i<n-1;i++) {
+      const q=raw[i]
+      u.subVectors(raw[i-1],q)
+      v.subVectors(raw[i+1],q)
+      const a=u.length(),b=v.length()
+      const guide=q.y>.4 || q.y<-.2
+      const r=Math.min(.42*a,.42*b,guide ? .06 : bend)
+      if(r<.021 || u.dot(v)<-.986*a*b) {
+        points[count++].copy(q)
+        continue
+      }
+      points[count++].copy(q).addScaledVector(u,r/a)
+      points[count++].copy(q).addScaledVector(u,.25*r/a).addScaledVector(v,.25*r/b)
+      points[count++].copy(q).addScaledVector(v,r/b)
+    }
+    if(n>1) points[count++].copy(raw[n-1])
+    return count
   }
 }
 
@@ -86,10 +122,10 @@ function frame() {
 /** One continuous strand. Route coordinates and slack are in mm, the
  * non-indexed display mesh is in metres. Reuse the same Part on each frame. */
 export function makeStitchYarn() {
-  const positions=new Float32Array(18*sides*maxRings)
+  const positions=new Float32Array(18*sides*meshRings)
   const parts:Part[]=[{id:'yarn',name:'Thread',positions,shade:0xff362e,lift:0}]
-  const points=vectors(maxRings), rings=[vectors(sides),vectors(sides)]
-  const trace=centerline(points), section=frame()
+  const raw=vectors(maxRings), points=vectors(meshRings), rings=[vectors(sides),vectors(sides)]
+  const trace=centerline(raw), smooth=curve(raw,points), section=frame()
   let cursor=0
   function vertex(p:Vector3) {
     positions[cursor++]=p.x/1000
@@ -114,8 +150,8 @@ export function makeStitchYarn() {
       }
     }
   }
-  function update(route:Route,slackMM:number) {
-    const n=trace(route,slackMM), last=cursor
+  function update(route:Route,slackMM:number,tensionN=.2) {
+    const n=smooth(trace(route,slackMM),tensionN), last=cursor
     cursor=0
     if (n>1) sweep(n)
     if (cursor<last) positions.fill(0,cursor,last)

@@ -102,6 +102,8 @@ export interface PreparedMesh {
 }
 
 export interface Renderer {
+  /** Opt into close-up clip lighting for the loaded scene. Loading another scene resets it. */
+  lightCloseup?(centerM:XYZ, radiusM:number):void
   /** Only for a viewport loaded with createClipPlayer(...).parts. */
   presentClip?(frame: readonly import('./clip-player').ClipPose[]):void
   prepareMesh?(parts:Part[],signal:AbortSignal,progress:(count:number)=>void):Promise<PreparedMesh>

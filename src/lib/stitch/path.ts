@@ -29,7 +29,7 @@ export function penPose(t:number) {
   const jaw=point(.5+sin*b,-6+cos*b)
   const insert=s(.658,.731)
   const span=1.32-.43*s(.553,.59)-.655*s(.592,.654)+1.085*s(.729,.787)
-  return {a,b,eye,jaw,tip:[eye[1]-1.58,jaw[1]-.427] as [number,number],span,insert,
+  return {a,b,eye,jaw,seat:ramp(t,.59,.649),flex:[0,0] as [number,number],tip:[eye[1]-1.58,jaw[1]-.427] as [number,number],span,insert,
     grip:t>=.31 && t<.79,feed:s(.87,.985),release:s(.79,.85)}
 }
 export type Pose=ReturnType<typeof penPose>
@@ -63,10 +63,12 @@ function loop(j:number,z:number,h:number,feed:number,seat:number) {
 function pickup(j:number,pose:Pose,h:number) {
   const {jaw,span,insert,feed,release}=pose
   const z=-feed*pitch
+  const y=.14-pose.flex[1]
+  h+=pose.flex[1]
   const lift=ramp(jaw[1],-h-.46,-h-.14)
   const base=exit(j,z,h)
   const lower=mix(jaw,base,lift)
-  const upper=mix(lower,point(xB+.15*j,.14,z),ramp(jaw[1],-h-.14,.14))
+  const upper=mix(lower,point(xB+.15*j,y,z),ramp(jaw[1],-h-.14,y))
   const rail=crown(j,z,feed,0)
   const capture=insert*ramp(jaw[1],1.55,3)
   const guides=rail.map((p,i)=>{
@@ -79,24 +81,26 @@ function pickup(j:number,pose:Pose,h:number) {
 }
 function liveLoop(path:Point[],p:Pose,h:number) {
   const z=-pitch*p.feed
-  path.push(under(1,z,h),...pickup(1,p,h),...pickup(-1,p,h).reverse().slice(1))
-  const a=ramp(p.eye[1],-5,-h-.14)
-  const bottom=mix(p.eye,under(-1,z,h),a)
-  const top=mix(bottom,entry(-1,z),ramp(p.eye[1],-h-.14,.135))
-  path.push(bottom,top,mix(top,entry(1,0),ramp(p.eye[1],.135,2)))
+  const bottomH=h+p.flex[0],y=.135-p.flex[0]
+  path.push(under(1,z,bottomH),...pickup(1,p,h),...pickup(-1,p,h).reverse().slice(1))
+  const a=ramp(p.eye[1],-5,-bottomH-.14)
+  const bottom=mix(p.eye,under(-1,z,bottomH),a)
+  const top=mix(bottom,point(xA-.15,y,z),ramp(p.eye[1],-bottomH-.14,y))
+  path.push(bottom,top,mix(top,point(xA+.15,y,0),ramp(p.eye[1],y,2)))
 }
 export function yarnRoute(n:number,t:number,h:number,p=penPose(t)) {
   const path:Point[]=[entry(-1,-(n+1+p.feed)*pitch)]
   let lockedEnd=1
   for(let k=n;k>0;k--){
-    const z=-(k+p.feed)*pitch,seat=k>1?1:ramp(t,.59,.649)
+    const z=-(k+p.feed)*pitch,seat=k>1?1:p.seat
     path.push(...loop(1,z,h,1,seat),...loop(-1,z,h,1,seat).reverse().slice(1))
     if (k>1) lockedEnd=path.length
   }
   const seamEnd=path.length
-  path.push(entry(1,-pitch*p.feed))
+  const surface=point(xA+.15,.135-p.flex[0],-pitch*p.feed)
+  path.push(surface)
   if (t>=.31) liveLoop(path,p,h)
-  else path.push(mix(entry(1,0),under(1,0,h),ramp(-p.eye[1],-.135,h+.14)))
+  else path.push(mix(surface,under(1,0,h+p.flex[0]),ramp(p.flex[0]-p.eye[1],-.135,h+.14)))
   const eyeAt=path.length
   path.push(...supply(p.a,p.eye))
   const lockedMM=Math.round(drawn(path,lockedEnd)*1e8)/1e8

@@ -442,6 +442,8 @@ the variable spring reserve. Unused thread on the reel excludes the preload.
 | Quantity | Estimate used by the revised example |
 | --- | --- |
 | Cloth | 0.585 mm, local stiffness 3700 N/m, damping 3 N·s/m, puncture 1.25 N per needle, drag 0.19 N |
+| Fabric support | Local patch 0.12 g, spring 850 N/m, damping 8 N·s/m, stops at ±0.8 mm |
+| Loop sliding | 0.04 g effective mass, 0.045 N threshold, 3.3 N·s/m damping, 9 N·s/m in the sticky trial |
 | Thread | 0.182 mm, equivalent axial stiffness 500 N/m, break 3 N, guide friction 0.12 at 1.57 rad |
 | Reel | 1 m available, 7 mm radius, inertia 1.5 × 10⁻⁷ kg·m², brake 1.4 mN·m, viscous drag 0.30 N·s/m |
 | Take-up | 14 mm pulley stroke, 0.07 N preload, 8 N/m referred to stored length |
@@ -449,6 +451,20 @@ the variable spring reserve. Unused thread on the reel excludes the preload.
 | Keeper | 0.85 N assumed capacity, minimum 0.025 N tension during transfer, maximum 0.25 mm slack at transfer and 0.6 mm on return |
 | Feed | 3 N clamp, friction 0.4, 0.30 N resistance and 12 g moving load |
 | Drive | 18 N through 4 mm at 64% efficiency gives a 46.08 mJ work budget |
+
+The [implicit Euler step](../lib/physics/response.ts) models a damped
+translator with inelastic stops. Needle drag bends the local patch down on
+entry and lifts it on withdrawal. Near the surface the tip segment is split
+into steps of at most 1/4800 s, capped at 128 subdivisions per step. The
+force drops to shaft drag after rupture. This one-way support response moves the
+thread guides and affects pickup clearance. It does not feed back into
+the puncture law. After the fork clears at 60.1% of the stroke and the jaw
+opens at 79%, twice the previous step's thread tension minus drag drives
+separate one-way slides for seating (2.4 mm) and release (1.96 mm).
+The previous loop must seat by 65.8% and the new loop must reach the
+keeper by 86.5%. These distances, thresholds and timing are estimates.
+The sliding coordinate interpolates guide shapes. The contact tests use
+the solver path before display smoothing.
 
 The jaw check uses twice the face friction limit of one pad against the
 two-leg tension bound. Feed demand includes inertia, swatch resistance and
@@ -461,8 +477,7 @@ Lack of a friction pinch does not exclude trapping at the narrow nose.
 `createStitchScene(parts, data)` is specific to the bundled GLB. Sample into
 a separate clip surface. The pose buffer and all generated geometry are reused.
 The input document remains unchanged. The model prescribes the arm motion,
-flexure profile, alternating feet, hole shapes, guide contacts, loop transfer
-and settling. It does not solve frictional entanglement or fabric failure.
+blade relief, alternating feet, hole shapes and guide contacts. It does not solve frictional entanglement or fabric failure.
 The jaw and keeper checks cover selected surfaces at sampled times. They
 do not establish full assembly clearance, pad pressure, seam locking or
 wear. Measure tip forces, pull-out load, spool drag and foot traction on

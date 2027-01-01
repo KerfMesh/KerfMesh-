@@ -55,8 +55,12 @@ def check(browser, width, height, reduced):
         btn("Estimates ⓘ").tap()
         settings = page.get_by_role("dialog", name="Stitch test settings")
         expect(settings).to_contain_text("1.16 / 1.20 N")
+        expect(settings).to_contain_text("0.016 mm")
         settings.get_by_role("button", name="Close test settings").tap()
-    for name in ("Pen", "Reel", "Below", "Seam", "Needles", "Full cloth", "Cutaway"):
+    btn("Slow motion").tap()
+    expect(btn("Slow motion")).to_have_attribute("aria-pressed", "true")
+    btn("Slow motion").tap()
+    for name in ("Pen", "Reel", "Pickup", "Below", "Seam", "Needles", "Full cloth", "Cutaway"):
         btn(name).tap()
     for mode, failure in [("As drawn", "No pinch"), ("Weak jaw", "slipped in jaws"),
                           ("No take-up", "Too much slack"), ("Foot slip", "Feed foot slipped")]:
@@ -65,6 +69,10 @@ def check(browser, width, height, reduced):
         expect(status).to_contain_text(failure, timeout=20000)
         expect(counts.nth(0)).to_have_text("0 / 12")
         expect(btn("Press once")).to_be_disabled()
+    btn("Test failures").tap()
+    page.get_by_role("button", name=re.compile("^Sticky thread")).tap()
+    expect(status).to_contain_text("Previous loop still open", timeout=20000)
+    checks(1)
     btn("Close physics").tap()
     original = page.get_by_role("dialog", name="Animation preview")
     expect(original.get_by_role("slider")).to_be_enabled()

@@ -428,8 +428,12 @@ Only that example loads the dedicated study. Switch between the cutaway,
 cloth, underside, reel and entire pen. The seam view hides metal and trims
 the upstream supply to show the deposited path. Press once advances to the
 end of the current cycle. Run advances up to six cycles per batch. Stop at
-12 stitches or at the first failed constraint. The animation uses slowed
-playback, respects reduced motion and pauses while hidden. Failure presets
+12 stitches or at the first failed constraint. Playback targets 1.2 s per
+press or 4.8 s at quarter speed. Changing speed leaves solver time steps
+unchanged. Slow devices may take longer. Playback respects reduced motion
+and pauses while hidden. Pickup follows the jaws while retaining orbit and
+zoom. The moving twill texture illustrates cloth displacement. Local WebGL
+shadows and CPU depth shading are enabled only inside the study. Failure presets
 start independent trials. They are commands and do not add document fields.
 Closing returns to the original paused animation and frees the study view.
 [Model and limitations](../sdk/SPEC.md#filament-and-stitch-study) ·

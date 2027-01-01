@@ -13,6 +13,7 @@
   const initial=createPressTest()
   let test=$state.raw(initial), s=$state.raw(initial.state)
   let p=$derived(test.settings), thread=$derived(s.thread)
+  let slow=$state(false)
   let running=$state(false), view=$state<Viewpoint>('Needles'), problem=$state('')
   let peakFeed=$state(0), chart=$state(''), goal=$state(0), cut=$state(true)
   let raf=0, last=0, fraction=0, seriesStep=0, history:number[]=[]
@@ -21,13 +22,14 @@
   const mm=(m:number)=>(m*1000).toFixed(1)
   const force=(n:number)=>n.toFixed(2)+' N'
   function reason() {
+    if(s.mode==='snag') return 'Sliding drag kept the previous loop from closing'
     if(s.mode==='original') return '0.024 mm clearance at the seat · No friction grip'
     if(thread.slip) return force(thread.loadN)+' required · '+force(thread.gripN)+' grip'
     if(thread.empty) return mm(thread.paidM)+' mm paid out · Refill the reel'
     if(s.mode==='loose') return mm(thread.slackM)+' mm loose · 0.6 mm limit'
     if(s.mode==='skid') return force(s.feedLoadN)+' required · '+force(p.footMu*p.clampN)+' traction'
     if(s.mode==='low') return s.workMJ.toFixed(2)+' mJ needed · 2.56 mJ available'
-    return captureMargin(p).toFixed(3)+' mm pickup margin · Check alignment'
+    return captureMargin(p,s.pose.flex[0]).toFixed(3)+' mm pickup margin · Check alignment'
   }
   function pause() {
     running=false
@@ -38,12 +40,12 @@
     problem=error instanceof Error?error.message:'Study unavailable'
   }
   function draw() {
-    const section=cut && view==='Needles'
+    const section=view==='Pickup' || (cut && view==='Needles')
     surface.presentClip!(scene.sample(s,p,section,view==='Seam'))
   }
   function frameView() {
     const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
-    surface.restoreCamera?.(studyView(view,aspect,s.feedMM))
+    surface.restoreCamera?.(studyView(view,aspect,s.feedMM,s.pose.jaw))
   }
   function camera(next:Viewpoint) {
     view=next
@@ -58,11 +60,23 @@
       if(++seriesStep%3===0) history.push(next.thread.tensionN)
       if(next.failure || next.completed>=goal){pause();break}
     }
+    if(view==='Pickup') followJaw(test.state.pose.jaw)
     s=test.state
     if(history.length>128) history=history.slice(-128)
     chart=history.map((y,i)=>(128-history.length+i)+','+(32-76*y).toFixed(2)).join(' ')
     draw()
     followSeam()
+  }
+  // Translate the orbit with the jaw while retaining pinch zoom and rotation.
+  function followJaw(jaw:number[]) {
+    const cam=surface.reviewCamera?.()
+    if(!cam || jaw[1]===s.pose.jaw[1]) return
+    for(let i=0;i<2;i++) {
+      const shift=(jaw[i]-s.pose.jaw[i])*.001
+      cam.eyeM[i]+=shift
+      cam.targetM[i]+=shift
+    }
+    surface.restoreCamera?.(cam)
   }
   function followSeam() {
     if(view==='Seam' && s.phase>=.87) frameView()
@@ -71,8 +85,8 @@
   function tick(now:number) {
     if(!running) return
     const dt=now-last
-    if(dt>=(surface.backend==='CPU'?49:15)){
-      fraction+=Math.min(dt,170)*p.steps/3200
+    if(dt>=(surface.backend==='CPU'?30:15)){
+      fraction+=Math.min(dt,120)*p.steps*(slow ? .25 : 1)/(p.periodS*1000)
       const n=Math.floor(fraction)
       fraction-=n
       last=now
@@ -124,6 +138,7 @@
       surface=createViewer(canvas,()=>{})
       if(!surface.presentClip) throw Error('Animation unavailable')
       surface.load(scene.parts)
+      surface.lightCloseup?.([0,0,-.005],.018)
       camera('Needles')
       if(!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(6)
     } catch(e) {fail(e)}
@@ -138,6 +153,7 @@
 <dialog aria-label="Stitch physics" bind:this={dialog} oncancel={dismiss}>
   <div class="top">
     <div class="title"><small>KERFMESH &nbsp; / &nbsp; PHYSICS</small><div>Stitching pen</div></div>
+    <button class="speed" aria-label="Slow motion" aria-pressed={slow} onclick={()=>slow=!slow}>{slow?'¼× Slow':'1× Speed'}</button>
     <button onclick={()=>options(true)}>Estimates ⓘ</button>
     <button class="border" aria-label="Close physics" onclick={dismiss}>✕</button>
   </div>
@@ -151,6 +167,7 @@
     {#if view==='Needles'}
       <button class="cut border" aria-pressed={cut} onclick={()=>{cut=!cut;draw()}}>{cut?'Full cloth':'Cutaway'}</button>
     {/if}
+    <button aria-label="Choose test" class="caseName" onclick={()=>options(false)}>{experiments[s.mode]} ▾</button>
     <div class="zoom">
       <button aria-label="Enlarge" onclick={()=>surface.zoom?.(1.23)}>+</button>
       <button aria-label="Reduce" onclick={()=>surface.zoom?.(1/1.23)}>−</button>
@@ -159,7 +176,11 @@
     <div class={['status',{failed:s.failure}]} role="status">
       <b>{s.failure || label}</b>
       {#if s.failure}<span>{reason()}</span>
-      {:else}<span>Press {s.cycle+1} · {Math.round(s.phase*100)}%</span>{/if}
+      {:else}<span>Press {s.cycle+1} · {Math.round(s.phase*100)}%</span>
+        {#if s.phase>0 && s.phase<.55}
+          <span>Cloth {s.pose.flex.reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b)<0?'lift':'dip'} {Math.max(...s.pose.flex.map(Math.abs)).toFixed(2)} mm</span>
+        {/if}
+      {/if}
     </div>
   </div>
   <div class="panel">
@@ -191,7 +212,6 @@
       </div>
     </div>
   </div>
-  <button aria-label="Choose test" class="caseName" onclick={()=>options(false)}>{experiments[s.mode]} ▾</button>
   <PressCases bind:this={tests} {choose} {peakFeed} {s} {p} />
 </dialog>
 
@@ -213,8 +233,10 @@
   .views button {min-height:35px;padding:7px 12px}
   .zoom {right:14px;bottom:14px}
   .zoom button {font-size:22px;width:40px}
+  .speed {background:var(--canvas)}
+  .speed[aria-pressed=true] {background:var(--fg);color:var(--bg)}
   .cut {top:68px;right:14px}
-  .caseName {top:84px;left:16px;min-width:105px}
+  .caseName {top:68px;left:16px;min-width:105px}
   .status {bottom:15px;left:16px;border-radius:12px;padding:11px 15px;background:var(--bg);
     display:grid;gap:3px;max-width:calc(100% - 87px);pointer-events:none}
   .status b {font-size:16px}
@@ -235,25 +257,27 @@
   .controls button:first-child {font-size:24px;flex:0 0 48px}
   @media(max-width:680px) {
     .top {padding:9px 12px;gap:3px}
-    .title {font-size:18px}
-    .title small {letter-spacing:0}
-    .caseName {top:119px;left:10px}
+    .title {font-size:17px}
+    .title small {letter-spacing:0;font-size:10px;white-space:nowrap}
+    .caseName {top:58px;left:10px}
     .cut {top:58px;right:10px}
     .views {top:8px}
-    .views button {padding:7px clamp(6px,2.3vw,12px)}
+    .views button {padding:7px clamp(4px,1.8vw,11px)}
     .rack {gap:9px;padding:11px 13px max(12px,env(safe-area-inset-bottom))}
     .metrics b {font-size:18px}
     .plot {padding:7px 10px}
     .zoom {right:9px}
     .status {left:10px;padding:10px 12px}
   }
-  @media(max-width:360px) {
-    .title small {font-size:10px}
-    .title {font-size:16px}
+  @media(max-width:378px) {
+    .title small {display:none}
+    .top button {padding:6px}
+    .title {font-size:15px}
+    .speed {font-size:12px}
     .metrics span,.cases span {font-size:12px}
     .cases span {max-width:125px}
     .controls button {padding:8px;font-size:14px}
-    .views button {padding:6px}
+    .views button {padding:4px;font-size:12px}
   }
   @media(max-height:510px) and (min-width:610px) {
     dialog[open] {grid-template-columns:minmax(0,1fr) 315px;grid-template-rows:auto minmax(0,1fr)}
@@ -262,9 +286,9 @@
     .title small {display:none}
     .rack {padding:9px;gap:9px}
     .metrics b {font-size:17px}
-    .views button,.controls button {padding:6px}
+    .views button,.controls button {padding:5px}
     .controls button {font-size:14px}
-    .caseName {top:116px;left:10px}
+    .caseName {top:64px;left:10px}
     .cases span {max-width:130px}
   }
 </style>

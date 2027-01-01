@@ -188,7 +188,7 @@ test('the preset stop reasons are distinct and a failed press cannot add a stitc
   const cases:Record<Exclude<Experiment,'revised'>,[RegExp,number]>={
     original:[/No pinch/,0], weak:[/slipped in jaws/,0], loose:[/slack/i,0],
     skid:[/foot slipped/i,0], misaligned:[/missed/,0], thick:[/missed/,0],
-    short:[/Reel exhausted/,2], low:[/energy/,0],
+    short:[/Reel exhausted/,2], low:[/energy/,0], snag:[/still open/,1],
   }
   for(const mode of Object.keys(experiments) as Experiment[]) {
     if(mode==='revised') continue
@@ -210,7 +210,7 @@ test('small changes in assumed geometry, force or friction can reverse a nominal
     [{inputN:500,ruptureN:70},/puncture/],[{breakN:.17},/broke/],
     [{jawMu:.2},/slipped in jaws/],[{keeperN:.02},/Keeper overloaded/],
     [{clampN:2.8},/foot slipped/i],[{feedResistanceN:.37},/foot slipped/i],
-    [{periodS:.2},/foot slipped/i],[{brakeNm:.0001},/slack/i],
+    [{periodS:.2},/did not reach/i],[{periodS:.5},/foot slipped/i],[{brakeNm:.0001},/slack/i],
   ]
   for (const [params,reason] of changes) {
     const {last}=run('revised',params)

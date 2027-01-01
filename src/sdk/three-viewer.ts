@@ -1,6 +1,6 @@
 import { applyClipFrame } from './clip-display'
 import { meshCenter, poseMesh, projectGuide, applyPoses } from './joint-display'
-import type { XYZ } from './contracts'
+import { closeup } from './closeup'
 import * as T from 'three'
 import { pickable } from './surface'
 import { materialSet, showAppearance, studioLight } from './display-material'
@@ -16,7 +16,7 @@ import { validateCamera } from './review-package'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { cubeFaces, direction, type View, type CubeFace } from './camera'
 import type { Part } from './document'
-import type { Renderer, Reading, DisplayMode, CapReport } from './contracts'
+import type { XYZ, Renderer, Reading, DisplayMode, CapReport } from './contracts'
 import type { BRepSession } from './kernel'
 import { lineStyle } from './display-mode'
 import { HiddenLines, drawingMode } from './hidden-lines'
@@ -39,8 +39,7 @@ export function createViewer(
     ? new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
     : softwareRenderer(canvas)
   if (renderer instanceof T.WebGLRenderer) renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera()
+  const scene = new T.Scene(), camera = new T.OrthographicCamera()
   const controls = new OrbitControls(camera, canvas)
   const meshes: Mesh[] = []
   const meter = new DrawMeter()
@@ -56,9 +55,9 @@ export function createViewer(
   const updateLine = (mesh:Mesh) => lineStyle(mesh.material,display,mesh.name===selected,darkTheme,renderer.getPixelRatio())
   let palette = materialSet()
   let environment:T.DataTexture|undefined
-  const key = new T.DirectionalLight(0xffffff, 2.25)
+  let studio:ReturnType<typeof closeup>|undefined
+  const key = new T.DirectionalLight(0xffffff, 2.25), rim = new T.DirectionalLight(0xffffff, 1.7)
   key.position.set(4, 7, 2)
-  const rim = new T.DirectionalLight(0xffffff, 1.7)
   rim.position.set(-3, 2, -4)
   scene.add(key, rim, new T.HemisphereLight(0xffffff, 0x888888, 1.25))
   const measurement = new Measurement(camera, report)
@@ -81,8 +80,7 @@ export function createViewer(
     projectMotion = undefined
   }
   const assembled = new T.Box3()
-  let span = 1,
-    frame = 0
+  let span = 1, frame = 0
   function draw() {
     if (!frame)
       frame = requestAnimationFrame(() => {
@@ -95,7 +93,7 @@ export function createViewer(
           else renderer.render(scene,camera)
         } else {
           const preview=pulse.active && canReduce()
-          reduced=renderer.render(scene,camera,preview ? selected : undefined)>0
+          reduced=renderer.render(scene,camera,preview ? selected : undefined,studio?.contact)>0
         }
         if (reduced) reducedDraws++
         if (reduced!==simplified) reportNavigation?.(simplified=reduced)
@@ -121,8 +119,7 @@ export function createViewer(
   controls.addEventListener('end',()=>{navigating=false})
   controls.addEventListener('change',()=>navigating ? navigate() : draw())
   function resize() {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight
+    const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     renderer.setSize(w, h, false)
     if (display!=='shaded') meshes.forEach(updateLine)
@@ -225,6 +222,7 @@ export function createViewer(
     }
     caps.clear()
     drawing.dispose()
+    studio?.dispose(); studio=undefined
     palette.dispose()
     meshes.length = 0; byId=undefined
   }
@@ -278,6 +276,7 @@ export function createViewer(
       if (!mesh) throw Error('Unknown occurrence')
       return meshCenter(mesh).toArray()
     },
+    lightCloseup(center,radius) { studio?.dispose(); studio=closeup(renderer,scene,key,meshes,center,radius); draw() },
     presentClip(frame) { applyClipFrame(meshes,frame,!!context); draw() },
     motion(poses, project, witness) {
       rest()
@@ -362,6 +361,7 @@ export function createViewer(
         showAppearance(m.material, m.userData as Part, sourceColors, m.name === id, dark)
         updateLine(m)
       }
+      studio?.sync()
       updateBatches()
       draw()
     },

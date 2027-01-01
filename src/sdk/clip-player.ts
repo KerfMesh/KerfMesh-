@@ -7,6 +7,8 @@ export interface ClipPose {
   part: Part
   matrix: readonly number[]
   deformed: boolean
+  /** Only generated surfaces with changing material coordinates set this. */
+  uvChanged?: boolean
 }
 
 function interval(times: Float32Array, seconds: number) {

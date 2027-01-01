@@ -1,5 +1,6 @@
 # KerfMesh roadmap
 
+- [x] E3 and E9 · [Needle contact, loop drag and pickup tracking](src/viewer/SPEC.md#stitch-physics) with moving weave, support hardware and a second-press stall.
 - [x] E9 · Reusable [filament and local puncture models](src/sdk/SPEC.md#filament-and-stitch-study) with a guided, repeated pen example, moving cloth, thread payout and failed trials.
 - [ ] E9 · Calibrate with measured inputs, verify pad contact and cam effort, and independently demonstrate loop capture, release and seam strength on cloth.
 

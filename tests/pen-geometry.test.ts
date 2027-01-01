@@ -170,7 +170,7 @@ test('raised grip inserts leave room for the thread through the rigid noses', as
   for(let k=0;k<=360;k++) {
     const s=sim.state
     const frame=scene.sample(s,sim.settings,true)
-    const path=yarnRoute(0,s.phase,sim.settings.thicknessMM).path.map(p=>new Vector3(...p))
+    const path=yarnRoute(0,s.phase,sim.settings.thicknessMM,s.pose).path.map(p=>new Vector3(...p))
     for(const name of ['B | Front jaw','B | Rear jaw']){
       assert.equal(threadContact(path,.091,surface(frame,name)),-1,name+' blocked at '+s.phase)
       if(!originalClash) originalClash=threadContact(path,.091,surface(sample(k/3),name))!==-1
@@ -189,4 +189,20 @@ test('raised grip inserts leave room for the thread through the rigid noses', as
   assert.ok(complete.every(p=>p.part.positions.every(Number.isFinite)))
   assert.ok(complete.some(p=>p.part.id==='yarn'))
   assert.ok(scene.hidden('Seam','revised').has('Front pad'))
+})
+
+test('solved transfer and closure clear both tines through the next press',async()=>{
+  const {createPressTest}=await import('../src/lib/stitch/press')
+  const sim=createPressTest()
+  const radius=strand(sample(37),'New loop').diameter/2
+  for(let k=0;k<2*sim.settings.steps;k++) {
+    const s=sim.step()
+    assert.equal(s.failure,'')
+    if(s.phase<.54) continue
+    const frame=sample(s.phase*120)
+    const path=yarnRoute(s.cycle,s.phase,sim.settings.thicknessMM,s.pose).path.map(p=>new Vector3(...p))
+    for(const name of ['Left tine','Right tine']) {
+      assert.equal(threadContact(path,radius,surface(frame,name)),-1,name+' at step '+k)
+    }
+  }
 })

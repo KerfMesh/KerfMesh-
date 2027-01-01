@@ -583,9 +583,10 @@ Treat a saved project as containing every selected source file.
 ## Test the stitching pen
 
 [Open the mobile force study](https://kerfmesh.com/?demo=stitching-pen&study=physics).
-Select **Press once** or **Run 6**. **Below** shows the handoff and **Seam**
-shows the stitches. Use **Test failures** to compare the original jaw,
-a slipping foot, thicker cloth and five more trials. **Estimates** shows
+Select **Press once** or **Run 6**. Tap **1× Speed** to inspect the stroke
+at quarter speed. **Pickup** follows the jaws through the cutaway. **Below**
+shows the handoff and **Seam** shows the stitches. In **Test failures**, try
+**Sticky thread** to see the second press stall with the first loop open. **Estimates** shows
 the calculated margins and [model assumptions](src/sdk/SPEC.md#filament-and-stitch-study).
 The study guides the loop through an assumed path. A physical prototype
 must still demonstrate that each new loop secures the previous one.

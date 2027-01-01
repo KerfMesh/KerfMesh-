@@ -3,6 +3,7 @@ import { createClipPlayer, type ClipPose } from './clip-player'
 import type { ClipData } from './clip-data'
 import type { Part } from './document'
 import { makeStitchCloth } from './stitch-cloth'
+import { makeStitchSupport } from './stitch-support'
 import { makeStitchYarn } from './stitch-yarn'
 import { ramp, pitch, yarnRoute, type Point } from '../lib/stitch/path'
 import { sourcePen, type PressFrame, type StitchSettings } from '../lib/stitch/press'
@@ -11,21 +12,26 @@ export * from '../lib/stitch/press'
 export { createFilament, filamentDefaults, type FilamentSettings } from '../lib/physics/filament'
 export { fabricProbe } from '../lib/physics/puncture'
 
-export const views=['Needles','Below','Seam','Reel','Pen'] as const
+export const views=['Needles','Pickup','Below','Seam','Reel','Pen'] as const
 export type Viewpoint=typeof views[number]
 
-export function studyView(view:Viewpoint,aspect:number,feed:number) {
+export function pickupTarget([x,y]:Point):Point {
+  return [x-.55,y-.48,0]
+}
+
+export function studyView(view:Viewpoint,aspect:number,feed:number,jaw:Point=[.5,-6,0]) {
   function look(dir:Point,target:Point,halfMM:number) {
     const at=new Vector3(...target).multiplyScalar(.001)
     const eye=new Vector3(...dir).normalize().multiplyScalar(.36).add(at)
     return {targetM:at.toArray(),eyeM:eye.toArray(),halfSpanM:halfMM/1000,zoom:1}
   }
   const height=Math.min(1,aspect)
+  if(view==='Pickup') return look([.64,.06,1],pickupTarget(jaw),Math.max(3.15,3.55*height))
   if(view==='Below') return look([.65,-.68,1],[0,-3.5,0],5.8)
   if(view==='Seam') return look([1,1.55,-.05],[0,0,-feed*.5],Math.max(10,(feed+12)*.58/Math.max(1,aspect)))
   if(view==='Reel') return look([-.38,.05,1],[-3.5,67,4],Math.max(15,60*height))
   if(view==='Pen') return look([.32,.11,1],[0,64,0],Math.max(31,83*height))
-  return look([.5,.27,1],[.2,-.75,-1.6],9.4)
+  return look([.52,.29,1],[.15,-.6,-1.5],Math.max(8.7,10.2*height))
 }
 
 const translation=(x:number,y:number,z:number)=>new Matrix4().makeTranslation(x/1000,y/1000,z/1000).elements
@@ -102,9 +108,10 @@ function orient(frame:ClipPose[],s:PressFrame,settings:StitchSettings) {
 function hiddenMetal(id:number,view:Viewpoint) {
   if(view==='Seam') return id>0
   if(view==='Reel') return id>=36 && id<42
-  return view!=='Pen' && (id>=36 || id===16 || id===17)
+  return view!=='Pen' && id>=36
 }
 export function createStitchScene(source:readonly Part[],data:ClipData) {
+  const support=makeStitchSupport()
   const pen=createClipPlayer(source.filter(p=>Number(p.id)<=58),data)
   if(pen.parts.length!==58 || pen.parts[0].name!=='A | Feed needle') throw Error('Open the stitching pen example')
   // The exported red material combines the 141 bands of 36 quads on the
@@ -117,33 +124,35 @@ export function createStitchScene(source:readonly Part[],data:ClipData) {
   const hub=roller('Take-up hub',.42,1.45,0x405763)
   const dynamic=(part:Part):ClipPose=>({part,matrix:translation(0,0,0),deformed:true})
   const fabric=cloth.parts.map(dynamic)
-  const frame:ClipPose[]=[...pen.sample(0,0).map(p=>({...p})),pulley,hub,...pads,...fabric,...yarn.parts.map(dynamic)]
+  const frame:ClipPose[]=[...pen.sample(0,0).map(p=>({...p})),pulley,hub,...pads,...support.poses,...fabric,...yarn.parts.map(dynamic)]
   const parts=frame.map(p=>p.part)
   function sample(s:PressFrame,settings:StitchSettings,cut:boolean,seamOnly=false) {
     const keys=pen.sample(0,s.phase*data.clips[0].duration)
     for(let i=0;i<keys.length;i++) frame[i].matrix=keys[i].matrix
     orient(frame,s,settings)
+    support.update(frame)
     channel(keys[5].part,pads[0],-1,s,settings)
     channel(keys[6].part,pads[1],1,s,settings)
     const [a,b]=s.contact
     const through=s.phase>=.55
-    const changed=cloth.update(s.feedMM,[a.indentation*1000,b.indentation*1000],s.cycle+Number(through),
+    const changed=cloth.update(s.feedMM,s.pose.flex,s.cycle+Number(through),
       pitch,settings.thicknessMM,[a.pierced && !through,b.pierced && !through],cut)
-    for(const pose of fabric) pose.deformed=changed
+    for(const pose of fabric) pose.uvChanged=pose.deformed=changed
     const route=yarnRoute(s.cycle,s.phase,settings.thicknessMM,s.pose)
     const y=wind(route.path,s.thread.takeUpM*1000)
     hub.matrix=pulley.matrix=translation(-8.5,y,6.1)
     if(seamOnly) route.path.length=route.eyeAt
-    yarn.update(route,seamOnly?0:s.thread.slackM*1000)
+    yarn.update(route,seamOnly?0:s.thread.slackM*1000,s.thread.tensionN)
     return frame
   }
   function hidden(view:Viewpoint,mode:PressFrame['mode']) {
+    const bare=mode==='original'||view==='Seam'
     const ids=new Set<string>()
     for(const part of parts){
       const id=Number(part.id)
+      if(bare && part.id.startsWith('support-')) ids.add(part.id)
       if(hiddenMetal(id,view)) ids.add(part.id)
     }
-    const bare=mode==='original'||view==='Seam'
     if(mode==='loose'||bare) {
       ids.add(hub.part.id)
       ids.add(pulley.part.id)

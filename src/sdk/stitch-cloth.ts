@@ -1,4 +1,5 @@
 import type { Part } from './document'
+import { tileMM, weave } from './stitch-weave'
 
 /** A finite swatch in material coordinates. The drawing follows the two contact
  * displacements supplied by a caller. Aperture sizes and radial falloff are
@@ -8,8 +9,8 @@ const xs=[-17,-14.1,-11.6,-9.3,-7.4,-5.9,-4.6,-3.58,-2.84,-1.39,-.61,.04,
 const tracks=[9,14]
 const spacing=[-.5,-.46,-.34,-.30,-.19,-.145,0,.145,.19,.30,.34,.46]
 const count=12, margin=12, rows=margin*2+count*spacing.length
-const colors=[0x44637a,0x486781,0x416079,0x54758c,0x39566e,0x1e374c,0x304b62]
-const labels=['Warp','Warp lights','Warp shadows','Weft','Reverse','Punctures','Cut edge']
+const colors=[0x44637a,0x698091,0x1e374c,0x304b62]
+const labels=['Twill','Reverse','Punctures','Cut edge']
 const perimeter=[[0,-2],[1,-2],[1,-1],[1,0],[1,1],[1,2],
   [0,2],[-1,2],[-1,1],[-1,0],[-1,-1],[-1,-2]]
 const radius=.28, front=.95
@@ -20,25 +21,24 @@ const points=ringStart+2*count*tracks.length*perimeter.length
 
 // Vertex IDs are paired, even for the face and odd for the reverse.
 function topology() {
+  const {top,back,edge:wall}=weave()
+  const maps=[top,back,wall,wall]
   const faces=colors.map(()=>[] as number[])
   function quad(color:number,a:number,b:number,c:number,d:number) {
     faces[color].push(a,b,c,a,c,d)
   }
-  function cloth(color:number,a:number,b:number,c:number,d:number) {
-    quad(color,a,b,c,d)
-    quad(4,a+1,d+1,c+1,b+1)
+  function cloth(a:number,b:number,c:number,d:number) {
+    quad(0,a,b,c,d)
+    quad(1,a+1,d+1,c+1,b+1)
   }
-  function edge(a:number,b:number) { quad(6,a,a+1,b+1,b) }
-  function weave() {
+  function edge(a:number,b:number) { quad(3,a,a+1,b+1,b) }
+  function grid() {
     for (let z=0;z<rows;z++) {
       const row=z%spacing.length
       const opening=z>=margin && z<rows-margin && [4,5,6,7].includes(row)
-      const light=[0,2,7,9,11].includes(row)
       for (let x=0;x<xs.length-1;x++) {
         if (opening && tracks.some(i=>x===i-1 || x===i)) continue
-        const warp=(x*7+Math.floor(z/2)*11)%3
-        const color=light && warp!==2 ? 3 : warp
-        cloth(color,cell(x,z),cell(x,z+1),cell(x+1,z+1),cell(x+1,z))
+        cloth(cell(x,z),cell(x,z+1),cell(x+1,z+1),cell(x+1,z))
       }
       edge(cell(0,z),cell(0,z+1))
       edge(cell(xs.length-1,z+1),cell(xs.length-1,z))
@@ -48,21 +48,22 @@ function topology() {
       edge(cell(x,rows),cell(x+1,rows))
     }
   }
-  weave()
+  grid()
   let id=ringStart
   for (let k=0;k<count;k++) for (const x of tracks) {
     const row=margin+k*spacing.length+6
     const border=perimeter.map(([dx,dz])=>cell(x+dx,row+dz))
     for (let i=0;i<border.length;i++) {
       const j=(i+1)%border.length, a=id+2*i, b=id+2*j
-      cloth(0,border[i],a,b,border[j])
-      quad(5,a,a+1,b+1,b)
+      cloth(border[i],a,b,border[j])
+      quad(2,a,a+1,b+1,b)
     }
     id+=2*border.length
   }
   return faces.map((indices,i)=>{
     const part:Part={id:'cloth-'+i,name:'Cloth · '+labels[i],shade:colors[i],lift:0,
-      positions:new Float32Array(indices.length*3)}
+      positions:new Float32Array(indices.length*3),uv:new Float32Array(indices.length*2),
+      appearance:{name:labels[i],color:i===2?0x676c7a:0xffffff,map:maps[i]}}
     return {part,indices:new Uint16Array(indices)}
   })
 }
@@ -94,6 +95,27 @@ function project(v:Float32Array,indices:Uint16Array,out:Float32Array,trim:boolea
   }
 }
 
+// Feed is a rigid translation. Subtract it from the displacement so a fibre
+// stays with the fabric even at the changing front edge of a section.
+function surfaceUV(part:Part,feedMM:number) {
+  const {positions:p,uv}=part
+  if (!uv) return
+  for(let i=0,j=0;i<p.length;i+=3,j+=2) {
+    uv[j]=p[i]*1000/tileMM
+    uv[j+1]=(p[i+2]*1000+feedMM)/tileMM
+  }
+}
+
+function edgeUV(part:Part,ids:Uint16Array,feedMM:number) {
+  const {positions:p,uv}=part
+  if (!uv) return
+  for(let i=0,j=0;i<p.length;i+=3,j+=2) {
+    // X on the section edge, Z on the parallel edges, both on bore walls.
+    uv[j]=(p[i]*1000+p[i+2]*1000+feedMM)/tileMM
+    uv[j+1]=ids[j/2]%2
+  }
+}
+
 function validCount(n:number) {
   return Number.isInteger(n) && n>=0 && n<=count
 }
@@ -110,6 +132,7 @@ function validate(feed:number,deflect:[number,number],holes:number,pitch:number,
 }
 
 /** All inputs are mm. Returned non-indexed triangle buffers are in metres.
+ * Positive deflection presses down. Negative deflection lifts on withdrawal.
  * "holes" counts sewn pairs. During penetration the next pair opens one bore
  * at a time. When the jaws withdraw the two bores relax and travel with the seam.
  * An unused bore collapses to a filled fan with zero-area wall triangles. */
@@ -150,7 +173,9 @@ export function makeStitchCloth() {
     }
     for (let i=0;i<mesh.length;i++) {
       const m=mesh[i]
-      project(vertices,m.indices,m.part.positions,trimmed && i!==6)
+      project(vertices,m.indices,m.part.positions,trimmed && i!==3)
+      if(i<2) surfaceUV(m.part,feed)
+      else edgeUV(m.part,m.indices,feed)
     }
   }
   function update(feedMM:number,deflectMM:[number,number],holes:number,pitchMM:number,thicknessMM:number,
