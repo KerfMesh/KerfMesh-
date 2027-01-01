@@ -1,3 +1,4 @@
+import {ductSync} from './duct-sync.mjs'
 import {agentRequest} from './agent.mjs'
 import {peopleFilter,peopleReport,observe,managePerson,recordUserApp,sitePerson} from './people.mjs'
 import {directory} from './directory.mjs'
@@ -38,14 +39,14 @@ function account(member,google,owner,blocked){
   '<p><a href="/signout-with-chatgpt?return_to=%2Faccount" target="_top">Sign out</a></p>')
  if(blocked)return page('Account blocked','<p>Saving and registration are disabled for this account. Contact the site owner if you need help.</p>'+logout,403)
  if(member)return page('You’re signed in','<p>Return to your original KerfMesh tab and continue saving. You can close this tab.</p>'+logout)
- return page('Join KerfMesh',`<p>You’re signed in and can save to your device. Joining KerfMesh is optional. Joining records your signup date. The owner can see your sign-in details and app activity. Projects stay on your device.</p>
+ return page('Join KerfMesh',`<p>You’re signed in and can save to your device. Joining KerfMesh is optional. Joining records your signup date. The owner can see your sign-in details and app activity. Projects stay on your device unless you enable sync.</p>
  <form method="post" action="/api/join"><button class="primary">Create KerfMesh account</button></form>`+logout)
 }
 const privacy=`<p>KerfMesh counts workspace page loads and application opens by day in India. Guest page loads and blocked save attempts are counted separately. A first-party cookie holds only today’s date until midnight in India to estimate guest browsers. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
  <p>Sign in to KerfMesh with Google. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Previous accounts from other providers remain separate. Only the site owner can use the hosting provider’s sign-in. Joining is optional and adds a registration date.</p>
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
- <p>Local assistant commands stay on your device. History keeps up to 20 answers and applied edits for the open design in memory. Clear it in the assistant or reload. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Sign in to save a project. Guest editing is available without signing in.</p>
+ <p>Local assistant commands stay on your device. History keeps up to 20 answers and applied edits for the open design in memory. Clear it in the assistant or reload. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Enabling Duct Planner sync stores that drawing, room geometry, private prices and quote revisions under your account on the server. A copy remains in this browser after sign-out for offline use. Use a private device and clear the local copy before sharing it. Clearing a device copy leaves the synced project in your account. Sign in to save a project. Guest editing is available without signing in.</p>
  <p><a href="/account">Manage sign-in</a></p>`
 function identity(request){
  const h=request.headers
@@ -108,6 +109,17 @@ export default {
   if((path==='/'||path==='/index.html')&&(read||method==='HEAD')){
    return new Response(read?shell:null,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}})
+  }
+  if(path==='/api/duct-sync'){
+   if(method!=='POST'||h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1')return json({},403)
+   if(Number(h.get('Content-Length'))>300000)return json({},413)
+   try{
+    const google=hasGoogleToken(request)
+    const id=google?(await googleProfile(request,await configuredClient(env)))?.id:ownerIdentity(request,env)
+    if(!id)return json({},401)
+    if((await accessState(env.DB,id)).blocked)return json({},403)
+    return await ductSync(request,env.DB,id,json)
+   }catch{return json({},503)}
   }
   if(path==='/api/agent'){
    if(!read&&method!=='POST')return json({error:'Method not allowed'},405)

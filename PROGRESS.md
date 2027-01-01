@@ -2,6 +2,11 @@
 
 ## Main branch
 
+### Duct Planner 0.23.0 · 1 January 2027
+
+- P1 items 17–18 add [frozen quotes, private price comparisons and offline jobs](src/addins/duct/SPEC.md#quote-revisions-and-offline-sync). Normal project files stay on v12. The optional service worker starts only on request. Jobs sync through new D1 migration 0008 using account-scoped version checks.
+- [Browser tests](tests/duct_sync.py) exercise offline reload, edits, reconnect and conflict copies using fixture accounts. [Worker tests](tests/duct-sync.test.mjs) exercise identity isolation, concurrent writers, block checks and frozen history with SQLite. Field trials on physical phones and a real two-account production test remain open.
+
 ### Stitching motion and close-up · 1 January 2027
 
 - [Mobile study](https://kerfmesh.com/?demo=stitching-pen&study=physics) now runs at the estimated 1.2 seconds per stroke or quarter speed. Pickup tracks the jaw. Cloth, cut edge and weave move with the feed. Spring supports, light reflections and contact shading are visible in the dedicated study.

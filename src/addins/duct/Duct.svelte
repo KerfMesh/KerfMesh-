@@ -1,5 +1,5 @@
 <script lang="ts">
- import {onDestroy} from 'svelte'
+ import {onDestroy,untrack} from 'svelte'
  import type {PlanLayer} from './plan-calibration'
  import ShopLoader from './ShopLoader.svelte'
  import Quote from './Quote.svelte'
@@ -28,7 +28,9 @@
  }
  onDestroy(()=>replaceFloor())
  let ticket=$state.raw<{panel:Tool;done:()=>void}>()
- let {studio,data,initialSection,offerGuide}:{offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
+ let {studio,data,initialSection,offerGuide,local=""}:{local?:string;offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
+ let desk=$state(new URLSearchParams(location.search).get('revisions')==='1')
+ let loaded=$state(untrack(()=>desk))
  let end=$state('Inspect'),view=$state('2D')
  function patterns(v:V,ext:'svg'|'dxf'){
   requestSave(studio,()=>{
@@ -54,6 +56,18 @@
   }}/>
  {/snippet}
  {#snippet children(doc,set,revision,shown)}
+  {#if shown}
+   <button class="jobs" aria-expanded={desk} onclick={()=>{loaded=true;desk=!desk}}>Quote revisions &amp; offline sync {desk?'−':'+'}</button>
+  {/if}
+  {#if loaded||local}
+   {#await import('./JobDesk.svelte')}
+    <p>Opening job…</p>
+   {:then module}
+    <module.default {studio} {doc} {local} open={desk}/>
+   {:catch}
+    <p role="alert">Job tools unavailable. Save your file before leaving.</p>
+   {/await}
+  {/if}
   {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
   {#if doc.values.task==='Estimate'}
    <Job v={doc.values as V} {set}/>
@@ -173,6 +187,7 @@
  {/snippet}
 </Study>
 <style>
+ .jobs{min-height:44px;font:600 14px system-ui;background:#edf5f4;color:#16483f}
  .fabricate{min-height:44px;font-weight:600}
  .quick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}
  .quick .join{font-weight:600;border-color:#a7b7b9;min-height:44px;background:#f1f6f5}

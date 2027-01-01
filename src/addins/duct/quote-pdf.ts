@@ -25,7 +25,7 @@ function pageFile(jpeg:Uint8Array,w:number,h:number){
  put('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n')
  return new File(chunks,'Duct-quotation.pdf',{type:'application/pdf'})
 }
-export function quoteFile(q:CustomerQuote){
+export function quoteFile(q:CustomerQuote,revision?:{number:number;issued:number}){
  const canvas=document.createElement('canvas')
  canvas.width=1190;canvas.height=1684
  const ctx=canvas.getContext('2d')!
@@ -39,8 +39,8 @@ export function quoteFile(q:CustomerQuote){
  try{
   ctx.fillStyle='white';ctx.fillRect(0,0,1190,1684)
   ctx.fillStyle=ink;ctx.fillRect(0,0,1190,16)
-  text('DUCT QUOTATION',108,24,false,700,muted)
-  text(new Date().toLocaleDateString('en-GB',{dateStyle:'medium'}),108,24,true)
+  text(revision?'DUCT QUOTATION · R'+revision.number:'DUCT QUOTATION',108,24,false,700,muted)
+  text(new Date(revision?.issued??Date.now()).toLocaleDateString('en-GB',{dateStyle:'medium'}),108,24,true)
   text(q.business,194,50,false,700)
   text(q.scope,260,28)
   rule(307)

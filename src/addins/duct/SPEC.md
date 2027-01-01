@@ -1,4 +1,15 @@
-# Duct Planner 0.22.0
+# Duct Planner 0.23.0
+
+## Quote revisions and offline sync
+
+[Open the sample quote](https://kerfmesh.com/?app=kerfmesh.duct&feature=sheet-cost&revisions=1). Expand **Quote revisions & offline sync** in Duct Planner. Use **Quick price** or **Quote this drawing** to adjust inputs. Supply all required rates before issuing. The current draft uses the existing committed drawing and pricing engine.
+
+- **Issue R1** freezes customer totals, scope, quantities, private costs and margin. Existing versions remain unchanged. Choose an earlier revision and compare it with a draft or another revision. Private comparison groups matching names and units, including added and removed items. Effective unit cost divides line cost by net quantity and rounds to paise, including any material allowances. Review tax and margin separately. Downloading the selected revision uses only its customer data, issue date and number. No automatic delivery occurs.
+- **Prepare offline** while signed in on a private device. Wait for confirmation, then bookmark **Open device copy**. Use that link in the same browser profile for offline editing. Issue revisions locally, even without connectivity. Account checks, PDF exports, PDF imports and online services may need a connection. The offline cache covers the core planner and quote workflow. Browser storage can be cleared or evicted.
+- **Enable sync** opts this job into account storage, including private rates, the room snapshot and revisions. Cloud uploads run after edits settle and on reconnection while the job is open. Reopen a waiting job to resume. Use **Sync now** to retry after signing in or check the current version. **My jobs** lists copies on this device and cloud versions for the signed-in account. Load the desired job and open it in a new tab. Changes from another device are never silently applied over the active drawing.
+- On conflict, open the remote copy separately or choose **Sync as new job** to preserve both branches. Bookmark the new copy. **Pause sync** stops new uploads. **Remove device copy** clears the selected browser record, including unsynced revisions. A cloud copy remains. Sign-out leaves device copies available offline. Keep private files and links on trusted devices. Standard .kmduct downloads remain design-only and compatible with file v12.
+
+Limits are 20 revisions per job and 50 cloud jobs per account. Keep job data below 270,000 serialized characters and requests below 300,000 bytes. History is a pricing record. Recovering past 3D geometry requires a separate project file.
 
 ## Fabrication and cutting
 
