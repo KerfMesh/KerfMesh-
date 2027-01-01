@@ -1,4 +1,5 @@
 <script lang="ts">
+ import type {PlanLayer} from './plan-calibration'
  import {tick,untrack,type Snippet} from 'svelte'
  import type {Tool} from './workflow'
  import {addGuide,type Routes} from './guides'
@@ -21,7 +22,7 @@
   ['Hood','M9 3H15V9L22 17V21H2V17L9 9ZM9 9H15M2 17H22'],
   ['Room','M10 21H3V3H21V21H17M3 11H10V3M10 21V15Q16 15 17 21']
  ]
- let {doc,s,set,undo,reroute,ticket,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{reroute:()=>void;ticket?:{panel:Tool;done:()=>void};undo:()=>void;guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
+ let {floor,doc,s,set,undo,reroute,ticket,plan,guides,orbit,panel=$bindable(),draft=$bindable(),preview}:{floor?:PlanLayer;reroute:()=>void;ticket?:{panel:Tool;done:()=>void};undo:()=>void;guides?:Routes;orbit?:Snippet<[(way:string)=>void]>;draft?:Draft;preview?:Preview;panel:string;plan:boolean;doc:StudyDoc;s:Site;set:(changes:Changes)=>void}=$props()
  const v=$derived(s.v)
  const all=spec.sections.flatMap(g=>g.fields)
  let problem=$state(''),invalidTap=$state(false)
@@ -118,7 +119,7 @@
  </div>
  {@render orbit?.(direct)}
  {#if plan||panel==='Column'}
-  <SitePlan {s} placing={panel==='Column'} {apply} select={()=>choose('Column')}
+  <SitePlan {s} {floor} placing={panel==='Column'} {apply} select={()=>choose('Column')}
    {guides} add={direct} turn={guides?pick:undefined} proposal={preview}/>
  {/if}
  {#if problem||s.issues.length||preview?.problem}

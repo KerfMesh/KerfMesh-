@@ -920,6 +920,7 @@
     "sdk/member",
     "sdk/panel-planner",
     "sdk/panels",
+    "sdk/pdf-page",
     "sdk/performance-window",
     "sdk/placement",
     "sdk/profile",

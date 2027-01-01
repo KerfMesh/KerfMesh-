@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {openStudy,saveStudy,studyAdapter} from '../src/sdk/studies'
 import {DocumentService} from '../src/sdk/documents'
-import {quoteDefaults,networkDefaults,airDefaults,spec,type V} from '../src/addins/duct/model'
+import {quoteDefaults,networkDefaults,airDefaults,shopDefaults,spec,type V} from '../src/addins/duct/model'
 import {jobKeys} from '../src/addins/duct/job'
 import {transition,transitionKeys,choose,snapshot} from '../src/addins/duct/transition'
 import {patternFile,patternSheet} from '../src/addins/duct/patterns'
@@ -73,7 +73,7 @@ test('millimetre drawings preserve four or five closed panel loops plus circular
 test('v3 hood studies upgrade and malformed files or invalid transitions are rejected',()=>{
  const d=openStudy(spec);Object.assign(d.values,{task:'Hood sheets',hoodRise:510})
  const old=JSON.parse(saveStudy(spec,d));old.version=3
- for(const key in {...quoteDefaults,...networkDefaults,...airDefaults})delete old.values[key]
+ for(const key in {...quoteDefaults,...networkDefaults,...airDefaults,...shopDefaults})delete old.values[key]
  for(const key of [...transitionKeys,...jobKeys,...Object.keys(siteDefaults)])delete old.values[key]
  assert.deepEqual(openStudy(spec,JSON.stringify(old)),d)
  old.values.task='Transition'

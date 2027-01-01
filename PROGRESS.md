@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Duct Planner 0.22.0 · 1 January 2027
+
+- [Fabrication and cutting](https://kerfmesh.com/?app=kerfmesh.duct&site=fabrication) covers P1 items 14 and 15. Each flat blank carries its job ID into SVG/DXF drawings and SVG/CSV stock layouts. On the 26-blank sample, default stock drops from seven to six sheets. The optimizer fits rectangular envelopes. It does not cut inside holes or perform freeform nesting.
+- [PDF floor plans](https://kerfmesh.com/?app=kerfmesh.duct&site=pdf) covers item 16. A second measured distance must agree within 2%. The local calibrated image can be hidden, replaced or cleared. Saved projects keep numeric settings and traced geometry only. File v12 reads v1–11.
+- [Fabrication checks](tests/duct_shop.py) and [PDF tests](tests/duct_pdf.py) exercise 320, 390 and 1280 px, including invalid stock, downloads, undo, cancellation and saved-file privacy. CPU and WebGL coalesce four zoom inputs into a single draw with no idle redraws. Ten WebGL reopen cycles released their buffers. The heavy modules load only on request.
+- [Shop assumptions](src/addins/duct/SPEC.md#fabrication-and-cutting) need physical verification. Fitting takeouts, T/Y openings, round reducers, shop trials, device trials and P1 items 17–18 remain open.
+
 ### Guided stitching pen · 1 January 2027
 
 - [Try the force study](https://kerfmesh.com/?demo=stitching-pen&study=physics). E9 adds an on-demand reel, guide friction, spring and fabric probe. The viewer reuses the existing pen and clip renderer with separate cloth, jaws, pads, feet and thread. No new dependency.

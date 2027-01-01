@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type {Changes} from '../src/sdk/studio'
 import {openStudy,registry,saveStudy} from '../src/sdk/studies'
-import {spec,airDefaults} from '../src/addins/duct/model'
+import {spec,airDefaults,shopDefaults} from '../src/addins/duct/model'
 import {launchDuct} from '../src/addins/duct/pipe-edit'
 import {pressureCSV,reviewAir,reviewSizes} from '../src/addins/duct/air-review'
 import {drawing} from '../src/addins/duct/site-plan'
@@ -13,7 +13,7 @@ test('v10 projects keep their geometry and rates without inventing hood or flow 
  const file=JSON.parse(saveStudy(spec,d))
  file.version=10
  const fields=registry(spec,d.id)
- for(const id in airDefaults){
+ for(const id in {...airDefaults,...shopDefaults}){
   delete file.values[id]
   assert.equal(fields.filter(f=>f.id===id&&f.target===d.id).length,1,id)
  }

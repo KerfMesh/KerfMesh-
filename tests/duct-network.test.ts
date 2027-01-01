@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DocumentService} from '../src/sdk/documents'
 import {openStudy,saveStudy,studyAdapter,registry} from '../src/sdk/studies'
-import {spec,networkDefaults,airDefaults} from '../src/addins/duct/model'
+import {spec,networkDefaults,airDefaults,shopDefaults} from '../src/addins/duct/model'
 import {branchEdit,resizeEdit,clearBranch} from '../src/addins/duct/network'
 import {launchDuct} from '../src/addins/duct/pipe-edit'
 import {drawing,extend,place,siteReport} from '../src/addins/duct/site-plan'
@@ -14,7 +14,7 @@ test('v9 keeps all stations, blower and private rates, leaving the separate site
  const doc=launchDuct('?site=blower')
  Object.assign(doc.values,{marginPct:19.5,quoteBusiness:'Sheet Shop',fan10Low:7200})
  const old=JSON.parse(saveStudy(spec,doc));old.version=9
- for(const key in {...networkDefaults,...airDefaults})delete old.values[key]
+ for(const key in {...networkDefaults,...airDefaults,...shopDefaults})delete old.values[key]
  const restored=openStudy(spec,JSON.stringify(old))
  assert.deepEqual(restored,doc)
  assert.equal(drawing(restored).branches.length,0)

@@ -1,4 +1,26 @@
-# Duct Planner 0.21.0
+# Duct Planner 0.22.0
+
+## Fabrication and cutting
+
+[Open a three-hood job](https://kerfmesh.com/?app=kerfmesh.duct&site=fabrication). Choose **Fabrication & cutting** below a placed run in Site drawing or in By length, Hood sheets or Transition. The flat preview and exports use matching blank IDs.
+
+- **Drawings** shows one blank at a time. Set the inside radius, K factor, fold direction, outside flange leg and applicable closing seam in mm under **Bends & seams**. Up folds flanges inwards. Zero leg leaves plain faces. Use **All drawings SVG** or **All drawings DXF** for the entire job. Check the scale in the receiving program. The DXF separates CUT, BEND_UP, BEND_DOWN, SEAM, DIM and NOTES. Drawings use millimetres with local dimensions from the top left.
+- Rectangular wraps make three 90° bends and leave the combined closure at the right edge. For turn θ in radians, thickness t and inside radius R, allowance is θ(R + Kt). Deduct twice the outside setback (R + t) tan(θ/2) less that allowance. Roll round sheet using the nominal circumference. Sloping hood walls get top returns and rectangular transitions get returns at both ends. Verify roll allowance, corner relief, seam process, hole location, bend deductions and a physical test piece before cutting.
+- The drawing includes sheet spans, drops, outdoor straights, hood plates, caps and supported reducers. It excludes purchased tube, round reducer patterns, elbow takeouts, branch openings, T/Y developments and attachment details. Check centreline lengths against actual fittings. Resolve site conflicts first. This is a shop review, with no machine instructions.
+- **Cut sheets** compares largest-first placement with the SDK's bounded search. The sample uses 26 blanks, 1250 × 2500 mm sheet, 5 mm edge trim and 2 mm kerf. It goes from seven sheets to six. Change stock under **Sheet settings**. Lock rotation for directional stock. The preview, **Cut SVG** and **Cut CSV** use sheet coordinates from the upper left after positioning trim. Rotation is clockwise. Verify the material, gauges and supplier prices on your job.
+- The optimizer groups by material, gauge and rate, testing rectangular bounds around each developed shape. It rejects oversize parts, missing or duplicated IDs, overlaps, forbidden turns and kerf conflicts. For up to 192 blanks, batches of 64 compete against the whole group's first fit. The result can use more stock than ideal freeform nesting. Waste includes unused sheet, trim, kerf, openings and profile offcuts. Unpriced groups suppress total costs. Comparison uses full sheets independently of the customer quote. Existing duct seam edits still affect estimates.
+
+## PDF floor plans
+
+[Import a PDF](https://kerfmesh.com/?app=kerfmesh.duct&site=pdf) or choose **PDF plan** in Site drawing. Try the sample, or pick an unlocked local file. Select a page, rotate in quarter turns and zoom for small details. Use a flat undistorted drawing.
+
+1. Enter a known length in metres and tap its two ends. Measure a different dimension to check scale. A mismatch above 2% blocks application. Prefer a perpendicular check to catch uneven scaling.
+2. Tap the back-left room corner or reuse A. Check the room outline against the drawing. The room extends to the right and down. Use **Room** to adjust its size.
+3. Apply to see the clipped underlay. Trace manually using ordinary pipe and obstacle tools. Hide or show it in Plan. Use **PDF plan → Remove plan** to clear it. Only the traced geometry and two length settings go into project data. Reimport to see the image in another session.
+
+The local PDF.js worker opens only on demand. Choose a file up to 20 MiB and 100 pages. Pages up to 200 inches per side are rasterized at up to 2048 pixels per side and 3 million pixels total. The 25-second processing limit and Cancel release the worker. Embedded scripts, forms, annotations and external resources are excluded. Some fonts, scanned pages or specialized image formats may be missing. Verify the rendered page and measurements on site. There is no automatic extraction of walls or ducts.
+
+File version 12 reads versions 1–11. New fields use the input registry, project validation and undo. Keep the original file for older app releases.
 
 ## Balance, velocity and fan curves
 
@@ -56,7 +78,7 @@ Convert CFM to m³/h using 60 × 0.3048³. Walk from the fan toward the outlets,
 
 One coefficient per fitting type applies across this drawing. Allow for other equipment in **Other losses**, a single Pa allowance per path. Match each input to the geometry and reference velocity in its source. Different hood or filter losses, pressure recovery and balancing require separate engineering review. A pressure estimate does not validate fan duty or certify capture, installation or fire safety. Check the [independent calculations](../../../tests/duct-pressure.test.ts), [ASHRAE duct design methods](https://handbook.ashrae.org/Handbooks/F21/SI/f21_ch21/f21_ch21_si.aspx) and [NIST unit conventions](https://www.nist.gov/system/files/documents/2017/05/09/fs376-b.pdf#page=15). No fitting database is bundled.
 
-File version 11 opens versions 1–10. Existing outlets start without branch hoods, locks or assigned branch flows. Supply these flows before sizing or calculating pressure. Keep originals for older app releases.
+For projects before version 11, existing outlets start without branch hoods, locks or assigned branch flows. Supply these flows before sizing or calculating pressure. Keep originals for older app releases.
 
 ## Branches, local sizes and automatic routes
 

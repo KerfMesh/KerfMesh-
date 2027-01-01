@@ -17,7 +17,7 @@ for(const folder of ['dist','hosted']){
  const index=read(folder+'/index.html')
  assert.ok(index.includes('<html')&&index.includes('</html>'))
  const dir=folder+'/licenses'
- for(const name of ['three','svelte','rapier'])assert.equal(read(dir+'/'+name+'.txt'),read('public/licenses/'+name+'.txt'))
+ for(const name of ['three','svelte','rapier','pdfjs'])assert.equal(read(dir+'/'+name+'.txt'),read('public/licenses/'+name+'.txt'))
  writeFileSync(dir+'/inventory.json',data)
 }
 const assetsDir='hosted/assets/'

@@ -1,6 +1,6 @@
 # Duct Planner · 20-feature roadmap
 
-**1 January 2027 · 0.21.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
+**1 January 2027 · 0.22.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
 
 Numbers identify the original proposals. Delivery follows dependencies. The D numbers refer to the [platform roadmap](../../../ROADMAP.md#duct-planner). This sequence brings the single-run part of D09 and D10 forward. It leaves their full manufacturing and revision requirements open.
 
@@ -28,9 +28,9 @@ Numbers identify the original proposals. Delivery follows dependencies. The D nu
 | 11 | Pressure loss per branch | **Available for specified flows.** [Pressure checks](../../../tests/duct-pressure.test.ts) cover 14.25 Pa and a branched example at 45.85 Pa. Missing required data blocks the critical path and CSV. Verify coefficients independently. | D05, E14 |
 | 12 | Airflow balancing and velocity view | **Available.** [Compare open and design flows](SPEC.md#balance-velocity-and-fan-curves), pressure trim and section speeds. Tested through nine outlets. Confirm against measured flows. | D05, E14 |
 | 13 | Manufacturer blower comparison | **First catalogue available.** [Three S&P curves](SPEC.md#catalogue-limits) with operating flow, pressure, shaft watts and no-match handling. Confirm mounting effects and local motor options with the supplier. | D06, E11 |
-| 15 | Shop drawings with seams and bends | After 4, validate allowances, fold direction and flat dimensions against physical hood and transition samples. | D07, D11 |
-| 14 | Sheet cutting and waste optimization | After 15, nest verified patterns with kerf, trim and grain. Reject overlaps and compare sheet count, scrap and cost to the original layout. | D08, E34 |
-| 16 | Import a PDF floor plan | Independent. Load on request, calibrate a page from a known dimension and verify a second distance before tracing. Test rotation, oversize pages and cancellation. | D01, E27 |
+| 15 | Shop drawings with seams and bends | **Review drawings available.** [Developed dimensions and fold layers](SPEC.md#fabrication-and-cutting). Verify allowances, direction and corner details against shop samples. | D07, D11 |
+| 14 | Sheet cutting and waste optimization | **Available for rectangular envelopes.** [Stock comparison](../../../tests/duct-cutting.test.ts) checks kerf, trim, rotation and complete placement. Freeform nesting remains open. | D08, E34 |
+| 16 | Import a PDF floor plan | **Available.** [Trace a local page](SPEC.md#pdf-floor-plans) after a second measurement agrees within 2%. Test scale against field dimensions. | D01, E27 |
 | 17 | Quote revisions and price differences | After 1–2 and 7, freeze each issued version. Show quantity, rate and tax changes separately. Never expose internal deltas to the customer. | D09, D10 |
 | 18 | Offline phone editing and sync | Build on local recovery and 17. Edit in airplane mode, reopen, reconnect and resolve two-device conflicts without overwriting either revision. Keep account access checks. | Project recovery, document service |
 

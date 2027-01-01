@@ -24,7 +24,7 @@ export function nudge(value:number,step:number,min:number,max:number){
  return Math.max(min,Math.min(max,Math.round((value+step)*1e6)/1e6))
 }
 function siteLaunch(start:string|null,text?:string){
- return text===undefined&&!!start&&['start','join','shop','blower','network','detour','air','balance'].includes(start)
+ return text===undefined&&!!start&&['start','join','shop','blower','network','detour','air','balance','fabrication','pdf'].includes(start)
 }
 // Links initialise a fresh study only. Project files always determine their own values.
 export function launchDuct(query:string,text?:string):StudyDoc{
@@ -33,23 +33,27 @@ export function launchDuct(query:string,text?:string):StudyDoc{
  if(!siteLaunch(start,text))return doc
  doc.values.task='Site drawing'
  if(start==='detour')Object.assign(doc.values,{legCount:1,span1:1.5,column:'On',nextLength:2.6})
- const air=['air','balance'].includes(String(start))
+ setupNetwork(doc,String(start))
+ if(start==='blower')Object.assign(doc.values,shopExample(doc),{blower:'Wall to roof',roofLevel:4})
+ if(start==='shop')Object.assign(doc.values,shopExample(doc))
+ if(start==='join')startJoin(doc)
+ return doc
+}
+function setupNetwork(doc:StudyDoc,start:string){
+ const air=['air','balance','fabrication'].includes(start)
  if(start==='network'||air)Object.assign(doc.values,{legCount:2,span1:2,span2:2,wallGap:1875,nextLength:.7},
   resizeEdit(2,200,200),branchEdit(1,1,'T','Right',.85,1.3,160,160),branchEdit(2,2,'Y','Left',.8,1.5,125,125))
  if(air)Object.assign(doc.values,{station:'Hood',hoodStyle:'Island',hoodLength:1000,hoodDepth:600,
   rimLevel:1.9,hoodOn1:'On',hoodOn2:'On',air1:400,air2:350,teeK:.6,wyeK:.35,throughK:.15,transitionK:.2})
+ if(start==='fabrication')Object.assign(doc.values,{profile:'Rectangular sheet',ductWidth:270,ductHeight:200,wallGap:1865})
  if(start==='balance')Object.assign(doc.values,{blower:'Through roof',roofLevel:4})
- if(start==='blower')Object.assign(doc.values,shopExample(doc),{blower:'Wall to roof',roofLevel:4})
- if(start==='shop')Object.assign(doc.values,shopExample(doc))
- if(start==='join'){
-  doc.values.profile='Round pipe'
-  doc.values.wallGap=1875
-  Object.assign(doc.values,place(doc,extend(drawing(doc))))
-  doc.values.nextLength=1
- }
- return doc
 }
-
+function startJoin(doc:StudyDoc){
+ doc.values.profile='Round pipe'
+ doc.values.wallGap=1875
+ Object.assign(doc.values,place(doc,extend(drawing(doc))))
+ doc.values.nextLength=1
+}
 
 const arrows=['M3 12H21L16 7M21 12L16 17','M12 3V21L7 16M12 21L17 16',
  'M21 12H3L8 7M3 12L8 17','M12 21V3L7 8M12 3L17 8']

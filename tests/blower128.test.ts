@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Inputs,type Changes} from '../src/sdk/studio'
 import {openStudy,saveStudy,registry,studyAdapter} from '../src/sdk/studies'
-import {quoteDefaults,networkDefaults,airDefaults,spec} from '../src/addins/duct/model'
+import {quoteDefaults,networkDefaults,airDefaults,shopDefaults,spec} from '../src/addins/duct/model'
 import {drawing,place,shopExample,siteReport} from '../src/addins/duct/site-plan'
 import {blowerDefaults,routes} from '../src/addins/duct/site-fields'
 import {siteMesh} from '../src/addins/duct/site-mesh'
@@ -35,7 +35,7 @@ for(const [i,blower] of routes.entries())test('Connected shop • '+blower,()=>{
 test('Off by default for v6 projects and strict about missing fields',()=>{
  const doc=shop(),old=JSON.parse(saveStudy(spec,doc))
  old.version=6
- for(const key in {...quoteDefaults,...networkDefaults,...airDefaults})delete old.values[key]
+ for(const key in {...quoteDefaults,...networkDefaults,...airDefaults,...shopDefaults})delete old.values[key]
  for(const k of Object.keys(blowerDefaults))delete old.values[k]
  const s=drawing(openStudy(spec,JSON.stringify(old)))
  assert.equal(s.fan,undefined)

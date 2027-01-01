@@ -8,7 +8,7 @@ const site='Site drawing'
 export const steps:Step[]=[
  {title:'Measure the room',topic:'Room',path:'Site drawing / Room',tips:[
   'Enter room width, depth and height in metres. Set the start in metres and wall and ceiling gaps in mm.',
-  'Use Plan for tape measurements or Camera to check the fit. In an empty drawing, tap Try shop example to practise.'
+  'Use PDF plan to trace a floor plan with two known lengths, or Camera to check the fit. In an empty drawing, tap Try shop example to practise.'
  ],action:'Open room tools',target:{task:site,panel:'Room'}},
  {title:'Place the first pipe',topic:'Pipe size',path:'Site drawing / Pipe',tips:[
   'Pick Round pipe for purchased tube, or Square, Rectangle or Round sheet for fabricated duct. Enter the diameter or sides in mm.',
@@ -19,7 +19,7 @@ export const steps:Step[]=[
   'Round pipe uses ₹/m instead. Add Extra stock (%), Installation (₹/m) and the price of each elbow and support. Replace the sample rates before quoting.'
  ],action:'Open duct rates',target:{task:site,group:'Rates'}},
  {title:'Check the sheet calculation',topic:'Sheet example',path:'By length / Length, Section and Rates',tips:[
-  'For a rectangular duct, double the sum of width and height, add the seam, then multiply by length. Use metres throughout.',
+  'For a rectangular duct, double the sum of width and height, add the seam, then multiply by length. Use metres throughout. Open Fabrication & cutting to check folds and compare sheet layouts.',
   'This example uses zero seam and 10% extra stock. By length prices a straight section only. Opening it keeps your own dimensions and rates.'
  ],action:'Open By length',target:{task:'By length',group:'Length'}},
  {title:'Route around obstacles',topic:'Elbows & supports',path:'Site drawing / Column and Elbow',tips:[

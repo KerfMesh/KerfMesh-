@@ -1,4 +1,7 @@
 <script lang="ts">
+ import {onDestroy} from 'svelte'
+ import type {PlanLayer} from './plan-calibration'
+ import ShopLoader from './ShopLoader.svelte'
  import Quote from './Quote.svelte'
  import {planGesture} from './plan-gesture'
  import Icon from '../../sdk/ui/Glyph.svelte'
@@ -17,6 +20,13 @@
  import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
  import {spec,run,type V} from './model'
+ let floor=$state.raw<PlanLayer>()
+ let shop=$state(false)
+ function replaceFloor(next?:PlanLayer){
+  if(floor)URL.revokeObjectURL(floor.url)
+  floor=next
+ }
+ onDestroy(()=>replaceFloor())
  let ticket=$state.raw<{panel:Tool;done:()=>void}>()
  let {studio,data,initialSection,offerGuide}:{offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
  let end=$state('Inspect'),view=$state('2D')
@@ -50,7 +60,7 @@
   {:else if doc.values.task==='Site drawing'}
    {#if shown}
     {#await import('./SiteDrawing.svelte')}<p>Opening site drawing…</p>
-    {:then module}<module.default {doc} {studio} {set} {ticket} fresh={offerGuide}/>
+    {:then module}<module.default {doc} {studio} {set} {ticket} {floor} {replaceFloor} fresh={offerGuide}/>
     {:catch}<p role="alert">Unable to open drawing tools. Reload and try again.</p>{/await}
    {/if}
   {:else}
@@ -61,6 +71,13 @@
    </section>
   {/if}
   {#if shown&&doc.values.task==='By length'}<Quote {studio} v={doc.values as V} {set}/>{/if}
+  {#if shown&&doc.values.task!=='Duct run'}
+   {#if shop}
+    <section><ShopLoader {studio} v={doc.values as V} close={()=>shop=false}/></section>
+   {:else}
+    <button class="fabricate" onclick={()=>shop=true}>Fabrication &amp; cutting</button>
+   {/if}
+  {/if}
   <section class="preview">
    <div class="views" role="group" aria-label="Visualization">
     <b>{isRun?'Duct':doc.values.task==='Transition'?'Transition':'Canopy'} views</b>
@@ -156,6 +173,7 @@
  {/snippet}
 </Study>
 <style>
+ .fabricate{min-height:44px;font-weight:600}
  .quick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}
  .quick .join{font-weight:600;border-color:#a7b7b9;min-height:44px;background:#f1f6f5}
 

@@ -47,3 +47,9 @@ The postbuild check writes licenses/inventory.json in both distributions. It lis
 ### v85 · Optional local validation tools
 
 The development environment already includes CadQuery 2.7.0, cadquery-ocp 7.8.1.1.post1, SciPy 1.17.0, NumPy 2.3.5 and ezdxf 1.4.5. Optional checks use these external installations only on the repository's own generated fixtures. No runtime dependency, binary, translator, library source, customer file or third-party example is added to the browser packages. The purpose is independent file parsing and numerical comparison. Ordinary Node tests run against owned inputs and recorded numeric observations. The browser never invokes Python. Any future redistribution of these tools requires its own review of upstream notices and transitive components.
+
+## ADR 2027-01-01 · On-demand floor plan rasterization
+
+Use [Mozilla PDF.js](https://github.com/mozilla/pdf.js) via the exact npm distribution pdfjs-dist 6.5.438 (build 0a4153349, Apache-2.0). Its package LICENSE and the Copyright 2024 Mozilla Foundation header on the browser modules were reviewed. Retain the upstream license and notices in the distribution. The hosted client loads only the Vite-bundled browser module and unmodified parser worker from same-origin hashed assets on demand. No viewer, scripting sandbox, embedded files, font packs, CMaps, WASM image libraries or Node canvas runtime are distributed for this feature. The optional Node canvas packages are recorded in the npm lockfile and inventory, outside the browser graph.
+
+The existing drawing SDK writes vector outputs but cannot read arbitrary plan PDFs. A browser PDF viewer does not provide calibrated pixel access. Local rasterization gives controlled page size, selectable rotation and explicit cancellation without sending customer plans to a hosted converter. Review browser compatibility, third-party notices and decoder updates on package upgrades. No change to the project license.

@@ -1,4 +1,6 @@
 <script lang="ts">
+ import type {PlanLayer} from './plan-calibration'
+ import ShopLoader from './ShopLoader.svelte'
  import Quote from './Quote.svelte'
  import type {Tool} from './workflow'
  import {untrack} from 'svelte'
@@ -13,9 +15,22 @@
  import Orbit from './Orbit.svelte'
  import SiteTracking from './SiteTracking.svelte'
  import SiteTools from './SiteTools.svelte'
- let {doc,set,studio,ticket,fresh}:{fresh:boolean;ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
+ let {doc,set,studio,ticket,fresh,floor,replaceFloor}:{floor?:PlanLayer;replaceFloor:(next?:PlanLayer)=>void;fresh:boolean;ticket?:{panel:Tool;done:()=>void};doc:StudyDoc;set:(c:Changes)=>void;studio:Studio}=$props()
  let demo=$state(untrack(()=>fresh&&new URLSearchParams(location.search).get('site')==='balance'&&Number(doc.values.legCount)>0))
- let editor=$state<'route'|'branch'|'air'|undefined>(untrack(()=>demo?'air':undefined))
+ let hidden=$state(false)
+ function initialEditor(){
+  if(!fresh)return
+  const start=new URLSearchParams(location.search).get('site')
+  if(start==='pdf'&&!floor)return start
+  if(start==='fabrication')return start
+  if(demo)return 'air'
+ }
+ let editor=$state<'route'|'branch'|'air'|'pdf'|'fabrication'|undefined>(untrack(initialEditor))
+ function align(layer:PlanLayer,c:Changes){
+  if(Object.keys(c).some(id=>c[id]!==doc.values[id]))update(c)
+  replaceFloor(layer)
+  hidden=false;editor=undefined;view='Plan';panel='Pipe'
+ }
  let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
  let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
@@ -44,7 +59,7 @@
  }
 </script>
 {#snippet tools()}
- <SiteTools reroute={()=>editor='route'} {ticket} undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
+ <SiteTools floor={hidden?undefined:floor} reroute={()=>editor='route'} {ticket} undo={()=>studio.inputs?.undo()} {doc} {s} set={update} plan={view==='Plan'} bind:panel bind:draft {preview} {guides}
   orbit={view==='3D'?orbitView:undefined}/>
 {/snippet}
 {#snippet orbitView(pick:(way:string)=>void)}
@@ -54,7 +69,19 @@
  <SiteTracking tracker={studio.tracker!} {s} {proposal} {fallback} set={update} {doc}>{@render tools()}</SiteTracking>
 {/snippet}
 <section data-km-compact>
- {#if editor==='air'}
+ {#if editor==='fabrication'}
+  <ShopLoader {studio} v={original.v} site={original} close={()=>editor=undefined}/>
+ {:else if editor==='pdf'}
+  {#await import('./PdfPanel.svelte')}
+   <p role="status">Opening plan tools…</p>
+  {:then component}
+   <component.default v={original.v} active={!!floor} apply={align} close={()=>editor=undefined}
+    remove={()=>{replaceFloor();editor=undefined}}/>
+  {:catch}
+   <p role="alert">Plan tools unavailable. Check your connection.</p>
+   <button onclick={()=>editor=undefined}>Close</button>
+  {/await}
+ {:else if editor==='air'}
   {#await import('./AirPanel.svelte')}
    <p role="status">Opening airflow tools…</p>
   {:then component}
@@ -81,6 +108,10 @@
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d={viewIcons[label]}/></svg>{label==='Place in camera'?'Camera':label}
    </button>
   {/each}
+  <button onclick={()=>{draft=undefined;editor='pdf'}}>PDF plan</button>
+  {#if floor&&view==='Plan'}
+   <button onclick={()=>hidden=!hidden}>{hidden?'Show plan':'Hide plan'}</button>
+  {/if}
   {#if original.parts.length}
    <button onclick={()=>{draft=undefined;editor='branch'}}>Branch / size</button>
    <button onclick={()=>{draft=undefined;editor='air'}}>Hoods &amp; air</button>
@@ -96,6 +127,9 @@
    {@render tools()}
   </CameraPlacement>
  {:else}
+  {#if floor&&view==='Plan'}
+   <p>PDF page {floor.page} · {hidden?'Hidden':'Trace in Plan view'} · Session only. Adjust room size under Room.</p>
+  {/if}
   {@render tools()}
  {/if}
  {#if showExample&&view!=='Place in camera'}
@@ -105,6 +139,7 @@
   </div>
  {/if}
  {#if !editing&&original.parts.length&&view!=='Place in camera'}
+  <button onclick={()=>{draft=undefined;editor='fabrication'}}>Fabrication &amp; cutting</button>
   <Quote {studio} v={original.v} site={original} {set}/>
  {/if}
  {#if !editing&&original.fan}

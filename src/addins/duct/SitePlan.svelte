@@ -1,4 +1,5 @@
 <script lang="ts">
+ import type {PlanLayer} from './plan-calibration'
  import {planGesture} from './plan-gesture'
  import {projected} from './span-projection'
  import type {Site} from './site-plan'
@@ -9,7 +10,7 @@
  import {extent} from './blower'
  import {vertical} from './site-fields'
  import {columnAt,grabColumn} from './column'
- let {s,placing,apply,select,turn,proposal,guides,add}:{s:Site;add:(way:string)=>void;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
+ let {floor,s,placing,apply,select,turn,proposal,guides,add}:{floor?:PlanLayer;s:Site;add:(way:string)=>void;guides?:Routes;turn?:(way:string)=>void;proposal?:Preview;placing:boolean;apply:(changes:Changes)=>void;select:()=>void}=$props()
  let width=$state(0),height=$state(0)
  function guideAt(e:PointerEvent){
   const r=svg.getBoundingClientRect()
@@ -77,6 +78,12 @@
 <div class="drawing">
 <svg bind:this={svg} bind:clientWidth={width} bind:clientHeight={height} class={{placing,choosing:!!guides}} {@attach (node:SVGSVGElement)=>planGesture(node,begin)} viewBox={[ox-38,oz-38,vw+76,vh+76].join(' ')} role="img" aria-label="Dimensioned site drawing with duct, supports and equipment">
  <rect width={w} height={d} fill="#f5f6f6" stroke="#283134" stroke-width="2"/>
+ {#if floor}
+  <svg x="0" y="0" width={w} height={d} overflow="hidden" pointer-events="none">
+   <image href={floor.url} x={floor.x*u} y={floor.y*u} width={floor.width*u} height={floor.height*u}
+    preserveAspectRatio="none" opacity=".62" aria-label="PDF floor plan"/>
+  </svg>
+ {/if}
  <text x={w/2} y="-15">Back wall · {v.width} m</text>
  <text transform={'translate(-15 '+d/2+') rotate(-90)'}>Left · {v.depth} m</text>
  <text transform={'translate('+(w+23)+' '+d/2+') rotate(90)'}>Right wall</text>
@@ -180,6 +187,6 @@
  .hint{font:550 13px/1.3 system-ui;color:#175651}
  .placing,.handle{touch-action:none;cursor:crosshair}
  .handle{cursor:grab}
- svg{width:100%;height:auto;max-height:38svh;display:block;user-select:none;-webkit-touch-callout:none}
+ .drawing>svg{width:100%;height:auto;max-height:38svh;display:block;user-select:none;-webkit-touch-callout:none}
  text{font:600 19px system-ui;text-anchor:middle;fill:#19252a;paint-order:stroke;stroke:white;stroke-width:3px}
 </style>
