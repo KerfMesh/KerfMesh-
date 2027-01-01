@@ -48,7 +48,7 @@ Run node --import tsx --test tests/access89.test.mjs tests/analytics90.test.mjs 
 
 ### Feature pages
 
-Edit the examples in `scripts/feature-pages.mjs` and diagrams in `scripts/feature-art.mjs`. Run `node scripts/feature-pages.mjs` before building and commit the generated public HTML, guide links and sitemap. Check for drift with `node scripts/feature-pages.mjs --check`. Each guide links to a built-in example via `?app=kerfmesh.interior&feature=…` or `?app=kerfmesh.duct&feature=…`. The registered add-ins choose their own controls and examples. Saved files and existing site drawing links take priority. Only the homepage and static guides belong in the sitemap.
+The homepage is rendered at build time from src/platform-home/markup.ts. Keep all 18 public canonical URLs on https://kerfmesh.com/. Edit the technical guides in scripts/engine-guides.mjs. Edit the examples in `scripts/feature-pages.mjs` and diagrams in `scripts/feature-art.mjs`. Run `node scripts/feature-pages.mjs` before building and commit the generated public HTML, guide links and sitemap. Check for drift with `node scripts/feature-pages.mjs --check`. Each guide links to a built-in example via `?app=kerfmesh.interior&feature=…` or `?app=kerfmesh.duct&feature=…`. The registered add-ins choose their own controls and examples. Saved files and existing site drawing links take priority. Only the homepage and static guides belong in the sitemap.
 
 ## KerfMesh Assistant · v113
 

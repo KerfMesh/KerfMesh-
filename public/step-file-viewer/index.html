@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online STEP File Viewer and CAD Measurement | KerfMesh</title>
+<meta name="description" content="Inspect a STEP assembly, isolate individual parts and compare native CAD face measurements with triangle mesh estimates in KerfMesh.">
+<link rel="canonical" href="https://kerfmesh.com/step-file-viewer/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/engine-guide.css">
+<meta property="og:title" content="Online STEP File Viewer and CAD Measurement">
+<meta property="og:description" content="Inspect a STEP assembly, isolate individual parts and compare native CAD face measurements with triangle mesh estimates in KerfMesh.">
+<meta property="og:image" content="https://kerfmesh.com/showcase/gears.webp">
+<meta property="og:url" content="https://kerfmesh.com/step-file-viewer/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Online STEP File Viewer and CAD Measurement","description":"Inspect a STEP assembly, isolate individual parts and compare native CAD face measurements with triangle mesh estimates in KerfMesh.","url":"https://kerfmesh.com/step-file-viewer/","image":"https://kerfmesh.com/showcase/gears.webp","isPartOf":{"@type":"WebSite","name":"KerfMesh","url":"https://kerfmesh.com/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"KerfMesh","item":"https://kerfmesh.com/"},{"@type":"ListItem","position":2,"name":"Online STEP File Viewer and CAD Measurement","item":"https://kerfmesh.com/step-file-viewer/"}]}}</script>
+</head><body>
+<header><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">KerfMesh</a><a href="/#guides">More guides ↗</a></header>
+<main><section><div><small>KerfMesh / step file viewer</small>
+<h1>Measure a STEP model in your browser</h1><p>Inspect a STEP assembly, isolate individual parts and compare native CAD face measurements with triangle mesh estimates in KerfMesh.</p><a class="cta" href="/?app=kerfmesh.viewer">Open STEP viewer →</a></div>
+<img src="/showcase/gears.webp" alt="A gear pair with circular bores"></section>
+<article><div><span>01</span><h2>Start with a cylinder</h2><p>Open the viewer and choose the STEP example or a local STEP file. Confirm the CAD import when prompted. On a phone, start with the example before loading a large assembly.</p></div>
+<div><span>02</span><h2>Find the diameter</h2><p>Select the curved wall of a hole in CAD face mode. Open CAD properties to inspect its cylinder. A radius of 34 mm means a diameter of 68 mm. Selecting the flat face around the hole gives information about the plane instead.</p></div>
+<div><span>03</span><h2>Compare two faces</h2><p>Choose two distinct bounded faces to measure the distance between them. Check the highlighted points. Two infinite planes can intersect well outside the part even when the selected faces are separated.</p></div>
+<div><span>04</span><h2>Look inside an assembly</h2><p>Use Structure to hide nearby components. A section can expose a bore or recess. Switching to a section clears the current CAD picks, so return to CAD face mode for a fresh reading.</p></div>
+<div><span>05</span><h2>Check the source</h2><p>Mesh readings depend on the triangles available in the model. For a tight tolerance, verify the native geometry, units and source drawing before ordering parts.</p></div>
+<a class="cta" href="/#engine">Compare CAD and mesh views →</a></article>
+</main>
+<footer><a href="/3d-engine/">KerfMesh 3D Engine and CAD Platform ↗</a>
+<a href="/assembly-motion/">3D Assembly Motion Simulation ↗</a>
+<a href="/duct-fabrication/">HVAC Duct Fabrication Drawings and Sheet Layout ↗</a>
+<a href="/duct-planner/">Duct Planner ↗</a><a href="/interior-designer/">Interior Designer ↗</a></footer>
+</body></html>

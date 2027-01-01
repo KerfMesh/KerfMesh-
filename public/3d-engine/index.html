@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KerfMesh 3D Engine and CAD Platform | KerfMesh</title>
+<meta name="description" content="Explore the browser engine behind KerfMesh, from native CAD surfaces and mesh rendering to motion studies and independent 2D and 3D apps.">
+<link rel="canonical" href="https://kerfmesh.com/3d-engine/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/engine-guide.css">
+<meta property="og:title" content="KerfMesh 3D Engine and CAD Platform">
+<meta property="og:description" content="Explore the browser engine behind KerfMesh, from native CAD surfaces and mesh rendering to motion studies and independent 2D and 3D apps.">
+<meta property="og:image" content="https://kerfmesh.com/showcase/gears.webp">
+<meta property="og:url" content="https://kerfmesh.com/3d-engine/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"KerfMesh 3D Engine and CAD Platform","description":"Explore the browser engine behind KerfMesh, from native CAD surfaces and mesh rendering to motion studies and independent 2D and 3D apps.","url":"https://kerfmesh.com/3d-engine/","image":"https://kerfmesh.com/showcase/gears.webp","isPartOf":{"@type":"WebSite","name":"KerfMesh","url":"https://kerfmesh.com/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"KerfMesh","item":"https://kerfmesh.com/"},{"@type":"ListItem","position":2,"name":"KerfMesh 3D Engine and CAD Platform","item":"https://kerfmesh.com/3d-engine/"}]}}</script>
+</head><body>
+<header><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">KerfMesh</a><a href="/#guides">More guides ↗</a></header>
+<main><section><div><small>KerfMesh / 3d engine</small>
+<h1>How KerfMesh turns STEP geometry into an interactive model</h1><p>Explore the browser engine behind KerfMesh, from native CAD surfaces and mesh rendering to motion studies and independent 2D and 3D apps.</p><a class="cta" href="/?app=kerfmesh.viewer">Open the CAD viewer →</a></div>
+<img src="/showcase/gears.webp" alt="Two meshing gears in blue and steel"></section>
+<article><div><span>01</span><h2>One part, two representations</h2><p>A drilled plate has a cylindrical wall. In a STEP model, that wall can carry a radius and an axis. On screen, triangles approximate its curve so you can orbit the plate smoothly. KerfMesh keeps the source of a measurement visible because those two representations answer different questions.</p></div>
+<div><span>02</span><h2>Geometry in the browser</h2><p>The STEP reader uses Open CASCADE compiled to WebAssembly. A worker handles CAD queries separately from the interface. In the viewer, Three.js draws the display mesh. Select a supported face to inspect the underlying geometry, or use the mesh tools for an estimate when CAD data is unavailable.</p></div>
+<div><span>03</span><h2>From geometry to motion</h2><p>Motion Lab looks for joint candidates in an assembly. Check the proposed axes and connections before running the drive. Geometry alone cannot tell you the actual friction in a bearing or the available force from an actuator.</p></div>
+<div><span>04</span><h2>Three apps, different decisions</h2><p>Motion Lab shows how a driver moves linked parts. Interior Designer relates furniture placement to room dimensions and cost. Duct Planner follows a run from a floor plan to pressure estimates, developed sheet patterns and a quotation.</p></div>
+<div><span>05</span><h2>For developers</h2><p>The KerfMesh SDK provides a document model, selection, editable inputs and undo. Add-ins declare the tools they need and load on demand. Try the SDK examples to compare a 2D drawing, a 3D scene and a hybrid view.</p></div>
+<a class="cta" href="/sdk-v1/">Try SDK examples →</a></article>
+</main>
+<footer><a href="/step-file-viewer/">Online STEP File Viewer and CAD Measurement ↗</a>
+<a href="/assembly-motion/">3D Assembly Motion Simulation ↗</a>
+<a href="/duct-fabrication/">HVAC Duct Fabrication Drawings and Sheet Layout ↗</a>
+<a href="/duct-planner/">Duct Planner ↗</a><a href="/interior-designer/">Interior Designer ↗</a></footer>
+</body></html>

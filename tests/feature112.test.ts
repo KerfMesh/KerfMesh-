@@ -8,7 +8,7 @@ import {saveStudy} from '../src/sdk/studies'
 import {interiorStart} from '../src/addins/interior/feature-start'
 import {fits,validate,quote} from '../src/addins/interior/design'
 
-const base='https://kerfmesh.ideallily8192.chatgpt.site/'
+const base='https://kerfmesh.com/'
 const interior=[
  ['free-3d-room-planner','room-3d','Room'],
  ['2d-floor-plan-creator','plan-2d','Plan room'],
@@ -29,7 +29,7 @@ const read=(path:string)=>readFileSync('public/'+path,'utf8')
 test('static pages, parent links, launch URLs, metadata and sitemap agree',()=>{
  execFileSync(process.execPath,['scripts/feature-pages.mjs','--check'])
  const urls=[...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
- const hubs=['interior-designer','duct-planner']
+ const hubs=['interior-designer','duct-planner','3d-engine','step-file-viewer','assembly-motion','duct-fabrication']
  assert.deepEqual(urls.sort(),[base,...[...hubs,...[...interior,...duct].map(([slug])=>slug)].map(s=>base+s+'/')].sort())
  const names=new Set(),descriptions=new Set()
  for(const [i,tools] of [interior,duct].entries()){

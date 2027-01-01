@@ -13,6 +13,7 @@ export const workspaces:Workspace[]=[
   intro:'Explore STEP assemblies, linked motion and the forces acting on moving parts.',prompt:'Increase damping by 10%',
   features:[
    ['Kestrel rotor','Run the 64-part example. Adjust three actuators and inspect changes in blade pitch.'],
+   ['Stitching mechanism','Follow cloth movement, thread tension and contact in a guided study.','/?demo=stitching-pen&study=physics'],
    ['Assembly motion','Open a STEP file, review inferred joints and inspect a supported mechanism.','/?app=kerfmesh.motion'],
    ['Forces and contact','Test drive, gravity, friction and contact. Explore hydraulic limits and axial blade loads on the sample. Use measured inputs for validation.'],
    ['3D inspection','Measure, section and review a model in the CAD viewer.','/?app=kerfmesh.viewer'],
@@ -36,6 +37,10 @@ export const workspaces:Workspace[]=[
    ['Site drawing','Start an empty drawing and add pipe runs and bends.','/?app=kerfmesh.duct&site=start'],
    ['Shop example','Inspect a worked route with a column, hood and grill table.','/?app=kerfmesh.duct&site=shop'],
    ['Airflow and sizing','Compare air speed and losses across duct profiles.','sizing'],
+   ['Airflow balance','Review branch losses, velocity and blower curves.','/?app=kerfmesh.duct&site=balance'],
+   ['Shop drawings','Compare sheet layouts and export DXF patterns.','/?app=kerfmesh.duct&site=fabrication'],
+   ['Trace a PDF plan','Calibrate a floor plan against two known lengths.','/?app=kerfmesh.duct&site=pdf'],
+   ['Quote revisions','Compare costs and prepare a job for offline editing.','/?app=kerfmesh.duct&feature=sheet-cost&revisions=1'],
    ['Sheet area','Enter a length and section to calculate sheet area.','area'],
    ['Hood drawings','Size canopy panels and check the sheet sketches.','hood'],
    ['Sheet metal costing','Set waste and rates for a measured length.','sheet-cost'],

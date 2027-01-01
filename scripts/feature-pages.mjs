@@ -1,7 +1,8 @@
+import {guides,guidePaths} from './engine-guides.mjs'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {diagram} from './feature-art.mjs'
 
-const base='https://kerfmesh.ideallily8192.chatgpt.site/'
+const base='https://kerfmesh.com/'
 const apps={interior:{name:'Interior Designer',path:'interior-designer'},duct:{name:'Duct Planner',path:'duct-planner'}}
 const interior=[
  {
@@ -196,7 +197,7 @@ ${links(app,p)}
 </html>
 `
 }
-const paths=['','duct-planner/','interior-designer/']
+const paths=['','duct-planner/','interior-designer/',...guidePaths]
 const check=process.argv.includes('--check')
 function emit(path,content){
  const file='public/'+path
@@ -218,6 +219,7 @@ for(const [app,list] of Object.entries(catalog)){
   emit(p.slug+'/index.html',render(app,p))
  }
 }
+guides(emit,base)
 emit('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(p=>'  <url><loc>'+base+p+'</loc></url>').join('\n')}

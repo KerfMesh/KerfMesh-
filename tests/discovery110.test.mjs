@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 const read=file=>readFileSync(file,'utf8')
-const base='https://kerfmesh.ideallily8192.chatgpt.site/'
+const base='https://kerfmesh.com/'
 const guides=['duct-planner/','interior-designer/']
 
 test('the public sitemap includes both guides and excludes account, analytics and query variants',()=>{
  const urls=[...read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
- assert.equal(urls.length,14)
+ assert.equal(urls.length,18)
  assert.deepEqual(urls.slice(0,3),[base,...guides.map(p=>base+p)])
  const robots=read('public/robots.txt')
  assert.match(robots,/User-agent: \*\s+Allow: \/\s/)
@@ -28,11 +28,11 @@ guides.forEach((slug,i)=>test(slug+' contains a static example and links to its 
  const app='?app=kerfmesh.'+(i?'interior':'duct&site=start')
  assert.equal(data.about.url,base+app)
  assert.ok(html.includes('href="/'+app.replace('&','&amp;')+'"'))
- for(const file of ['vite.config.ts','src/workspace/Profile.svelte'])assert.ok(read(file).includes('href="/'+slug+'"'))
+ for(const file of ['src/platform-home/markup.ts','src/workspace/Profile.svelte'])assert.ok(read(file).includes('href="/'+slug+'"'))
 }))
 
 test('homepage footer links to both guides and each sitemap page is within two clicks',()=>{
- const home=read('src/platform-home/home.ts')
+ const home=read('src/platform-home/markup.ts')
  const footer=home.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1]??''
  const links=html=>[...html.matchAll(/<a\b[^>]*\bhref="(\/[^"?#]*\/)"[^>]*>/g)].map(m=>new URL(m[1],base).href)
  const direct=links(footer)

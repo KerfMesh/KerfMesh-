@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Assembly Motion Simulation | KerfMesh</title>
+<meta name="description" content="Run the 64-part Kestrel STEP assembly in Motion Lab. Follow the mast, change three actuator strokes and compare blade pitch at the same shaft angle.">
+<link rel="canonical" href="https://kerfmesh.com/assembly-motion/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/engine-guide.css">
+<meta property="og:title" content="3D Assembly Motion Simulation">
+<meta property="og:description" content="Run the 64-part Kestrel STEP assembly in Motion Lab. Follow the mast, change three actuator strokes and compare blade pitch at the same shaft angle.">
+<meta property="og:image" content="https://kerfmesh.com/showcase/poster.webp">
+<meta property="og:url" content="https://kerfmesh.com/assembly-motion/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"3D Assembly Motion Simulation","description":"Run the 64-part Kestrel STEP assembly in Motion Lab. Follow the mast, change three actuator strokes and compare blade pitch at the same shaft angle.","url":"https://kerfmesh.com/assembly-motion/","image":"https://kerfmesh.com/showcase/poster.webp","isPartOf":{"@type":"WebSite","name":"KerfMesh","url":"https://kerfmesh.com/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"KerfMesh","item":"https://kerfmesh.com/"},{"@type":"ListItem","position":2,"name":"3D Assembly Motion Simulation","item":"https://kerfmesh.com/assembly-motion/"}]}}</script>
+</head><body>
+<header><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">KerfMesh</a><a href="/#guides">More guides ↗</a></header>
+<main><section><div><small>KerfMesh / assembly motion</small>
+<h1>How three actuators change rotor pitch</h1><p>Run the 64-part Kestrel STEP assembly in Motion Lab. Follow the mast, change three actuator strokes and compare blade pitch at the same shaft angle.</p><a class="cta" href="/?app=kerfmesh.motion&amp;sample=rotor">Run the Kestrel rotor →</a></div>
+<img src="/showcase/poster.webp" alt="Kestrel rotor with a swashplate and three actuators"></section>
+<article><div><span>01</span><h2>Follow the power path</h2><p>The rotating mast carries four blade grips. Three cylinders tilt the stationary side of the swashplate. The rotating side passes that tilt through four pitch links, changing each blade grip as it travels around the shaft.</p></div>
+<div><span>02</span><h2>Choose a reference angle</h2><p>Press Run and Follow driver. Watch the grip relative to the head. Compare readings at 90° of mast rotation so a change in shaft position does not obscure the effect of a stroke adjustment.</p></div>
+<div><span>03</span><h2>Change the actuator strokes</h2><p>Try the preset of +3, −2 and +2 mm. At a 90° mast angle the sample’s first grip changes from about +1.3° to −1.7°. The second changes from +6.1° to +4.7°. Reset the strokes to return to the original 3° plate tilt.</p></div>
+<div><span>04</span><h2>Bring your own STEP assembly</h2><p>Use Open in Motion Lab. Review the inferred joints, pick a driver and check how the connected parts respond. Start with a small movement and verify that the fixed parts stay fixed.</p></div>
+<div><span>05</span><h2>What the numbers mean</h2><p>The rotor is a teaching model. Drive settings and load assumptions are illustrative. Validate against physical measurements before drawing conclusions about clearance, performance or safety.</p></div>
+<a class="cta" href="/?demo=stitching-pen&amp;study=physics">Try the stitching mechanism →</a></article>
+</main>
+<footer><a href="/3d-engine/">KerfMesh 3D Engine and CAD Platform ↗</a>
+<a href="/step-file-viewer/">Online STEP File Viewer and CAD Measurement ↗</a>
+<a href="/duct-fabrication/">HVAC Duct Fabrication Drawings and Sheet Layout ↗</a>
+<a href="/duct-planner/">Duct Planner ↗</a><a href="/interior-designer/">Interior Designer ↗</a></footer>
+</body></html>

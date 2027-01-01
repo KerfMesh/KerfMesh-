@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] E16 · Publish static homepage content, an interactive 3D engine explainer and four linked technical guides on the canonical domain. [Discovery checks](tests/discovery-engine.test.mjs).
+
 - [x] E3 and E9 · [Needle contact, loop drag and pickup tracking](src/viewer/SPEC.md#stitch-physics) with moving weave, support hardware and a second-press stall.
 - [x] E9 · Reusable [filament and local puncture models](src/sdk/SPEC.md#filament-and-stitch-study) with a guided, repeated pen example, moving cloth, thread payout and failed trials.
 - [ ] E9 · Calibrate with measured inputs, verify pad contact and cam effort, and independently demonstrate loop capture, release and seam strength on cloth.
