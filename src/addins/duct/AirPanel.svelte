@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {untrack} from 'svelte'
  import {requestSave,type Studio,type Changes} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
@@ -66,11 +67,13 @@
 </script>
 {#snippet number(id:string,label:string,flow=false,empty?:number,hint='')}
  {const f=$derived(airInputs.get(id)!)}
- <label>{label}{flow?' ('+unit+')':f.unit?' ('+f.unit+')':''}
-  <input type="number" inputmode="decimal" step="any" aria-label={label}
+ <div class="numeric">{label}
+  <Quantity name={label} unit={flow?unit:f.unit}>
+   <input type="number" inputmode="decimal" step="any" aria-label={label}
    min={flow?displayFlow(f.min!,unit):Math.max(0,f.min!)} max={flow?displayFlow(f.max!,unit):f.max}
    value={value(id,flow,empty)} placeholder={hint} onchange={e=>edit(id,e.currentTarget,flow,empty)}/>
- </label>
+  </Quantity>
+ </div>
 {/snippet}
 <div class="air" role="region" aria-label="Hoods and airflow">
  <div class="bar">
@@ -210,7 +213,7 @@
  button{cursor:pointer}button[aria-pressed=true],.apply{background:#182123;color:white;border-color:#182123}
  button:disabled{opacity:.5;cursor:default}
  input{font-size:16px;font-weight:400;height:44px;margin-top:3px;padding:6px 9px}
- label{font:500 13px/1.45 system-ui;min-width:0}
+ .numeric{font:500 13px/1.45 system-ui;min-width:0}
  p{margin:0;color:#455658;font-size:13px}
  p[role=alert]{padding:9px;border-radius:8px;color:#783d0d;background:#fff1da}
  details{border-bottom:1px solid #dce2e3}summary{box-sizing:border-box;cursor:pointer;min-height:44px;font-weight:550;padding:10px 0}

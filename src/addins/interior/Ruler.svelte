@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import Repeat from './Repeat.svelte'
  import {referenceCheck,type Mark} from './repeat'
  import {download} from './format'
@@ -150,10 +151,12 @@
  {/if}
  <div hidden={!!tracked}>
  <p>Face the surface straight on. Keep the reference and both ends of the measurement on the same flat surface.</p>
- <label>{reference.label} (mm)
-  <input type="number" inputmode="numeric" min={reference.min} max={reference.max} step={reference.step}
+ <div class="measure">{reference.label}
+  <Quantity name={reference.label} unit="mm">
+   <input aria-label={reference.label+' (mm)'} type="number" inputmode="numeric" min={reference.min} max={reference.max} step={reference.step}
    placeholder="e.g. 1000" bind:value={lengthMm} oninput={()=>failure=''}/>
- </label>
+  </Quantity>
+ </div>
  {#if lengthMm===undefined}
   <button class="reuse" onclick={()=>lengthMm=current(reference.id)}>Use room reference · {current(reference.id)} mm</button>
  {/if}
@@ -214,11 +217,12 @@
  dialog{width:min(580px,96vw);max-width:96vw;max-height:94dvh;padding:16px;border:1px solid #ccc;border-radius:16px;background:white;color:#202022;overscroll-behavior:contain}
  dialog::backdrop{background:#121212a8}
  strong{font-size:18px;letter-spacing:-.4px}
- .rulerTop,.actions,label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .rulerTop,.actions,.measure{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
  p{font-size:14px;line-height:1.4;margin:10px 0;color:#424244}
  .targets{display:flex;gap:5px;flex-wrap:wrap}
  dialog button,dialog input{border:1px solid #ccc;min-height:40px;padding:8px 10px;font-size:14px}
- dialog input{width:110px}
+ .measure :global(.km-value){width:155px}
+ dialog input{font-size:16px;min-height:44px}
  dialog button.solid,dialog button[aria-pressed=true],dialog button.solid:hover:enabled{background:#19191a;color:white}
  dialog button.reuse{margin-top:6px}
  video{width:100%;max-height:44dvh;background:#19191a;border-radius:8px;margin-top:10px}

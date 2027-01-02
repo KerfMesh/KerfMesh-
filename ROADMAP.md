@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] E13 / E16 / E28 · Add [unit capsules and decimal adjustment](tests/quantity.py) to public planners, shared numeric parameters, the Inputs panel, duct controls and the room inspector. Preserve the original typed edits, bounds and handoff.
+
 - [x] P0 · E13 / E16 · Show [live drawings and charts](tests/duct-previews.test.ts) on all eight Duct Planner guides. [Check phone layouts and guest handoff](tests/duct_quick.py) with a separate download budget for the calculator.
 
 - [x] P0 · E16 / E28 · Offer [interactive room, furniture and budget calculators](tests/interior-quick.test.ts) on all seven Interior Designer guides. [Carry inputs into editable guest designs](tests/interior_quick.py) on mobile and desktop.

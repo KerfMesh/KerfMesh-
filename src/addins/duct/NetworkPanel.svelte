@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {resetOutlet} from './air-fields'
  import {untrack} from 'svelte'
  import type {StudyDoc} from '../../sdk/studies'
@@ -106,15 +107,31 @@
     </div>
    </div>
    <div class="pair">
-    <label>From start (m)<input type="number" inputmode="decimal" min=".05" max="30" step="any" bind:value={at}/></label>
-    <label>Branch length (m)<input type="number" inputmode="decimal" min=".1" max="30" step="any" bind:value={length}/></label>
+    <div class="numeric">From start
+     <Quantity name="From start" unit="m">
+      <input aria-label="From start (m)" type="number" inputmode="decimal" min=".05" max="30" step="any" bind:value={at}/>
+     </Quantity>
+    </div>
+    <div class="numeric">Branch length
+     <Quantity name="Branch length" unit="m">
+      <input aria-label="Branch length (m)" type="number" inputmode="decimal" min=".1" max="30" step="any" bind:value={length}/>
+     </Quantity>
+    </div>
    </div>
   {/if}
   {#if !remove&&!inherit}
    <div class="pair">
-    <label>{round?'Diameter':'Width'} (mm)<input type="number" inputmode="decimal" min="80" {max} step="any" bind:value={width}/></label>
+    <div class="numeric">{round?'Diameter':'Width'}
+     <Quantity name={round?'Diameter':'Width'} unit="mm">
+      <input aria-label={(round?'Diameter':'Width')+' (mm)'} type="number" inputmode="decimal" min="80" {max} step="any" bind:value={width}/>
+     </Quantity>
+    </div>
     {#if rectangle}
-     <label>Height (mm)<input type="number" inputmode="decimal" min="80" max="1600" step="any" bind:value={height}/></label>
+     <div class="numeric">Height
+      <Quantity name="Height" unit="mm">
+       <input aria-label="Height (mm)" type="number" inputmode="decimal" min="80" max="1600" step="any" bind:value={height}/>
+      </Quantity>
+     </div>
     {:else}
      <small>{mode==='Branch'?'B'+slot+' · looking along the span.':'Applies from '+selected.id+' to the next size change.'}</small>
     {/if}
@@ -161,7 +178,7 @@
  .row strong{margin-right:auto}
  input,button,select{background:white;color:inherit;border:1px solid #becacb;box-sizing:border-box;font:inherit;min-width:0;min-height:44px;border-radius:8px;padding:6px 9px}
  button{font-weight:600;cursor:pointer}button[aria-pressed=true],.apply{background:#182123;color:white;border-color:#182123}
- button:disabled{opacity:.46;cursor:default}label,small{color:#415156;font-size:13px;min-width:0}small{align-self:center;letter-spacing:normal;font-family:system-ui}
+ button:disabled{opacity:.46;cursor:default}.numeric,small{color:#415156;font-size:13px;min-width:0}small{align-self:center;letter-spacing:normal;font-family:system-ui}
  input,select{width:100%;height:44px;font-size:16px}input{margin-top:4px}
  p{margin:0;background:#edf6f3;padding:9px;border-radius:8px}p[role=alert]{background:#fff1da;color:#783d0d}
 </style>

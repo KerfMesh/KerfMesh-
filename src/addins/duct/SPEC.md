@@ -10,6 +10,8 @@ The widget validates results from MCP Apps notifications and ChatGPT compatibili
 
 ## Guest calculators
 
+Type directly or tap the **unit ±** capsule. Pick an entry unit, then use **Whole** or **Decimal** to choose a step and tap − or +. The panel shows the value in the field's original unit before **Apply**. **Cancel** keeps the old value. For example, entering 550 cm and adding 0.1 cm gives 5.501 m. The existing airflow selector sets the displayed flow unit. Length, pressure, velocity and airflow conversions in the panel are for entry only.
+
 Start on the [Duct Planner guide](https://kerfmesh.com/duct-planner/) or a linked tool. Edit dimensions or rates to update the preview and result together. **Reset** brings back the worked example. **Continue in Duct Planner** opens a new editable study with those inputs. The main guide also offers a separate blank site drawing.
 
 The [live previews](quick-result.ts) use the same study results as the displayed numbers. The duct illustration uses separate scales for length and section. The flat blank shows the fold positions and one seam. Orange marks extra stock. The blower plot marks the requested duty and, when a model qualifies, its operating point. Use the drawings as visual aids only. Open the planner for fabrication details.

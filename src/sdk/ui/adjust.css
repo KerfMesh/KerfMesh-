@@ -1,0 +1,39 @@
+dialog.km-adjust{
+ color-scheme:light;background:#fff;color:#162b28;border:0;border-radius:20px;
+ box-shadow:0 16px 64px #10252438;padding:18px;margin:auto;width:min(354px,calc(100% - 24px));
+ max-height:calc(100dvh - 24px);overflow:auto;font:500 15px/1.4 system-ui;text-align:left;
+ box-sizing:border-box;overscroll-behavior:contain
+}
+dialog.km-adjust::backdrop{background:#11282350}
+.km-adjust form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0}
+.km-adjust strong{font-size:17px;overflow-wrap:anywhere}
+.km-adjust .amount,.km-adjust .steps,.km-adjust .actions{display:flex;align-items:center;gap:8px}
+.km-adjust .amount{border:1px solid #a4bdb7;padding:5px 6px 5px 12px;border-radius:12px}
+.km-adjust :is(input,select,button){
+ margin:0;min-width:0;max-width:none;height:44px;min-height:44px;box-sizing:border-box;
+ font:600 16px/1 system-ui;color:inherit;border:0;padding:0 8px;border-radius:10px;
+ background:#edf4f1;cursor:pointer;touch-action:manipulation;text-align:center;
+ display:block;appearance:auto;box-shadow:none;letter-spacing:0
+}
+.km-adjust input[type=number]{flex:1;font-size:22px;text-align:left;padding:0;background:white;cursor:text;appearance:textfield}
+.km-adjust input::-webkit-inner-spin-button{appearance:none}
+.km-adjust .amount select{width:auto;border-radius:22px;padding:0 12px;color:#086751}
+.km-adjust .amount span{padding:0 10px;color:#086751}
+.km-adjust .hint{font:500 13px/1.35 system-ui;color:#42625b;margin:-4px 0 0;overflow-wrap:anywhere}
+.km-adjust .hint.error{color:#9e311c}
+.km-adjust .steps{padding:4px 0}
+.km-adjust .steps[hidden]{display:none}
+.km-adjust .steps span{flex:1;font-size:14px;letter-spacing:0}
+.km-adjust .steps select{width:82px;background:#f7f9f8;border:1px solid #d6e3df}
+.km-adjust .steps button{width:46px;font-size:22px;color:#086751}
+.km-adjust .actions{padding:10px 0 0;border-top:1px solid #dce5e2}
+.km-adjust .actions button{flex:1;font-size:15px}
+.km-adjust .actions button:last-child{background:#133930;color:white;flex:1.4}
+.km-adjust button:disabled{opacity:.45;cursor:default}
+.km-adjust button:active:enabled{background:#b7dacf;color:#162b28}
+.km-adjust :focus-visible{outline:2px solid #11826a;outline-offset:1px}
+@media(max-width:350px){
+ dialog.km-adjust{padding:14px}
+ .km-adjust .steps{gap:5px}
+ .km-adjust .steps select{width:74px}
+}

@@ -1,3 +1,4 @@
+import {quantity} from '../../sdk/ui/quantity'
 import {quickFields,plan} from './quick-plan'
 import {preview} from './quick-preview'
 
@@ -28,8 +29,10 @@ function calculator(root:HTMLElement,key:string){
   input.max=String(f.max)
   input.step='any'
   input.defaultValue=String(f.initial)
-  label.append(el('span',f.unit),input)
-  grid.append(label)
+  label.htmlFor=input.id
+  const row=el('div')
+  row.append(label,quantity(input,f.unit,f.label,f.unit==='m'?3:2))
+  grid.append(row)
   return input
  })
  const reset=el('button','Reset')

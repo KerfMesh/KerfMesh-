@@ -33,7 +33,10 @@ function dimensions(p:Block):Input[]{
  }))
 }
 // Select only the existing controls used by this task. Keep layout models out of the page bundle.
+declare const __GUIDE_BUILD__:boolean
+declare const __ROOM_INPUTS__:Input[]
 export function quickFields(key:string):Input[]{
+ if(typeof __GUIDE_BUILD__!=='undefined')return __ROOM_INPUTS__
  const ids=tools.get(key)
  if(!ids)throw Error('Unknown room tool')
  const d=sample()

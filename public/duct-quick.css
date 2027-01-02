@@ -33,7 +33,7 @@
 .quick summary{min-height:44px;padding:10px 0;cursor:pointer;font-size:.86rem;color:var(--accent);font-weight:600}
 .quick details:not([open])+output{margin-top:0}
 .quick label{font-size:.84rem;line-height:1.4;font-weight:600;align-self:end}
-.quick label span{float:right;color:#45645c;font-weight:500}
+.quick-field{min-width:0;align-self:end}
 .quick input,.quick select{
  display:block;width:100%;min-width:0;margin-top:4px;min-height:46px;padding:8px 12px;
  font:500 1.02rem/1.2 system-ui;color:var(--ink);background:#fff;border:1px solid #b6cec4;
@@ -82,11 +82,9 @@
  .quick input,.quick select{min-height:44px;font-size:1rem;padding-left:9px}
  .quick select{padding-right:22px;background-position:right 7px center;background-size:11px}
  .quick label{font-size:.83rem}
- .quick label span{font-size:.78rem}
  .live>div p{font-size:.945rem}
 }
 @media(max-width:370px){
  .quick-fields{gap:8px 10px}
- .quick label:has([name="exhaustRate"]) span{font-size:.73rem}
  header nav{font-size:.73rem}
 }

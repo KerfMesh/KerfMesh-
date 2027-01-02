@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {planGesture} from './plan-gesture'
  import {calibratePlan,onPage,pagePoint,planView,type PlanPlacement,type PlanPoint} from './plan-calibration'
 
@@ -71,14 +72,18 @@
 </script>
 <section aria-label="Page calibration">
  <div class="pair">
-  <label>Known length (m)
-   <input type="number" inputmode="decimal" step="any" min="0.01" max="100" value={reference}
-    onchange={e=>change('planReference',e.currentTarget.valueAsNumber)}/>
-  </label>
-  <label>Check length (m)
-   <input type="number" inputmode="decimal" step="any" min="0.01" max="100" value={verification}
-    onchange={e=>change('planVerify',e.currentTarget.valueAsNumber)}/>
-  </label>
+  <div class="numeric">Known length
+   <Quantity name="Known length" unit="m">
+    <input aria-label="Known length (m)" type="number" inputmode="decimal" step="any" min="0.01" max="100" value={reference}
+     onchange={e=>change('planReference',e.currentTarget.valueAsNumber)}/>
+   </Quantity>
+  </div>
+  <div class="numeric">Check length
+   <Quantity name="Check length" unit="m">
+    <input aria-label="Check length (m)" type="number" inputmode="decimal" step="any" min="0.01" max="100" value={verification}
+     onchange={e=>change('planVerify',e.currentTarget.valueAsNumber)}/>
+   </Quantity>
+  </div>
  </div>
  <div class="bar">
   <strong>{phase}</strong>
@@ -133,7 +138,7 @@
  section{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;color:#162125;font:14px/1.4 system-ui;min-width:0}
  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .bar,.zoom{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
- label{min-width:0;font:13px/1.45 system-ui}
+ .numeric{min-width:0;font:13px/1.45 system-ui}
  button,input{box-sizing:border-box;min-width:44px;min-height:44px;padding:6px;background:white;color:inherit;border:1px solid #b8c4c5;border-radius:8px;cursor:pointer;font:600 14px system-ui}
  input{display:block;width:100%;height:44px;margin-top:3px;cursor:text;font:16px system-ui}
  button:disabled{opacity:.5;cursor:default}

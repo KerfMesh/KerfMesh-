@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Unit capsules and precise number entry · 2 January 2027
+
+- Tap the unit at the right of a number to change the entry unit or step the whole and decimal parts separately. Adjust by 1, 10, 100 or 1000, or by 0.1, 0.01 or 0.001 where the field permits. [The editor](src/sdk/ui/adjust.ts) shows the converted value before Apply. Changing the entry unit by itself makes no project edit.
+- Shared by the 15 guest calculators, study parameters, Inputs, Duct Planner controls and Interior Designer inspector. The original input handles validation, preview, undo and handoff. Integer inputs stay whole. No new data collection, storage or packages.
+- [The guide build](scripts/build-calculators.mjs) reads the existing field registries. The largest Duct calculator and its styles total 11,208 bytes gzip under the 11 KiB limit. The adjustment panel adds 2,554 bytes gzip on first use and is included in the opt-in Duct offline cache. Interior entry 29,184 bytes gzip.
+- Both builds, SDK checks, 173 focused tests and [Chromium integration checks](tests/quantity.py) passed. Checked decimal increments, conversion, cancellation, limits, guest preview, handoff and one-step undo at 320, 390 and 1280 CSS pixels. [Workspace checks](tests/workspace_panel.py) dismiss the first-use Duct guide before testing panel controls.
+
 ### Duct Planner 0.27.1 · Live landing pages · 2 January 2027
 
 - All eight [Duct Planner guides](https://kerfmesh.com/duct-planner/) now render live SVG previews from [existing study results](src/addins/duct/quick-result.ts). Compare entered and suggested diameters, inspect the developed sheet, check the hood opening or follow the requested duty on [three fan curves](https://kerfmesh.com/blower-selection-calculator/). The drawings are illustrative. Supplier data and study formulas are unchanged.

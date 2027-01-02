@@ -56,7 +56,7 @@ def check(browser, width):
         button('CFM').tap()
         edit('B1 flow', '300')
         button('m³/h').tap()
-        assert abs(float(editor.get_by_label('B1 flow').input_value())-509.703238656) < 1e-5
+        assert abs(float(editor.get_by_role('spinbutton',name='B1 flow',exact=True).input_value())-509.703238656) < 1e-5
         button('Cancel').tap()
         button('Hoods & air').tap()
         button('Losses').tap()

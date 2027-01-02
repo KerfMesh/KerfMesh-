@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {untrack} from 'svelte'
  import type {Changes} from '../../sdk/studio'
  import type {StudyDoc} from '../../sdk/studies'
@@ -40,11 +41,13 @@
 </script>
 {#snippet number(id:string,title:string)}
  {const f=$derived(blowerFields.fields.find(f=>f.id===id)!)}
- <label>{title} ({f.unit})
-  <input aria-label={title} type="number" inputmode="decimal" step="any" min={f.min} max={f.max}
+ <div class="numeric">{title}
+  <Quantity name={title} unit={f.unit}>
+   <input aria-label={title} type="number" inputmode="decimal" step="any" min={f.min} max={f.max}
    value={v[id]||''} placeholder={id.startsWith('opening')?'Unknown':'Measure'}
    oninput={e=>change({[id]:e.currentTarget.value===''&&id.startsWith('opening')?0:e.currentTarget.valueAsNumber})}/>
- </label>
+  </Quantity>
+ </div>
 {/snippet}
 <div class="editor">
  <div class="choices" role="group" aria-label="Blower location">
@@ -104,7 +107,7 @@
 <style>
  .editor{display:grid;gap:9px;grid-template-columns:minmax(0,1fr);color:#172425;font:14px system-ui}
  .choices,.numbers,.buttons,.metrics{display:flex;gap:6px;align-items:stretch}
- .numbers{flex-wrap:wrap}.numbers label{flex:1 1 100px;font-size:12px;min-width:0}
+ .numbers{flex-wrap:wrap}.numbers .numeric{flex:1 1 100px;font-size:12px;min-width:0}
  input,button{font:600 13px system-ui;background:white;color:inherit;border:1px solid #bfc9ca;border-radius:8px;min-height:44px;min-width:0;padding:4px}
  input{display:block;box-sizing:border-box;font-size:16px;width:100%;padding:6px;margin-top:4px}
  .editor button{flex:1;cursor:pointer;justify-content:center;white-space:normal}

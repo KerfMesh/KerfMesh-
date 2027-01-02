@@ -101,6 +101,8 @@ def check(browser, app, width):
 
     try:
         page.get_by_role('button', name='KerfMesh Assistant').wait_for()
+        if app == 'duct':
+            page.get_by_role('button', name='Skip guide', exact=True).click()
         fits(toolbar)
         capture('toolbar')
         assistant(page, app, width, capture, fits)

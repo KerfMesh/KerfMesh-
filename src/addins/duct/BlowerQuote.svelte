@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import type {Changes} from '../../sdk/studio'
  import {catalogue,priceKey,options,type Selection} from './selection'
  import type {Site} from './site-plan'
@@ -12,11 +13,13 @@
 </script>
 {#snippet input(id:string,title:string)}
  {const f=$derived(fields.find(f=>f.id===id)!)}
- <label>{title} ({f.unit})
-  <input type="number" inputmode="decimal" step="any" min={f.min} max={f.max} aria-label={title}
+ <div class="numeric">{title}
+  <Quantity name={title} unit={f.unit}>
+   <input type="number" inputmode="decimal" step="any" min={f.min} max={f.max} aria-label={title}
    placeholder={f.unit==='₹'?'Unpriced':'0'} value={values[id]||''}
    oninput={e=>change({[id]:e.currentTarget.value===''&&f.min===0?0:e.currentTarget.valueAsNumber})}/>
- </label>
+  </Quantity>
+ </div>
 {/snippet}
 <details>
  <summary>Blower &amp; outdoor costs <span>{price?values.fanChoice:pricingOnly?'Select for pricing':'Compare models'}</span></summary>
@@ -84,7 +87,7 @@
  details{min-width:0;border-top:1px solid #dce3e4;padding-top:4px}
  summary{cursor:pointer;font-weight:600;padding:10px 0;line-height:1.5}
  summary span{display:block;color:#146355;font-weight:500;font-size:13px}
- label{display:block;font-size:12px;min-width:0;margin:6px 0}
+ label,.numeric{display:block;font-size:12px;min-width:0;margin:6px 0}
  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}
  input,select,button{width:100%;box-sizing:border-box;border:1px solid #bdc9ca;color:#162125;border-radius:8px;min-height:44px;background:white;font:16px system-ui;padding:6px;margin-top:4px}
  button,button:enabled:hover,button:enabled:active{cursor:pointer;color:white;background:#164943;font-size:14px}

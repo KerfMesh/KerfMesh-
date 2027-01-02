@@ -328,6 +328,8 @@ Camera-only frames reference the last full room in the render worker. A thumbnai
 
 ## Guest calculators
 
+Tap a **unit ±** capsule to change the whole or decimal part of a measurement. **Entry unit** accepts metric lengths, inches or feet. Check the converted value before applying it. Room guide dimensions use up to three decimal places in metres and prices use two. The inspector keeps its usual preview and Apply changes workflow.
+
 The [Interior Designer guide](https://kerfmesh.com/interior-designer/) and its six feature pages accept metric room and furniture dimensions. The room budget uses illustrative INR rates, the same material takeoff and integer paise totals as the editor. The cabinet and island use the catalogue's nominal dimensions and bounds. The public script has a 12 KiB gzip ceiling and runs without the model catalogue, renderer or account services.
 
 - Room and 3D views try the furnished example, then a compact arrangement with the door swing reserved. They report an empty room when neither layout fits. The budget explicitly identifies that change in scope. The plan view always starts empty. Wall area deducts the sample openings fitted to the room.

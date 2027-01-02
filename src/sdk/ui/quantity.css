@@ -1,0 +1,21 @@
+.km-value{
+ position:relative;display:flex;align-items:center;min-width:0;
+ --end:clamp(44px,calc(37px + var(--chars,2)*8px),90px)
+}
+.km-value input[type=number]{
+ min-width:0;box-sizing:border-box;width:100%;padding-right:calc(var(--end) + 2px)!important;
+ appearance:textfield;font-variant-numeric:tabular-nums
+}
+.km-value input::-webkit-inner-spin-button{appearance:none}
+.km-value button.km-unit{
+ position:absolute;right:1px;bottom:0;display:grid;place-items:center;
+ width:var(--end);min-width:0;height:44px;min-height:44px;padding:0;cursor:pointer;
+ background:none;border:0;text-decoration:none;color:#125f50;touch-action:manipulation
+}
+.km-value button.km-unit::before{
+ content:attr(data-unit) ' ±';border-radius:24px;background:#e5f3ed;
+ font:600 12px/1.25 system-ui;letter-spacing:0;padding:5px;white-space:nowrap
+}
+.km-value button.km-unit:hover::before{background:#cce8de}
+.km-value button.km-unit:focus-visible{outline:2px solid #147462;border-radius:9px}
+.km-value button.km-unit:disabled{opacity:.5;cursor:default}

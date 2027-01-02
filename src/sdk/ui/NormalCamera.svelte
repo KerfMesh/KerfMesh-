@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from './Quantity.svelte'
  import {onMount,type Snippet} from 'svelte'
  import {matchScreen,type CameraProvider} from '../capture'
  import {viewPointers} from '../view-gestures'
@@ -176,10 +177,12 @@
  <div> {#if video}View matching is approximate and works near the original viewpoint. The pin clears when the camera closes.{:else}Screen preview only. Align the model manually.{/if} Enter measured values below.</div>
  {#if fields.length}<div class="measures">
   {#each fields as f (f.id)}
-   <label>{f.label} ({f.unit})
-    <input type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
+   <div class="numeric">{f.label}
+    <Quantity name={f.label} unit={f.unit}>
+     <input aria-label={f.label+' ('+f.unit+')'} type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
      value={value(f.id)} onchange={e=>input(f,e.currentTarget)}/>
-   </label>
+    </Quantity>
+   </div>
   {/each}
  </div>{/if}
  {#if fields.length}{@render children()}{/if}

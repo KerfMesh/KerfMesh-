@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import type {Snippet} from 'svelte'
  import type {Changes,Field,Value} from '../../sdk/studio'
  import {read,type Design,type Item} from './design'
@@ -9,6 +10,7 @@
   mode:string;params:Field[];doc:Design;part?:Item;changes?:Changes;disabled:boolean
   edit:(id:string,value:Value)=>void;actions?:Snippet
  }=$props()
+ const prefix=$props.id()
  const rows=$derived(inspectorRows(mode,params,doc,part,changes))
  const plans:Record<string,string>={
   Rectangle:'M2 4h20v16H2Z','L-shaped':'M2 4h20v9h-8v7H2Z',
@@ -53,25 +55,27 @@
 
 {#snippet field(f:Field)}
  {const key=$derived(f.id.split('.')[1])}
+ {const inputId=$derived(prefix+encodeURIComponent(f.id))}
  {const value=$derived(changes[f.id]??read(doc,f.id))}
  {#if f.type==='choice'}
   {@render choice(f,value)}
  {:else}
-  <label class={['parameter',{switcher:f.type==='boolean'}]}>
-   <span class="caption">
+  <div class={['parameter',{switcher:f.type==='boolean'}]}>
+   <label class="caption" for={inputId}>
     {#if axes[key]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={axes[key]}/></svg>{/if}
     {short[key]??f.label}
-    {#if f.unit}<em>{f.unit}</em>{/if}
-   </span>
+   </label>
    {#if f.type==='boolean'}
-    <input {disabled} data-field={f.id} type="checkbox" checked={!!value} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
+    <input {disabled} id={inputId} data-field={f.id} type="checkbox" aria-label={f.label} checked={!!value} onchange={e=>edit(f.id,e.currentTarget.checked)}/>
    {:else if f.type==='text'}
-    <input {disabled} data-field={f.id} maxlength="120" type="text" value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}/>
+    <input {disabled} id={inputId} data-field={f.id} maxlength="120" type="text" aria-label={f.label} value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}/>
    {:else}
-    <input {disabled} data-field={f.id} type="number" inputmode="decimal" aria-label={f.label+(f.unit?' ('+f.unit+')':'')}
+    <Quantity name={f.label} unit={f.unit} {disabled}>
+     <input {disabled} id={inputId} data-field={f.id} type="number" inputmode="decimal" aria-label={f.label+(f.unit?' ('+f.unit+')':'')}
      min={f.min} max={f.max} step={f.step} value={Number(value)} oninput={e=>edit(f.id,e.currentTarget.valueAsNumber)}/>
+    </Quantity>
    {/if}
-  </label>
+  </div>
  {/if}
 {/snippet}
 <div class="propertyGrid">
@@ -100,10 +104,10 @@
  .line,.tiles{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:7px}
  .tiles{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;margin-top:5px}
  .groupTitle{border-top:1px solid #e5e7eb;margin-top:4px;padding-top:13px;font:640 13px system-ui}
- .propertyGrid .line label.parameter{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:4px;min-width:0;padding:0;border:0}
- .propertyGrid .line label.switcher{flex-direction:row;align-items:center}
+ .propertyGrid .line .parameter{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:4px;min-width:0;padding:0;border:0}
+ .propertyGrid .line .switcher{flex-direction:row;align-items:center}
  .caption{min-width:0;white-space:normal;display:flex;align-items:center;gap:4px;line-height:1.35;font-size:12px;font-weight:540;color:#343a42;letter-spacing:-.15px}
- .caption em{color:#636b74;font:400 12px system-ui;flex-shrink:0}
+ .propertyGrid .line input[type=number]{font-size:16px;min-height:44px}
  svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
  .caption svg{width:15px;height:15px;color:#535d66}
  .tiles button{padding:5px 2px;white-space:normal;gap:4px;line-height:1.25;min-height:44px;font-size:12px;flex-direction:column;background:#f1f3f5;color:#343940;border-radius:9px}
@@ -118,6 +122,8 @@
  @container(max-width:315px){
   .caption{font-size:11.5px;gap:3px}
   .caption svg{display:none}
+  .propertyGrid .line input[type=number]{padding-left:4px}
+  .parameter :global(.km-value){--end:clamp(44px,calc(29px + var(--chars)*7px),82px)}
   .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
   .plans button{flex-direction:row;padding:5px}
   .propertyGrid :global(.controlrow button){flex-direction:column;min-height:50px}

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from './Quantity.svelte'
  import Icon from './Glyph.svelte'
  import {onMount,untrack,tick,type Snippet} from 'svelte'
  import {requestSave,type Studio,type Changes} from '../studio'
@@ -146,7 +147,7 @@
    <div class="controlBody">
    <div class="tabs" role="group" aria-label="Parameter groups">{#each groups as s}<button aria-pressed={current.name===s.name} onclick={()=>tab=s.name}>{s.name}</button>{/each}</div>
    {#each current.fields as f (f.id)}
-    <label for={host.instance+'-'+f.id}>{f.label}
+    <div class="parameter"><label for={host.instance+'-'+f.id}>{f.label}</label>
      {#if f.type==='text'}
       <input class="source" id={host.instance+'-'+f.id} maxlength="160" type="text" value={String(doc.values[f.id])} onchange={e=>{set({[f.id]:e.currentTarget.value});e.currentTarget.value=String(doc.values[f.id])}}/>
      {:else if f.choices}
@@ -154,9 +155,11 @@
        {#each f.choices as option}<option>{option}</option>{/each}
       </select>
      {:else}
-      <span><input id={host.instance+'-'+f.id} type="number" min={f.min} max={f.max} step={f.step??'any'} value={Number(doc.values[f.id])} onchange={e=>edit(f.id,e.currentTarget)}/><small>{f.unit}</small></span>
+      <Quantity name={f.label} unit={f.unit}>
+       <input id={host.instance+'-'+f.id} type="number" inputmode={f.step===1?'numeric':'decimal'} aria-label={f.label+(f.unit?' ('+f.unit+')':'')} min={f.min} max={f.max} step={f.step??'any'} value={Number(doc.values[f.id])} onchange={e=>edit(f.id,e.currentTarget)}/>
+      </Quantity>
      {/if}
-    </label>
+    </div>
    {/each}
    <p>Changes apply on Enter or when you leave a field. Use Inputs to review several edits together.</p>
    </div>
@@ -171,7 +174,7 @@
  .study:has(:global([data-guide-paused])){scroll-padding-top:72px}
  @media(max-width:380px){.study header .guided strong{font-size:13px}}
  .study{height:100dvh;overflow:auto;background:#f0f1f2;color:#1c2024;color-scheme:light;font:14px system-ui}
- header,.rail,.tabs,.numbers,label,label span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ header,.rail,.tabs,.numbers,.parameter{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
  header{height:auto;min-height:58px}strong{font:600 17px system-ui;letter-spacing:-.4px}small{font:12px system-ui;letter-spacing:0}
  select{appearance:auto;width:auto}input{cursor:text}
  header,.rail{padding:10px 18px;background:white;border-bottom:1px solid #dedfe2}
@@ -183,18 +186,21 @@
  .results{min-width:0;display:grid;grid-template-columns:100%;gap:12px}
  .numbers,.controls,.sheet{background:white;border:1px solid #dfe1e4;border-radius:12px;padding:14px}
  .controls{align-self:start}
- label{font-size:13px;justify-content:space-between;flex-wrap:nowrap;margin:16px 0}
+ .parameter{font-size:13px;justify-content:space-between;flex-wrap:nowrap;margin:16px 0}
  .tabs{padding-bottom:14px;border-bottom:1px solid #ddd}
  .numbers{justify-content:space-around;gap:12px}
  b{display:block;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
  input.source{max-width:165px;min-width:0}
- input{max-width:100px;box-sizing:border-box}small,p{color:#555d66}
+ input{max-width:100px;box-sizing:border-box}
+ .parameter :global(.km-value){flex:0 0 146px}
+ .parameter label{min-width:0;overflow-wrap:anywhere}
+ .parameter input[type=number]{max-width:none;min-height:44px;font-size:16px}small,p{color:#555d66}
  p{line-height:1.5;margin:5px 0}
  .notice{background:#fff0d7;color:#723e0b;padding:10px;margin:0}
  .sheet{overflow:auto;max-height:340px}
  table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}
  td,th{border-bottom:1px solid #eee;padding:8px}
- @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}label span{flex-wrap:nowrap}}
+ @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}}
  .extras,.controlBody,.studyActions{display:contents}.mobile{display:none}
  @media(max-width:800px){
   .modes .mobile{display:flex;align-items:center;justify-content:center}
@@ -212,8 +218,8 @@
   .modes .numbers{padding:10px 12px;gap:7px 12px;justify-content:flex-start}
   .modes .numbers div{flex:1 1 25%;min-width:0;overflow-wrap:anywhere}
   .modes b{font-size:15px}.modes .numbers small{font-size:11px}
-  .modes .tabs{gap:4px;padding-bottom:9px}.modes label{margin:9px 0}
-  .modes input,.modes select{font-size:16px;max-width:56%}.modes input[type=number]{max-width:96px}
+  .modes .tabs{gap:4px;padding-bottom:9px}.modes .parameter{margin:9px 0}
+  .modes input,.modes select{font-size:16px;max-width:56%}.modes input[type=number]{max-width:none}
  }
  @media(max-width:540px){
   .modes .appsLabel{display:none}

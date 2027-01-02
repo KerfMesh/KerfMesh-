@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {requestSave,type Changes,type Studio} from '../../sdk/studio'
  import type {Site} from './site-plan'
  import {spec,type V} from './model'
@@ -38,11 +39,16 @@
 </script>
 {#snippet field(id:keyof V,label:string)}
  {const f=$derived(fields.find(f=>f.id===id)!)}
- <label>{label}{f.unit?' ('+f.unit+')':''}
-  <input aria-label={label} type={f.type==='text'?'text':'number'} required maxlength="160"
-   inputmode={f.type==='text'?'text':'decimal'} min={f.min} max={f.max} step="any"
-   value={v[id]} onchange={e=>edit(id,e.currentTarget)}/>
- </label>
+ <div class="numeric">{label}
+  {#if f.type==='text'}
+   <input aria-label={label} type="text" required maxlength="160" value={v[id]} onchange={e=>edit(id,e.currentTarget)}/>
+  {:else}
+   <Quantity name={label} unit={f.unit}>
+    <input aria-label={label} type="number" required inputmode="decimal" min={f.min} max={f.max} step="any"
+     value={v[id]} onchange={e=>edit(id,e.currentTarget)}/>
+   </Quantity>
+  {/if}
+ </div>
 {/snippet}
 <div class="quote" role="region" aria-label="Quote review">
  <p>{site?'Committed drawing only. Preview changes are excluded.':'Straight section only. Use the shape and size above.'} Check sample rates before sharing.</p>
@@ -92,7 +98,7 @@
 <style>
  .quote{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere;font:14px/1.45 system-ui;color:#192326}
  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- label{display:grid;gap:4px;font-weight:550;min-width:0;align-content:end}
+ .numeric{display:grid;gap:4px;font-weight:550;min-width:0;align-content:end}
  input,button{font:inherit;min-width:0;min-height:44px;border:1px solid #bbc9c9;border-radius:8px;padding:8px;color:inherit;background:white;width:100%;box-sizing:border-box}
  input{font-size:16px;height:44px}button,summary{cursor:pointer;font-weight:600}
  button:last-child{background:#173d38;color:white;border-color:#173d38}

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import type {PlanLayer} from './plan-calibration'
  import {tick,untrack,type Snippet} from 'svelte'
  import type {Tool} from './workflow'
@@ -101,10 +102,12 @@
   {#each ids as id (id)}
    {const f=$derived(all.find(f=>f.id===id)!)}
    {#if spec.visible!(id,doc.values)}
-    <label>{f.label} ({f.unit})
-     <input type="number" inputmode="decimal" value={Number(doc.values[id])} min={f.min} max={f.max} step="any" required
+    <div class="numeric">{f.label}
+     <Quantity name={f.label} unit={f.unit}>
+      <input aria-label={f.label+' ('+f.unit+')'} type="number" inputmode="decimal" value={Number(doc.values[id])} min={f.min} max={f.max} step="any" required
       onchange={e=>edit(id,e.currentTarget)}/>
-    </label>
+     </Quantity>
+    </div>
    {/if}
   {/each}
  </div>
@@ -277,8 +280,8 @@
  .tabs svg,.joints svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
  .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;color:#1c2023;line-height:1.45}
  .bar,.sizes{display:flex;align-items:end;flex-wrap:wrap;gap:7px}
- .bar b{margin-right:auto}.sizes,label{flex:1 1 108px;min-width:0}
- label{font:12px/1.5 system-ui}
+ .bar b{margin-right:auto}.sizes,.numeric{flex:1 1 108px;min-width:0}
+ .numeric{font:12px/1.5 system-ui}
  button,input{display:block;color:#181b1d;background:#fff;font:inherit;border:1px solid #c5c9cc;border-radius:8px;min-height:42px;padding:7px 10px;box-sizing:border-box}
  input{width:100%;height:44px;min-width:0;font-size:16px}
  button{cursor:pointer;font-weight:550}.primary{background:#182123;color:#fff;border-color:#182123}

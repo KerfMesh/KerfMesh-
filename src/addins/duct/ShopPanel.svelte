@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {onDestroy} from 'svelte'
  import {requestSave,type Studio} from '../../sdk/studio'
  import {sheetDXF,sheetSVG} from '../../sdk/drawing-output'
@@ -69,16 +70,18 @@
    <summary>{fields===stock?'Sheet settings':'Bends & seams'}</summary>
    <div>
     {#each fields as f (f.id)}
-     <label>{f.label}{f.unit?' ('+f.unit+')':''}
+     <div class="numeric">{f.label}
       {#if f.choices}
-       <select value={v[f.id as keyof V]} onchange={e=>change(f.id,e.currentTarget)}>
+       <select aria-label={f.label} value={v[f.id as keyof V]} onchange={e=>change(f.id,e.currentTarget)}>
         {#each f.choices as choice}<option>{choice}</option>{/each}
        </select>
       {:else}
-       <input type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
+       <Quantity name={f.label} unit={f.unit}>
+        <input aria-label={f.label+(f.unit?' ('+f.unit+')':'')} type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
         value={Number(v[f.id as keyof V])} onchange={e=>change(f.id,e.currentTarget)}/>
+       </Quantity>
       {/if}
-     </label>
+     </div>
     {/each}
    </div>
    {#if fields===stock}
@@ -114,7 +117,7 @@
  b{font-size:16px}div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
  .title{justify-content:space-between}div:not(.title) button{flex:auto}
  button,input,select{box-sizing:border-box;font:600 14px system-ui;border:1px solid #bdc9ca;color:#172426;background:#fff;min-height:44px;border-radius:8px;padding:7px 10px}
- label{flex:1 1 110px;min-width:0;font-size:13px}label input,label select{font:16px system-ui;height:44px;min-height:44px;display:block;width:100%;margin-top:3px}
+ .numeric{flex:1 1 122px;min-width:0;font-size:13px}.numeric input,.numeric select{font:16px system-ui;height:44px;min-height:44px;display:block;width:100%;margin-top:3px}
  button,summary{cursor:pointer}button[aria-pressed=true]{color:white;background:#182123;border-color:#182123}
  summary{box-sizing:border-box;font-weight:600;min-height:44px;padding:12px 8px;background:#f2f6f5;border-radius:8px}
  details div{margin:8px 0}p{margin:0;color:#455457;font-size:13px}p[role=alert]{color:#96380c;font-size:14px}

@@ -1,3 +1,4 @@
+import {quantity} from '../../sdk/ui/quantity'
 import {exhaustFlow,flowProblem} from './quick-air'
 import {checkStudyField} from '../../sdk/studies'
 // Standalone progressive enhancement. No studio, login, persistence or network requests.
@@ -6,6 +7,9 @@ import {displayFlow,toMetric} from './run-base'
 import {activeField,quickEdit,quickFields,quickHash,tools} from './quick-inputs'
 import {builtGuide,initialValues,preview} from './quick-result'
 
+// The guide build snapshots the registered fields and defaults for this one page.
+declare const __GUIDE_BUILD__:boolean
+declare const __DUCT_INPUTS__:{fields:Field[];initial:Changes}
 const hasFlowUnit=!builtGuide||builtGuide==='sizing'||builtGuide==='blower'
 const labels:Record<string,string>={
  straightLength:'Length',ductWidth:'Width / side',seam:'Seam',flow:'Airflow',airUnit:'Flow unit',
@@ -20,9 +24,9 @@ function element<K extends keyof HTMLElementTagNameMap>(tag:K,text=''){
  return el
 }
 function control(f:Field,value:string,key:string){
- const label=element('label')
+ const label=element('div')
+ label.className='quick-field'
  const name=key==='estimate'&&f.id==='ductWidth'?'Square side':labels[f.id]??f.label
- const unit=element('span',f.unit)
  const input=f.choices?element('select'):element('input')
  if(input instanceof HTMLSelectElement){
   for(const c of f.choices!)input.add(new Option(c==='Rectangular sheet'?'Rectangle':c.replace(' sheet',''),c))
@@ -37,8 +41,10 @@ function control(f:Field,value:string,key:string){
  input.id=f.target+'-'+f.id
  input.value=value
  input.required=true
- label.append(name,' ',unit,input)
- return {label,input,unit,f,name}
+ const title=element('label',name)
+ title.htmlFor=input.id
+ label.append(title,input instanceof HTMLInputElement?quantity(input,f.unit,name):input)
+ return {label,input,f,name}
 }
 type Control=ReturnType<typeof control>
 
@@ -52,7 +58,9 @@ function flowInput(controls:Control[]){
  input.oninput=()=>{value=toMetric(input.valueAsNumber,units.input.value)}
  units.input.oninput=()=>{
   const unit=units.input.value
-  flow.unit.textContent=unit
+  const capsule=input.nextElementSibling as HTMLElement
+  capsule.dataset.unit=unit
+  input.setAttribute('aria-label','Airflow ('+unit+')')
   input.min=String(displayFlow(flow.f.min!,unit))
   input.max=String(displayFlow(flow.f.max!,unit))
   if(Number.isFinite(value)){
@@ -131,8 +139,8 @@ function arrange(card:HTMLElement,key:string,controls:Control[]){
 
 function calculator(key:string,view:ReturnType<typeof drawing>,prefill=false){
  const guide=builtGuide??key
- const initial=initialValues(key)
- const fields=quickFields(key)
+ const initial=typeof __GUIDE_BUILD__==='undefined'?initialValues(key):{...__DUCT_INPUTS__.initial}
+ const fields=typeof __GUIDE_BUILD__==='undefined'?quickFields(key):__DUCT_INPUTS__.fields
  if(guide==='blower'&&prefill)prefillDemand(initial,fields)
  const controls=fields.map(f=>control(f,String(initial[f.id]),key))
  const metric=hasFlowUnit?flowInput(controls):undefined
@@ -202,7 +210,7 @@ function prefillDemand(initial:Changes,fields:Field[]){
 
 const hero=document.querySelector<HTMLElement>('[data-quick]')
 const key=builtGuide??hero?.dataset.quick
-if(hero&&key&&tools.has(key)){
+if(hero&&key&&(builtGuide||tools.has(key))){
  const view=drawing()
  const card=calculator(key,view,key==='blower')
  const original=hero.querySelector<HTMLAnchorElement>('.cta')!

@@ -81,7 +81,7 @@ def check(browser, width, height):
         expect(button('Remove column')).to_be_visible()
         button('Place blower').tap()
         side = page.get_by_label('Side elevation from duct to blower')
-        reach = page.get_by_label('Outside distance')
+        reach = page.get_by_role('spinbutton',name='Outside distance',exact=True)
         original = reach.input_value()
         interrupt(side)
         expect(reach).to_have_value(original)

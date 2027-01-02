@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {onDestroy,untrack} from 'svelte'
  import {screenScans,type CaptureTrial,type Reference} from '../../sdk/scan-accuracy'
  import {Inputs} from '../../sdk/studio'
@@ -22,10 +23,12 @@
  }
 </script>
 <section>
- <label>Review limit (mm)
-  <input type="number" min="1" step="1" max="500" placeholder="1–500" inputmode="numeric"
+ <div class="measure">Review limit
+  <Quantity name="Review limit" unit="mm">
+   <input aria-label="Review limit (mm)" type="number" min="1" step="1" max="500" placeholder="1–500" inputmode="numeric"
    aria-invalid={!!failure} oninput={e=>edit(e.currentTarget.valueAsNumber)}/>
- </label>
+  </Quantity>
+ </div>
  <p>Choose your own limit. Each axis uses its largest observed error plus the tape or laser uncertainty. Use at least three independent scans of the same room.</p>
  {#if failure}<p role="alert">{failure}</p>{/if}
  {#if report}
@@ -42,9 +45,10 @@
 </section>
 <style>
  section{border-block:1px solid #ddd;padding:10px 0;font-size:14px}
- label{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+ .measure{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
  button,input{min-height:44px;border:1px solid #bbb;background:white;color:#222;border-radius:6px;padding:7px}
- input{width:90px}
+ .measure :global(.km-value){width:136px}
+ input{font-size:16px}
  p{margin:6px 0;line-height:1.45}
  p[role=alert]{color:#9b341b}
 </style>
