@@ -114,9 +114,19 @@ export default {
   }
   if(path==='/api/acquisition'){
    if(method!=='POST'||h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1')return json({},403)
-   if(request.body)return json({},400)
-   try{return json({},await recordAcquisition(env.DB,h,applications)?200:400)}
-   catch{return json({},503)}
+   if(Number(h.get('Content-Length'))>0)return json({},400)
+   try{
+    // A proxy can supply a readable stream even for an empty POST.
+    if(request.body){
+     const reader=request.body.getReader()
+     while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      if(value.byteLength){void reader.cancel().catch(()=>{});return json({},400)}
+     }
+    }
+    return json({},await recordAcquisition(env.DB,h,applications)?200:400)
+   }catch{return json({},503)}
   }
   if(path==='/api/duct-sync'){
    if(method!=='POST'||h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1')return json({},403)

@@ -23,7 +23,9 @@
    if(day(entry.at)<day(Date.now()))headers['X-KerfMesh-Prior']='1'
   }
   void fetch('/api/acquisition',{method:'POST',headers,credentials:'omit',mode:'same-origin',
-   referrerPolicy:'origin',keepalive:true,cache:'no-store'}).catch(()=>{})
+   referrerPolicy:'origin',keepalive:true,cache:'no-store'}).then(response=>{
+   if(!response.ok)console.warn('KerfMesh acquisition counter unavailable',response.status)
+  }).catch(()=>{})
  }
  function open(event){
   try{

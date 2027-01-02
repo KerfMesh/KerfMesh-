@@ -6,7 +6,7 @@
 
 - Two new [public tools](src/addins/duct/SPEC.md#guest-calculators) calculate kitchen exhaust demand and compare three published fan curves. The eight interactive pages share one 9,964-byte gzip module. Both new guides link to Duct Planner and appear in the 20-page sitemap.
 - The hosted [owner dashboard](site/README.md#owner-analytics) compares search landings with first successful app opens by page and source. Migration 0009 adds daily aggregates. A 30-minute same-tab window avoids persistent visitor IDs. Referrer loss and blocked requests limit accuracy.
-- Passed 91 focused Node tests, both builds, SDK checks and 24 calculator browser cases at 320, 390 and 1280 px. Checked the packaged migration with synthetic data, the dashboard at three widths, the homepage at five widths, guest gating and offline sync. No physical-device or live search-volume assessment.
+- Passed 92 focused Node tests, both builds, SDK checks and 24 calculator browser cases at 320, 390 and 1280 px. Covered empty proxied POST streams in the acquisition endpoint. Checked the packaged migration with synthetic data, the dashboard at three widths, the homepage at five widths, guest gating and offline sync. No physical-device or live search-volume assessment.
 
 ### Duct Planner 0.24.0 · 2 January 2027
 

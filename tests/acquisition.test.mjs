@@ -32,7 +32,7 @@ function tab(){
     assert.equal(init.referrerPolicy,'origin')
     assert.equal(init.body,undefined)
     events.push({...init.headers})
-    return Promise.resolve()
+    return Promise.resolve({ok:true})
    }
   })
   function fire(name,detail){

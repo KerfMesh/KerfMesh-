@@ -272,3 +272,12 @@ test('legacy analytics stay available while the acquisition migration is pending
  assert.ok(response.ok)
  assert.match(await response.text(),/Conversion data unavailable/)
 })
+test('empty POST streams from a hosting proxy still count and nonempty streams are ignored',async()=>{
+ const {env,sql}=fixture()
+ const headers={origin,'X-KerfMesh':'1','X-KerfMesh-Source':'direct','X-KerfMesh-Page':'home'}
+ const send=body=>worker.fetch(new Request(origin+'/api/acquisition',{headers,method:'POST',body,duplex:'half'}),env)
+ assert.equal((await send(new ReadableStream({start(c){c.close()}}))).status,200)
+ assert.equal((await send(new Uint8Array(0))).status,200)
+ assert.equal((await send(new Uint8Array([1]))).status,400)
+ assert.equal(sql.prepare("SELECT hits FROM acquisition").get().hits,2)
+})
