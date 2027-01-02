@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Interior Designer 0.31.0 · Guest calculators · 2 January 2027
+
+- The [room guide](https://kerfmesh.com/interior-designer/) and six feature pages now offer live plans, wardrobe elevation, clearances or an INR breakdown before launching the editor. The [handoff](src/addins/interior/quick-plan.ts) reuses room fields, placement checks and catalogue bounds. The [preview](src/addins/interior/quick-preview.ts) uses the editor's wall quantities and budget. Links include only the selected tool and its bounded numeric inputs. Plain examples and existing projects still open independently.
+- Both builds, 93 focused tests, SDK smoke checks and licence checks passed. The standalone calculator module is 11,431 bytes gzip against 12 KiB. The Interior entry is 29,145 bytes gzip against 30 KiB. No new dependencies. A sweep across minimum, default and maximum values verified 1,161 round trips and 54 blocked placements.
+- [Browser checks](tests/interior_quick.py) cover guest editing, reset, malformed values, sign-in on save, one isolated script, anonymous launch attribution and static fallback across seven pages at 320, 390 and 1280 px. Mobile coverage uses Chromium emulation. Pricing is illustrative. See [calculator scope](src/addins/interior/SPEC.md#guest-calculators) for opening, furniture and layout assumptions.
+
 ### Viewer toolbar · 2 January 2027
 
 - The 3D Viewer and 2D Drawing [toolbar](src/workspace/AppBar.svelte) now uses the homepage's [K3D artwork](src/brand.ts). On phones the chip stays visible when the wordmark collapses. The paths ship inline for offline use.

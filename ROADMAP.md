@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] P0 · E16 / E28 · Offer [interactive room, furniture and budget calculators](tests/interior-quick.test.ts) on all seven Interior Designer guides. [Carry inputs into editable guest designs](tests/interior_quick.py) on mobile and desktop.
+
 - [x] E16 · Use the [K3D icon](tests/brand.test.mjs) on the website, [viewer and drawing toolbar](src/workspace/AppBar.svelte), mobile shortcut and Duct Planner plugin.
 
 - [x] P0 · E9 · Use a [single wheel input](tests/wheel-drive.test.ts), connected transmission, torque limits, contact and [guided fold checks](tests/stitch-fold.test.ts). Test [STEP rotor disconnection and stall](tests/rotor-step.mjs).

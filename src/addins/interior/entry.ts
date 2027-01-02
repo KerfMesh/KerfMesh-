@@ -14,8 +14,10 @@ export async function openProject(target:HTMLElement,studio:Studio,project:Local
 }
 export async function activate(target:HTMLElement,studio:Studio,initial?:Design) {
  const params=new URLSearchParams(location.search)
- const key=!initial&&params.get('app')==='kerfmesh.interior'&&params.get('feature')
- const launch=key?await (await import('./feature-start')).interiorStart(key):undefined
+ const fresh=!initial&&params.get('app')==='kerfmesh.interior'&&params.getAll('app').length===1
+ const key=fresh&&params.getAll('feature').length===1&&params.get('feature')
+ const hash=params.has('site')||params.has('offline')?'':location.hash
+ const launch=key?await (await import('./feature-start')).interiorStart(key,hash):undefined
  studio.signal.throwIfAborted()
  const instance=mount(Interior,{target,props:{studio,initial,...launch}})
  return ()=>unmount(instance)

@@ -187,8 +187,8 @@ ${catalog[app].filter(p=>p!==skip).map(p=>`<a href="/${p.slug}/">${p.title} <spa
 </div>
 </section>`
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const calculator=`<link rel="stylesheet" href="/duct-quick.css">
-<script type="module" src="/src/addins/duct/calculator-page.ts"></script>`
+const calculator=app=>`<link rel="stylesheet" href="/${app}-quick.css">
+<script type="module" src="/src/addins/${app}/calculator-page.ts"></script>`
 function render(app,p){
  const {name,path}=apps[app]
  const other=apps[app==='duct'?'interior':'duct']
@@ -211,7 +211,8 @@ function render(app,p){
 <meta property="og:description" content="${escapeText(p.description)}">
 ${plannerPreview(base,app)}
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/planner-guide.css">${app==='duct'?'\n'+calculator:''}
+<link rel="stylesheet" href="/planner-guide.css">
+${calculator(app)}
 <script type="application/ld+json">
 ${JSON.stringify(schema,null,2).replaceAll('<','\\u003c')}
 </script>
@@ -219,7 +220,7 @@ ${JSON.stringify(schema,null,2).replaceAll('<','\\u003c')}
 <body>
 <header><a class="brand" href="/">KerfMesh</a><nav aria-label="Planner guides"><a href="/${path}/">${name}</a><a href="#tools">More tools</a></nav></header>
 <main>
-<section class="hero"${app==='duct'?' data-quick="'+p.key+'"':''}>
+<section class="hero" data-${app==='duct'?'quick':'interior'}="${p.key}">
 <div>
 <small>KerfMesh / ${name}</small>
 <h1>${escapeText(p.title)}</h1>

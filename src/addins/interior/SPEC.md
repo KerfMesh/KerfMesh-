@@ -1,4 +1,4 @@
-# INT-01 · Interior Designer 0.30.1
+# INT-01 · Interior Designer 0.31.0
 
 Pinch with two fingers to zoom. Changing orientation, switching workspaces or leaving the window cancels the active gesture. A cancelled rotation restores the previous preview. The room renderer pauses when the page is hidden and redraws on return.
 
@@ -325,3 +325,13 @@ Camera-only frames reference the last full room in the render worker. A thumbnai
 2. Preview the shelf stand, rotate it, place it and verify the room total changes. Undo and redo must remove and restore the same piece and price.
 3. Save a personal preset, close the panel and reopen Library. Reload with that preset still stored and repeat. The panel must settle without repeated provider refreshes. The source filter for KerfMesh Atelier must still show 516 built-ins, with saved items counted separately.
 4. Check navigation while thumbnails render. Zoom, select, open Physics, then return to Design. A room frame must never display a thumbnail scene. Check that closing and reopening Apps and Inputs also works after the first lazy panel mount.
+
+## Guest calculators
+
+The [Interior Designer guide](https://kerfmesh.com/interior-designer/) and its six feature pages accept metric room and furniture dimensions. The room budget uses illustrative INR rates, the same material takeoff and integer paise totals as the editor. The cabinet and island use the catalogue's nominal dimensions and bounds. The public script has a 12 KiB gzip ceiling and runs without the model catalogue, renderer or account services.
+
+- Room and 3D views try the furnished example, then a compact arrangement with the door swing reserved. They report an empty room when neither layout fits. The budget explicitly identifies that change in scope. The plan view always starts empty. Wall area deducts the sample openings fitted to the room.
+- Furniture fit uses a centred sofa preview. Confirm it with Place. Wardrobe uses front view. The kitchen uses a centred 3.26 m wall run. These three layouts omit openings. Check appliances, doors, clearances and dimensions on site.
+- Open in Interior Designer passes the allowed numbers in a URL fragment. Sharing the resulting link shares the inputs. The editor checks the complete set, ranges, precision and geometry. A malformed link falls back to the standard example. Saved projects take precedence. The regular save sign-in gate still applies.
+
+Run the [handoff checks](../../../tests/interior-quick.test.ts) and [guest browser checks](../../../tests/interior_quick.py) after building. The latter accepts KM_CLIENT pointing at the packaged client to exercise anonymous acquisition attribution.

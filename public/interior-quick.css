@@ -1,0 +1,61 @@
+header .brand{display:inline-flex;align-items:center;gap:8px}
+header .brand:before{content:"";width:1.32em;height:1.32em;background:url(/favicon.svg) center/contain no-repeat}
+@media(max-width:359px){header .brand:before{display:none}}
+.interactive{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px 6%;padding:clamp(22px,4vw,56px) 0}
+.interactive h1{font-size:clamp(2.2rem,4.1vw,3.55rem);margin:.2em 0;text-wrap:balance}
+.interactive p{margin:0;font-size:.95rem;line-height:1.42}
+.interactive figure{grid-area:1/2/3/3;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:5%;background:radial-gradient(#98b2a638 .8px,transparent 1px) center/14px 14px,#e5efe9;color:var(--ink);border:1px solid #d6e7dc;border-radius:22px}
+.interactive figure small{display:flex;align-items:center;justify-content:space-between}
+.interactive figure small:after{content:"●  LIVE";font-size:.67rem;letter-spacing:.11em}
+.interactive figcaption{color:#405e55;font-size:.83rem;line-height:1.4;padding:.35rem 0 0}
+.interactive svg{filter:drop-shadow(0 6px 5px #16372b17)}
+.room-controls>div,.room-controls output{display:flex;justify-content:space-between;align-items:center}
+.room-controls>div+div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.room-controls label{color:var(--ink);font-size:.84rem;font-weight:600}
+.room-controls label span{float:right;color:#45645c;font-weight:500}
+.room-controls button{border:none;background:none;color:var(--accent);padding:0 5px;min-width:52px;min-height:44px;font:600 .84rem system-ui;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.room-controls input{display:block;width:100%;font:500 1.05rem system-ui;color:var(--ink);font-variant-numeric:tabular-nums;padding:8px 12px;height:46px;border:1px solid #bccfc6;border-radius:9px;background:#fff;margin-top:4px}
+.room-controls :is(input,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.room-controls output{gap:3px 10px;flex-wrap:wrap;font-size:.83rem;line-height:1.25;margin:16px 0 6px;border-top:1px solid var(--rule);padding-top:12px;color:#385850}
+.room-controls strong{font-size:clamp(1.15rem,2vw,1.42rem);color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.room-controls b{font-weight:600;color:var(--accent);margin-left:auto}
+.room-controls .cta{width:100%;justify-content:space-between;align-items:center;line-height:1.25;min-height:48px;margin:.5rem 0}
+.room-controls .cta span{font-size:1.3em;line-height:1}
+.room-controls p{font-size:.78rem;text-align:center}
+.invalid figure>div{opacity:.24;filter:grayscale(1)}
+.invalid figure small:after{content:"PAUSED"}
+.invalid output{color:#a63014;font-weight:600}
+.invalid .cta{background:#60716d;cursor:default}
+.breakdown{padding:5% 0;font-size:clamp(.9rem,1.5vw,1.1rem);font-variant-numeric:tabular-nums}
+.breakdown span{display:flex;height:20px;margin-bottom:.8rem;overflow:hidden;border-radius:6px}
+.breakdown div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:.6rem 0;border-top:1px solid #c3d6cb}
+.breakdown div:before{content:"";margin:auto 2px auto 0;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.breakdown div:nth-of-type(2):before{background:#c88951}
+.breakdown div:last-child:before{background:#70b7aa}
+.breakdown b{margin-left:auto}
+@media(max-width:780px){
+ header{padding:.6rem 0;gap:.25rem}
+ header nav{font-size:.8rem;justify-content:flex-start;gap:1.3rem;width:auto}
+ header a{min-height:44px;display:inline-flex;align-items:center}
+ .interactive{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:16px}
+ .interactive h1{font-size:clamp(1.75rem,7.5vw,2.3rem)}
+ .interactive p{font-size:.86rem}
+ .interactive figure{grid-area:auto;padding:12px 14px;border-radius:15px}
+ .interactive svg{height:clamp(152px,45vw,245px)}
+ .interactive small{font-size:.66rem}
+ .interactive figcaption{font-size:.76rem;padding:0}
+ .room-controls{margin-top:-6px}
+ .room-controls p{font-size:.75rem}
+ .room-controls>div+div{gap:8px 12px}
+ .room-controls output{margin-top:12px;padding-top:10px}
+ .room-controls .cta{padding:.75rem .9rem;font-size:.92rem}
+ .breakdown{padding:8px 0;font-size:.83rem}
+ .breakdown div{padding:.38rem 0}
+ .breakdown span{height:12px;margin-bottom:.45rem}
+}
+@media(max-width:440px){
+ header nav{gap:12px}
+ header nav a{font-size:.76rem}
+ .brand{font-size:1.17rem}
+ .room-controls input{height:44px;font-size:1rem}
+}

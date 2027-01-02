@@ -5,7 +5,7 @@ import {counters} from './counters'
 import {accents} from './accents'
 import type {Render} from './model'
 import type {Definition} from '../../../sdk/studio'
-import type {Finish} from '../finish-colors'
+import {layouts,limits,type Dimensions,type Spec} from './envelopes'
 import type {Item} from '../design'
 import {bedroom} from './bedroom'
 import {living} from './living'
@@ -17,15 +17,13 @@ import {model} from './model'
 const forms={...bedroom,...living,...dining,...kitchen,...work}
 type Classic=keyof typeof forms
 export type Product=Classic|`${string} · ${string}`
-type Dimensions=[number,number,number]
-type Spec=[size:Dimensions,kg:number,material:Finish,keywords:string]
 // Default envelope in millimetres, ordered width, depth, height.
 const specs:Record<Classic,Spec>={
  'Platform bed':[[1620,2130,1050],74,'Oak','double queen cot mattress bedroom'],
  'Storage bed':[[1910,2160,1120],115,'Walnut','king double cot drawer mattress'],
  'Bunk bed':[[1040,2100,1800],92,'Oak','kids children twin ladder cot'],
  Nightstand:[[480,430,560],14,'Walnut','bedside table end table drawer'],
- Wardrobe:[[1500,620,2180],118,'Walnut','closet cupboard almirah clothes'],
+ ...layouts,
  'Dressing table':[[1120,480,1580],43,'Oak','vanity mirror dresser makeup'],
  Armchair:[[880,860,930],26,'Sage','lounge chair reading sofa single seater'],
  Ottoman:[[610,610,430],9,'Leather','pouf footrest stool'],
@@ -39,11 +37,6 @@ const specs:Record<Classic,Spec>={
  'Bar stool':[[430,430,755],6,'Walnut','counter chair high seat kitchen'],
  Sideboard:[[1740,470,860],68,'Sage','buffet crockery cabinet storage'],
  'Serving cart':[[830,460,890],18,'Oak','kitchen trolley bar tea cart'],
- 'Kitchen island':[[1720,940,910],109,'Oak','breakfast counter worktop'],
- Pantry:[[640,610,2130],76,'Walnut','tall cabinet larder cupboard'],
- 'Sink unit':[[920,600,1190],52,'Sage','basin tap wash counter cabinet'],
- 'Drawer base':[[800,600,900],48,'Oak','modular kitchen cabinet drawers'],
- 'Hob unit':[[900,620,920],61,'Walnut','cooktop stove cooking range cabinet'],
  'Wine rack':[[620,370,880],21,'Oak','bottle storage cellar'],
  'Writing desk':[[1420,670,760],38,'Oak','study table computer workstation'],
  'Office chair':[[670,670,1060],15,'Leather','task chair desk swivel seat'],
@@ -59,10 +52,6 @@ function category(key:Classic){
  if(Object.hasOwn(kitchen,key))return 'Kitchen'
  return key==='Shoe rack'||key==='Hall tree'?'Entryway':'Office'
 }
-// Scale 70–145% of nominal, rounding inward to whole centimetres.
-function range(mm:number){
- return [Math.max(.3,Math.ceil(mm*7/100)/100),Math.floor(mm*145/1000)/100]
-}
 function product(id:Product,group:string,spec:Spec,render:Render,upholstered=false){
  const [[w,d,h],mass,finish,tags]=spec
  const fabric=upholstered||finish==='Leather'||finish==='Linen'||id==='Armchair'
@@ -70,7 +59,7 @@ function product(id:Product,group:string,spec:Spec,render:Render,upholstered=fal
   tags:[tags,'furniture'],materials:[finish],symbol:fabric?'◒':'▥',
   description:[w,d,h].join(' × ')+' mm · '+finish+' · ~'+mass+' kg'}
  return {definition,mass,preset:[w/1000,h/1000,d/1000,finish] as const,
-  limits:{width:range(w),depth:range(d),height:[range(h)[0],Math.min(2.4,range(h)[1])]},
+  limits:limits(spec[0]),
   finishes:fabric?['Linen','Sage','Leather']:['Walnut','Oak','Stone','Sage'],
   build(p:Item,draw?:Parameters<typeof model>[1]){
    const m=model(p,draw)
