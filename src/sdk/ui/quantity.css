@@ -1,21 +1,42 @@
-.km-value{
- position:relative;display:flex;align-items:center;min-width:0;
- --end:clamp(44px,calc(37px + var(--chars,2)*8px),90px)
+.km-value{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;container-type:inline-size;position:relative;border-radius:40px}
+.km-value input[role=spinbutton]{
+ box-sizing:border-box;width:100%!important;min-width:0;max-width:100%!important;cursor:text;
+ padding-inline:9px 2px!important;border-radius:40px 0 0 40px!important;border-right:0!important;margin:0!important;font-variant-numeric:tabular-nums;
 }
-.km-value input[type=number]{
- min-width:0;box-sizing:border-box;width:100%;padding-right:calc(var(--end) + 2px)!important;
- appearance:textfield;font-variant-numeric:tabular-nums
+.km-value .km-tools,.km-value .km-options{
+ display:flex;overflow:hidden;border-radius:0 30px 30px 0;box-shadow:inset 0 0 0 1px #839c994d
 }
-.km-value input::-webkit-inner-spin-button{appearance:none}
-.km-value button.km-unit{
- position:absolute;right:1px;bottom:0;display:grid;place-items:center;
- width:var(--end);min-width:0;height:44px;min-height:44px;padding:0;cursor:pointer;
- background:none;border:0;text-decoration:none;color:#125f50;touch-action:manipulation
+.km-value .km-spin{display:grid;grid-template-rows:1fr 1fr;width:32px;border-inline:1px solid #8da79e66}
+.km-value .km-tools button,.km-value .km-options button{
+ all:unset;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;user-select:none;
+ font:600 12px system-ui;color:inherit;background:#779d9012
 }
-.km-value button.km-unit::before{
- content:attr(data-unit) ' ±';border-radius:24px;background:#e5f3ed;
- font:600 12px/1.25 system-ui;letter-spacing:0;padding:5px;white-space:nowrap
+.km-value .km-tools button:focus-visible,.km-value .km-options button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.km-value .km-tools .km-unit,.km-value .km-options button{padding:0 6px;background:#e0f3eb;color:#125d4e}
+.km-value .km-spin button{touch-action:none}
+.km-value .km-spin button:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+.km-value .km-spin button+button{border-top:1px solid #8da79e66}
+.km-value .km-spin button+button:after{transform:translateY(-2px) rotate(135deg)}
+.km-value .km-tools button:active,.km-value .km-options button[aria-pressed=true]{background:#145e4f;color:white}
+.km-value .km-options{position:absolute;inset:0;border-radius:30px}
+.km-value .km-options button{flex:1;padding:0;min-width:0}
+.km-value [hidden]{display:none!important}
+.km-value input:disabled+.km-tools{opacity:.45;pointer-events:none}
+.km-value input:disabled+.km-tools .km-spin{visibility:hidden}
+@container(max-width:155px){
+ .km-value .km-spin{width:25px}
+ .km-value .km-tools .km-unit{padding:0 4px;font-size:11px}
+ .km-value input[role=spinbutton]{padding-left:6px!important}
 }
-.km-value button.km-unit:hover::before{background:#cce8de}
-.km-value button.km-unit:focus-visible{outline:2px solid #147462;border-radius:9px}
-.km-value button.km-unit:disabled{opacity:.5;cursor:default}
+
+.km-value .km-tools .km-unit:enabled:after{content:"⌄";font-size:11px;margin-left:2px}
+.km-value .km-tools .km-unit{display:flex;align-items:center;justify-content:center}
+.km-value .km-tools .km-unit:disabled{cursor:default}
+.km-value:focus-within{outline:1px solid #288375}
+.km-value input[role=spinbutton]:focus{outline:0!important;box-shadow:none!important}
+@container(max-width:112px){
+ .km-value .km-spin{width:21px}
+ .km-value .km-tools .km-unit{padding:0 3px;font-size:10px}
+ .km-value .km-tools .km-unit:after{display:none}
+ .km-value .km-options button{font-size:10px}
+}

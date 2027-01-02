@@ -72,7 +72,9 @@ function metrics(key:string,{d,blocks}:Plan){
  const layout=d.parts.length?'Furnished':key==='plan-2d'?'Empty plan':'Opens unfurnished to fit'
  return {label:'Floor area',value:area(a.floor),detail:area(a.wall)+' net walls',note:layout+' · Wall area excludes the fitted sample door and window.'}
 }
-export function preview(key:string,p:Plan){
+declare const __ROOM_GUIDE__:string
+export function preview(request:string,p:Plan){
+ const key=typeof __ROOM_GUIDE__==='undefined'?request:__ROOM_GUIDE__
  if(key==='budget')return budget(p.d)
  const front=key==='wardrobe'
  return {...metrics(key,p),title:front?'Front elevation':'Floor plan',chart:drawing(p,front)}

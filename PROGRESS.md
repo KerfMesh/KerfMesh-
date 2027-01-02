@@ -2,6 +2,14 @@
 
 ## Main branch
 
+### Inline number fields · 2 January 2027
+
+- The [shared field](src/sdk/ui/Quantity.svelte) keeps direct typing and the text cursor in the row. Tap or hold either arrow, or use the arrow keys at a whole or fractional digit. The unit opens inline choices only where conversion is supported. The separate adjustment dialog is retired.
+- KerfMesh measurement, drawing, motion, camera, Inputs and configuration fields share the editor with Duct Planner, Interior Designer and the 15 public calculators. Existing descriptors, bounds, staging and command handlers still own edits. The Duct Planner pipe controls keep their original shortcuts until the user positions the cursor.
+- [Calculator builds](scripts/build-calculators.mjs) include only the current tool's metadata and preview code. The largest Duct script with its calculator styles fell from 11,208 to 10,878 bytes gzip. The largest Interior calculator script is 10,907 bytes gzip. [Stepping and unit choices](src/sdk/ui/adjust.ts) load on first use on calculator pages and add 1,276 bytes gzip at most. The Interior entry is 29,170 bytes gzip.
+- The three [offline panel examples](examples/sdk-v1/template.js) embed the same editor and keep their 126 px fields. The normal SDK API is unchanged. Both application builds, offline SDK packaging, 201 focused tests and the epic register checks passed.
+- [Chromium checks](tests/quantity.py) covered the cursor, repeat and release, decimal carries, bounds, conversion, reset, handoff and undo at 320, 390 and 1280 CSS pixels. Checked the 15 calculator handoffs, [Duct layouts](tests/duct-layout.html) from 320 to 1440 px and the standalone CPU viewer at 1280 × 800 and gears at 390 × 844. Phone sizes were emulated. Physical device testing and the scheduled full regression are separate.
+
 ### Duct Planner · Drawing and estimate layout · 2 January 2027
 
 - Duct run and By length show the estimate directly below the settings above 800 CSS pixels. Airflow and local exhaust references follow the Duct run estimate. Smaller screens retain the drawing before the estimate, with collapsible settings. The narrow estimate pairs prices with their items and shows the quantity and rate underneath.

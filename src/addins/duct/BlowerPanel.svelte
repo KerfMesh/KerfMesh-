@@ -42,10 +42,9 @@
 {#snippet number(id:string,title:string)}
  {const f=$derived(blowerFields.fields.find(f=>f.id===id)!)}
  <div class="numeric">{title}
-  <Quantity name={title} unit={f.unit}>
-   <input aria-label={title} type="number" inputmode="decimal" step="any" min={f.min} max={f.max}
-   value={v[id]||''} placeholder={id.startsWith('opening')?'Unknown':'Measure'}
-   oninput={e=>change({[id]:e.currentTarget.value===''&&id.startsWith('opening')?0:e.currentTarget.valueAsNumber})}/>
+  <Quantity name={title} unit={f.unit} value={Number(v[id])||''} edit={node=>change({[id]:node.value===''&&id.startsWith('opening')?0:node.valueAsNumber})}>
+   <input aria-label={title} type="text" role="spinbutton" inputmode="decimal" step="any" min={f.min} max={f.max}
+    placeholder={id.startsWith('opening')?'Unknown':'Measure'}/>
   </Quantity>
  </div>
 {/snippet}

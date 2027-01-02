@@ -152,9 +152,9 @@
  <div hidden={!!tracked}>
  <p>Face the surface straight on. Keep the reference and both ends of the measurement on the same flat surface.</p>
  <div class="measure">{reference.label}
-  <Quantity name={reference.label} unit="mm">
-   <input aria-label={reference.label+' (mm)'} type="number" inputmode="numeric" min={reference.min} max={reference.max} step={reference.step}
-   placeholder="e.g. 1000" bind:value={lengthMm} oninput={()=>failure=''}/>
+  <Quantity name={reference.label} unit="mm" bind:value={lengthMm}>
+   <input aria-label={reference.label+' (mm)'} type="text" role="spinbutton" inputmode="numeric" min={reference.min} max={reference.max} step={reference.step}
+   placeholder="e.g. 1000"  oninput={()=>failure=''}/>
   </Quantity>
  </div>
  {#if lengthMm===undefined}

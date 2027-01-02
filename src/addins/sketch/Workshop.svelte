@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {untrack,onMount} from 'svelte'
  import {DocumentService} from '../../sdk/documents'
  import {requestSave,type Studio,type Value} from '../../sdk/studio'
@@ -144,14 +145,18 @@
   {/if}
   <aside><h2>Parameters</h2>
    {#each registry.fields as f (f.id)}
-    <label>{f.label} {f.unit}
+    <label>{f.label}
      {#if f.choices}
       <select id={host.instance+'-'+f.id} value={registry.values[f.id]} onchange={e=>{set(f.id,e.currentTarget.value);e.currentTarget.value=String(registry.values[f.id])}}>
        {#each f.choices as option}<option>{option}</option>{/each}
       </select>
+     {:else if f.type==='number'}
+      <Quantity name={f.label} unit={f.unit} value={Number(registry.values[f.id])} commit={node=>set(f.id,node.valueAsNumber)}>
+        <input type="text" role="spinbutton" inputmode="decimal" aria-label={f.label} id={host.instance+'-'+f.id} min={f.min} max={f.max} step={f.step??'any'}/>
+      </Quantity>
      {:else}
-      <input id={host.instance+'-'+f.id} type={f.type} min={f.min} max={f.max} step={f.step??'any'} maxlength="100"
-       value={String(registry.values[f.id])} onchange={e=>{const input=e.currentTarget;set(f.id,f.type==='number'?input.valueAsNumber:input.value);input.value=String(registry.values[f.id])}}/>
+      <input id={host.instance+'-'+f.id} type="text" maxlength="100"
+       value={String(registry.values[f.id])} onchange={e=>{const input=e.currentTarget;set(f.id,input.value);input.value=String(registry.values[f.id])}}/>
      {/if}
     </label>
    {/each}
@@ -175,7 +180,7 @@
  small,p,span{font:13px system-ui;letter-spacing:0;color:#525960}svg,canvas{width:100%}svg{touch-action:none;cursor:crosshair}
  canvas{position:static;height:auto;cursor:default;touch-action:auto}select{appearance:auto}input{cursor:text}
  .paper{grid-column:span 2}.paper img{width:100%}
- .preview{background:#e9ecee}section .bar{padding:5px 0}label input,label select{width:105px;box-sizing:border-box}
+ .preview{background:#e9ecee}section .bar{padding:5px 0}label :global(.km-value),label input,label select{width:105px;box-sizing:border-box}
  .warning{padding:12px;color:#792f1a;background:#ffefd7}
  @media(max-width:1000px){.work{grid-template-columns:1fr 1fr}aside{grid-column:span 2}}
  @media(max-width:690px){.work{display:flex;flex-direction:column;padding:8px}header,.bar{padding:8px}button{padding:9px}}

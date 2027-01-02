@@ -14,10 +14,9 @@
 {#snippet input(id:string,title:string)}
  {const f=$derived(fields.find(f=>f.id===id)!)}
  <div class="numeric">{title}
-  <Quantity name={title} unit={f.unit}>
-   <input type="number" inputmode="decimal" step="any" min={f.min} max={f.max} aria-label={title}
-   placeholder={f.unit==='₹'?'Unpriced':'0'} value={values[id]||''}
-   oninput={e=>change({[id]:e.currentTarget.value===''&&f.min===0?0:e.currentTarget.valueAsNumber})}/>
+  <Quantity name={title} unit={f.unit} value={Number(values[id])||''} edit={node=>change({[id]:node.value===''&&f.min===0?0:node.valueAsNumber})}>
+   <input type="text" role="spinbutton" inputmode="decimal" step="any" min={f.min} max={f.max} aria-label={title}
+   placeholder={f.unit==='₹'?'Unpriced':'0'}/>
   </Quantity>
  </div>
 {/snippet}

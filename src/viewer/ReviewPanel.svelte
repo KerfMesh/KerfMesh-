@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { onDestroy, tick, untrack } from 'svelte'
   import { openReview, packReview, type ReviewView, type Section, checkStaticGap, reviewInputs, reviewResult, type DocumentSnapshot, type Renderer,
     type ReviewResult, type ReviewLimits, type XYZ } from '../sdk'
@@ -192,10 +193,16 @@
         <b>{extent===undefined?'—':fmt(extent)}</b>
       </div>
       <div class="pair">
-        <label>Nominal (mm)<input type="number" step="any" required min="0" placeholder="Size" bind:value={nominal} /></label>
-        <label>± Tol. (mm)<input type="number" step="any" required min="0" aria-label="Tolerance (mm)" placeholder="mm" bind:value={tolerance} /></label>
+        <label>Nominal<Quantity name="Nominal" unit="mm" bind:value={nominal}>
+          <input type="text" role="spinbutton" inputmode="decimal" step="any" required min="0" aria-label="Nominal (mm)" placeholder="Size"/>
+        </Quantity></label>
+        <label>± Tol.<Quantity name="Tolerance" unit="mm" bind:value={tolerance}>
+          <input type="text" role="spinbutton" inputmode="decimal" step="any" required min="0" aria-label="Tolerance (mm)" placeholder="mm"/>
+        </Quantity></label>
       </div>
-      <label>Minimum gap (mm)<input type="number" step="any" required min="0" placeholder="Required clearance" bind:value={minimum} /></label>
+      <label>Minimum gap<Quantity name="Minimum gap" unit="mm" bind:value={minimum}>
+        <input type="text" role="spinbutton" inputmode="decimal" step="any" required min="0" aria-label="Minimum gap (mm)" placeholder="Required clearance"/>
+      </Quantity></label>
       {#if job}
         <button type="button" onclick={()=>{job?.abort();job=undefined}}>Cancel {operation}</button>
       {:else}

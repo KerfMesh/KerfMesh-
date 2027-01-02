@@ -19,8 +19,11 @@ export const jobSections=[
  section('Charges',['fabrication','Labour','₹',0,10000000],['freight','Delivery','₹',0,10000000],
   ['discountPct','Discount','%',0,100],['reservePct','Contingency','%',0,100],['taxPct','Tax','%',0,100])]
 export const jobKeys=new Set(Object.keys(jobDefaults))
-const sharedIds=new Set([profileFields,priceFields].flatMap(s=>s.fields.map(f=>f.id)))
-const mixedIds=new Set(jobSections[1].fields.map(f=>f.id))
+function ids(...sections:ReturnType<typeof section>[]){
+ return new Set(sections.flatMap(s=>s.fields.map(f=>f.id)))
+}
+const sharedIds=/* @__PURE__ */ids(profileFields,priceFields)
+const mixedIds=/* @__PURE__ */ids(jobSections[1])
 export function jobVisible(id:string,v:Changes){
  const mix=v.selection==='Pipe + sheet'
  if(mixedIds.has(id))return mix
@@ -62,7 +65,10 @@ function addRuns(v:V,legs:ReturnType<typeof lengths>,line:Line){
 }
 type Line=(sku:string,quantity:number,unit:Usage['unit'],rate:number,waste?:number)=>void
 export function job(v:V){
- const legs=lengths(v),skins=selectedSkins(v)
+ return priceRun(v,selectedSkins(v))
+}
+export function priceRun(v:V,skins:ReturnType<typeof selectedSkins>){
+ const legs=lengths(v)
  const usage:Usage[]=[],rates:Record<string,Rate>={}
  const line:Line=(sku,quantity,unit,rate,waste=0)=>{
   usage.push({part:sku,sku,quantity,unit})

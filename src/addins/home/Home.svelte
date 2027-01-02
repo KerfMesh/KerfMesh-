@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from '../../sdk/ui/Quantity.svelte'
  import {onMount,tick,untrack} from 'svelte'
  import {requestSave,type Studio,type Changes} from '../../sdk/studio'
  import {DocumentService} from '../../sdk/documents'
@@ -187,7 +188,9 @@
      {:else if f.type==='text'}
       <input id={host.instance+'-'+f.id} type="text" maxlength="36" value={String(formValues[f.id])} onchange={e=>choose(f.id,e.currentTarget)}/>
      {:else}
-      <span><input id={host.instance+'-'+f.id} type="number" min={f.min} max={f.max} step={f.step??'any'} value={Number(formValues[f.id])} onchange={e=>choose(f.id,e.currentTarget)}/> {f.unit}</span>
+      <Quantity name={f.label} unit={f.unit} value={Number(formValues[f.id])} commit={node=>choose(f.id,node)}>
+        <input id={host.instance+'-'+f.id} type="text" role="spinbutton" inputmode="decimal" aria-label={f.label} min={f.min} max={f.max} step={f.step??'any'}/>
+      </Quantity>
      {/if}
     </label>
    {/each}
@@ -212,7 +215,7 @@
  .metrics b{display:block;font-size:21px;font-weight:600;color:#1c1e22;font-variant-numeric:tabular-nums}
  .inspector{align-self:start;overflow-wrap:anywhere}.viewer p{margin:0}
  label{justify-content:space-between;flex-wrap:nowrap;font-size:13px;margin:8px 0}
- input{width:93px;cursor:text}select,input[type=text]{width:144px;appearance:auto}span{white-space:nowrap}
+ label :global(.km-value){width:93px}input{width:93px;cursor:text}select,input[type=text]{width:144px;appearance:auto}span{white-space:nowrap}
  h3{font:600 13px system-ui;border-top:1px solid #ddd;padding-top:14px;margin:16px 0 10px}
  p,small{line-height:1.5;color:#535b60;margin:8px 0}.warn,.issue{background:#fff0d7;color:#743f14;padding:10px}
  .warn{position:sticky;top:0;z-index:5;margin:0}

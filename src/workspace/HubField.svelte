@@ -29,10 +29,10 @@
     checked={!!value} onchange={e=>edit(field.id,e.currentTarget.checked)}/>
   {:else}
    {#if field.type==='number'}
-    <Quantity name={field.label} unit={field.unit} disabled={field.readonly}>
-     <input {id} disabled={field.readonly} type="number" inputmode={field.step===1?'numeric':'decimal'}
-      aria-label={field.label+(field.unit?' ('+field.unit+')':'')} value={Number(value)}
-      step={field.step??'any'} min={field.min} max={field.max} oninput={e=>edit(field.id,e.currentTarget.valueAsNumber)}/>
+    <Quantity name={field.label} unit={field.unit} value={Number(value)} edit={node=>edit(field.id,node.valueAsNumber)}>
+     <input {id} disabled={field.readonly} type="text" role="spinbutton" inputmode={field.step===1?'numeric':'decimal'}
+      aria-label={field.label+(field.unit?' ('+field.unit+')':'')}
+      step={field.step??'any'} min={field.min} max={field.max}/>
     </Quantity>
    {:else}
     <input {id} disabled={field.readonly} type="text" value={String(value)} oninput={e=>edit(field.id,e.currentTarget.value)}/>

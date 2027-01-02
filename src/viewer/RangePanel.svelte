@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { onDestroy, tick, untrack } from 'svelte'
   import { checkMotionRange, maxSamples, type MotionStudy, type PartPair, type Part, type XYZ,
     type MotionRange, type RangeReport, type PairScan, type ClearanceReport } from '../sdk'
@@ -104,9 +105,15 @@
 </script>
 
 <div class="fields" oninput={clear}>
-  <label>Start {unit}<input type="number" aria-label="Range start" min={-limit} max={limit} step="any" bind:value={start} /></label>
-  <label>End {unit}<input type="number" aria-label="Range end" min={-limit} max={limit} step="any" bind:value={end} /></label>
-  <label>Samples<input type="number" min="2" max={maxSamples} bind:value={samples} /></label>
+  <label>Start<Quantity name="Range start" unit={unit.trim()} bind:value={start}>
+    <input type="text" role="spinbutton" inputmode="decimal" aria-label="Range start" min={-limit} max={limit} step="any"/>
+  </Quantity></label>
+  <label>End<Quantity name="Range end" unit={unit.trim()} bind:value={end}>
+    <input type="text" role="spinbutton" inputmode="decimal" aria-label="Range end" min={-limit} max={limit} step="any"/>
+  </Quantity></label>
+  <label>Samples<Quantity name="Samples" unit="" bind:value={samples}>
+    <input type="text" role="spinbutton" inputmode="numeric" min="2" step="1" max={maxSamples}/>
+  </Quantity></label>
 </div>
 {#if interval === undefined}
   <p role="alert">Enter two different positions within ±{limit}{unit} and 2–{maxSamples} whole samples.</p>
@@ -181,7 +188,7 @@
 <style>
   .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   label, p, .line, .pair span { font-size:12px; color:#cbd0d8; }
-  input[type=number] { display:block; margin-top:4px; width:100%; min-width:0; padding:7px 4px;
+  input[role=spinbutton] { display:block; margin-top:4px; width:100%; min-width:0; padding:7px 4px;
     border-radius:6px; background:#121417; color:white; border:1px solid #555a62; font:500 14px var(--font); }
   p { margin:6px 0; line-height:1.4; }
   [role=alert], .warn strong { color:#ffd396; }

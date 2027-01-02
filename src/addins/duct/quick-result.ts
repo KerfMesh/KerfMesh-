@@ -5,7 +5,7 @@ import type {Changes} from '../../sdk/studio'
 import {displayFlow,legacy,straight,suggestDiameter} from './run-base'
 import {added,crossSection} from './section'
 import {canopy,hoodDefaults} from './hood'
-import {job,jobDefaults} from './job'
+import {priceRun,jobDefaults} from './job'
 import {tools} from './quick-inputs'
 import type {V} from './model'
 import {blank,duct,hood} from './quick-metal'
@@ -49,7 +49,8 @@ export function preview(key:string,values:Changes){
 export function reading(key:string,values:Changes){return preview(key,values).summary}
 
 function costs(v:V){
- const r=job(v)
+ // The mixed-run calculator has no canopy or reducer controls.
+ const r=priceRun(v,[])
  const rows=[...r.rows,{sku:'Labour',cost:r.charges.labor},{sku:'Delivery',cost:r.charges.delivery}]
  const high=Math.max(1,...rows.map(row=>row.cost??0))
  const bars=rows.map(({sku,cost},i)=>{

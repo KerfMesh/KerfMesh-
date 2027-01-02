@@ -103,9 +103,8 @@
    {const f=$derived(all.find(f=>f.id===id)!)}
    {#if spec.visible!(id,doc.values)}
     <div class="numeric">{f.label}
-     <Quantity name={f.label} unit={f.unit}>
-      <input aria-label={f.label+' ('+f.unit+')'} type="number" inputmode="decimal" value={Number(doc.values[id])} min={f.min} max={f.max} step="any" required
-      onchange={e=>edit(id,e.currentTarget)}/>
+     <Quantity name={f.label} unit={f.unit} value={Number(doc.values[id])} commit={node=>edit(id,node)}>
+      <input aria-label={f.label+' ('+f.unit+')'} type="text" role="spinbutton" inputmode="decimal" min={f.min} max={f.max} step="any" required/>
      </Quantity>
     </div>
    {/if}

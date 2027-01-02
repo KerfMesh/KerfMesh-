@@ -1,19 +1,32 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Panel designer · KerfMesh SDK</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#172026;background:#f5f6f6;margin:0}main{max-width:920px;margin:auto;padding:24px 16px}small{font-weight:600;color:#41535d}h1{margin:8px 0 4px;letter-spacing:-.04em}p{margin:8px 0}section{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid #ced4d8}canvas{display:block;width:100%;border-radius:12px;border:1px solid #d7dfe2;background:white;margin:18px 0}button,input{font:inherit;line-height:1.3;min-height:44px;padding:10px 14px;border:1px solid #a8b1b6;border-radius:8px;background:white;color:#182026}button{cursor:pointer}button:disabled{opacity:.55}input{display:block;max-width:126px}#edit,#confirm:enabled{background:#172026;color:white}#status{padding:12px;background:#dce9eb;border-radius:8px}label{font-size:14px}a{color:#145369}summary{cursor:pointer;margin-top:14px}
-:focus-visible{outline:3px solid #005a78;outline-offset:3px}input[aria-invalid=true]{border:2px solid #922f14}input,button{border-color:#586770}h2{overflow-wrap:anywhere}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#172026;background:#f5f6f6;margin:0}main{max-width:920px;margin:auto;padding:24px 16px}section{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:14px 0;border-top:1px solid #ced4d8}canvas{width:100%;background:white}button,input{font:inherit;line-height:1.3;min-height:44px;padding:10px 14px;border:1px solid #586770;border-radius:8px;background:white}button{cursor:pointer}button:disabled{opacity:.55}#edit,#confirm:enabled{background:#172026;color:white}#status{padding:12px;background:#dce9eb;border-radius:8px}label{font-size:14px}
+:focus-visible{outline:3px solid #005a78;outline-offset:3px}input[aria-invalid=true]{border:2px solid #922f14}h2{overflow-wrap:anywhere}
+.km-value{width:126px;position:relative;display:flex}
+.km-value input{border-radius:24px 0 0 24px;min-width:0;padding:4px 8px}
+.km-value button{font:12px system-ui;min-height:0;padding:0;border-radius:0}
+.km-tools,.km-options{display:flex}
+.km-spin{display:grid;width:26px}
+.km-spin button{touch-action:none}
+.km-spin button:after{content:"";display:block;margin:auto;width:6px;height:6px;border:solid;border-width:1px 1px 0 0;transform:rotate(-45deg)}
+.km-spin button+button{transform:rotate(180deg)}
+button.km-unit{border-radius:0 24px 24px 0;width:36px;background:#e0f3eb}
+.km-options{position:absolute;inset:0}
+.km-options button{flex:1}
+.km-value [aria-pressed=true]{background:#145e4f;color:white}
+[hidden]{display:none}
 </style>
-<main><small id="version"></small><h1>Panel designer</h1>
-<p>Change the footprint of a 120 mm thick panel. The drawing scales to fit.</p>
+<body data-mode="MODE"><main><small id="version"></small><h1>Panel designer</h1>
+<p>120 mm thick panel</p>
 <canvas width="900" height="360" id="drawing" role="img" aria-label="Panel geometry" aria-describedby="size"></canvas>
 <h2 id="size" aria-live="polite"></h2>
-<form><section><label>Width (mm)<input type="number" required aria-describedby="range status" id="width" min="100" max="3000" step="1"></label><label>Depth (mm)<input type="number" required aria-describedby="range status" id="depth" min="100" max="3000" step="1"></label><button type="submit" id="edit">Apply size</button></section></form><p id="range">Use 100–3000 whole millimetres for each dimension.</p>
+<form><section><label>Width<input type="number" inputmode="numeric" required aria-describedby="range status" id="width" min="100" max="3000" step="1"></label><label>Depth<input type="number" inputmode="numeric" required aria-describedby="range status" id="depth" min="100" max="3000" step="1"></label><button type="submit" id="edit">Apply size</button></section></form><p id="range">Use 100–3000 whole millimetres for each dimension.</p>
 <section><button id="undo">Undo</button><button id="redo">Redo</button></section>
 <section><button id="save">Save locally</button><button id="restore">Restore local</button><button id="migrate">Load v1 example</button></section>
 <section><button id="preview">Preview +50 mm</button><button id="confirm" disabled>Apply preview</button></section>
 <p id="status" role="status"></p>
-<details><summary>About the example</summary><p>The preview uses local proposal validation. Only Apply preview commits the change. Loading an example or restoring a drawing replaces the in-memory panel. Local storage depends on your browser. Save before switching.</p></details>
+<p>Save locally before loading another panel.</p>
 </main>
 <!--program-->
 </html>

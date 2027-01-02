@@ -58,7 +58,8 @@
    status.textContent='Checking '+width+' px…'
    await resize(width)
    layout(width)
-   await press('button[aria-label="Increase Diameter"]')
+   await press('button[title="Increase Diameter"]')
+   for(let tries=0;total()===initial&&tries<60;tries++)await paint()
    check(total()!==initial,'recalculated total')
    await press('.studyActions','Undo')
    check(total()===initial,'undo restores estimate')

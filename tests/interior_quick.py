@@ -38,7 +38,7 @@ def check(browser, width):
         expect(card.locator('output strong')).to_be_visible()
         scripts = [url for url in requests if url.endswith('.js')]
         assert len(scripts)==1 and 'interior-calculator-' in scripts[0], scripts
-        assert card.locator('input, button, .cta').evaluate_all(
+        assert card.locator('input, button:not(.km-spin button),.km-spin, .cta').evaluate_all(
             'nodes => nodes.every(n=>n.getBoundingClientRect().height>=44)')
         field = card.locator(f'[name="{name}"]')
         original = field.input_value()

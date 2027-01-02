@@ -76,9 +76,8 @@
         {#each f.choices as choice}<option>{choice}</option>{/each}
        </select>
       {:else}
-       <Quantity name={f.label} unit={f.unit}>
-        <input aria-label={f.label+(f.unit?' ('+f.unit+')':'')} type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
-        value={Number(v[f.id as keyof V])} onchange={e=>change(f.id,e.currentTarget)}/>
+       <Quantity name={f.label} unit={f.unit} value={Number(v[f.id as keyof V])} commit={node=>change(f.id,node)}>
+        <input aria-label={f.label+(f.unit?' ('+f.unit+')':'')} type="text" role="spinbutton" inputmode="decimal" required min={f.min} max={f.max} step="any"/>
        </Quantity>
       {/if}
      </div>

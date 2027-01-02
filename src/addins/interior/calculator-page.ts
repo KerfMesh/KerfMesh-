@@ -31,9 +31,10 @@ function calculator(root:HTMLElement,key:string){
   input.defaultValue=String(f.initial)
   label.htmlFor=input.id
   const row=el('div')
-  row.append(label,quantity(input,f.unit,f.label,f.unit==='m'?3:2))
+  const {wrap,state}=quantity(input,f.unit,f.label,f.unit==='m'?3:2)
+  row.append(label,wrap)
   grid.append(row)
-  return input
+  return state
  })
  const reset=el('button','Reset')
  reset.type='button'
@@ -50,7 +51,7 @@ function calculator(root:HTMLElement,key:string){
  controls.className='room-controls'
  controls.append(head,grid,output,link,hint)
  function update(){
-  const values=Object.fromEntries(inputs.map(input=>[input.name,input.valueAsNumber]))
+  const values=Object.fromEntries(inputs.map(({amount})=>[amount.name,amount.valueAsNumber]))
   try{
    const next=plan(key,values,fields)
    const result=preview(key,next)
@@ -71,7 +72,7 @@ function calculator(root:HTMLElement,key:string){
  }
  grid.oninput=update
  reset.onclick=()=>{
-  for(const input of inputs)input.value=input.defaultValue
+  for(const input of inputs){input.amount.value=input.amount.defaultValue;input.show()}
   update()
  }
  update()

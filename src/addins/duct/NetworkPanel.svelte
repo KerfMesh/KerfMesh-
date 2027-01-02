@@ -108,13 +108,13 @@
    </div>
    <div class="pair">
     <div class="numeric">From start
-     <Quantity name="From start" unit="m">
-      <input aria-label="From start (m)" type="number" inputmode="decimal" min=".05" max="30" step="any" bind:value={at}/>
+     <Quantity name="From start" unit="m" bind:value={at}>
+      <input aria-label="From start (m)" type="text" role="spinbutton" inputmode="decimal" min=".05" max="30" step="any"/>
      </Quantity>
     </div>
     <div class="numeric">Branch length
-     <Quantity name="Branch length" unit="m">
-      <input aria-label="Branch length (m)" type="number" inputmode="decimal" min=".1" max="30" step="any" bind:value={length}/>
+     <Quantity name="Branch length" unit="m" bind:value={length}>
+      <input aria-label="Branch length (m)" type="text" role="spinbutton" inputmode="decimal" min=".1" max="30" step="any"/>
      </Quantity>
     </div>
    </div>
@@ -122,14 +122,14 @@
   {#if !remove&&!inherit}
    <div class="pair">
     <div class="numeric">{round?'Diameter':'Width'}
-     <Quantity name={round?'Diameter':'Width'} unit="mm">
-      <input aria-label={(round?'Diameter':'Width')+' (mm)'} type="number" inputmode="decimal" min="80" {max} step="any" bind:value={width}/>
+     <Quantity name={round?'Diameter':'Width'} unit="mm" bind:value={width}>
+      <input aria-label={(round?'Diameter':'Width')+' (mm)'} type="text" role="spinbutton" inputmode="decimal" min="80" {max} step="any"/>
      </Quantity>
     </div>
     {#if rectangle}
      <div class="numeric">Height
-      <Quantity name="Height" unit="mm">
-       <input aria-label="Height (mm)" type="number" inputmode="decimal" min="80" max="1600" step="any" bind:value={height}/>
+      <Quantity name="Height" unit="mm" bind:value={height}>
+       <input aria-label="Height (mm)" type="text" role="spinbutton" inputmode="decimal" min="80" max="1600" step="any"/>
       </Quantity>
      </div>
     {:else}

@@ -1,5 +1,5 @@
 // One initial script per calculator. Number adjustment loads only on demand.
-import {build} from 'vite'
+import {build,transformWithEsbuild} from 'vite'
 import {tsImport} from 'tsx/esm/api'
 import {globSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
@@ -26,14 +26,19 @@ async function compile(app,attribute,expected,name){
   if(!bundles.has(key)){
    // Resolve INPUT-01 metadata from the real schema, omitting other tools' fields.
    // section() only constructs field definitions. Drop unused sections in this isolated build.
-   const define=app==='interior'?{__ROOM_INPUTS__:JSON.stringify(rooms.quickFields(key))}:{
+   const define=app==='interior'?{__ROOM_GUIDE__:JSON.stringify(key),__ROOM_INPUTS__:JSON.stringify(rooms.quickFields(key))}:{
     __DUCT_GUIDE__:JSON.stringify(key),
     __DUCT_INPUTS__:JSON.stringify({fields:quickFields(key),initial:initialValues(key)})
    }
    define.__GUIDE_BUILD__='true'
-   const {output}=await build({configFile:false,publicDir:false,logLevel:'error',define,build:{
-    target:'es2022',modulePreload:false,cssCodeSplit:false,write:false,
-    rollupOptions:{input,treeshake:{manualPureFunctions:['section']},output:{entryFileNames:'assets/'+name+'-[hash].js'}}
+   // Each page and its lazy editor are plain ES modules. No preload runtime
+   // or CSS dependency fetch is needed for the editor.
+   const compact={name:'compact-calculator',renderChunk(code){
+    return transformWithEsbuild(code,'calculator.js',{minify:true,target:'es2022'})
+   }}
+   const [{output}]=await build({configFile:false,publicDir:false,logLevel:'error',define,build:{
+    target:'es2022',lib:{entry:input,formats:['es']},modulePreload:false,cssCodeSplit:false,write:false,
+    rollupOptions:{input,treeshake:{manualPureFunctions:['section']},output:{plugins:[compact],chunkFileNames:'assets/[name]-[hash].js',entryFileNames:'assets/'+name+'-[hash].js'}}
    }})
    const entry=output.find(item=>item.isEntry)
    const adjust=output.find(item=>item.isDynamicEntry)

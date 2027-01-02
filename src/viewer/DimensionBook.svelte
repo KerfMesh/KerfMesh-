@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { onDestroy, tick, untrack } from 'svelte'
   import DimensionRecovery from './DimensionRecovery.svelte'
   import { revisionSummary, matchesDimension, limitMargin, unitOf, revisionCSV, cadRepairBlock, proposeCadRepair, type BRepSession, proposeRepair, referenceName, type ViewerSnap, saveFeature, type FeatureKind, saveDimension, dimensionText, dimensionStatus, dimensionsCSV, inspectDimensions, remeasureDimensions, type RevisionRow, packDimensions,
@@ -6,7 +7,6 @@
   import { saveReport, downloadBlob } from './reports'
   import { annotationLayout, projectionPlan } from './annotation-layout'
   import { formatArea, formatLength, type Unit } from './dimensions'
-
   let {projectRows,model,repair=$bindable(),snap,resetPick,doc,viewer,result,unit,digits,blocked,cutting,tray,count=$bindable(0)}:{
     projectRows:SavedDimension[];model?:BRepSession;repair?:SavedDimension;snap:ViewerSnap;resetPick:(kind:ViewerSnap)=>void
     doc:DocumentSnapshot;viewer:Renderer;result:Reading;unit:Unit;digits:number;blocked:boolean;cutting:boolean;tray:number;count:number
@@ -375,8 +375,8 @@
         <label>Dimension title<input maxlength="64" required bind:value={title} /></label>
         <label>Note<textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
         <div class="limits">
-          <label>Nominal ({limitUnit})<input type="number" min="0" max={angular?90:undefined} step="any" placeholder="Optional" bind:value={nominal} /></label>
-          <label>± Tolerance ({limitUnit})<input type="number" min="0" step="any" placeholder="Optional" bind:value={tolerance} /></label>
+          <label>Nominal<Quantity name="Nominal" unit={limitUnit} bind:value={nominal}><input aria-label={'Nominal ('+limitUnit+')'} type="text" role="spinbutton" inputmode="decimal" min="0" max={angular?90:undefined} step="any" placeholder="Optional"/></Quantity></label>
+          <label>± Tolerance<Quantity name="Tolerance" unit={limitUnit} bind:value={tolerance}><input aria-label={'± Tolerance ('+limitUnit+')'} type="text" role="spinbutton" inputmode="decimal" min="0" step="any" placeholder="Optional"/></Quantity></label>
         </div>
         <p>{angular?'Angles use the smaller unsigned angle, from 0 to 90°.':'Limits use '+limitUnit+'.'} Save a project or JSON before closing or replacing the model to keep your annotations.</p>
         <div class="line">

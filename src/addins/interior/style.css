@@ -32,10 +32,9 @@
 .interior .eyebrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:670;letter-spacing:-.18px;margin:20px 0 10px}
 .interior .sceneList+.eyebrow{border-top:1px solid var(--rule);padding-top:21px;margin-top:15px}
 .interior .parameter,.interior .costrow{font-size:13px;margin:7px 0}
-.interior .parameter span{position:relative;display:flex;align-items:center}
+.interior .parameter span:not(.km-tools,.km-spin,.km-options,.km-value){position:relative;display:flex;align-items:center}
 .interior .parameter small{position:absolute;right:10px;pointer-events:none}
 .interior .parameter input,.interior .parameter select{border:1px solid var(--rule);background:#fafaf9;color:#222;width:125px;height:32px;min-height:32px;font-variant-numeric:tabular-nums;padding:5px 10px;cursor:auto}
-.interior .parameter input[type=number]{padding-right:36px;appearance:textfield}
 .interior .parameter input::-webkit-inner-spin-button{appearance:none}
 .interior .parameter input[type=checkbox]{width:18px;accent-color:black}
 .interior .summary,.interior .pending{padding:19px 18px;border-top:1px solid var(--rule);background:#fafaf9;border-radius:0;font-size:13px}
@@ -52,7 +51,7 @@
 .interior .collapse{display:none}
 .interior [hidden]{display:none}
 .interior .parameter{position:static;transform:none;padding:0;white-space:normal;border:none;background:none;box-shadow:none}
-.interior .parameter span{flex:none}
+.interior .parameter span:not(.km-tools,.km-spin,.km-options,.km-value){flex:none}
 @media print{
  .interior .topline,.interior .stage,.interior .sections,.interior .options button,.interior .summary{display:none!important}
  .interior,.interior .atelier,.interior .inspector,.interior .inspector .options{display:block!important;height:auto!important;width:100%;overflow:visible!important;border:0}

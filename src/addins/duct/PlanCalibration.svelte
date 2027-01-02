@@ -73,15 +73,13 @@
 <section aria-label="Page calibration">
  <div class="pair">
   <div class="numeric">Known length
-   <Quantity name="Known length" unit="m">
-    <input aria-label="Known length (m)" type="number" inputmode="decimal" step="any" min="0.01" max="100" value={reference}
-     onchange={e=>change('planReference',e.currentTarget.valueAsNumber)}/>
+   <Quantity name="Known length" unit="m" value={reference} commit={node=>change('planReference',node.valueAsNumber)}>
+    <input aria-label="Known length (m)" type="text" role="spinbutton" inputmode="decimal" step="any" min="0.01" max="100"/>
    </Quantity>
   </div>
   <div class="numeric">Check length
-   <Quantity name="Check length" unit="m">
-    <input aria-label="Check length (m)" type="number" inputmode="decimal" step="any" min="0.01" max="100" value={verification}
-     onchange={e=>change('planVerify',e.currentTarget.valueAsNumber)}/>
+   <Quantity name="Check length" unit="m" value={verification} commit={node=>change('planVerify',node.valueAsNumber)}>
+    <input aria-label="Check length (m)" type="text" role="spinbutton" inputmode="decimal" step="any" min="0.01" max="100"/>
    </Quantity>
   </div>
  </div>

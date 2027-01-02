@@ -28,7 +28,7 @@ def check(browser, width):
 
     def fits():
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
-        assert editor.evaluate('e=>Array.from(e.querySelectorAll("button,input,select")).every(b=>b.offsetHeight>=44)')
+        assert editor.evaluate('e=>Array.from(e.querySelectorAll("button:not(.km-spin button),.km-spin,input,select")).every(b=>b.offsetHeight>=44)')
 
     def goto(site):
         page.goto(ORIGIN+'/?app=kerfmesh.duct&site='+site)

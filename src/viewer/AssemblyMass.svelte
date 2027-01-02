@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { onDestroy } from 'svelte'
   import MaterialLibrary from './MaterialLibrary.svelte'
   import { principalInertia, partsCSV, validVector, standardGravity, type Vector3SI, assemblyMass, readMassStudy, type BRepSession, type DocumentSnapshot,
@@ -152,11 +153,11 @@
                 <input aria-label={'Material for ' + part.path} placeholder="Material name" maxlength="60"
                   value={draft.get(part.partId)?.name ?? ''} oninput={e => edit(part.partId, { name: e.currentTarget.value })}/>
                 <div class="density">
-                  <input aria-label={'Density in kg/m³ for ' + part.path} type="number" step="any" min="0" inputmode="decimal"
+                  <Quantity name={"Density for "+part.path} unit="kg/m³" value={draft.get(part.partId)?.densityKgM3 ?? ''} edit={node=>edit(part.partId, { densityKgM3: node.value === '' ? undefined : node.valueAsNumber })}>
+                    <input aria-label={'Density in kg/m³ for ' + part.path} type="text" role="spinbutton" step="any" min="0" inputmode="decimal"
                     aria-invalid={invalid(draft.get(part.partId)?.densityKgM3)}
-                    placeholder="Density" value={draft.get(part.partId)?.densityKgM3 ?? ''}
-                    oninput={e => edit(part.partId, { densityKgM3: e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber })}/>
-                  <span>kg/m³</span>
+                    placeholder="Density"/>
+                  </Quantity>
                 </div>
                 {#if report.parts.length > 1}
                   <button disabled={!part.massKg} title="Replace material and density on all included solids"
@@ -226,9 +227,9 @@
   .inputs { margin-top: 8px; }
   input { min-width: 0; width: 100%; border: 0; padding: 9px 7px; background: transparent; color: inherit; font-size: 14px; cursor: text; }
   .density, .inputs > input { flex: 1; min-width: 0; }
-  .density { padding-right: 6px; gap: 0; }
+  .density { gap: 0; }
   .density:has([aria-invalid=true]) { outline: 2px dashed var(--fg); }
-  .density span { color: var(--muted); font-size: 11px; }
+  .density :global(.km-value){width:100%}
   .inputs button { font-size: 12px; padding: 10px 8px; }
   .export { font-size: 12px; color: var(--muted); padding-inline: 0; }
   .buttons { padding: 12px 18px; border-top: 1px solid var(--line); }

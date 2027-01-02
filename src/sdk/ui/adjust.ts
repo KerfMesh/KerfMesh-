@@ -1,113 +1,97 @@
-import {advance,increments,units} from './quantity-math'
-import style from './adjust.css?inline'
+import type {Editor} from './quantity'
+import {advance,caretPlace} from './quantity-math'
 
-function node<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className=''){
- const item=document.createElement(tag)
- item.textContent=text
- item.className=className
- return item
-}
-function menu(name:string,choices:(string|number)[],initial:string){
- const select=node('select')
- select.setAttribute('aria-label',name)
- for(const choice of choices)select.add(new Option(String(choice),String(choice)))
- select.value=initial
- return select
+function cursor(state:Editor){
+ const {field,amount,precision}=state
+ const integer=amount.step==='1'&&state.unit===state.base
+ const places=integer?0:precision??(state.unit.startsWith('₹')?2:8)
+ const focused=document.activeElement===field
+ const p=focused?caretPlace(field.value,field.selectionStart??0,field.selectionEnd??0,places):0
+ return {focused,p}
 }
 
-function row(name:string,options:number[],step:(delta:number)=>void){
- const line=node('div','','steps')
- const select=menu(name+' step',options,String(options[0]))
- function button(direction:number){
-  const b=node('button',direction>0?'+':'−')
-  b.type='button'
-  b.setAttribute('aria-label',(direction>0?'Increase ':'Decrease ')+name.toLowerCase())
-  b.onclick=()=>step(direction*Number(select.value))
-  return b
- }
- const minus=button(-1),plus=button(1)
- line.append(node('span',name),minus,select,plus)
- return {line,minus,plus,select}
+function increment(state:Editor,focused:boolean,p:number){
+ const {amount,precision}=state
+ // Keep the pipe tool's existing 25 mm / 0.1 m shortcut until a digit is chosen.
+ const unitDelta=focused||state.unit!==state.base?10**p:state.delta??1
+ let delta=state.scale.read(unitDelta,state.unit)
+ const grid=Number(amount.step)
+ if(grid>0&&Number.isInteger(grid))delta=Math.max(1,Math.round(delta/grid))*grid
+ if(precision!=null)delta=Math.max(delta,10**-precision)
+ return delta
 }
 
-export function adjust(source:HTMLInputElement,base:string,name:string,precision?:number){
- const low=source.min?Number(source.min):-Infinity,high=source.max?Number(source.max):Infinity
- const places=source.step==='1'?0:precision??(base.startsWith('₹')?2:3)
- const conversion=units(base)
- const popup=node('dialog','','km-adjust')
- popup.setAttribute('aria-label','Adjust '+name)
- const form=node('form'),amount=node('div','','amount'),hint=node('div','','hint')
- const field=node('input'),unit=menu('Entry unit',conversion.choices,base)
- field.type='number'
- field.inputMode=places?'decimal':'numeric'
- field.step='any'
- field.setAttribute('aria-label',name+' value')
- hint.setAttribute('role','status')
- const footer=node('div','','actions'),cancel=node('button','Cancel'),apply=node('button','Apply')
- cancel.type='button'
- cancel.onclick=()=>popup.close()
- const original=source.value
- let stored=source.valueAsNumber
- const steps=increments(places)
- const rows=[row('Whole',steps.filter(n=>n>=1),step)]
- if(places)rows.push(row('Decimal',steps.filter(n=>n<1),step))
- function show(){
-  const valid=Number.isFinite(stored)&&stored>=low&&stored<=high&&(places>0||Number.isInteger(stored))
-  apply.disabled=!valid
-  hint.classList.toggle('error',!valid)
-  hint.textContent=valid?'Applies '+stored+' '+base:(places?'Enter a value ':'Enter a whole number ')+range(low,high,base)
-  for(const {minus,plus} of rows){
-   minus.disabled=stored<=low
-   plus.disabled=stored>=high
+export function adjust(state:Editor,ui:HTMLElement,button:HTMLButtonElement,dir:number,pointer?:number){
+ if(!dir)return chooseUnit(state,ui,button)
+ const {field,amount,precision}=state
+ const {focused,p}=cursor(state)
+ const delta=increment(state,focused,p)
+ const min=amount.min?+amount.min:-Infinity,max=amount.max?+amount.max:Infinity
+ function step(){
+  let n=advance(amount.valueAsNumber,dir*delta,min,max)
+  if(precision!=null)n=+n.toFixed(precision)
+  if(n===amount.valueAsNumber)return false
+  amount.value=String(n)
+  state.show()
+  if(focused){
+   if(p<0&&!field.value.includes('e')){
+    const [whole,fraction='']=field.value.split('.')
+    field.value=whole+'.'+fraction.padEnd(-p,'0')
+   }
+   const pos=field.value.split('.')[0].length-p+(p<0?1:0)
+   field.setSelectionRange(pos,pos)
   }
+  // Notify the model and the calculator without reading back the rounded display.
+  amount.dispatchEvent(new Event('input'))
+  ui.dispatchEvent(new Event('input',{bubbles:true}))
+  field.dispatchEvent(new Event('change',{bubbles:true}))
+  return true
  }
- // When a field only stores whole millimetres, offer only meaningful steps.
- function refreshSteps(){
-  const fine=rows[1]
-  if(!fine||precision===undefined)return
-  const minimum=conversion.display(10**-precision,unit.value)
-  const available=steps.filter(n=>n<1&&n>=minimum)
-  fine.line.hidden=!available.length
-  const last=fine.select.value
-  fine.select.replaceChildren(...available.map(n=>new Option(String(n),String(n))))
-  if(available.includes(Number(last)))fine.select.value=last
- }
- function display(){
-  field.value=Number.isFinite(stored)?String(conversion.display(stored,unit.value)):''
-  show()
- }
- function read(value:number){
-  const n=conversion.read(value,unit.value)
-  return precision!==undefined&&Number.isFinite(n)?+n.toFixed(places):n
- }
- function step(delta:number){
-  const next=advance(stored,conversion.read(delta,unit.value),low,high)
-  stored=precision===undefined?next:+next.toFixed(places)
-  display()
- }
- field.oninput=()=>{stored=read(field.valueAsNumber);show()}
- unit.onchange=()=>{refreshSteps();display()}
- amount.append(field,conversion.choices.length>1&&places?unit:node('span',base))
- footer.append(cancel,apply)
- form.append(node('strong',name),amount,hint,...rows.map(r=>r.line),footer)
- popup.append(node('style',style),form)
- document.body.append(popup)
- popup.onclose=()=>popup.remove()
- form.onsubmit=e=>{
-  e.preventDefault()
-  if(apply.disabled)return
-  popup.close()
-  if(!source.isConnected||source.disabled||source.value!==original||stored===source.valueAsNumber)return
-  source.value=String(stored)
-  source.dispatchEvent(new Event('input',{bubbles:true}))
-  source.dispatchEvent(new Event('change',{bubbles:true}))
- }
- display()
- apply.autofocus=true
- popup.showModal()
+ if(step()&&pointer!==undefined&&button.hasPointerCapture(pointer))repeat(field,button,pointer,step)
 }
 
-function range(min:number,max:number,unit:string){
- if(!isFinite(min))return isFinite(max)?'up to '+max+' '+unit:'in '+unit
- return (isFinite(max)?'between '+min+' and '+max:'of at least '+min)+' '+unit
+function repeat(field:HTMLInputElement,button:HTMLButtonElement,id:number,step:()=>boolean){
+ let timer=window.setTimeout(more,440)
+ function more(){
+  if(!field.isConnected||field.disabled||document.hidden||!button.hasPointerCapture(id))return
+  if(step())timer=window.setTimeout(more,120)
+ }
+ button.onpointercancel=button.onlostpointercapture=button.onpointerup=()=>clearTimeout(timer)
+}
+
+function chooseUnit(state:Editor,ui:HTMLElement,chip:HTMLButtonElement){
+ const {field,scale}=state
+ if(scale.choices.length===1||ui.hidden)return
+ const list=document.createElement('span')
+ list.className='km-options'
+ function close(){
+  list.removeEventListener('focusout',outside)
+  list.remove()
+  ui.hidden=false
+  field.style.visibility=''
+ }
+ function outside(e:FocusEvent){
+  if(!list.contains(e.relatedTarget as Node))close()
+ }
+ for(const unit of scale.choices){
+  const b=document.createElement('button')
+  b.textContent=unit
+  b.type='button'
+  b.setAttribute('aria-pressed',String(state.unit===unit))
+  b.onclick=()=>{
+   state.unit=unit
+   state.show()
+   close()
+   chip.focus({preventScroll:true})
+  }
+  list.append(b)
+ }
+ list.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();chip.focus()}
+ }
+ list.addEventListener('focusout',outside)
+ ui.hidden=true
+ field.style.visibility='hidden'
+ ui.after(list)
+ list.querySelector<HTMLButtonElement>('[aria-pressed=true]')!.focus({preventScroll:true})
 }

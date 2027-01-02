@@ -4,12 +4,16 @@ import {section} from '../../sdk/studies'
 
 export const added={profile:'Round sheet',ductWidth:300,ductHeight:200,material:'Steel',density:7850,
  rateBasis:'Per kg',areaRate:800,pipeRate:900,pipeMass:4,waste:0,installRate:0}
-export const profileFields=section('Section',
+function profile(){
+ const profile=section('Section',
  ['profile','Profile',['Round sheet','Square sheet','Rectangular sheet','Round pipe']],
  ['diameter','Diameter','mm',80,800],['ductWidth','Width / side','mm',80,1600],
  ['ductHeight','Height','mm',80,1600],['gauge','Thickness','mm',.3,3],['seam','Total seam','mm',0,100],
  ['pipeMass','Pipe mass','kg/m',.01,500])
-profileFields.fields.splice(1,0,{id:'material',label:'Material',target:'study',path:['Section'],type:'text',unit:''})
+ profile.fields.splice(1,0,{id:'material',label:'Material',target:'study',path:['Section'],type:'text',unit:''})
+ return profile
+}
+export const profileFields=/* @__PURE__ */profile()
 export const priceFields=section('Rates',
  ['rateBasis','Sheet rate',['Per kg','Per m²']],['density','Density','kg/m³',100,25000],
  ['metal','Material','₹/kg',0,5000],['areaRate','Material','₹/m²',0,100000],

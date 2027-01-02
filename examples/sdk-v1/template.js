@@ -60,7 +60,7 @@ function draw(canvas,mode,{width:w,depth:d}){
   face([p(0,0),p(x,0),p(x,z),p(0,z)],'#d6e5e8')
  }
 }
-export async function launch(root,mode){
+export async function launch(root,mode,quantity){
  const apps=new ApplicationRegistry(),host=new ApplicationHost(apps,root)
  const id='example.panel-'+mode
  apps.register({id,name:'Panel designer',mode,mount(target){
@@ -68,9 +68,23 @@ export async function launch(root,mode){
   const status=msg=>find('status').textContent=msg
   const grants=['inputs','local-files']
   let state=panel(mode,grants),pending
+  // The offline examples bundle the shared field. A plain SDK consumer
+  // can also mount this template with native inputs alone.
+  const fields=state.inputs.describe().fields
+  const controls={}
+  if(quantity)for(const f of fields){
+   const amount=find(f.id)
+   const {wrap,state:editor}=quantity(amount,f.unit,f.label)
+   amount.replaceWith(wrap)
+   controls[f.id]=editor
+  }
+  const number=id=>controls[id]?.amount??find(id)
   function render(){
    const {value,revision}=state.view.snapshot()
-   for(const f of state.inputs.describe().fields)find(f.id).value=value[f.id]
+   for(const f of fields){
+    number(f.id).value=value[f.id]
+    controls[f.id]?.show()
+   }
    for(const id of ['width','depth'])find(id).removeAttribute('aria-invalid')
    find('preview').disabled=false
    draw(find('drawing'),mode,value)
@@ -103,7 +117,7 @@ export async function launch(root,mode){
     return
    }
    try{
-    state.inputs.apply(state.inputs.propose({width:find('width').valueAsNumber,depth:find('depth').valueAsNumber}))
+    state.inputs.apply(state.inputs.propose({width:number('width').valueAsNumber,depth:number('depth').valueAsNumber}))
     render()
    }catch(error){status(error.message)}
   }

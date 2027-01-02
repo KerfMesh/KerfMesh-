@@ -1,5 +1,5 @@
 import {offline,audit} from './sdk-release.mjs'
-import {build} from 'vite'
+import {build,transformWithEsbuild} from 'vite'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const read=p=>readFileSync('examples/sdk-v1/'+p,'utf8')
@@ -16,10 +16,16 @@ for(const item of out.flatMap(x=>x.output)){
 assert.ok(files['api.mjs']&&files['browser.js'])
 const modes=['2d','3d','hybrid']
 const standalone=template.replace(/import (.+) from '.\/api.mjs'/,'const $1=KerfMeshSDK').replaceAll('export ','')
+// Reuse the editor offline. The fixed-width example supplies its own compact styles.
+const [{output}]=await build({configFile:false,publicDir:false,logLevel:'error',build:{
+ target:'es2022',write:false,lib:{entry:'src/sdk/ui/quantity.ts',name:'PanelUI',formats:['iife']}
+}})
+const editor=output.find(item=>item.isEntry).code
+const program=await transformWithEsbuild(standalone+'\nlaunch(document.querySelector("main"),document.body.dataset.mode,PanelUI.quantity)','example.js',{target:'es2022',minify:true,format:'iife'})
 for(const mode of modes){
- const body=files['browser.js']+'\n'+standalone+'\nlaunch(document.querySelector("main"),"'+mode+'")'
+ const body=files['browser.js']+'\n'+editor+'\n'+program.code
  assert.ok(!body.toLowerCase().includes('</script'))
- files[mode+'.html']=offline(shell,body)
+ files[mode+'.html']=offline(shell.replace('MODE',mode),body)
 }
 files['index.html']=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KerfMesh SDK 1.0.0</title>

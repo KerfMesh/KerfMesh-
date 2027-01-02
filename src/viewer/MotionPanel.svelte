@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MotionRatio from './MotionRatio.svelte'
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import CollisionMonitor from './CollisionMonitor.svelte'
   import ClearancePanel from './ClearancePanel.svelte'
   import DriveReport from './DriveReport.svelte'
@@ -140,8 +142,10 @@
     <div class="readout">
       <div><small>{turn ? 'ANGLE' : 'TRAVEL'}</small>
         <div class="number">
-          <input aria-label={turn ? 'Angle in degrees' : 'Travel in mm'} type="number" min={-limit} max={limit}
-            step="any" bind:value={value} />{unit}
+          <Quantity name={turn?'Angle':'Travel'} unit={unit.trim()} bind:value={value}>
+            <input aria-label={turn ? 'Angle in degrees' : 'Travel in mm'} type="text" role="spinbutton" inputmode="decimal" min={-limit} max={limit}
+            step="any"/>
+          </Quantity>
         </div>
       </div>
       <button class="play" aria-label={playing ? 'Pause motion' : 'Play motion'} disabled={!preview.poses} onclick={play}>
@@ -204,11 +208,7 @@
               {/each}
             </select>
           {/if}
-          <div class="ratio">
-            <div><small>INPUT</small><input aria-label={i ? 'Follower ' + (i+1) + ' input' : 'Input ratio'} type="number" min="1" max="10000" bind:value={stage.input}/></div>
-            <span>∶</span>
-            <div><small>OUTPUT</small><input aria-label={i ? 'Follower ' + (i+1) + ' output' : 'Output ratio'} type="number" min="1" max="10000" bind:value={stage.output}/></div>
-          </div>
+          <MotionRatio index={i} bind:input={stage.input} bind:output={stage.output}/>
           <div class="response">
             <button aria-pressed={stage.reverse} onclick={() => { pause(); stage.reverse = !stage.reverse }}>{stage.reverse ? 'Opposite' : 'Same direction'}</button>
             {#if i === stages.length-1}<button aria-label={'Remove follower ' + (i+1)} onclick={() => { pause(); stages.pop() }}>Remove</button>{/if}
@@ -247,7 +247,7 @@
   .detection[aria-checked=true] i { background:white; }
   .detection[aria-checked=true] i::after { transform:translateX(14px); background:#181a1e; }
   .status { color: white; font-weight: 550; margin: 8px 0 0; }
-  .head, .response, .readout, .ticks, .actions-motion, .number { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  .head, .response, .readout, .ticks, .actions-motion { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
   h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
   .head { flex-wrap: wrap; }
   .head .example, .add { font-size: 12px; border: 1px solid #656a74; padding: 7px; }
@@ -259,24 +259,22 @@
   .angles small { letter-spacing: .4px; white-space: nowrap; margin: 0 0 2px; font-size: 9px; color: #bbc0c9; }
   .head button { font-size: 20px; padding: 4px 10px; }
   .body { overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
-  .modes, .ratio, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-block: 10px; }
+  .modes, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-block: 10px; }
   .modes { background: #111216; border-radius: 10px; padding: 3px; }
   .modes button { background: transparent; color: #b6bbc5; font-weight: 600; padding: 8px; }
   .modes button[aria-pressed=true] { background: #41454d; color: white; }
   .pair { grid-template-columns: minmax(0,1fr) 34%; }
   small { display: block; font: 600 10px var(--font); letter-spacing: 1.25px; margin: 4px 0 6px; }
-  select, input[type=number] { width: 100%; min-width: 0; font-size: 14px; color: white;
+  select, input[role=spinbutton] { width: 100%; min-width: 0; font-size: 14px; color: white;
     background: var(--canvas); border: 1px solid #41454d; border-radius: 8px; padding: 9px 6px; }
   .readout { margin-top: 14px; }
-  .number { font-size: 20px; padding-right: 8px; color: #bdc2ca; }
-  .number input { background: transparent; font: 550 27px var(--font); padding: 1px 4px; border-color: transparent; max-width: 125px; }
+  .number { width: 125px; min-width: 0; font-size: 20px; padding-right: 8px; color: #bdc2ca; }
+  .number input { background: transparent; font: 550 27px var(--font); padding: 1px 4px; border-color: transparent; max-width: 100%; }
   .play { width: 40px; height: 40px; border-radius: 50%; background: white; color: #15161b; }
   .play:hover:enabled { background: #d2d5db; }
   input[type=range] { width: 100%; cursor: pointer; accent-color: white; margin: 9px 0 0; }
   .ticks { font-size: 12px; color: #b8bcc5; margin-bottom: 8px; }
   .ticks button, .remove { font-size: 12px; padding: 7px; }
-  .ratio { grid-template-columns: minmax(0,1fr) 10px minmax(0,1fr); align-items: end; }
-  .ratio span { align-self: end; padding-bottom: 9px; }
   .response { flex-wrap: wrap; }
   .response button { border: 1px solid var(--line); padding: 8px; }
   output { width: auto; font-size: 17px; color: white; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

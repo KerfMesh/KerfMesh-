@@ -43,8 +43,9 @@ function control(f:Field,value:string,key:string){
  input.required=true
  const title=element('label',name)
  title.htmlFor=input.id
- label.append(title,input instanceof HTMLInputElement?quantity(input,f.unit,name):input)
- return {label,input,f,name}
+ const numeric=input instanceof HTMLInputElement?quantity(input,f.unit,name):undefined
+ label.append(title,numeric?.wrap??input)
+ return {label,input,f,name,numeric}
 }
 type Control=ReturnType<typeof control>
 
@@ -58,15 +59,16 @@ function flowInput(controls:Control[]){
  input.oninput=()=>{value=toMetric(input.valueAsNumber,units.input.value)}
  units.input.oninput=()=>{
   const unit=units.input.value
-  const capsule=input.nextElementSibling as HTMLElement
-  capsule.dataset.unit=unit
-  input.setAttribute('aria-label','Airflow ('+unit+')')
+  const state=flow.numeric!.state
+  flow.numeric!.labels(unit)
+  state.field.setAttribute('aria-label','Airflow ('+unit+')')
   input.min=String(displayFlow(flow.f.min!,unit))
   input.max=String(displayFlow(flow.f.max!,unit))
   if(Number.isFinite(value)){
    const shown=+displayFlow(value,unit).toFixed(6)
    input.value=String(value===flow.f.min||value===flow.f.max?displayFlow(value,unit):shown)
   }
+  state.show()
  }
  return ()=>value
 }

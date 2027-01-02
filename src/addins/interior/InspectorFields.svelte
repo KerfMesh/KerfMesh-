@@ -70,9 +70,9 @@
    {:else if f.type==='text'}
     <input {disabled} id={inputId} data-field={f.id} maxlength="120" type="text" aria-label={f.label} value={String(value)} onchange={e=>edit(f.id,e.currentTarget.value)}/>
    {:else}
-    <Quantity name={f.label} unit={f.unit} {disabled}>
-     <input {disabled} id={inputId} data-field={f.id} type="number" inputmode="decimal" aria-label={f.label+(f.unit?' ('+f.unit+')':'')}
-     min={f.min} max={f.max} step={f.step} value={Number(value)} oninput={e=>edit(f.id,e.currentTarget.valueAsNumber)}/>
+    <Quantity name={f.label} unit={f.unit} value={Number(value)} edit={node=>edit(f.id,node.valueAsNumber)}>
+     <input {disabled} id={inputId} data-field={f.id} type="text" role="spinbutton" inputmode="decimal" aria-label={f.label+(f.unit?' ('+f.unit+')':'')}
+     min={f.min} max={f.max} step={f.step}/>
     </Quantity>
    {/if}
   </div>
@@ -107,7 +107,7 @@
  .propertyGrid .line .parameter{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:4px;min-width:0;padding:0;border:0}
  .propertyGrid .line .switcher{flex-direction:row;align-items:center}
  .caption{min-width:0;white-space:normal;display:flex;align-items:center;gap:4px;line-height:1.35;font-size:12px;font-weight:540;color:#343a42;letter-spacing:-.15px}
- .propertyGrid .line input[type=number]{font-size:16px;min-height:44px}
+ .propertyGrid .line input[role=spinbutton]{font-size:16px;min-height:44px}
  svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
  .caption svg{width:15px;height:15px;color:#535d66}
  .tiles button{padding:5px 2px;white-space:normal;gap:4px;line-height:1.25;min-height:44px;font-size:12px;flex-direction:column;background:#f1f3f5;color:#343940;border-radius:9px}
@@ -122,8 +122,7 @@
  @container(max-width:315px){
   .caption{font-size:11.5px;gap:3px}
   .caption svg{display:none}
-  .propertyGrid .line input[type=number]{padding-left:4px}
-  .parameter :global(.km-value){--end:clamp(44px,calc(29px + var(--chars)*7px),82px)}
+  .propertyGrid .line input[role=spinbutton]{padding-left:4px}
   .plans{grid-template-columns:repeat(2,minmax(0,1fr))}
   .plans button{flex-direction:row;padding:5px}
   .propertyGrid :global(.controlrow button){flex-direction:column;min-height:50px}

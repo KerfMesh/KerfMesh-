@@ -86,8 +86,7 @@ dialog.kmHub .editor :is(input:not([type=checkbox]),select) {
 dialog.kmHub .editor select {padding-right:22px;cursor:pointer;text-overflow:ellipsis}
 dialog.kmHub .editor option {color:var(--ink);background:var(--paper)}
 dialog.kmHub .editor svg {position:absolute;right:6px;pointer-events:none;color:var(--secondary)}
-dialog.kmHub .editor .km-value {width:100%;min-height:44px;--end:clamp(44px,calc(30px + var(--chars)*7px),84px)}
-dialog.kmHub .editor button.km-unit {padding:0;color:#125f50;background:none}
+dialog.kmHub .editor .km-value {width:100%;min-height:44px;}
 dialog.kmHub .field:has(.km-value){grid-template-columns:minmax(0,1fr) minmax(116px,38%) var(--hit) var(--hit)}
 dialog.kmHub .editor input::-webkit-inner-spin-button {appearance:none}
 dialog.kmHub .editor input[type=checkbox] {appearance:none;display:grid;align-items:center;width:46px;padding:0;background:none;cursor:pointer}

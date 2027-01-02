@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {advance,increments,units} from '../src/sdk/ui/quantity-math'
+import {units} from '../src/sdk/ui/quantity-units'
+import {advance,caretPlace} from '../src/sdk/ui/quantity-math'
 import {displayFlow,toMetric} from '../src/addins/duct/run-base'
 
 test('length conversion applies an actual value, never a label swap',()=>{
@@ -24,9 +25,6 @@ test('alternate air units agree with the planner and preserve the source scale',
 })
 
 test('whole and fine steps carry across zero, clamp to bounds and avoid floating drift',()=>{
- assert.deepEqual(increments(0),[1,10,100,1000])
- assert.deepEqual(increments(2).slice(-2),[.1,.01])
- assert.equal(increments(3).at(-1),.001)
  assert.equal(advance(25.075,-10,0,100),15.075)
  assert.equal(advance(.9,.1,0,100),1)
  assert.equal(advance(0,-.01,-1,1),-.01)
@@ -36,4 +34,16 @@ test('whole and fine steps carry across zero, clamp to bounds and avoid floating
  let value=.7
  for(let i=0;i<100;i++)value=advance(value,.001,0,2)
  assert.equal(value,.8)
+})
+
+test('cursor steps across the decimal, selection, signs and integer limits',()=>{
+ const places=(s:string)=>Array.from({length:s.length+1},(_,i)=>caretPlace(s,i,i,3))
+ assert.deepEqual(places('24.750'),[1,1,0,-1,-1,-2,-3])
+ assert.deepEqual(places('-56,50'),[1,1,1,0,-1,-1,-2])
+ assert.equal(caretPlace('2.25',2,3,3),-1)
+ assert.equal(caretPlace('2.25',3,4,3),-2)
+ assert.equal(caretPlace('240',0,3,3),0)
+ assert.equal(caretPlace('0.45',4,4,0),0)
+ assert.equal(caretPlace('1e-7',4,4,3),0)
+ assert.equal(caretPlace('',0,0,3),0)
 })

@@ -43,9 +43,8 @@
   {#if f.type==='text'}
    <input aria-label={label} type="text" required maxlength="160" value={v[id]} onchange={e=>edit(id,e.currentTarget)}/>
   {:else}
-   <Quantity name={label} unit={f.unit}>
-    <input aria-label={label} type="number" required inputmode="decimal" min={f.min} max={f.max} step="any"
-     value={v[id]} onchange={e=>edit(id,e.currentTarget)}/>
+   <Quantity name={label} unit={f.unit} value={v[id]} commit={node=>edit(id,node)}>
+    <input aria-label={label} type="text" role="spinbutton" required inputmode="decimal" min={f.min} max={f.max} step="any"/>
    </Quantity>
   {/if}
  </div>

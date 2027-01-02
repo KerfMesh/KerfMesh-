@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { principalInertia, standardGravity, validVector, type Vector3SI, type Tensor } from '../sdk'
   let { axisMomentKgM2, inertia, gravity = $bindable(), force }: {
     axisMomentKgM2?: number | null; inertia: Tensor | null; gravity: Vector3SI; force: Vector3SI | null
@@ -37,9 +38,9 @@
   <div class="grid">
     {#each ['X','Y','Z'] as axis, i}
       <div>{axis}
-        <input type="number" aria-label={'Gravity ' + axis} step="any"
-          value={Number.isFinite(gravity[i]) ? gravity[i] : ''}
-          oninput={e => update(i, e.currentTarget.valueAsNumber)} />
+        <Quantity name={'Gravity '+axis} unit="m/s²" value={Number.isFinite(gravity[i]) ? gravity[i] : ''} edit={node=>update(i, node.valueAsNumber)}>
+          <input type="text" role="spinbutton" inputmode="decimal" aria-label={'Gravity ' + axis} step="any"/>
+        </Quantity>
       </div>
     {/each}
   </div>

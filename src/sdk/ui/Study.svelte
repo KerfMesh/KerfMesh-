@@ -157,8 +157,8 @@
        {#each f.choices as option}<option>{option}</option>{/each}
       </select>
      {:else}
-      <Quantity name={f.label} unit={f.unit}>
-       <input id={host.instance+'-'+f.id} type="number" inputmode={f.step===1?'numeric':'decimal'} aria-label={f.label+(f.unit?' ('+f.unit+')':'')} min={f.min} max={f.max} step={f.step??'any'} value={Number(doc.values[f.id])} onchange={e=>edit(f.id,e.currentTarget)}/>
+      <Quantity name={f.label} unit={f.unit} value={Number(doc.values[f.id])} commit={node=>edit(f.id,node)}>
+       <input id={host.instance+'-'+f.id} type="text" role="spinbutton" inputmode={f.step===1?'numeric':'decimal'} aria-label={f.label+(f.unit?' ('+f.unit+')':'')} min={f.min} max={f.max} step={f.step??'any'}/>
       </Quantity>
      {/if}
     </div>
@@ -198,7 +198,7 @@
  input{max-width:100px;box-sizing:border-box}
  .parameter :global(.km-value){flex:0 0 146px}
  .parameter label{min-width:0;overflow-wrap:anywhere}
- .parameter input[type=number]{max-width:none;min-height:44px;font-size:16px}small,p{color:#555d66}
+ .parameter input[role=spinbutton]{max-width:none;min-height:44px;font-size:16px}small,p{color:#555d66}
  p{line-height:1.5;margin:5px 0}
  .notice{background:#fff0d7;color:#723e0b;padding:10px;margin:0}
  .sheet{overflow:auto;max-height:340px}
@@ -223,7 +223,7 @@
   .modes .numbers div{flex:1 1 25%;min-width:0;overflow-wrap:anywhere}
   .modes b{font-size:15px}.modes .numbers small{font-size:11px}
   .modes .tabs{gap:4px;padding-bottom:9px}.modes .parameter{margin:9px 0}
-  .modes input,.modes select{font-size:16px;max-width:56%}.modes input[type=number]{max-width:none}
+  .modes input,.modes select{font-size:16px;max-width:56%}.modes input[role=spinbutton]{max-width:none}
  }
  @media(max-width:540px){
   .modes .appsLabel{display:none}

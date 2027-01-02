@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Quantity from '../sdk/ui/Quantity.svelte'
   import { onDestroy } from 'svelte'
   import MaterialLibrary from './MaterialLibrary.svelte'
   import { principalInertia, validPlacement, momentAboutAxis, bodyProperties, standardGravity, validVector, type Vector3SI, type PhysicalModel } from '../sdk'
@@ -196,8 +197,10 @@
           </div>
           <div>
             <label for="density">Density · kg/m³</label>
-            <input id="density" type="number" inputmode="decimal" step="any" min="0"
-              placeholder="Optional" bind:value={density} aria-invalid={density != null && !mass.massKg} />
+            <Quantity name="Density" unit="kg/m³" bind:value={density}>
+              <input id="density" type="text" role="spinbutton" inputmode="decimal" step="any" min="0"
+              placeholder="Optional"  aria-invalid={density != null && !mass.massKg}/>
+            </Quantity>
           </div>
         </div>
         {#if density != null && !mass.massKg}<p role="alert">Enter a positive density or clear the field.</p>{/if}

@@ -24,9 +24,9 @@
 </script>
 <section>
  <div class="measure">Review limit
-  <Quantity name="Review limit" unit="mm">
-   <input aria-label="Review limit (mm)" type="number" min="1" step="1" max="500" placeholder="1–500" inputmode="numeric"
-   aria-invalid={!!failure} oninput={e=>edit(e.currentTarget.valueAsNumber)}/>
+  <Quantity name="Review limit" unit="mm" edit={node=>edit(node.valueAsNumber)}>
+   <input aria-label="Review limit (mm)" type="text" role="spinbutton" min="1" step="1" max="500" placeholder="1–500" inputmode="numeric"
+   aria-invalid={!!failure}/>
   </Quantity>
  </div>
  <p>Choose your own limit. Each axis uses its largest observed error plus the tape or laser uncertainty. Use at least three independent scans of the same room.</p>

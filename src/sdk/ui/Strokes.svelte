@@ -1,4 +1,5 @@
 <script lang="ts">
+ import Quantity from './Quantity.svelte'
  import {circuitFields,strokeFields,strokeTargets,strokeValues} from '../linkage/stroke-fields'
  import type {Sweep,Strokes} from '../assembly-motion'
  import type {Changes} from '../studio'
@@ -11,20 +12,16 @@
  const draft=$derived(strokeTargets(config))
  const changed=$derived(draft.some((v,i)=>Math.abs(v-controls.strokes[i])>1e-12))
  function zero(){set(strokeValues([0,0,0]));solve([0,0,0])}
- function change(e:Event,id:string){
-  e.stopPropagation()
-  const input=e.currentTarget as HTMLInputElement
-  set({[id]:input.valueAsNumber})
-  input.value=String(config[id])
- }
+
 </script>
 <div role="group" aria-label="Swashplate actuators" class="stroke">
  <div class="stroke-title">Stroke · ±5 mm <b>{controls.tilt.toFixed(2)}° tilt</b></div>
  <div class="stroke-fields">
   {#each fields as f,i}
    <div class="stroke-field">{'ABC'[i]} · #{controls.rods[i]+1}
-    <input type="number" min="-5" max="5" step="any" disabled={busy} aria-label={f.label} id={prefix+'-'+f.id}
-     value={Number(config[f.id])} oninput={e=>e.stopPropagation()} onchange={e=>change(e,f.id)}/>
+    <Quantity name={f.label} unit="mm" value={Number(config[f.id])} commit={node=>set({[f.id]:node.valueAsNumber})}>
+      <input type="text" role="spinbutton" inputmode="decimal" min="-5" max="5" step="any" disabled={busy} aria-label={f.label} id={prefix+'-'+f.id}/>
+    </Quantity>
    </div>
   {/each}
  </div>
@@ -38,9 +35,10 @@
   <summary>Hydraulics &amp; forces</summary>
   <div class="stroke-fields">
    {#each circuitFields() as f}
-    <div class="stroke-field">{f.label}<br/>{f.unit}
-     <input type="number" min={f.min} max={f.max} step="any" disabled={busy} aria-label={f.label} id={prefix+'-'+f.id}
-      value={Number(config[f.id])} oninput={e=>e.stopPropagation()} onchange={e=>change(e,f.id)}/>
+    <div class="stroke-field">{f.label}
+     <Quantity name={f.label} unit={f.unit} value={Number(config[f.id])} commit={node=>set({[f.id]:node.valueAsNumber})}>
+       <input type="text" role="spinbutton" inputmode="decimal" min={f.min} max={f.max} step="any" disabled={busy} aria-label={f.label} id={prefix+'-'+f.id}/>
+     </Quantity>
     </div>
    {/each}
   </div>

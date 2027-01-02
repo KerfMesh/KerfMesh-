@@ -68,10 +68,10 @@
 {#snippet number(id:string,label:string,flow=false,empty?:number,hint='')}
  {const f=$derived(airInputs.get(id)!)}
  <div class="numeric">{label}
-  <Quantity name={label} unit={flow?unit:f.unit}>
-   <input type="number" inputmode="decimal" step="any" aria-label={label}
+  <Quantity name={label} unit={flow?unit:f.unit} value={value(id,flow,empty)} commit={node=>edit(id,node,flow,empty)}>
+   <input type="text" role="spinbutton" inputmode="decimal" step="any" aria-label={label}
    min={flow?displayFlow(f.min!,unit):Math.max(0,f.min!)} max={flow?displayFlow(f.max!,unit):f.max}
-   value={value(id,flow,empty)} placeholder={hint} onchange={e=>edit(id,e.currentTarget,flow,empty)}/>
+    placeholder={hint}/>
   </Quantity>
  </div>
 {/snippet}

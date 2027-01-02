@@ -178,9 +178,8 @@
  {#if fields.length}<div class="measures">
   {#each fields as f (f.id)}
    <div class="numeric">{f.label}
-    <Quantity name={f.label} unit={f.unit}>
-     <input aria-label={f.label+' ('+f.unit+')'} type="number" inputmode="decimal" required min={f.min} max={f.max} step="any"
-     value={value(f.id)} onchange={e=>input(f,e.currentTarget)}/>
+    <Quantity name={f.label} unit={f.unit} value={value(f.id)} commit={node=>input(f,node)}>
+     <input aria-label={f.label+' ('+f.unit+')'} type="text" role="spinbutton" inputmode="decimal" required min={f.min} max={f.max} step="any"/>
     </Quantity>
    </div>
   {/each}
