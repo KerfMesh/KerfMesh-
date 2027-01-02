@@ -2,6 +2,7 @@
 import os
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 CASES = [
@@ -38,8 +39,7 @@ def check(browser, width):
         expect(card.locator('output strong')).to_be_visible()
         scripts = [url for url in requests if url.endswith('.js')]
         assert len(scripts)==1 and 'interior-calculator-' in scripts[0], scripts
-        assert card.locator('input, button:not(.km-spin button),.km-spin, .cta').evaluate_all(
-            'nodes => nodes.every(n=>n.getBoundingClientRect().height>=44)')
+        check_controls(card, 'input,button:not(.km-spin button),.km-spin,.cta', baseline=44 if width<=440 else 46)
         field = card.locator(f'[name="{name}"]')
         original = field.input_value()
         field.fill('-1')

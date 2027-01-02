@@ -2,7 +2,7 @@
 
 - [x] E13 / E16 · Place the Duct run and By length estimates below settings on wide screens. [Keep the drawing first on phones](tests/duct-layout.html).
 
-- [x] E13 / E16 / E28 · Use [direct number entry and inline arrows](tests/quantity.py) across KerfMesh, both planners and all 15 public calculator pages. Keep the cursor, units and supported conversions in the field and preserve handoff and undo.
+- [x] E13 / E16 / E28 · Use [direct number entry and inline arrows](tests/quantity.py) across KerfMesh, both planners and all 15 public calculator pages. Keep the cursor, unit conversion, handoff and undo. [Right-align values and shorten numeric fields](tests/field_layout.py) across screen sizes.
 
 - [x] P0 · E13 / E16 · Show [live drawings and charts](tests/duct-previews.test.ts) on all eight Duct Planner guides. [Check phone layouts and guest handoff](tests/duct_quick.py) with a separate download budget for the calculator.
 

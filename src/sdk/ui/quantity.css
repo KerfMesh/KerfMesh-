@@ -1,10 +1,12 @@
-.km-value{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;container-type:inline-size;position:relative;border-radius:40px}
+.km-value{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;container-type:inline-size;position:relative;border-radius:8px}
 .km-value input[role=spinbutton]{
  box-sizing:border-box;width:100%!important;min-width:0;max-width:100%!important;cursor:text;
- padding-inline:9px 2px!important;border-radius:40px 0 0 40px!important;border-right:0!important;margin:0!important;font-variant-numeric:tabular-nums;
+ /* Keep the panel's original height as the baseline, including compact viewer fields. */
+ height:calc(var(--km-input-height,44px) * .9)!important;min-height:1lh!important;
+ text-align:right!important;padding:0 8px 0 4px!important;border-radius:8px 0 0 8px!important;border-right:0!important;margin:0!important;font-variant-numeric:tabular-nums;
 }
 .km-value .km-tools,.km-value .km-options{
- display:flex;overflow:hidden;border-radius:0 30px 30px 0;box-shadow:inset 0 0 0 1px #839c994d
+ display:flex;overflow:hidden;border-radius:0 8px 8px 0;box-shadow:inset 0 0 0 1px #839c994d
 }
 .km-value .km-spin{display:grid;grid-template-rows:1fr 1fr;width:32px;border-inline:1px solid #8da79e66}
 .km-value .km-tools button,.km-value .km-options button{
@@ -18,7 +20,7 @@
 .km-value .km-spin button+button{border-top:1px solid #8da79e66}
 .km-value .km-spin button+button:after{transform:translateY(-2px) rotate(135deg)}
 .km-value .km-tools button:active,.km-value .km-options button[aria-pressed=true]{background:#145e4f;color:white}
-.km-value .km-options{position:absolute;inset:0;border-radius:30px}
+.km-value .km-options{position:absolute;inset:0;border-radius:inherit}
 .km-value .km-options button{flex:1;padding:0;min-width:0}
 .km-value [hidden]{display:none!important}
 .km-value input:disabled+.km-tools{opacity:.45;pointer-events:none}
@@ -26,7 +28,7 @@
 @container(max-width:155px){
  .km-value .km-spin{width:25px}
  .km-value .km-tools .km-unit{padding:0 4px;font-size:11px}
- .km-value input[role=spinbutton]{padding-left:6px!important}
+ .km-value input[role=spinbutton]{padding-right:6px!important}
 }
 
 .km-value .km-tools .km-unit:enabled:after{content:"⌄";font-size:11px;margin-left:2px}
@@ -35,6 +37,7 @@
 .km-value:focus-within{outline:1px solid #288375}
 .km-value input[role=spinbutton]:focus{outline:0!important;box-shadow:none!important}
 @container(max-width:112px){
+ .km-value input[role=spinbutton]{padding-right:4px!important}
  .km-value .km-spin{width:21px}
  .km-value .km-tools .km-unit{padding:0 3px;font-size:10px}
  .km-value .km-tools .km-unit:after{display:none}

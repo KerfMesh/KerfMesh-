@@ -5,6 +5,7 @@ import json
 import os
 from xml.etree import ElementTree
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -30,7 +31,7 @@ def check(browser, width):
 
     def fits(name):
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
-        assert shop.evaluate('e=>Array.from(e.querySelectorAll("button:not(.km-spin button),.km-spin,input,select,summary")).every(b=>!b.offsetHeight||b.offsetHeight>=44)')
+        check_controls(shop, 'button:not(.km-spin button),.km-spin,input,select,summary', allow_hidden=True)
         if os.getenv('KM_SHOTS'):
             shop.screenshot(path=os.environ['KM_SHOTS']+'/duct-'+name+'-'+str(width)+'.png')
 

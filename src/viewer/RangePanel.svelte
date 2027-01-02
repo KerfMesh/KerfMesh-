@@ -188,7 +188,7 @@
 <style>
   .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   label, p, .line, .pair span { font-size:12px; color:#cbd0d8; }
-  input[role=spinbutton] { display:block; margin-top:4px; width:100%; min-width:0; padding:7px 4px;
+  input[role=spinbutton] { --km-input-height:calc(1lh + 16px); display:block; margin-top:4px; width:100%; min-width:0; padding:7px 4px;
     border-radius:6px; background:#121417; color:white; border:1px solid #555a62; font:500 14px var(--font); }
   p { margin:6px 0; line-height:1.4; }
   [role=alert], .warn strong { color:#ffd396; }

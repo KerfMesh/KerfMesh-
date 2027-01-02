@@ -40,7 +40,7 @@
 .ml-grid b{display:block;font-size:17px;letter-spacing:-.3px}
 .ml-panel label{display:block;color:#465767;font-size:12px;min-width:0;margin:10px 0}
 .ml-panel select,.ml-panel input{display:block;width:100%;margin-top:4px;min-height:42px;background:#ecf0f4;border:1px solid #e1e7ed;padding:7px 9px;font-size:15px;color:#152232;appearance:auto}
-.ml-fields label{margin:0}
+.ml-fields label{margin:0;--km-input-height:42px}
 .ml-fields button{align-self:end}
 .motion-lab [role=alert]{background:#ffeddf;color:#793908;padding:12px;border-radius:10px;max-width:560px}
 .ml-spin{width:42px;height:42px;border-radius:50%;border:3px solid #365369;border-top-color:var(--green);animation:ml-turn 1s linear infinite}

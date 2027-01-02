@@ -215,9 +215,9 @@
  .metrics b{display:block;font-size:21px;font-weight:600;color:#1c1e22;font-variant-numeric:tabular-nums}
  .inspector{align-self:start;overflow-wrap:anywhere}.viewer p{margin:0}
  label{justify-content:space-between;flex-wrap:nowrap;font-size:13px;margin:8px 0}
- label :global(.km-value){width:93px}input{width:93px;cursor:text}select,input[type=text]{width:144px;appearance:auto}span{white-space:nowrap}
+ label :global(.km-value){width:93px;--km-input-height:36px}input{width:93px;cursor:text}select,input[type=text]{width:144px;appearance:auto}span{white-space:nowrap}
  h3{font:600 13px system-ui;border-top:1px solid #ddd;padding-top:14px;margin:16px 0 10px}
  p,small{line-height:1.5;color:#535b60;margin:8px 0}.warn,.issue{background:#fff0d7;color:#743f14;padding:10px}
  .warn{position:sticky;top:0;z-index:5;margin:0}
- @media(max-width:800px){.layout{grid-template-columns:100%;padding:8px}button,input,select{min-height:44px}.metrics{justify-content:space-between}.metrics b{font-size:17px}header,.strip{padding:8px}.main{display:contents}.viewer{grid-row:2}.inspector{grid-row:3}}
+ @media(max-width:800px){label :global(.km-value){--km-input-height:44px}.layout{grid-template-columns:100%;padding:8px}button,input,select{min-height:44px}.metrics{justify-content:space-between}.metrics b{font-size:17px}header,.strip{padding:8px}.main{display:contents}.viewer{grid-row:2}.inspector{grid-row:3}}
 </style>

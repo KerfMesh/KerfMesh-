@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -51,6 +52,7 @@ def check(browser, width):
         diameter = page.get_by_role('spinbutton', name='Diameter (mm)', exact=True)
         length = page.get_by_role('spinbutton', name='First pipe length (m)')
         same_row(diameter, length)
+        check_controls(diameter.locator('..'))
         fits()
         for direction in ('Back', 'Left', 'Front', 'Right'):
             control = directions.get_by_role('button', name=direction)

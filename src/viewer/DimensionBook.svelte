@@ -461,7 +461,7 @@
   [role=alert],p b { color:var(--fg); font-weight:bold }
   form { display:grid; min-width:0; gap:12px; margin-top:16px }
   label { all:unset; display:grid; gap:6px; min-width:0; font-size:13px }
-  label input,textarea { padding:10px; width:100%; min-width:0; font:inherit; color:inherit; border-radius:7px; background:var(--canvas); border:1px solid var(--line); cursor:text }
+  label input,textarea { --km-input-height:calc(1lh + 22px); padding:10px; width:100%; min-width:0; font:inherit; color:inherit; border-radius:7px; background:var(--canvas); border:1px solid var(--line); cursor:text }
   .choices { display:flex; flex-wrap:wrap; gap:6px }
   .choices button { flex:1 }
   .choices [aria-pressed=true] { background:var(--fg); color:var(--bg) }

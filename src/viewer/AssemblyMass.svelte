@@ -225,7 +225,7 @@
   .part span { white-space: nowrap; }
   .part .sub span { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
   .inputs { margin-top: 8px; }
-  input { min-width: 0; width: 100%; border: 0; padding: 9px 7px; background: transparent; color: inherit; font-size: 14px; cursor: text; }
+  input { --km-input-height:calc(1lh + 18px); min-width: 0; width: 100%; border: 0; padding: 9px 7px; background: transparent; color: inherit; font-size: 14px; cursor: text; }
   .density, .inputs > input { flex: 1; min-width: 0; }
   .density { gap: 0; }
   .density:has([aria-invalid=true]) { outline: 2px dashed var(--fg); }

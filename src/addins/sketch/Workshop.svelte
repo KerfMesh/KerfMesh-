@@ -178,7 +178,7 @@
  section,aside{display:block;color:#222;width:auto;height:auto;overflow:visible;color-scheme:light;min-width:0;border-radius:12px;border:1px solid #dedede;background:white;padding:14px}
  h2,label{justify-content:space-between;font-size:14px;margin:0 0 12px}
  small,p,span{font:13px system-ui;letter-spacing:0;color:#525960}svg,canvas{width:100%}svg{touch-action:none;cursor:crosshair}
- canvas{position:static;height:auto;cursor:default;touch-action:auto}select{appearance:auto}input{cursor:text}
+ canvas{position:static;height:auto;cursor:default;touch-action:auto}select{appearance:auto}input{--km-input-height:calc(1lh + 20px);cursor:text}
  .paper{grid-column:span 2}.paper img{width:100%}
  .preview{background:#e9ecee}section .bar{padding:5px 0}label :global(.km-value),label input,label select{width:105px;box-sizing:border-box}
  .warning{padding:12px;color:#792f1a;background:#ffefd7}

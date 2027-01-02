@@ -253,7 +253,7 @@
   .handoff { margin:12px 0; padding:12px 0; border-block:1px solid var(--line) }
   .handoff strong { font-size:14px; letter-spacing:0 }
   textarea { font:inherit; resize:vertical; margin:2px 0 8px }
-  input,select,textarea,.pair button,.export { border:1px solid var(--line); background-color:var(--canvas); color:var(--fg); border-radius:6px; padding:8px; font-size:12px; min-width:0; width:100%; cursor:auto }
+  input,select,textarea,.pair button,.export { --km-input-height:calc(1lh + 18px); border:1px solid var(--line); background-color:var(--canvas); color:var(--fg); border-radius:6px; padding:8px; font-size:12px; min-width:0; width:100%; cursor:auto }
   select { padding-right:29px; text-overflow:ellipsis }
   select,.pair button,.export { cursor:pointer }
   .revision,.extent label { display:flex; gap:10px; align-items:center; white-space:nowrap }

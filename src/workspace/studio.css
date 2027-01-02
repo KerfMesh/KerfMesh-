@@ -262,7 +262,6 @@ article .inspect { border-radius: 14px; }
 .study .controls label :is(input,select),.study .desk select{
  background:#f3f4f6;color:#181b20;border-color:transparent;border-radius:9px;min-height:37px;font-variant-numeric:tabular-nums}
 .study .controls label select{max-width:56%;text-overflow:ellipsis}
-.study .desk .km-value input[role=spinbutton]{min-height:44px}
 .study .desk :is(input,select):focus-visible,.study .desk .step:focus-within{outline:1px solid #7e8791;outline-offset:-1px;box-shadow:0 0 0 3px #63728514}
 .study .desk .step input:focus-visible{outline:none;box-shadow:none}
 .study .desk .step{background:#f3f4f6;border:1px solid #e5e7eb;overflow:hidden}

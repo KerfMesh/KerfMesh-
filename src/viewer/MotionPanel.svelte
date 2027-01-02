@@ -269,7 +269,7 @@
     background: var(--canvas); border: 1px solid #41454d; border-radius: 8px; padding: 9px 6px; }
   .readout { margin-top: 14px; }
   .number { width: 125px; min-width: 0; font-size: 20px; padding-right: 8px; color: #bdc2ca; }
-  .number input { background: transparent; font: 550 27px var(--font); padding: 1px 4px; border-color: transparent; max-width: 100%; }
+  .number input { --km-input-height:calc(1lh + 4px); background: transparent; font: 550 27px var(--font); padding: 1px 4px; border-color: transparent; max-width: 100%; }
   .play { width: 40px; height: 40px; border-radius: 50%; background: white; color: #15161b; }
   .play:hover:enabled { background: #d2d5db; }
   input[type=range] { width: 100%; cursor: pointer; accent-color: white; margin: 9px 0 0; }

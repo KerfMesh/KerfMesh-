@@ -8,7 +8,7 @@ Run `npm ci` and `npm run build` on the candidate. The build runs the boundary a
 
 - The same ES and global exports must load from standalone and hosted output with no imports at runtime. Start at 900 × 450 mm. Reject missing file access, a proposal from another instance, unexpected properties, invalid geometry, oversized documents, and version 3. Close the host and check that both the view and input capability are unusable.
 - With a keyboard, tab through width, depth and Apply. Submit 99 mm with Enter. Expect focus at the offending field, a validation message, and the old drawing. Correct to 1200. Expect a live size announcement and a visible focus ring. Check undo and redo. Load the 120 × 60 cm legacy example and save. Preview +50 mm and confirm. Restore local to recover 1200 × 600 mm. Test a pending preview followed by an edit. Confirmation must become disabled.
-- Each dimension has a visible unit and a linked range and error message. The canvas is described by the equivalent dimensions, area and revision. The form wraps, the controls have 44 px minimum height and the drawing scales with its container. Test with magnification and assistive technology on target devices before field release.
+- Each dimension has a visible unit and a linked range and error message. The canvas is described by the equivalent dimensions, area and revision. The form wraps and the drawing scales with its container. Check the right-aligned 39.6 px number fields and keep standalone action buttons at least 44 px high. Test with magnification and assistive technology on target devices before field release.
 
 ## Review of trust boundaries
 

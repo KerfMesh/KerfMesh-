@@ -60,7 +60,7 @@
  .stroke-title,.stroke-actions,.stroke-fields{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-bottom:8px}
  .stroke .stroke-field{display:grid;gap:5px;flex:1;min-width:0;font-size:12px;white-space:nowrap}
  .stroke input,.stroke button{box-sizing:border-box;min-width:0;min-height:38px;border-radius:7px;color:inherit;background:#8895ad20;border:1px solid #8992a055;padding:5px;text-align:center}
- .stroke input{width:100%;font-size:16px}
+ .stroke input{--km-input-height:38px;width:100%;font-size:16px}
  .stroke button{flex:1;font:inherit}
  .stroke button+button{flex:2;background:#eef1f6;color:#161b23;font-weight:600}
  .stroke button:disabled{opacity:.55}

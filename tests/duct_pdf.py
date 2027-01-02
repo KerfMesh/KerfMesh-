@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -56,8 +57,7 @@ def check(browser, width=390):
 
     def fits():
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
-        assert panel.locator('section[aria-label="Page calibration"]').evaluate(
-            'e=>Array.from(e.querySelectorAll("button:not(.km-spin button),.km-spin,input")).every(b=>b.offsetHeight>=44)')
+        check_controls(panel.locator('section[aria-label="Page calibration"]'))
 
     def tap(x, y):
         # Fractions refer to the page, independent of zoom or portrait margins.

@@ -2,6 +2,7 @@
 import os
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve, BUILD
 
 CASES = [
@@ -66,8 +67,7 @@ def check(browser, width):
             assert len(events)==1 and events[0]['x-kerfmesh-page']==slug
             assert events[0]['x-kerfmesh-source']=='google' and events[0]['origin']==ORIGIN
             assert 'private' not in str(events[0]) and 'cookie' not in events[0]
-        assert card.locator('input:visible,select:visible').evaluate_all(
-            'els => els.every(el => el.getBoundingClientRect().height >= 44)')
+        check_controls(card, 'input:visible,select:visible,.km-spin:visible,.km-unit:visible', baseline=44 if width<=440 else 46)
         def field(key):
             return card.locator('[name="'+key+'"]')
         if slug=='duct-area-calculator':

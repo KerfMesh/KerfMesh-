@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Compact number fields · 2 January 2027
+
+- Right-align numeric values and use an 8 px corner radius across KerfMesh, both planners, public calculators and offline panel examples. [Shared styles](src/sdk/ui/quantity.css) use 90% of each field’s original height. A 44 px input becomes 39.6 px and a 46 px input becomes 41.4 px. Keep field widths, type sizes, unit conversions, cursor steps and calculator logic unchanged.
+- [Layout checks](tests/field_layout.py) measure the rendered inputs and their controls. The separate 44 px minimum for other planner buttons and selectors is unchanged.
+- Both production builds and SDK checks passed, including the standalone CPU viewer at 1280 × 800 and gears at 390 × 844. The largest Duct calculator script and styles total 10,932 bytes gzip within the 11 KiB limit. This styling change adds no JavaScript.
+- The packaged site passed [editing, unit conversion and undo](tests/quantity.py) at 320, 390 and 1280 CSS pixels and in all three offline examples. The Duct drawing and estimate layout passed at eight widths. Phone checks use Chromium emulation.
+
 ### Inline number fields · 2 January 2027
 
 - The [shared field](src/sdk/ui/Quantity.svelte) keeps direct typing and the text cursor in the row. Tap or hold either arrow, or use the arrow keys at a whole or fractional digit. The unit opens inline choices only where conversion is supported. The separate adjustment dialog is retired.

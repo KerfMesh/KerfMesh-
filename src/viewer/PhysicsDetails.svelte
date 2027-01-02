@@ -61,7 +61,7 @@
   .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
   .grid div { background: var(--canvas); border-radius: 7px; padding: 8px; color: var(--muted); font-size: 12px; }
   b, input { display: block; margin-top: 3px; color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  input { min-width: 0; width: 100%; padding: 6px 2px; border-radius: 5px; border: 1px solid var(--line);
+  input { --km-input-height:calc(1lh + 14px); min-width: 0; width: 100%; padding: 6px 2px; border-radius: 5px; border: 1px solid var(--line);
     background: var(--bg); font-size: 14px; appearance: textfield; }
   input::-webkit-inner-spin-button { appearance: none; }
   .presets { display: flex; gap: 4px; margin-top: 4px; }

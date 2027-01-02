@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 
 BUILD = Path(os.getenv('KM_CLIENT', 'hosted')).resolve()
 ORIGIN = 'http://localhost:5439'
@@ -147,6 +148,7 @@ def check(browser, app, width):
         row.locator('.pin').click()
         button('Pinned').click()
         expect(field).to_be_visible()
+        check_controls(field.locator('..'))
         field.fill('-1')
         expect(panel.locator('.bottom .go')).to_be_disabled()
         field.fill(value)

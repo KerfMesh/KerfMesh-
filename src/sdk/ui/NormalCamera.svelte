@@ -204,5 +204,5 @@
  button{cursor:pointer;min-width:36px;font-weight:550;justify-content:center}
  button[aria-pressed=true]{background:#202224;color:white;border-color:#202224}
  .measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
- input{display:block;width:100%;min-width:0;margin-top:4px;font-size:16px}
+ input{--km-input-height:41px;display:block;width:100%;min-width:0;margin-top:4px;font-size:16px}
 </style>

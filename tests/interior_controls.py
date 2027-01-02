@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -65,6 +66,7 @@ def check(browser, width, height):
         expect(choice('Rotation snap','15°')).to_have_attribute('aria-pressed','true')
         panel.locator('.objectStrip button').first.click()
         field('room.width').wait_for()
+        check_controls(field('room.width').locator('..'))
         if height > 520:
             row('room.width','room.depth','room.height')
         fits()

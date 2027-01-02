@@ -4,6 +4,7 @@ import io
 import json
 import os
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -34,7 +35,7 @@ def check(browser, width):
 
     def fits(name):
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
-        assert editor.evaluate('e=>Array.from(e.querySelectorAll("button:not(.km-spin button),.km-spin,input,select")).every(b=>!b.offsetHeight||b.offsetHeight>=44)')
+        check_controls(editor, allow_hidden=True)
         if os.getenv('KM_SHOTS'):
             editor.screenshot(path=os.environ['KM_SHOTS']+'/air-'+name+'-'+str(width)+'.png')
 

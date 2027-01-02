@@ -1,6 +1,7 @@
 """Real inline edits on the built calculators and study, with no network."""
 import os
 from playwright.sync_api import sync_playwright, expect
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve, BUILD
 
 
@@ -24,7 +25,8 @@ def check(browser, width):
         spin = row.locator('.km-spin')
         assert spin.evaluate('''s => {
           const [up,down] = [...s.children].map(b=>b.getBoundingClientRect())
-          return s.offsetHeight>=44 && up.height>=21 && down.height>=21 &&
+          return s.offsetHeight>=40 && up.height>=19 && down.height>=19 &&
+            Math.abs(up.height-down.height)<1 &&
             Math.abs(up.bottom-down.top)<1 && up.width>=23 && up.x===down.x
         }''')
         spin.locator('button').nth(direction).tap()
@@ -37,7 +39,7 @@ def check(browser, width):
     expect(length).to_have_value('5')
     initial = link.get_attribute('href')
     assert not any('/adjust-' in u for u in loads)
-    assert 44<=length.bounding_box()['height']<=46
+    check_controls(wrap(length), baseline=44 if width<=440 else 46)
     step(length)
     expect(length).to_have_value('6')
     assert sum('/adjust-' in u for u in loads)==1
@@ -92,6 +94,7 @@ def check(browser, width):
     group.get_by_role('button',name='Length',exact=True).click()
     field = page.locator('.controls input[id$="-straightLength"]')
     expect(field).to_have_value('5.501')
+    check_controls(wrap(field))
     caret(field,5)
     step(field,1)
     expect(field).to_have_value('5.500')
@@ -130,6 +133,9 @@ def offline_panel(browser, mode):
     expect(width).to_have_value('900')
     row = width.locator('..')
     assert row.bounding_box()['width'] == 126
+    assert abs(row.bounding_box()['height']-39.6) < .1
+    assert width.evaluate("el=>getComputedStyle(el).textAlign==='right' && getComputedStyle(el).borderTopLeftRadius==='8px'")
+    assert row.locator('.km-unit').evaluate("el=>getComputedStyle(el).borderTopRightRadius==='8px'")
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     width.fill('99')
     width.press('Enter')

@@ -3,6 +3,7 @@ import json
 import os
 import re
 from playwright.sync_api import expect, sync_playwright
+from field_layout import check_controls
 from workspace_panel import ORIGIN, serve
 
 
@@ -28,7 +29,7 @@ def check(browser, width):
 
     def fits():
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
-        assert editor.evaluate('e=>Array.from(e.querySelectorAll("button:not(.km-spin button),.km-spin,input,select")).every(b=>b.offsetHeight>=44)')
+        check_controls(editor)
 
     def goto(site):
         page.goto(ORIGIN+'/?app=kerfmesh.duct&site='+site)

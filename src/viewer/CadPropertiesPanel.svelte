@@ -265,7 +265,7 @@
   @media(max-width: 460px) {
     .buttons button { font-size: 12px; padding-inline: 7px; }
   }
-  .mass input { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+  .mass input { --km-input-height:calc(1lh + 18px); background: var(--bg); color: var(--fg); border: 1px solid var(--line);
     padding: 8px; border-radius: 7px; width: 100%; max-width: none; font-size: 16px; margin-top: 5px; }
   .buttons { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 10px; }
   p[role=alert] { color: var(--fg); font-weight: bold; }

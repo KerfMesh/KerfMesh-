@@ -198,7 +198,7 @@
  input{max-width:100px;box-sizing:border-box}
  .parameter :global(.km-value){flex:0 0 146px}
  .parameter label{min-width:0;overflow-wrap:anywhere}
- .parameter input[role=spinbutton]{max-width:none;min-height:44px;font-size:16px}small,p{color:#555d66}
+ .parameter input[role=spinbutton]{max-width:none;font-size:16px}small,p{color:#555d66}
  p{line-height:1.5;margin:5px 0}
  .notice{background:#fff0d7;color:#723e0b;padding:10px;margin:0}
  .sheet{overflow:auto;max-height:340px}
