@@ -33,7 +33,10 @@
  }
  let editing=$state(untrack(()=>new URLSearchParams(location.search).get('site')==='blower'&&doc.values.blower!=='Off'))
  let panel=$state(untrack(()=>doc.values.station!=='Run'?'Hood':doc.values.legCount?'Elbow':'Pipe'))
- let view=$state(untrack(()=>doc.values.station==='Run'?'Plan':'3D'))
+ let view=$state(untrack(()=>{
+  if(fresh&&new URLSearchParams(location.search).get('feature')==='duct-preview')return '3D'
+  return doc.values.station==='Run'?'Plan':'3D'
+ }))
  let draft=$state.raw<Draft>()
  const viewIcons:Record<string,string>={
   Plan:'M3 3H21V21H3ZM3 12H10V3M13 21V14H17',

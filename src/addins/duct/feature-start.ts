@@ -1,3 +1,4 @@
+import {readPlan} from './chat-plan'
 import type {Changes} from '../../sdk/studio'
 import {designBasis,dutyDefaults} from './quick-air'
 import {studyAdapter} from '../../sdk/studies'
@@ -15,6 +16,13 @@ export function startDuctWorkspace(query:string,text?:string,hash=''){
  const data=launchDuct(query,text)
  const key=text===undefined?ductStart(new URLSearchParams(query)):undefined
  if(!key)return {data,initialSection:undefined}
+ if(key==='duct-preview'){
+  const plan=readPlan(hash)
+  if(plan){
+   studyAdapter(spec).apply(data,{changes:plan.doc.values})
+   return {data,initialSection:'Section'}
+  }
+ }
  const preset=tools.get(key)
  if(!preset)return {data,initialSection:undefined}
  const edit=readQuickEdit(key,hash)

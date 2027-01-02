@@ -4,3 +4,4 @@ examples/Drive.glb
 hosted/
 
 __pycache__/
+site/generated/

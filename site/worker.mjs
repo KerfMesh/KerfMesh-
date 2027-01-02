@@ -1,3 +1,4 @@
+import {ductMcp} from './mcp.mjs'
 import {recordAcquisition} from './acquisition.mjs'
 import {ductSync} from './duct-sync.mjs'
 import {agentRequest} from './agent.mjs'
@@ -48,6 +49,7 @@ const privacy=`<p>To measure how visitors reach our apps, we count public landin
  <p>Sign in to KerfMesh with Google. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Previous accounts from other providers remain separate. Only the site owner can use the hosting provider’s sign-in. Joining is optional and adds a registration date.</p>
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
+ <p>The ChatGPT duct preview processes dimensions and route choices as a temporary calculation. KerfMesh does not save these requests to its database or link them to your account. Preview and editor links contain the measurements. Anyone with a link can see them. Your chat remains subject to your ChatGPT settings.</p>
  <p>Local assistant commands stay on your device. History keeps up to 20 answers and applied edits for the open design in memory. Clear it in the assistant or reload. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Enabling Duct Planner sync stores that drawing, room geometry, private prices and quote revisions under your account on the server. A copy remains in this browser after sign-out for offline use. Use a private device and clear the local copy before sharing it. Clearing a device copy leaves the synced project in your account. Sign in to save a project. Guest editing is available without signing in.</p>
  <p><a href="/account">Manage sign-in</a></p>`
 function identity(request){
@@ -105,6 +107,7 @@ async function analytics(request,env){
 }
 export default {
  async fetch(request,env){
+  if(new URL(request.url).pathname==='/mcp')return ductMcp(request)
   const {pathname:path,origin}=new URL(request.url)
   const method=request.method,h=request.headers
   const read=method==='GET'

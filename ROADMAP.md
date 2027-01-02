@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] P0 · E13 / E22 · [Preview a measured duct route from ChatGPT](site/README.md#chatgpt-duct-planner-preview) and open a fresh editable 3D drawing.
+- [ ] Verify the connected widget on physical phones, validate additional field examples and prepare a separate public directory review.
+
 - [x] P0 · E13 and E16 · Add guest kitchen exhaust airflow and blower selection with [validated planner handoff](tests/duct-quick.test.ts).
 - [x] P0 · E1 and E16 · Measure [search landings and first successful app opens](site/README.md#owner-analytics) across the 20 public pages. Review referral coverage as real traffic accumulates.
 

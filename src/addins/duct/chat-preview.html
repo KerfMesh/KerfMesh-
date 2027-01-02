@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>3D duct preview | KerfMesh</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;font:16px/1.4 system-ui,sans-serif;--ink:#17191c;--muted:#555f6a;--paper:white;--line:#d9dee3;--accent:#2365c9;--sky:#eff2f5;--dot:#cbd2db}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f4f6;--muted:#bac1ca;--paper:#1b1e22;--line:#3c434c;--accent:#7cb5ff;--sky:#252b32;--dot:#38414a}}
+body{margin:0;color:var(--ink);background:var(--paper)}
+body.standalone{display:grid;place-items:center;min-height:100dvh;padding:clamp(8px,3vw,42px);background:var(--sky)}
+.standalone main{border-radius:22px;border:1px solid var(--line);box-shadow:0 18px 50px #10203710;overflow:hidden}
+main{background:var(--paper);width:100%;max-width:900px;margin:auto}
+header,footer,.controls,.name,.metrics,.switch{display:flex;align-items:center;gap:10px}
+header,footer{padding:14px 16px;justify-content:space-between;flex-wrap:wrap}
+.name{gap:7px;font-weight:680;letter-spacing:-.04em}
+.name svg{width:24px}
+h1{font-size:1rem;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin:0}
+#status{font-size:.9rem;color:var(--muted);padding:0 16px 14px;margin:0}
+.scene{position:relative;background:radial-gradient(var(--dot) .75px,transparent 1px) 0 0/18px 18px,var(--sky);overflow:hidden}
+canvas{display:block;width:100%;height:clamp(260px,56vw,410px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline-offset:-3px}
+.controls{position:absolute;left:12px;right:12px;top:12px;justify-content:space-between;pointer-events:none}
+.switch{pointer-events:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 5px #00000007;padding:3px;gap:0}
+button,a{font:inherit;font-weight:580;border:0;cursor:pointer;border-radius:9px;background:transparent;color:inherit;text-align:center;touch-action:manipulation}
+button{font-size:.9rem;min-height:38px;min-width:38px;padding:0 10px}
+button[aria-pressed=true],a{background:var(--ink);color:var(--paper)}
+button:hover:not([aria-pressed=true]){background:var(--sky)}
+button svg{display:block;width:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a{display:block;text-decoration:none;padding:12px 17px;font-size:.95rem;flex:0 1 auto}
+a:hover{opacity:.86}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#hint{position:absolute;bottom:9px;left:0;right:0;text-align:center;margin:0;color:var(--muted);font-size:.82rem;pointer-events:none}
+.metrics{margin:0;gap:18px;flex-wrap:wrap;justify-content:space-between}
+dt{font-size:.82rem;color:var(--muted)}
+dd{margin:1px 0 0;font-size:1.04rem;font-weight:640;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+details{padding:12px 16px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted)}
+summary{cursor:pointer}
+details p{margin:8px 0 0}
+@media(max-width:610px){a,.metrics{width:100%}footer{gap:14px}.metrics{gap:8px}dd{font-size:1rem}}
+@media(max-width:380px){header,footer,details{padding:11px 12px}h1{font-size:.9rem}.controls{left:8px;right:8px}button{padding:0 8px}dd{font-size:.92rem}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="name"><svg aria-hidden="true" viewBox="0 0 36 32"><path fill="currentColor" d="M0 2h7v28H0zM10 14 22 2h11L19 16l14 14H22L10 18z"/><path fill="var(--accent)" d="M22 16 35 3v10l-8 8z"/></svg>KerfMesh</span><h1 id="heading">Duct Planner</h1></header>
+<p id="status" role="status">Loading duct layout…</p>
+<section id="result" hidden>
+<div class="scene">
+<canvas tabindex="0" aria-label="3D duct layout. Use arrow keys to rotate, plus or minus to zoom and Home to reset."></canvas>
+<div class="controls">
+<div class="switch"><button id="orbit" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Top</button></div>
+<div class="switch">
+<button id="out" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M3 10h14"/></svg></button>
+<button id="in" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg></button>
+<button id="reset" aria-label="Reset view"><svg viewBox="0 0 20 20"><path d="M3 8a7 7 0 1 1 .5 6M3 3v5h5"/></svg></button>
+</div></div>
+<p id="hint">Drag to rotate · Pinch to zoom</p>
+</div>
+<footer>
+<dl class="metrics">
+<div><dt id="measure">Centreline</dt><dd id="length"></dd></div>
+<div><dt id="other">Bends</dt><dd id="count"></dd></div>
+<div><dt>Air speed</dt><dd id="speed"></dd></div>
+</dl>
+<a id="open" target="_blank" rel="noopener noreferrer">Open in KerfMesh</a>
+</footer>
+<details><summary id="summary">Route and assumptions</summary><p id="route"></p><p id="note"></p></details>
+</section>
+</main>
+<script>/*WIDGET*/</script>
+</body>
+</html>

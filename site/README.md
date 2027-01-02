@@ -74,3 +74,13 @@ The root entry loads the public [homepage](../src/platform-home/home.ts). The [r
 - The room, gears and hood are original rendered illustrations. The private rotor test model is excluded.
 - The [workspace directory](../src/platform-home/workspaces.ts) contains the three featured products and feature launch links. Apps → All apps retains access to other tools. App links with assistant=1 request the local panel after the target binds its document. They never apply commands or invoke providers automatically.
 - The three website palettes persist in this browser. Explicit palette selection also sets the existing light/dark preference for compatible workspace surfaces.
+
+## ChatGPT Duct Planner preview
+
+The Site hosts a stateless, read-only MCP tool at `POST /mcp`. Before publishing, preserve the project ID and DB binding and include `"capabilities": ["mcp"]` in the deployment checkout’s `.openai/hosting.json`. Use the connection URL returned by the host for the private plugin. The Site manages access. This does not register a public directory listing.
+
+1. Run `npm run build` in the source repository. Copy the new hosted output and server files including the generated `site/generated/duct-plugin.js` to the deployment checkout. Preserve the host-specific domain redirects and existing migration history.
+2. Run `node site/build.mjs` followed by `node site/check-mcp.mjs` in the deployment checkout. The latter exercises the actual Worker without database or account access. Source checks use `node --import tsx --test tests/duct-mcp.test.mjs`.
+3. In a connected ChatGPT conversation, request “Preview a 600 × 400 mm duct, 8 m right, 4 m front, 3 m left at 3,600 m³/h. Add a rooftop blower at a roof elevation of 4 m.” Verify the preview gives 15 m indoors, 18.1 m including the connection and 4.17 m/s. Choose **Open in KerfMesh** and verify the four bends in the editable 3D site drawing. A host without inline widgets can use the returned preview or planner links.
+
+`preview_duct_route` accepts a bounded list of spans and numeric dimensions. It does not accept project files, free text, callback URLs or IDs. The tool receives no database or service bindings. It performs no outbound calls. The widget is self-contained and renders only on demand. The draft travels in the URL fragment, which is visible to anyone with the link. The host can retain conversation and tool data. Keep confidential layouts out of shared conversations and links. Adjust the example room, equipment and pricing before relying on the editor’s estimates.

@@ -1,4 +1,12 @@
-# Duct Planner 0.25.0
+# Duct Planner 0.26.0
+
+## ChatGPT route preview
+
+The [read-only integration](../../../site/README.md#chatgpt-duct-planner-preview) shares the site drawing checks and renderer. Supply one to twelve indoor spans from the blower side. Use absolute directions and metre lengths to the nearest millimetre. Begin horizontally. A roof elevation requests a separate connection through the roof. Total length includes it. Speed uses volumetric flow divided by the nominal section area.
+
+Use a diameter or both rectangular dimensions in millimetres. Defaults are 400 × 250 mm and 750 m³/h. The run is centred in a clear room, 150 mm below the ceiling at its highest horizontal segment. Missing room dimensions are estimated. The example is preliminary. Check obstructions, opening, fan duty and attachment requirements separately.
+
+The widget accepts only validated input from its parent. It rebuilds the editor link, never following a supplied URL. Rotation, top view, reset and zoom change the camera only. A versioned fragment carries inputs without project, account or price data. Existing files, site links and offline copies take precedence. No automatic save. The standalone renderer has a 96 KiB gzip budget and ships separately from the normal workspace.
 
 ## Guest calculators
 

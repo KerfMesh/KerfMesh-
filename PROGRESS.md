@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Duct Planner 0.26.0 · P0 ChatGPT preview · 2 January 2027
+
+- Added the read-only [MCP endpoint](site/mcp.mjs) and a self-contained 3D widget. Both the editor and preview use the add-in’s site drawing, mesh and gesture code. Opening a link creates a fresh study with checked fields. Saving and sync still require the existing account checks.
+- [Focused tests](tests/duct-mcp.test.mjs) cover protocol discovery, malformed and oversized messages, route rejection, round and rectangular layouts, mesh parity, saved-file precedence and a 15 m rooftop example. [Packaged Worker check](site/check-mcp.mjs) exercises the compiled tool and resource.
+- Browser checks used a local MCP Apps host at 350 and 694 pixels. Real ChatGPT client coverage, physical phone checks, public directory approval and independent engineering validation remain separate.
+
 ### Duct Planner 0.25.0 and search conversion · 2 January 2027
 
 - Two new [public tools](src/addins/duct/SPEC.md#guest-calculators) calculate kitchen exhaust demand and compare three published fan curves. The eight interactive pages share one 9,964-byte gzip module. Both new guides link to Duct Planner and appear in the 20-page sitemap.
