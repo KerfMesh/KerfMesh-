@@ -13,6 +13,7 @@ header{position:relative;z-index:3;border-bottom:1px solid var(--stroke);backgro
 .bar,.menus,nav,.actions,.heading,.tools,footer,.logo,h3{display:flex;align-items:center}
 .bar{height:78px;justify-content:space-between}
 .logo{font-size:24px;letter-spacing:-1.1px;font-weight:700;gap:10px;color:var(--fg)}
+:root[data-scheme="1"] .logo{--km-braces:#007e81;--km-pins:#576a80}
 nav{gap:clamp(22px,3vw,46px);margin-left:4%}
 nav>*{font-size:15px;font-weight:500}
 nav svg,.examples svg:first-child,.tools a,h3 svg:first-child{color:var(--blue)}

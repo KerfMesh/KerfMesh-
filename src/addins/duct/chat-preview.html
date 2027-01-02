@@ -17,7 +17,8 @@ main{background:var(--paper);width:100%;max-width:900px;margin:auto}
 header,footer,.controls,.name,.metrics,.switch{display:flex;align-items:center;gap:10px}
 header,footer{padding:14px 16px;justify-content:space-between;flex-wrap:wrap}
 .name{gap:7px;font-weight:680;letter-spacing:-.04em}
-.name svg{width:24px}
+.name svg{width:24px;--km-braces:#007e81;--km-pins:#576a80}
+@media(prefers-color-scheme:dark){.name svg{--km-braces:#09ede5;--km-pins:#c7d4e2}}
 h1{font-size:1rem;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin:0}
 #status{font-size:.9rem;color:var(--muted);padding:0 16px 14px;margin:0}
 .scene{position:relative;background:radial-gradient(var(--dot) .75px,transparent 1px) 0 0/18px 18px,var(--sky);overflow:hidden;padding-top:56px}
@@ -50,7 +51,14 @@ details p{margin:8px 0 0}
 </head>
 <body>
 <main>
-<header><span class="name"><svg aria-hidden="true" viewBox="0 0 36 32"><path fill="currentColor" d="M0 2h7v28H0zM10 14 22 2h11L19 16l14 14H22L10 18z"/><path fill="var(--accent)" d="M22 16 35 3v10l-8 8z"/></svg>KerfMesh</span><h1 id="heading">Duct Planner</h1></header>
+<header><span class="name"><svg viewBox="1 5 30 22" aria-hidden="true">
+<g fill="var(--km-braces,#09ede5)"><path d="M10 6.1H8Q4.125 6.1 4.125 10V13Q4.125 14 2.17 16Q4.125 18 4.125 19V22Q4.125 25.9 8 25.9H10V23.9H8Q6.375 23.9 6.375 22V18.8Q6.375 17.2 4.85 16Q6.375 14.8 6.375 13.2V10Q6.375 8.1 8 8.1H10Z"/>
+<path transform="translate(32 0) scale(-1 1)" d="M10 6.1H8Q4.125 6.1 4.125 10V13Q4.125 14 2.17 16Q4.125 18 4.125 19V22Q4.125 25.9 8 25.9H10V23.9H8Q6.375 23.9 6.375 22V18.8Q6.375 17.2 4.85 16Q6.375 14.8 6.375 13.2V10Q6.375 8.1 8 8.1H10Z"/></g>
+<path fill="var(--km-pins,#c7d4e2)" d="M11 6h2v20h-2zm4 0h2v20h-2zm4 0h2v20h-2z"/>
+<rect x="8" y="8.5" width="16" height="15" rx="2" fill="#a5b5c8"/>
+<path fill="#dae5f3" d="M8 13v-2.5q0-2 2-2h12q1 0 1.6.8H10q-1.2 0-1.2 1.2z"/>
+<path fill="#041124" transform="translate(9 13) scale(.325 .35) translate(-43.4 -54.4)" d="M43.4 54.4H47.8V61L52.8 54.4H58L51.9 62.2 58.2 71.5H52.8L48.8 65.6 47.8 66.9V71.5H43.4Z M58.5 59.5 C58.8 56.1 61.2 54.1 64.7 54.1C68.6 54.1 70.7 56 70.7 58.9Q70.7 61.6 68.2 62.6Q71.1 63.5 71.1 66.5C71.1 69.9 68.3 71.8 64.6 71.8C60.6 71.8 58.2 69.8 58.1 66.2H62.2Q62.5 68.2 64.6 68.2Q66.8 68.2 66.8 66.4Q66.8 64.55 64.1 64.55H62.6V61.15H64.2Q66.5 61.15 66.5 59.4Q66.5 57.7 64.6 57.7Q62.9 57.7 62.5 59.5Z M72.6 54.4H78.5C83.4 54.4 86.1 57.6 86.1 63C86.1 68.2 83.4 71.5 78.5 71.5H72.6Z M76.9 58.2V67.7H78.2C80.6 67.7 81.7 66.4 81.7 63C81.7 59.6 80.6 58.2 78.2 58.2Z"/>
+</svg>KerfMesh</span><h1 id="heading">Duct Planner</h1></header>
 <p id="status" role="status">Loading duct layout…</p>
 <section id="result" hidden>
 <div class="scene">

@@ -2,6 +2,11 @@
 
 ## Main branch
 
+### K3D icon · 2 January 2027
+
+- Adapted the owner's turquoise braces and six-pin chip into the [engraved K3D artwork](brand/KerfMesh-K3D.png). The [plugin logo](plugins/kerfmesh-duct-planner/assets/logo.svg) and mobile touch icon retain the engraving. The [favicon](public/favicon.svg) and inline marks use higher contrast at small sizes. The homepage, account pages and isolated duct preview require no new script or remote asset.
+- Passed 31 focused tests covering [icon consistency](tests/brand.test.mjs), account pages, analytics and the duct integration. Checked the homepage in Chromium at five widths from 320 to 1440 pixels in all three themes, the account template and the packaged 360 px preview in light and dark. The preview was 55,726 bytes gzip against 96 KiB. Verified the plugin ZIP locally.
+
 ### Wheel-driven pen and rotor breakaway · 2 January 2027
 
 - The [stitching pen](https://kerfmesh.com/?demo=stitching-pen&study=physics) now opens the connected drive. Original keyframe playback is separate under `&study=clip`. The [shared solver](src/sdk/SPEC.md#wheel-drive-and-constraints) checks drive paths, reflects inertia and loads, and stops at declared contacts. Wheel torque is the only drive input.
