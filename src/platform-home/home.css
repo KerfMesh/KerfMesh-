@@ -134,3 +134,13 @@ nav{gap:clamp(15px,2.1vw,34px);margin:0}
  .inside{grid-template-columns:1fr;gap:16px;padding-bottom:34px}
  .technical .modes,.technical .explain,.technical .primary{order:1}
 }
+
+.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin-top:18px;text-align:left}
+.directory details{border-top:1px solid var(--stroke)}
+.directory summary,.directory a{display:flex;min-height:46px;padding:8px 12px;justify-content:space-between;font-size:16px}
+.directory summary svg{color:var(--blue)}
+.directory details[open] svg{transform:rotate(180deg)}
+.directory a{font-size:15px;color:var(--blue);font-weight:500}
+.directory a:hover{text-decoration:underline}
+@media(max-width:720px){.directory{grid-template-columns:1fr}}
+.intro p a{display:inline;font:inherit;letter-spacing:inherit;text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:.2em}

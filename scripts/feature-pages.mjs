@@ -1,3 +1,4 @@
+import {breadcrumb,preview} from './guide-meta.mjs'
 import {guides,guidePaths} from './engine-guides.mjs'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {diagram} from './feature-art.mjs'
@@ -153,6 +154,31 @@ const duct=[
 ]
 
 const catalog={interior,duct}
+const images={interior:['room','A furnished living room with a sofa and armchair'],duct:['duct','An exhaust hood connected to a duct with blue flanges']}
+// Give each example one concrete next task even with JavaScript disabled.
+const next={
+ 'room-3d':['2d-floor-plan-creator','Check the door swing on a 2D floor plan'],
+ 'plan-2d':['free-3d-room-planner','Check the same dimensions in a 3D room'],
+ budget:['wardrobe-design-software','Try a different wardrobe size before pricing storage'],
+ place:['3d-engine','See how KerfMesh displays a 3D model'],
+ wardrobe:['virtual-furniture-placement','Try furniture placement against the opposite wall'],
+ kitchen:['kitchen-exhaust-airflow-calculator','Check airflow for a specified kitchen hood'],
+ exhaust:['duct-sizing-calculator','Try the round duct sizing calculator'],
+ blower:['kitchen-exhaust-airflow-calculator','Calculate airflow from a hood length and specified rate'],
+ area:['duct-fabrication','See how seams and folds change a flat pattern'],
+ sizing:['blower-selection-calculator','Compare blower curves once you know the pressure loss'],
+ hood:['kitchen-exhaust-airflow-calculator','Use the hood length to calculate exhaust airflow'],
+ 'sheet-cost':['duct-fabrication','Compare full-sheet layouts and offcuts'],
+ estimate:['duct-fabrication','See how one fewer sheet changes the quote']
+}
+function relatedExample(key){
+ const [slug,label]=next[key]
+ return `<a class="follow" href="/${slug}/">${escapeText(label)}&nbsp;→</a>`
+}
+function plannerPreview(base,app){
+ const [asset,alt]=images[app]
+ return preview(base+'showcase/'+asset+'.webp',alt)
+}
 const links=(app,skip)=>`<section class="related" id="tools" aria-label="More tools">
 <small>${apps[app].name}</small>
 <h2>${skip?'Related tools':'Choose a tool'}</h2>
@@ -169,10 +195,10 @@ function render(app,p){
  const url=base+p.slug+'/'
  const target='?app=kerfmesh.'+app+'&feature='+p.key
  const title=p.title+' | KerfMesh'
- const schema={'@context':'https://schema.org','@type':'WebPage',name:p.title,url,description:p.description,
+ const schema={'@context':'https://schema.org','@type':'WebPage',name:p.title,url,description:p.description,image:base+'showcase/'+images[app][0]+'.webp',
   isPartOf:{'@type':'WebSite',name:'KerfMesh',url:base},
   about:{'@type':'WebApplication',name:'KerfMesh '+name,applicationCategory:'DesignApplication',operatingSystem:'Web',url:base+target,featureList:[p.title]},
-  breadcrumb:{'@type':'BreadcrumbList',itemListElement:[['KerfMesh',base],[name,base+path+'/'],[p.title,url]].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}}
+  breadcrumb:breadcrumb([['KerfMesh',base],[name,base+path+'/'],[p.title,url]])}
  return `<!doctype html>
 <html lang="en">
 <head>
@@ -183,9 +209,8 @@ function render(app,p){
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${escapeText(title)}">
 <meta property="og:description" content="${escapeText(p.description)}">
-<meta property="og:type" content="website">
+${plannerPreview(base,app)}
 <meta property="og:url" content="${url}">
-<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/planner-guide.css">${app==='duct'?'\n'+calculator:''}
 <script type="application/ld+json">
 ${JSON.stringify(schema,null,2).replaceAll('<','\\u003c')}
@@ -210,7 +235,9 @@ ${diagram(p.key,escapeText(p.caption))}
 <div><small>Getting started</small><h2>${escapeText(p.question)}</h2>
 <ol>${p.steps.map(s=>'<li>'+escapeText(s)+'</li>').join('\n')}</ol></div>
 <aside><small>Worked example</small><h2>${escapeText(p.heading)}</h2>
-<p>${escapeText(p.example)}</p><p>${escapeText(p.note)}</p>${p.key==='blower'?'<a href="https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf">S&amp;P STXD catalogue · March 2022, pp. 11–12 (PDF)</a>':''}</aside>
+<p>${escapeText(p.example)}</p><p>${escapeText(p.note)}</p>
+${relatedExample(p.key)}
+${p.key==='blower'?'<a href="https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf">S&amp;P STXD catalogue · March 2022, pp. 11–12 (PDF)</a>':''}</aside>
 </article>
 <p>${escapeText(p.tip)}</p>
 <a class="again" href="/${escapeText(target)}">Open this example in ${name} →</a>
@@ -237,7 +264,15 @@ for(const [app,list] of Object.entries(catalog)){
  const current=readFileSync('public/'+hub,'utf8')
  const html=current.replace(/<section class="related" id="tools"[\s\S]*?<\/section>\n/,'')
  if(!html.includes('</main>'))throw Error('Missing guide main element')
- emit(hub,html.replace('</main>',links(app)+'\n</main>'))
+ const intro=html.replace(/<!-- preview -->[\s\S]*?<!-- end preview -->/,
+  '<!-- preview -->\n'+plannerPreview(base,app)+'\n<!-- end preview -->')
+  .replace(/(<script type="application\/ld\+json">)([^<]+)/,(_,tag,raw)=>{
+   const data=JSON.parse(raw)
+   data.image=base+'showcase/'+images[app][0]+'.webp'
+   data.breadcrumb=breadcrumb([['KerfMesh',base],[apps[app].name,base+apps[app].path+'/']])
+   return tag+'\n'+JSON.stringify(data,null,2)+'\n'
+  })
+ emit(hub,intro.replace('</main>',links(app)+'\n</main>'))
  for(const p of list){
   paths.push(p.slug+'/')
   emit(p.slug+'/index.html',render(app,p))

@@ -34,3 +34,5 @@ aside p:last-child{margin-bottom:0}
 .tool-grid a:hover,.tool-grid a:focus-visible{border-color:var(--accent);background:#e6f1ec}
 a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 @media(max-width:440px){.hero h1{font-size:clamp(1.9rem,9vw,2.3rem)}header nav{width:100%}.cta{width:100%;justify-content:space-between}figure{padding:3%}.hero>*{min-width:0}}
+.follow{display:flex;align-items:center;min-height:44px;padding:.5rem 0;font-weight:600;color:var(--accent);line-height:1.45}
+aside a{overflow-wrap:anywhere}

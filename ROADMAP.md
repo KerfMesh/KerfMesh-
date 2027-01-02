@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] P0 · E16 · Link all public guides and calculators directly from the homepage. Check canonical links, contextual links, breadcrumbs and sharing images in [discovery tests](tests/public-links.test.ts).
+- [ ] Recheck URL Inspection after Google processes the updated sitemap. Track coverage separately from [search-to-app conversion](site/README.md#owner-analytics).
+
 - [x] P0 · E13 / E22 · [Preview a measured duct route from ChatGPT](site/README.md#chatgpt-duct-planner-preview) and open a fresh editable 3D drawing.
 - [ ] Verify the connected widget on physical phones, validate additional field examples and prepare a separate public directory review.
 

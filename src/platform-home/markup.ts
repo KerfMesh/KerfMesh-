@@ -17,7 +17,7 @@ export const homepage=`
  <div class="intro">
   <div class="overline"><i></i> KerfMesh · Browser-based CAD</div>
   <h1>Design in 3D.<br><span>See it move.</span></h1>
-  <p>Inspect STEP files, test assembly motion and turn room measurements into 3D layouts and ductwork estimates. All in your browser.</p>
+  <p><a href="/step-file-viewer/">Inspect STEP files</a>, <a href="/assembly-motion/">test assembly motion</a> and turn room measurements into 3D layouts and ductwork estimates. All in your browser.</p>
   <div class="actions"><a class="primary" href="#workspaces">Explore workspaces ${icon('arrow',19)}</a>
    <a class="secondary" href="${workspaces[0].url}">${icon('play',18)}Try the rotor</a></div>
  </div>

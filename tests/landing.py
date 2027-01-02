@@ -1,5 +1,6 @@
 """Validate built pages using the local asset fixture."""
 import os
+from xml.etree import ElementTree
 from playwright.sync_api import sync_playwright,expect
 from workspace_panel import serve,ORIGIN,BUILD
 
@@ -23,12 +24,26 @@ def check(browser,width):
         expect(page.locator('.flange')).to_have_attribute('data-mode',mode)
         if mode=='mesh' and os.getenv('KM_SHOTS'):
             page.locator('#engine').screenshot(path=os.environ['KM_SHOTS']+'/engine'+str(width)+'.png')
+    guide=page.locator('#guides')
+    for slug in ('kitchen-exhaust-airflow-calculator','blower-selection-calculator'):
+        expect(guide.locator('a[href="/'+slug+'/"]')).to_be_visible()
+    for group in guide.locator('details').all():
+        group.locator('summary').tap()
+        expect(group.locator('a').first).to_be_visible()
+        assert group.locator('a,summary').evaluate_all('items=>items.every(item=>item.getBoundingClientRect().height>=44)')
+        fits()
+        group.locator('summary').tap()
+    if os.getenv('KM_SHOTS'):
+        guide.screenshot(path=os.environ['KM_SHOTS']+'/directory'+str(width)+'.png')
     page.get_by_role('button',name='View all features').click()
     expect(page.locator('dialog')).to_be_visible()
     page.get_by_role('button',name='Close features').click()
     assert not any('/studio-' in u or u.endswith('.wasm') for u in loads)
-    for path in ['3d-engine','step-file-viewer','assembly-motion','duct-fabrication']:
-        page.goto(ORIGIN+'/'+path+'/index.html')
+    paths=[node.text.removeprefix('https://kerfmesh.com/') for node in
+           ElementTree.parse(BUILD/'sitemap.xml').iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+    for path in filter(None,paths):
+        page.goto(ORIGIN+'/'+path+'index.html')
+        expect(page.locator('link[rel="canonical"]')).to_have_attribute('href','https://kerfmesh.com/'+path)
         fits()
         expect(page.locator('h1')).to_be_visible()
     page.goto(ORIGIN+'/?app=kerfmesh.duct&site=start')
@@ -48,6 +63,8 @@ if __name__=='__main__':
         static.goto(ORIGIN+'/')
         expect(static.locator('h1')).to_be_visible()
         expect(static.locator('a[href="/3d-engine/"]').first).to_be_visible()
+        static.get_by_text('More ductwork tools',exact=True).click()
+        expect(static.locator('#guides a[href="/duct-sizing-calculator/"]')).to_be_visible()
         static.close()
         for width in (390,320,768,1040,1440):
             check(browser,width)

@@ -8,9 +8,14 @@
 <link rel="canonical" href="https://kerfmesh.com/blower-selection-calculator/">
 <meta property="og:title" content="Blower Selection Calculator | KerfMesh">
 <meta property="og:description" content="Compare airflow and static pressure against three S&amp;P fan curves. Check the closest match and estimated operating point before planning a duct route.">
+<link rel="icon" href="/favicon.svg">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="KerfMesh">
+<meta property="og:image" content="https://kerfmesh.com/showcase/duct.webp">
+<meta property="og:image:alt" content="An exhaust hood connected to a duct with blue flanges">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kerfmesh.com/showcase/duct.webp">
 <meta property="og:url" content="https://kerfmesh.com/blower-selection-calculator/">
-<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/planner-guide.css">
 <link rel="stylesheet" href="/duct-quick.css">
 <script type="module" src="/src/addins/duct/calculator-page.ts"></script>
@@ -21,6 +26,7 @@
   "name": "Blower Selection Calculator",
   "url": "https://kerfmesh.com/blower-selection-calculator/",
   "description": "Compare airflow and static pressure against three S&P fan curves. Check the closest match and estimated operating point before planning a duct route.",
+  "image": "https://kerfmesh.com/showcase/duct.webp",
   "isPartOf": {
     "@type": "WebSite",
     "name": "KerfMesh",
@@ -87,7 +93,9 @@
 <li>Check air density. The calculator compares airflow at that pressure and checks motor capacity at the estimated operating point.</li>
 <li>Continue in Duct Planner with the same airflow and density. The design pressure is shown for reference while the planner calculates losses for your route.</li></ol></div>
 <aside><small>Worked example</small><h2>Check the operating point</h2>
-<p>For 1,800 m³/h at 100 Pa and 1.2 kg/m³, the STXD 10 at 1,600 rpm delivers about 1,880 m³/h at 100 Pa. With resistance proportional to flow squared, the curves intersect near 1,854 m³/h at 106 Pa.</p><p>The closest match has the least surplus flow at the requested pressure. No match means none of the three curves qualifies within its published range.</p><a href="https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf">S&amp;P STXD catalogue · March 2022, pp. 11–12 (PDF)</a></aside>
+<p>For 1,800 m³/h at 100 Pa and 1.2 kg/m³, the STXD 10 at 1,600 rpm delivers about 1,880 m³/h at 100 Pa. With resistance proportional to flow squared, the curves intersect near 1,854 m³/h at 106 Pa.</p><p>The closest match has the least surplus flow at the requested pressure. No match means none of the three curves qualifies within its published range.</p>
+<a class="follow" href="/kitchen-exhaust-airflow-calculator/">Calculate airflow from a hood length and specified rate&nbsp;→</a>
+<a href="https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf">S&amp;P STXD catalogue · March 2022, pp. 11–12 (PDF)</a></aside>
 </article>
 <p>For preliminary comparison only. Confirm current performance, electrical supply and suitability for grease or heat with the supplier before specifying a fan.</p>
 <a class="again" href="/?app=kerfmesh.duct&amp;feature=blower">Open this example in Duct Planner →</a>

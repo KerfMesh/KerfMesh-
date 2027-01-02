@@ -8,9 +8,14 @@
 <link rel="canonical" href="https://kerfmesh.com/duct-sizing-calculator/">
 <meta property="og:title" content="Duct Sizing Calculator | KerfMesh">
 <meta property="og:description" content="Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.">
+<link rel="icon" href="/favicon.svg">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="KerfMesh">
+<meta property="og:image" content="https://kerfmesh.com/showcase/duct.webp">
+<meta property="og:image:alt" content="An exhaust hood connected to a duct with blue flanges">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kerfmesh.com/showcase/duct.webp">
 <meta property="og:url" content="https://kerfmesh.com/duct-sizing-calculator/">
-<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/planner-guide.css">
 <link rel="stylesheet" href="/duct-quick.css">
 <script type="module" src="/src/addins/duct/calculator-page.ts"></script>
@@ -21,6 +26,7 @@
   "name": "Duct Sizing Calculator",
   "url": "https://kerfmesh.com/duct-sizing-calculator/",
   "description": "Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.",
+  "image": "https://kerfmesh.com/showcase/duct.webp",
   "isPartOf": {
     "@type": "WebSite",
     "name": "KerfMesh",
@@ -87,7 +93,9 @@
 <li>In Section, set a round duct diameter. Read the speed and pressure loss for the sample route.</li>
 <li>Under Airflow at demand, apply the suggested diameter to compare results. For rectangular duct, adjust width and height directly.</li></ol></div>
 <aside><small>Worked example</small><h2>Why is the initial speed high?</h2>
-<p>At 750 m³/h the flow is about 0.2083 m³/s. Divide this by the cross-sectional area of a 200 mm round duct to get 6.63 m/s. The example deliberately starts above its 5 m/s target.</p><p>The first listed round size meeting that target is 250 mm. Its area is about 0.0491 m², bringing the calculated speed to 4.24 m/s.</p></aside>
+<p>At 750 m³/h the flow is about 0.2083 m³/s. Divide this by the cross-sectional area of a 200 mm round duct to get 6.63 m/s. The example deliberately starts above its 5 m/s target.</p><p>The first listed round size meeting that target is 250 mm. Its area is about 0.0491 m², bringing the calculated speed to 4.24 m/s.</p>
+<a class="follow" href="/blower-selection-calculator/">Compare blower curves once you know the pressure loss&nbsp;→</a>
+</aside>
 </article>
 <p>These are illustrative inputs. The speed check alone cannot establish final duct size, fan capacity or code compliance.</p>
 <a class="again" href="/?app=kerfmesh.duct&amp;feature=sizing">Open this example in Duct Planner →</a>

@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Public guide navigation and search visibility · 2 January 2027
+
+- The homepage links to all 19 other canonical pages in its static main content. Two native disclosure controls group room and duct tools. Calculator and technical examples link to related tasks without launching an editor.
+- Guide previews use existing local images. All guides have canonical breadcrumb trails. Both site verification tags and the existing sitemap URLs are preserved.
+- [Discovery regressions](tests/public-links.test.ts) check all 20 pages. [Browser coverage](tests/landing.py) checks the directory with and without scripts, touch targets and page widths. Google indexing is an external check and can change independently of a build.
+
 ### Duct Planner 0.26.0 · P0 ChatGPT preview · 2 January 2027
 
 - Added the read-only [MCP endpoint](site/mcp.mjs) and a self-contained 3D widget. Both the editor and preview use the add-in’s site drawing, mesh and gesture code. Opening a link creates a fresh study with checked fields. Saving and sync still require the existing account checks.
