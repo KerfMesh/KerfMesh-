@@ -191,7 +191,8 @@ stop playback and dispose the preview. Resume inspection at the rest pose.
 No joint inference or physical simulation is involved.
 
 The hosted `?demo=stitching-pen` route uses the same cancellable import with
-one fixed local asset. Only the built-in demo starts in Detail with Loop on.
+one fixed local asset. It opens the Drive study. Append `&study=clip` to see
+the original animation in Detail with Loop on. The clip is labeled separately.
 Play automatically on visible pages unless reduced motion is requested.
 Run `python tests/stitching_pen.py` against a completed hosted build.
 
@@ -424,7 +425,11 @@ Hydraulics & forces shares the [v122 pressure cutoff](../sdk/SPEC.md#actuator-pr
 ## Stitch physics
 
 Open `?demo=stitching-pen&study=physics` or choose **Physics** from the example.
-Only that example loads the dedicated study. Switch between the cutaway,
+Only that example loads the dedicated study. Drive shows the spindle,
+linkages and live wheel torque. Lock wheel, disconnect either needle,
+reduce the available torque, block the A slide or remove the loop spreader
+in Test failures. Estimates lists the active links, load and angular position.
+Switch between the cutaway,
 cloth, underside, reel and entire pen. The seam view hides metal and trims
 the upstream supply to show the deposited path. Press once advances to the
 end of the current cycle. Run advances up to six cycles per batch. Stop at

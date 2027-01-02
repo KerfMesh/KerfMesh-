@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { yarnRoute } from '../lib/stitch/path'
+import { nominal } from '../lib/stitch/press'
 import type { Part } from './document'
 
 type Route=ReturnType<typeof yarnRoute>
@@ -62,14 +63,13 @@ function centerline(points:Vector3[]) {
   }
 }
 
-// Round the display between contact guides. The free bend scale sqrt(B/T)
-// uses an illustrative bending rigidity B of 1.5e-8 N m². Close to the eye,
-// jaw and tines the surface, rather than free bending, sets the turn radius.
+// Round the displayed spans using the solver's bending rigidity. Convert
+// sqrt(B/T) from metres to mm. Limit the turn close to the rigid guides.
 // This tessellation never changes the solver's conserved material lengths.
 function curve(raw:Vector3[],points:Vector3[]) {
   const u=new Vector3(),v=new Vector3()
-  return (n:number,tensionN:number)=>{
-    const bend=Math.min(.42,Math.sqrt(.015/Math.max(.001,tensionN)))
+  return (n:number,tensionN:number,bendNm2:number)=>{
+    const bend=Math.min(.42,Math.sqrt(1e6*bendNm2/Math.max(.001,tensionN)))
     let count=0
     points[count++].copy(raw[0])
     for(let i=1;i<n-1;i++) {
@@ -78,7 +78,7 @@ function curve(raw:Vector3[],points:Vector3[]) {
       v.subVectors(raw[i+1],q)
       const a=u.length(),b=v.length()
       const guide=q.y>.4 || q.y<-.2
-      const r=Math.min(.42*a,.42*b,guide ? .06 : bend)
+      const r=Math.min(.42*a,.42*b,bend,guide ? .06 : .42)
       if(r<.021 || u.dot(v)<-.986*a*b) {
         points[count++].copy(q)
         continue
@@ -150,8 +150,9 @@ export function makeStitchYarn() {
       }
     }
   }
-  function update(route:Route,slackMM:number,tensionN=.2) {
-    const n=smooth(trace(route,slackMM),tensionN), last=cursor
+  function update(route:Route,slackMM:number,tensionN=.2,bendNm2=nominal.bendNm2) {
+    if(!Number.isFinite(bendNm2) || bendNm2<0) throw Error('Invalid yarn bending rigidity')
+    const n=smooth(trace(route,slackMM),tensionN,bendNm2), last=cursor
     cursor=0
     if (n>1) sweep(n)
     if (cursor<last) positions.fill(0,cursor,last)

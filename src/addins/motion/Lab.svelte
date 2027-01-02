@@ -81,7 +81,7 @@
    if(next.impulse!==undefined)impulse=next.impulse
    if(next.stopped){
     stop()
-    error=next.impulse!==undefined?'Contact stopped the drive. Reverse torque or clear contact.':'End of the solved range. Reset or reverse the drive.'
+    error=next.stalled?'Shaft stalled. Check drive torque and bearing friction.':next.impulse!==undefined?'Contact stopped the drive. Reverse torque or clear contact.':'End of the solved range. Reset or reverse the drive.'
     break
    }
   }
@@ -196,7 +196,7 @@
      <button onclick={()=>scene?.home()}>Fit</button>
     </div>
     <div class="ml-foot">
-     <div class="ml-key"><span>● Driver</span><span>● Follower</span><span>● Rod</span><span>● Held</span></div>
+     <div class="ml-key">{#if report?.stalled}<strong>Held by bearing friction</strong>{:else}<span>● Driver</span><span>● Follower</span><span>● Rod</span><span>● Held</span>{/if}</div>
      <div class="ml-play">
       <button class="ml-primary" disabled={checking} onclick={play}>{playing?'Pause':'Run'}</button>
       <button aria-label="Reset position" onclick={()=>{seek();set({position:0})}}><Icon name="undo"/></button>
@@ -283,7 +283,7 @@
      <p>Moving mass <b>{number(study.volume*Number(config.density))} kg</b><br/>Applied {study.slide?'force':'torque'} <b>{number(report.applied)} {study.slide?'N':'N·m'}</b><br/>Gravity {study.slide?'force':'torque'} <b>{number(report.gravity)} {study.slide?'N':'N·m'}</b></p>
      {#if !study.slide}
       <p>Resisting torque <b>{number(report.loss)} N·m</b></p>
-      <small>Friction and quadratic drag are optional shaft loads. Leave both at zero if unknown.</small>
+      <small>Bearing friction holds the shaft at rest up to its torque limit. Friction and drag default to zero.</small>
      {/if}
      <h3>Motion checks</h3>
      <p>{study.cycle?'Full turn':'Limited travel'} · {study.values.length/study.cols} poses<br/>Peak closure error {study.residual<1e-6?'below 0.001 mm':number(study.residual*1000)+' mm'}</p>

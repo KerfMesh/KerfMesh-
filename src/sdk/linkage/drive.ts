@@ -1,3 +1,4 @@
+import {driveBalance,stepCoordinate} from '../../lib/physics/mechanism'
 import {Quaternion,Vector3 as V} from 'three'
 import type {Sweep} from './sweep'
 import type {XYZ} from '../contracts'
@@ -33,7 +34,7 @@ function forceWork(s:Sweep,q:number,l:Load){
  return v.dot(new V(...l.force))
 }
 function resistance(l:Load,w:number){
- return l.damping*w+(l.friction?l.friction*Math.tanh(w/.05):0)+(l.drag??0)*w*Math.abs(w)
+ return l.damping*w+(l.drag??0)*w*Math.abs(w)
 }
 function worldForce(s:Sweep,q:number,l:Load){
  const end=forceWork(s,q,l)
@@ -50,14 +51,17 @@ function terms(s:Sweep,x:MotionState,l:Load){
 /** During travel the worker table includes changing inertia, mixed velocities
  * and imposed acceleration. At rest use the full resolution shaft sweep. */
 export function response(s:Sweep,x:MotionState,l:Load){
+ return dynamics(s,x,l,x.speed)
+}
+function dynamics(s:Sweep,x:MotionState,l:Load,direction:number){
  const {mass,g,bias}=terms(s,x,l)
  const gravity=l.density*g,inertia=l.density*mass
  const applied=worldForce(s,x.q,l)+(s.slide?l.thrust:l.torque)
  const aero=l.blades&&s.geometry?bladeLoads(l.blades,x.speed,s.followers.length,
   i=>s.progress&&s.grid?.pitch?travelPitch(s,x.q,i):reading(s,x.q,8+i)):undefined
- const loss=resistance(l,x.speed)-(aero?.torque??0)
- const acceleration=(applied+gravity-loss-l.density*bias)/inertia
- return {acceleration,inertia,gravity,applied,loss,aero}
+ const drag=resistance(l,x.speed)-(aero?.torque??0)
+ const {acceleration,loss,stalled}=driveBalance(applied,gravity,l.density*bias,inertia,drag,direction,l.friction)
+ return {acceleration,inertia,gravity,applied,loss,aero,stalled:stalled&&!!l.friction}
 }
 export function reactionsAt(s:Sweep,x:MotionState,l:Load,held=false){
  const grid=s.grid
@@ -76,15 +80,15 @@ function wrap(s:Sweep,q:number){
 function validate(l:Load,dt:number){
  if(!(dt>0&&dt<=1/60&&l.density>0&&l.damping>=0&&(l.drag??0)>=0&&(l.friction??0)>=0))throw Error('Invalid drive settings')
 }
-export function advance(s:Sweep,x:MotionState,l:Load,dt=1/240):MotionState&{stopped:boolean;impulse?:number}{
+type Advance=MotionState&{stopped:boolean;impulse?:number;stalled?:boolean}
+export function advance(s:Sweep,x:MotionState,l:Load,dt=1/240):Advance{
  validate(l,dt)
- const {q,speed}=x
- const rate=(angle:number,w:number)=>response(s,{q:wrap(s,angle),speed:w},l).acceleration
- const a=rate(q,speed),v=speed+a*dt/2
- const b=rate(q+speed*dt/2,v),u=speed+b*dt/2
- const c=rate(q+v*dt/2,u),z=speed+c*dt
- const d=rate(q+u*dt,z)
- const next=q+dt*(speed+2*v+2*u+z)/6,w=speed+dt*(a+2*b+2*c+d)/6
+ if(l.contact&&l.contact.source!==s)throw Error('Contact analysis is stale. Rebuild it for this pose.')
+ if(l.friction||(l.contact&&x.speed!==0))return checkReversal(s,x,l,dt)
+ const rate=(q:number,speed:number)=>response(s,{q:wrap(s,q),speed},l).acceleration
+ return accept(s,x,l,stepCoordinate(x,dt,rate))
+}
+function accept(s:Sweep,x:MotionState,l:Load,{q:next,speed:w}:MotionState):Advance{
  if(!Number.isFinite(next+w)||Math.abs(w)>(s.slide?20:300))throw Error('Drive outside preview limits. Reduce load or increase density.')
  if(l.contact){
   const impact=impactAt(s,x,l,l.contact,next,w)
@@ -93,9 +97,31 @@ export function advance(s:Sweep,x:MotionState,l:Load,dt=1/240):MotionState&{stop
  const stopped=!s.cycle&&(next<s.low||next>s.high)
  return {q:wrap(s,next),speed:stopped?0:w,stopped}
 }
+// Solve one direction of dry sliding at a time. Letting the RK stages flip
+// the friction sign can pump energy into a slowly coasting, unloaded shaft.
+function checkReversal(s:Sweep,x:MotionState,l:Load,dt:number):Advance{
+ const direction=Math.sign(x.speed||response(s,x,l).acceleration)
+ if(!direction)return {...accept(s,x,l,x),stalled:true,stopped:true}
+ const rate=(q:number,speed:number)=>dynamics(s,{q:wrap(s,q),speed},l,direction).acceleration
+ const next=stepCoordinate(x,dt,rate)
+ if(next.speed*direction>0)return accept(s,x,l,next)
+ let lo=0,hi=dt
+ for(let i=0;i<32;i++){
+  const mid=(lo+hi)/2
+  if(stepCoordinate(x,mid,rate).speed*direction>0)lo=mid
+  else hi=mid
+ }
+ const halt=accept(s,x,l,{q:stepCoordinate(x,hi,rate).q,speed:0})
+ if(halt.stopped||halt.impulse!==undefined)return halt
+ if(response(s,halt,l).stalled)return {...halt,stalled:true,stopped:true}
+ // The opposing torque can break static friction. Start the reverse leg
+ // from rest and check contact again, preserving a hit before reversal.
+ if(hi>=dt)return halt
+ const reverse=(q:number,speed:number)=>response(s,{q:wrap(s,q),speed},l).acceleration
+ return accept(s,halt,l,stepCoordinate(halt,dt-hi,reverse))
+}
 
 function impactAt(s:Sweep,{q,speed}:MotionState,l:Load,contact:ContactMap,next:number,w:number){
-  if(contact.source!==s)throw Error('Contact analysis is stale. Rebuild it for this pose.')
   const touch=crossing(contact,q,next)
   if(touch){
    const at=wrap(s,touch.hit),fraction=Math.max(0,Math.min(1,(touch.hit-q)/(next-q)))

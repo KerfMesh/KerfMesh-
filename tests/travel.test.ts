@@ -55,9 +55,11 @@ test('worker coefficients and individual reactions match independent force and t
  near(response(study,{...x,q:2*Math.PI},load).acceleration,r.acceleration)
  assert.equal(reactionsAt(study,x,{...load,force:[1,0,0]}),undefined)
 })
-test('loss torques oppose either direction and produce no drive at zero speed',()=>{
+test('dry friction opposes breakaway in either direction and drag scales with speed squared',()=>{
  const l={...load,friction:.5,drag:.25}
- for(const w of [-2,0,2])near(response(study,{q:0,speed:w},l).loss,Math.sign(w)*1.5)
+ for(const w of [-2,2])near(response(study,{q:0,speed:w},l).loss,Math.sign(w)*1.5)
+ near(response(study,{q:0,speed:0},l).loss,.5)
+ near(response(study,{q:0,speed:0},{...l,torque:0}).loss,-.5)
  assert.throws(()=>advance(study,{q:0,speed:1},{...l,drag:-1}))
 })
 test('reject an unreachable intermediate even when both endpoints close',()=>{

@@ -10,8 +10,8 @@ const box=(x:number,y:number,z:number,w:number,h:number,d:number)=>
   new BoxGeometry(w,h,d).translate(x,y,z)
 const pin=(x:number,y:number,z:number,r:number,h:number)=>
   new CylinderGeometry(r,r,h,12).translate(x,y,z)
-function ring(x:number,y:number,z:number,profile:[number,number][]) {
-  return new LatheGeometry(profile.map(([r,h])=>new Vector2(r,h)),14).translate(x,y,z)
+function ring(x:number,y:number,z:number,profile:[number,number][],segments=14) {
+  return new LatheGeometry(profile.map(([r,h])=>new Vector2(r,h)),segments).translate(x,y,z)
 }
 
 // Merge geometry with the same finish and transform to bound draw calls.
@@ -119,3 +119,6 @@ export function makeStitchSupport() {
   }
   return {poses,update}
 }
+
+// Shared millimetre primitives for the drive cassette.
+export { box, pin, ring, batch, steel, gunmetal, bronze }

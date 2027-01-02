@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Wheel-driven pen and rotor breakaway · 2 January 2027
+
+- The [stitching pen](https://kerfmesh.com/?demo=stitching-pen&study=physics) now opens the connected drive. Original keyframe playback is separate under `&study=clip`. The [shared solver](src/sdk/SPEC.md#wheel-drive-and-constraints) checks drive paths, reflects inertia and loads, and stops at declared contacts. Wheel torque is the only drive input.
+- [Geometry checks](tests/pen-geometry.test.ts) remove the clip tracks, measure both wrist pins through a revolution, check the lower frame, and test spreader clearance against thread segments over two cycles. [Fault tests](tests/wheel-drive.test.ts) lock the wheel, disconnect each link and block the slide. A weak jaw caught the strand, then slipped under a simulated 0.367 N load with 0.259 N grip. Nominal simulation yielded 12 reloads and 50.4 mm of feed.
+- [Kestrel STEP](tests/rotor-step.mjs) moved 52 of 64 parts on shaft torque, held on insufficient torque, rejected four missing-link variants and stopped at 36.28° on the test obstruction. The shaft solution differed by less than 10⁻⁷ rad after halving the integration step. The browser exercise also covers pressure cutoff, drag and stop release.
+- Focused checks passed for 185 simulation, geometry and viewer tests plus the two epic register checks. Standalone and hosted builds passed. Browser coverage uses emulated viewports. Bench loads, complete solid clearance, auxiliary transmission hardware, thread interlocking and actual blind-hem performance on folded cloth remain unverified.
+
 ### Duct Planner 0.27.0 · P0 mobile preview and directory preparation · 2 January 2027
 
 - The installed private ChatGPT tool returned all five [example layouts](tests/fixtures/duct-review.json). A browser test host exercised 320, 390 and 590 pixel cards and the editable rooftop handoff. Native phone rendering and staged prompt selection still require confirmation.

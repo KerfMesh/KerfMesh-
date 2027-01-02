@@ -7,7 +7,13 @@
   let info=$state(false)
   const cases=Object.keys(experiments) as Experiment[]
   const notes:Record<Experiment,string>={
-    revised:'Padded jaws, spring and moving foot',
+    revised:'Wheel, two cam tracks and linked needles',
+    locked:'Hold the spindle at zero',
+    cutA:'Park the feed needle',
+    cutB:'Park the pickup needle',
+    stall:'Limit the wheel to 5 mN·m',
+    jam:'Insert a stop in the A guide',
+    noGuide:'Disable the loop spreader',
     original:'Bare jaw seat and fixed feet',
     weak:'Softer pads at 16 N/mm',
     loose:'Spring travel disabled',
@@ -29,8 +35,13 @@
     <button aria-label="Close test settings" onclick={()=>dialog.close()}>✕</button>
   </div>
   {#if info}
-    <p>Estimated inputs for a manually anchored tail. The cam drives two needles through {p.thicknessMM} mm cloth every {p.periodS} s. Slow motion replays the same samples at quarter speed.</p>
+    <p>Only the wheel receives torque. Its shaft turns two cams. Slotted rockers move guided pins and drive the needles through {p.thicknessMM} mm cloth. The tail starts anchored. All loads are estimates.</p>
     <div class="numbers">
+      <span>Needle links</span><b>{s.drive.disconnected.length?s.drive.disconnected.at(-1)?.toUpperCase()+' disconnected':'A and B engaged'}</b>
+      <span>Wheel position</span><b>{Math.round(s.phase*360)}°</b>
+      <span>Peak / limit</span><b>{(s.drive.peakNm*1000).toFixed(1)} / {(p.torqueNm*1000).toFixed(1)} mN·m</b>
+      <span>Drive / load</span><b>{(s.drive.torqueNm*1000).toFixed(2)} / {(s.drive.loadNm*1000).toFixed(2)} mN·m</b>
+      <span>A / B travel</span><b>{(10.5-s.pose.a).toFixed(2)} / {(10.5-s.pose.b).toFixed(2)} mm</b>
       <span>Flat pickup margin</span><b>{captureMargin(p).toFixed(3)} mm</b>
       <span>Loaded pickup margin</span><b>{s.pickupMarginMM===null?'Pending':s.pickupMarginMM.toFixed(3)+' mm'}</b>
       <span>Peak jaw load / grip</span><b>{s.maxGripLoadN.toFixed(2)} / {s.thread.gripN.toFixed(2)} N</b>
@@ -42,7 +53,7 @@
     <p>At the original closed seat a 0.182 mm strand has 0.024 mm clearance. The narrow tip could still trap it. The original loop crosses the keeper fingers and the feet sit 0.145 mm above the cloth.</p>
     <p>The revised jaws open a 0.22 mm channel per side and use raised seats with 0.035 mm pads. The model assumes a 3 N walking foot and energy stored from an 18 N press through 4 mm with 64% efficiency. A 7 mm reel and a spring keep the eye threaded.</p>
     <p>Cloth bends with the needle and lifts as the shaft withdraws. The model estimates 850 N/m support stiffness. Thread tension drives each loop against sliding resistance after the fork or jaw releases it.</p>
-    <p>KerfMesh checks forces along a guided thread path. Loop interlocking, cloth tearing, the cam drive and seam strength still need bench tests. Hold the first tail and secure the last loop.</p>
+    <p>The wheel has a {p.periodS} s minimum turn time. The model checks selected contacts and estimates how the thread bends along guides. A prototype must still demonstrate cam clearance, loop interlocking and seam strength.</p>
   {:else}
     <p>Each test starts a fresh swatch and stops on the first failed check.</p>
     {#each cases as mode}

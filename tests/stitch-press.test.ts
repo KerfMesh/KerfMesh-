@@ -134,7 +134,9 @@ function checkMaterial(s:PressFrame,prior:PressFrame,initialM:number) {
 function checkTiming(s:PressFrame,prior:PressFrame) {
   if(s.pose.grip) {
     assert.ok(s.contact.every(c=>c.pierced))
-    near(s.thread.loadN,2*s.thread.tensionN)
+    const {gripLegs}=yarnRoute(s.cycle,s.phase,nominal.thicknessMM,s.pose)
+    near(s.thread.loadN,gripLegs*s.thread.tensionN)
+    assert.ok(gripLegs>=0 && gripLegs<=2)
   }
   if(s.reloads>prior.reloads) {
     assert.ok(!s.pose.grip && s.pose.span>1.1 && s.pose.release===1)
@@ -165,7 +167,10 @@ test('twelve nominal presses retain material, reload after transfer and advance 
     near(s.feedMM,pitch*(s.cycle+s.pose.feed))
     if(s.phase===1) {
       assert.equal(s.reloads,s.completed)
-      near(s.thread.timeS-startTime,p.periodS*s.completed)
+      near(s.thread.timeS-startTime,s.drive.elapsedS)
+      // Speed regulation bounds the fastest cycle. Starting the wheel costs time.
+      assert.ok(s.drive.elapsedS>p.periodS*s.completed)
+      assert.ok(s.drive.elapsedS<p.periodS*s.completed+.01)
       assert.ok(recoveredM>.003)
       const paid=s.thread.paidM-start.paidM
       assert.ok(paid>.01)
@@ -186,6 +191,8 @@ test('twelve nominal presses retain material, reload after transfer and advance 
 
 test('the preset stop reasons are distinct and a failed press cannot add a stitch',()=>{
   const cases:Record<Exclude<Experiment,'revised'>,[RegExp,number]>={
+    locked:[/locked/,0],cutA:[/A disconnected/,0],cutB:[/B disconnected/,0],
+    jam:[/Guide stop/,0],stall:[/stalled/,0],noGuide:[/could not enter/,0],
     original:[/No pinch/,0], weak:[/slipped in jaws/,0], loose:[/slack/i,0],
     skid:[/foot slipped/i,0], misaligned:[/missed/,0], thick:[/missed/,0],
     short:[/Reel exhausted/,2], low:[/energy/,0], snag:[/still open/,1],
@@ -207,7 +214,7 @@ test('small changes in assumed geometry, force or friction can reverse a nominal
   near(captureMargin({...nominal,offsetMM:.03}),base-.03)
   const changes:[Partial<StitchSettings>,RegExp][]=[
     [{offsetMM:.03},/missed/],[{thicknessMM:1.2},/missed/],
-    [{inputN:500,ruptureN:70},/puncture/],[{breakN:.17},/broke/],
+    [{inputN:500,ruptureN:70},/stalled/],[{inputN:500,ruptureN:70,torqueNm:1},/puncture/],[{breakN:.17},/broke/],
     [{jawMu:.2},/slipped in jaws/],[{keeperN:.02},/Keeper overloaded/],
     [{clampN:2.8},/foot slipped/i],[{feedResistanceN:.37},/foot slipped/i],
     [{periodS:.2},/did not reach/i],[{periodS:.5},/foot slipped/i],[{brakeNm:.0001},/slack/i],
@@ -217,7 +224,7 @@ test('small changes in assumed geometry, force or friction can reverse a nominal
     assert.match(last.failure,reason,JSON.stringify(params))
     assert.equal(last.completed,0)
   }
-  const partial=run('revised',{inputN:6.8}).last
+  const partial=run('revised',{inputN:7.0}).last
   assert.equal(partial.completed,1)
   assert.match(partial.failure,/energy/)
 })

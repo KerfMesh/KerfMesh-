@@ -1,21 +1,22 @@
 import { contacts, loopResponse } from './response'
 import { createFilament, type FilamentState } from '../physics/filament'
 import type { fabricProbe } from '../physics/puncture'
-import { penPose, pitch, yarnRoute, xA, type Pose } from './path'
+import { penPose, pitch, yarnRoute, sourcePen, type Pose } from './path'
 
-/** Values read from the original mesh, checked by tests/pen-geometry.test.ts.
- * All other quantities below are hypotheses for bench testing. */
-export const sourcePen=Object.freeze({
-  seatMM:.20579, strandMM:.182, openMM:.81837, footGapMM:.145, thicknessMM:.585,
-})
+import { wheelDrive, type WheelState } from './drive'
+export { sourcePen } from './path'
+export { captureMargin } from './response'
+
 export const experiments = {
-  revised:'Revised', original:'As drawn', weak:'Weak jaw', loose:'No take-up',
+  revised:'Revised', locked:'Lock wheel', cutA:'Remove link A', cutB:'Remove link B',
+  stall:'Low torque', jam:'Block slide', noGuide:'No spreader', original:'As drawn', weak:'Weak jaw', loose:'No take-up',
   skid:'Foot slip', misaligned:'Offset jaw', thick:'Thick cloth', short:'Short reel', low:'Light press',
   snag:'Sticky thread',
 } as const
 export type Experiment=keyof typeof experiments
 export const maxPresses=12
 export const nominal={
+  torqueNm:.045, inertiaKgM2:1.25e-6, frictionNm:.00018, bendNm2:2e-9, spreaderN:.9,
   thicknessMM:.585, padMM:.035, padNPerMM:52, jawMu:.35, offsetMM:0, catcherMM:.17,
   takeUpMM:28, reelMM:1000, brakeNm:.0014, breakN:3, threadNPerM:500, keeperN:.85,
   clampN:3, footMu:.4, feedResistanceN:.3, movingKg:.012,
@@ -25,7 +26,8 @@ export const nominal={
 }
 export type StitchSettings=typeof nominal
 const variations:Record<Experiment,Partial<StitchSettings>>={
-  revised:{}, original:{padMM:0,takeUpMM:0,clampN:0}, weak:{padNPerMM:16},
+  revised:{}, locked:{}, cutA:{}, cutB:{}, jam:{}, stall:{torqueNm:.005}, noGuide:{spreaderN:0},
+  original:{padMM:0,takeUpMM:0,clampN:0}, weak:{padNPerMM:16},
   loose:{takeUpMM:0},skid:{footMu:.07},misaligned:{offsetMM:.03},thick:{thicknessMM:1.2},short:{reelMM:45},low:{inputN:1},snag:{slideDamping:9},
 }
 function checked(mode:Experiment,custom:Partial<StitchSettings>) {
@@ -55,16 +57,6 @@ function threadSystem(p:StitchSettings) {
   return reel
 }
 type Probe=ReturnType<ReturnType<typeof fabricProbe>['step']>
-/** Intersect a straight, tensioned leg running from the hole to the eye
- * with the plane through the pickup seat. Both capture axes must clear. */
-export function captureMargin(p:StitchSettings,deflectionMM=0) {
-  const {eye,jaw}=penPose(.29)
-  const y=-p.thicknessMM-.14-deflectionMM
-  const strand=xA+.15+(eye[0]-xA-.15)*(jaw[1]-y)/(eye[1]-y)
-  const lateral=p.catcherMM-Math.abs(strand-jaw[0]-p.offsetMM)
-  const transverse=sourcePen.openMM/2-p.padMM
-  return Math.min(lateral,transverse)-sourcePen.strandMM/2
-}
 export function pressPhase(t:number) {
   if (t<.19) return 'Pierce cloth'
   if (t<.31) return 'Capture thread'
@@ -76,6 +68,8 @@ export function pressPhase(t:number) {
 }
 export interface PressFrame {
   mode:Experiment
+  drive:WheelState
+  yarnNm:number
   cycle:number
   completed:number
   phase:number
@@ -91,11 +85,8 @@ export interface PressFrame {
   maxSlackMM:number
   failure:string
 }
-function marginAtGrip(phase:number,state:PressFrame,p:StitchSettings,pose:Pose) {
-  if(phase<.31) return null
-  return state.pickupMarginMM??captureMargin(p,pose.flex[0])
-}
 function pickupCheck(s:PressFrame) {
+  if (s.drive.disconnected.length) return 'Needle '+s.drive.disconnected.at(-1)!.toUpperCase()+' disconnected'
   if (!s.contact.every(c=>c.pierced)) return 'Fabric did not puncture'
   if ((s.pickupMarginMM??0)<=0) return 'Jaw missed the strand'
   if (!s.thread.gripN) return 'No pinch at the jaw seat'
@@ -126,54 +117,66 @@ function unseated(s:PressFrame) {
 }
 function checkDraw(s:PressFrame,p:StitchSettings) {
   const f=s.thread
+  if (s.pose.loopFailure) return s.pose.loopFailure
   if (unseated(s)) return 'Previous loop still open'
   if (f.slip) return 'Thread slipped in jaws'
   if (s.phase>.31 && f.slackM>.0006) return 'Too much slack on return'
   if (s.phase>=.79 && s.phase<.87) return transferCheck(s,p) || checkDrive(s,p)
   return checkDrive(s,p)
 }
-function feedLoad(p:StitchSettings,t:number,thread:FilamentState) {
+function feedLoad(p:StitchSettings,t:number,thread:FilamentState,drive:WheelState,prior:WheelState) {
   if (t<.87 || t>=.985) return 0
   // Upper bound on pull of the connector and both legs of the held loop.
-  const acceleration=.006*pitch*Math.abs(1-2*(t-.87)/.115)/(.115*p.periodS)**2
+  const u=(t-.87)/.115, sweep=.115*2*Math.PI
+  const speed=drive.speedRadS/sweep, accel=(drive.speedRadS-prior.speedRadS)/(sweep*drive.dt)
+  const acceleration=.006*pitch*Math.abs((1-2*u)*speed**2+u*(1-u)*accel)
   return p.feedResistanceN+p.movingKg*acceleration+3*thread.tensionN
 }
+// A rejected stroke cannot move cloth, consume thread, or pass through a
+// stop. Keep the last accepted geometry and the failed demand for inspection.
+function accepted(prior:PressFrame,next:PressFrame) {
+  const {failure}=next
+  if(!failure)return next
+  if(failure==='Feed foot slipped'||failure==='Press ran out of energy'||next.pose.loopFailure)
+    return {...prior,failure,drive:{...prior.drive,speedRadS:0},feedLoadN:next.feedLoadN,workMJ:next.workMJ}
+  return {...next,drive:{...next.drive,speedRadS:0}}
+}
+
 export function createPressTest(mode:Experiment='revised',custom:Partial<StitchSettings>={}) {
   const p=checked(mode,custom), reel=threadSystem(p), dt=p.periodS/p.steps
-  const first=penPose(0)
+  const first=penPose(0), wheel=wheelDrive(mode,p)
   let probe=contacts(p,first), dynamics=loopResponse(p)
-  let state:PressFrame={mode,cycle:0,completed:0,phase:0,reloads:0,feedMM:0,pose:first,thread:reel.state,pickupMarginMM:null,
+  let state:PressFrame={mode,drive:wheel.initial,yarnNm:0,cycle:0,completed:0,phase:0,reloads:0,feedMM:0,pose:first,thread:reel.state,pickupMarginMM:null,
     workMJ:0,maxGripLoadN:0,maxSlackMM:0,feedLoadN:0,failure:'',contact:probe(first,dt)}
-  let count=0, positiveWork=0
+  let positiveWork=0
   function step():PressFrame {
     if(state.failure || state.completed>=maxPresses) return state
-    if(count && count%p.steps===0){probe=contacts(p,first);dynamics=loopResponse(p);positiveWork=0}
-    const cycle=Math.floor(count/p.steps),phase=(count%p.steps+1)/p.steps
-    const pose=penPose(phase), contact=probe(pose,dt)
+    const {drive,phase,pose,failure}=wheel.advance(state)
+    if(!drive.dt) return state={...state,drive,failure}
+    if(state.phase===1){probe=contacts(p,first);dynamics=loopResponse(p);positiveWork=0}
+    const cycle=state.completed, dt=drive.dt, contact=probe(pose,dt)
     dynamics(pose,phase,state,dt)
-    const {freeMM,lockedMM}=yarnRoute(cycle,phase,p.thicknessMM,pose)
+    const {freeMM,lockedMM,gripLegs}=yarnRoute(cycle,phase,p.thicknessMM,pose)
     const previous=state.thread
-    const thread=reel.step(freeMM/1000,lockedMM/1000,dt,pose.grip?2:0)
+    const thread=reel.step(freeMM/1000,lockedMM/1000,dt,gripLegs)
     // Positive-only thread work. No credit for returned spring energy.
     const draw=freeMM+lockedMM-1000*(previous.pathM+previous.lockedM)
-    positiveWork+=Math.max(0,draw)*(thread.tensionN+previous.tensionN)*.5
-    const workMJ=positiveWork+1000*(contact[0].workJ+contact[1].workJ)+pose.feed*pitch*p.feedResistanceN
-    const next={mode,cycle,phase,completed:cycle,reloads:cycle,pose,contact,thread,
-      pickupMarginMM:marginAtGrip(phase,state,p,pose),
-      feedLoadN:feedLoad(p,phase,thread),workMJ,failure:'',feedMM:pitch*(cycle+pose.feed),
+    const strandMJ=Math.max(0,draw)*(thread.tensionN+previous.tensionN)*.5+
+      1000*Math.max(0,pose.bendJ-state.pose.bendJ)
+    positiveWork+=strandMJ
+    const yarnNm=strandMJ*.001*p.steps/(Math.PI*2)
+    const outputMJ=positiveWork+1000*(contact[0].workJ+contact[1].workJ)+pose.feed*pitch*p.feedResistanceN
+    const workMJ=Math.max(1000*drive.workJ,outputMJ+1000*drive.angleRad*p.frictionNm)
+    const next={mode,cycle,phase,completed:cycle,reloads:cycle,pose,contact,thread,drive,yarnNm,
+      pickupMarginMM:pose.pickupMarginMM,
+      feedLoadN:feedLoad(p,phase,thread,drive,state.drive),workMJ,failure:'',feedMM:pitch*(cycle+pose.feed),
       maxGripLoadN:Math.max(state.maxGripLoadN,thread.loadN),
       maxSlackMM:Math.max(state.maxSlackMM,thread.slackM*1000)}
-    next.failure=failed(next,p)
+    next.failure=failure||failed(next,p)
     if (phase>=.865) next.reloads+=Number(!next.failure)
     if(phase===1) next.completed+=Number(!next.failure)
     next.reloads=Math.max(state.reloads,next.reloads)
-    // On insufficient static traction retain the last accepted geometry.
-    if(next.failure==='Feed foot slipped'){
-      state={...state,feedLoadN:next.feedLoadN,failure:next.failure}
-      return state
-    }
-    count++
-    state=next
+    state=accepted(state,next)
     return state
   }
   return {step,get state(){return state},settings:p,dt,initialM:reel.initialM}

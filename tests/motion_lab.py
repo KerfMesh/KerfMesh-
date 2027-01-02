@@ -93,6 +93,15 @@ with sync_playwright() as pw:
             loaded()
             expect(page.get_by_text("52 / 64", exact=True)).to_be_visible()
             expect(page.get_by_text("3.00° tilt")).to_be_visible()
+            friction=page.locator("input[id$='-friction']")
+            friction.fill("1")
+            friction.press("Tab")
+            page.get_by_role("button",name="Run",exact=True).click()
+            expect(page.get_by_text("Shaft stalled.", exact=False)).to_be_visible()
+            expect(page.locator(".ml-key")).to_contain_text("Held by bearing friction")
+            assert page.locator(".ml-play b").inner_text() == "0.0°"
+            friction.fill("0")
+            friction.press("Tab")
             page.get_by_role("slider", name="Drive position").fill("90")
             for angle in ("+1.3°","+6.1°","-1.3°","-6.1°"):
                 expect(page.get_by_text(angle, exact=True)).to_be_visible()

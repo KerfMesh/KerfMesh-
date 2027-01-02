@@ -154,3 +154,5 @@ export function createFilament(initialPathM:number, tuning:Partial<FilamentSetti
   }
   return {settings,initialM,get state(){return state},step}
 }
+
+export { solveFold, type FoldSpan } from './strand'

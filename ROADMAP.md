@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] P0 · E9 · Use a [single wheel input](tests/wheel-drive.test.ts), connected transmission, torque limits, contact and [guided fold checks](tests/stitch-fold.test.ts). Test [STEP rotor disconnection and stall](tests/rotor-step.mjs).
+- [ ] E9 · Check full swept solid clearance, develop the auxiliary cam hardware and validate loop locking and drive loads with measured cloth and prototype data.
+
 - [x] P0 · E16 · Link all public guides and calculators directly from the homepage. Check canonical links, contextual links, breadcrumbs and sharing images in [discovery tests](tests/public-links.test.ts).
 - [ ] Recheck URL Inspection after Google processes the updated sitemap. Track coverage separately from [search-to-app conversion](site/README.md#owner-analytics).
 

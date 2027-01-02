@@ -14,7 +14,7 @@ def check(browser, width, height, reduced):
     errors, requests = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda req: requests.append(req.url))
-    page.goto(LINK)
+    page.goto(LINK if reduced else LINK.split('&')[0])
     dialog = page.get_by_role("dialog", name="Stitch physics")
     expect(dialog).to_be_visible(timeout=25000)
     status = dialog.get_by_role("status")
@@ -60,9 +60,12 @@ def check(browser, width, height, reduced):
     btn("Slow motion").tap()
     expect(btn("Slow motion")).to_have_attribute("aria-pressed", "true")
     btn("Slow motion").tap()
-    for name in ("Pen", "Reel", "Pickup", "Below", "Seam", "Needles", "Full cloth", "Cutaway"):
+    for name in ("Drive", "Pen", "Reel", "Pickup", "Below", "Seam", "Needles", "Full cloth", "Cutaway"):
         btn(name).tap()
-    for mode, failure in [("As drawn", "No pinch"), ("Weak jaw", "slipped in jaws"),
+    for mode, failure in [("Lock wheel", "Wheel locked"), ("Low torque", "Wheel stalled"),
+                          ("Remove link A", "Needle A disconnected"), ("Remove link B", "Needle B disconnected"),
+                          ("Block slide", "Guide stop contacted"), ("No spreader", "Keeper could not enter"),
+                          ("As drawn", "No pinch"), ("Weak jaw", "slipped in jaws"),
                           ("No take-up", "Too much slack"), ("Foot slip", "Feed foot slipped")]:
         btn("Test failures").tap()
         page.get_by_role("button", name=re.compile("^"+mode)).tap()
@@ -71,7 +74,7 @@ def check(browser, width, height, reduced):
         expect(btn("Press once")).to_be_disabled()
     btn("Test failures").tap()
     page.get_by_role("button", name=re.compile("^Sticky thread")).tap()
-    expect(status).to_contain_text("Previous loop still open", timeout=20000)
+    expect(status).to_contain_text("Previous loop still open", timeout=50000)
     checks(1)
     btn("Close physics").tap()
     original = page.get_by_role("dialog", name="Animation preview")

@@ -583,7 +583,10 @@ Treat a saved project as containing every selected source file.
 ## Test the stitching pen
 
 [Open the mobile force study](https://kerfmesh.com/?demo=stitching-pen&study=physics).
-Select **Press once** or **Run 6**. Tap **1× Speed** to inspect the stroke
+Select **Press once** or **Run 6**. In **Drive**, the wheel receives torque.
+Two cam followers drive the needle pins. Under **Test failures**, try
+**Lock wheel**, **Remove link A**, **Low torque** and **Block slide**.
+Open **Estimates** for travel, torque and grip readings. Tap **1× Speed** to inspect the stroke
 at quarter speed. **Pickup** follows the jaws through the cutaway. **Below**
 shows the handoff and **Seam** shows the stitches. In **Test failures**, try
 **Sticky thread** to see the second press stall with the first loop open. **Estimates** shows
@@ -593,7 +596,7 @@ must still demonstrate that each new loop secures the previous one.
 
 ## Preview an imported animation
 
-[Try the stitching pen](https://kerfmesh.com/?demo=stitching-pen) for a
+[Play the original concept clip](https://kerfmesh.com/?demo=stitching-pen&study=clip) for a
 10-second thread handoff and reload cycle. Only the pen demo routes request the
 4.4 MB example. It loops in Detail view. Tap **Play** if your device
 prefers reduced motion. The model shows the proposed sequence, with no

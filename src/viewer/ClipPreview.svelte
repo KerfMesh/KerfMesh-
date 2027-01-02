@@ -139,7 +139,7 @@
   }
   async function firstOpen() {
     detail=repeating=showcase
-    if (showcase && new URLSearchParams(location.search).get('study')==='physics') return testPress()
+    if (showcase && new URLSearchParams(location.search).get('study')!=='clip') return testPress()
     await open()
     if (showcase && ready && navigation.active && !document.hidden &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) toggle()
@@ -161,7 +161,7 @@
 <dialog bind:this={dialog} oncancel={close} onclose={()=>{if (!dialog.open) dispose()}} aria-label="Animation preview">
   <div class="heading">
     <div class="title">
-      <small>KERFMESH &nbsp; / &nbsp; ANIMATION</small>
+      <small>{showcase?'ORIGINAL CLIP · NO PHYSICS':'KERFMESH / ANIMATION'}</small>
       <div title={clip.name}>{clip.name}</div>
     </div>
     {#if data.clips.length>1}

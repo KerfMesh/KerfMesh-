@@ -206,3 +206,114 @@ test('solved transfer and closure clear both tines through the next press',async
     }
   }
 })
+
+test('the moving spreader shoulders and keeper tines clear the thread during capture', async()=>{
+  const {createPressTest,createStitchScene}=await import('../src/sdk/stitch-study')
+  const sim=createPressTest(),scene=createStitchScene(parts,animation)
+  const failures:Record<string,number[]>={}
+  for(let k=0;k<sim.settings.steps*2;k++) {
+    const s=sim.step()
+    assert.equal(s.failure,'')
+    const frame=scene.sample(s,sim.settings,false)
+    const path=yarnRoute(s.cycle,s.phase,sim.settings.thicknessMM,s.pose).path.map(p=>new Vector3(...p))
+    for(const part of ['Left wedge','Right wedge','Left tine','Right tine']){
+      const contact=threadContact(path,.091,surface(frame,part))
+      if(contact>=0) (failures[part]??=[]).push(k)
+    }
+  }
+  assert.deepEqual(failures,{})
+})
+
+test('both follower shanks remain seated and the two crank pins coincide over a revolution',async()=>{
+  const {createPressTest,createStitchScene}=await import('../src/sdk/stitch-study')
+  // An empty track list would freeze a clip player. The study needs only
+  // the rest meshes and part bindings, even for the formerly morphed jaws.
+  const sim=createPressTest(),scene=createStitchScene(parts,{...animation,clips:[]})
+  const local=new Map(scene.parts.map(p=>[p.name,new Box3().setFromArray(p.positions)]))
+  for(let k=0;k<=sim.settings.steps;k++) {
+    const s=k?sim.step():sim.state
+    assert.equal(s.failure,'')
+    const frame=scene.sample(s,sim.settings,true)
+    const world=(name:string)=>new Matrix4().fromArray(frame.find(p=>p.part.name===name)!.matrix)
+    const bounds=(name:string)=>local.get(name)!.clone().applyMatrix4(world(name))
+    const pin=(name:string,y:number)=>new Vector3(.00088,y/1000,0).applyMatrix4(world(name))
+    near(1000*pin('Wheel · 1',52.4).distanceTo(pin('Coupler · 1',52.4)),0)
+    near(1000*pin('Slide · 1',39).distanceTo(pin('Coupler · 1',39)),0)
+    for(const side of ['A','B']) {
+      const link=bounds(side+' | Link'),shaft=bounds(side+' | Follower')
+      const wrist=bounds(side+' | Rod pin').getCenter(new Vector3())
+      near(1000*link.getCenter(new Vector3()).y,1000*wrist.y,.002)
+      assert.ok(shaft.intersectsBox(link))
+      assert.ok(shaft.intersectsBox(bounds(side+' extension')))
+      assert.ok(link.min.x+.00042<wrist.x && wrist.x<link.max.x-.00042)
+      near(world(side+' | Link').determinant(),1)
+      near(world(side+' | Follower').determinant(),1)
+      // The roller centre lies on its rocker slot for the entire lift.
+      const roller=world(side+' cam pin')
+      const localPin=new Vector3(.00088,.0428,0).applyMatrix4(roller).applyMatrix4(world(side+' rocker').invert())
+      near(1000*localPin.y,42.8)
+    }
+  }
+  assert.equal(sim.state.completed,1)
+})
+
+test('removing a link breaks motion of its needle while the wheel turns',async()=>{
+  const {createPressTest,createStitchScene}=await import('../src/sdk/stitch-study')
+  const scene=createStitchScene(parts,animation)
+  for(const mode of ['cutA','cutB','locked'] as const){
+    const sim=createPressTest(mode)
+    const side=mode==='cutA'?'A':'B'
+    const hidden=scene.hidden('Drive',mode)
+    const frame=scene.sample(sim.state,sim.settings,false)
+    const position=(name:string)=>frame.find(p=>p.part.name===name)!.matrix
+    const needle=side==='A'?'A | Feed needle':'B | Front jaw'
+    const rest=[...position(needle)]
+    const initial=[...position('Wheel · 1')]
+    let turning=false
+    for(let i=0;i<sim.settings.steps && !sim.state.failure;i++){
+      const s=sim.step()
+      scene.sample(s,sim.settings,false)
+      assert.deepEqual(position(needle),rest)
+      if(position('Wheel · 1').some((v,j)=>v!==initial[j])) turning=true
+    }
+    assert.ok(sim.state.failure)
+    assert.equal(turning,mode!=='locked')
+    assert.equal(hidden.has('support-'+side+' wrist pin'),mode!=='locked')
+    assert.equal(sim.state.completed,0)
+  }
+})
+
+test('red stop contacts the lower face of the A crosshead at the swept limit',async()=>{
+  const {createPressTest,createStitchScene}=await import('../src/sdk/stitch-study')
+  const sim=createPressTest('jam'),scene=createStitchScene(parts,animation)
+  for(let i=0;i<sim.settings.steps && !sim.state.failure;i++) sim.step()
+  assert.equal(sim.state.failure,'Guide stop contacted')
+  const frame=scene.sample(sim.state,sim.settings,false)
+  const stop=new Box3().setFromPoints(surface(frame,'jam'))
+  const link=new Box3().setFromPoints(surface(frame,'A | Link'))
+  assert.ok(stop.min.x<link.max.x && stop.max.x>link.min.x)
+  assert.ok(stop.min.z<link.max.z && stop.max.z>link.min.z)
+  near(stop.max.y,link.min.y)
+  assert.equal(scene.hidden('Drive','revised').has('support-jam'),true)
+  assert.equal(scene.hidden('Drive','jam').has('support-jam'),false)
+})
+
+test('the chassis seats on both lower yoke posts without crossing a sliding link',async()=>{
+  const {createPressTest,createStitchScene}=await import('../src/sdk/stitch-study')
+  const sim=createPressTest(),scene=createStitchScene(parts,animation)
+  const frame=scene.sample(sim.state,sim.settings,false)
+  const chassis=surface(frame,'drive frame'),yoke=surface(frame,'guide')
+  for(const side of [-1,1]){
+    const origin=new Vector3(side*8.98,14.5,side*1.56),up=new Vector3(0,1,0)
+    const end=intersections(yoke,origin,up).map(p=>p.y)
+    const start=intersections(chassis,origin,up).map(p=>p.y)
+    near(Math.max(...end),15.5)
+    near(Math.min(...start),15.5)
+  }
+  for(const side of ['A','B']){
+    const travel=new Box3().setFromPoints(surface(frame,side+' | Link'))
+    travel.min.y-=10.5*Math.cos(Math.PI/12)
+    for(let i=0;i<chassis.length;i+=3)
+      assert.ok(!travel.intersectsTriangle(new Triangle(chassis[i],chassis[i+1],chassis[i+2])))
+  }
+})

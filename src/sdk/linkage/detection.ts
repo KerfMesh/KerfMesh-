@@ -1,3 +1,4 @@
+import {connectionMap} from './audit'
 import {contacts} from './contacts'
 import {features} from './features'
 import {inclined} from './inclined'
@@ -11,6 +12,10 @@ export function inferMotion(parts:readonly TessellatedPart[]){
  const swash=inclined(items,joints)
  const plans=swash?[]:planar(items,joints)
  if(swash)plans.unshift(swash)
+ else{
+  const connections=connectionMap(items,joints)
+  for(const plan of plans)plan.connections=connections
+ }
  const names=plans.map((p,i)=>(i+1)+' · '+p.label)
  const count=(kind:string)=>joints.filter(j=>j.kind===kind).length
  const review={names,pins:count('pin'),balls:count('ball'),patterns:count('pattern'),

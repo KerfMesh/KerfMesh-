@@ -354,7 +354,11 @@ The worker uses virtual work in the four independent coordinates consisting of s
 
 Only the reduced geometric frames and offsets cross the worker boundary for live solving. The shared travel sampler computes an exact constrained pose from the current three lengths and shaft angle. It never blends rigid transforms across stroke settings. Both displays use the same pitch angles. The travel clock updates at up to about 31 Hz and caps long frames at 100 ms. The shaft integrator samples the current travel state at each update. Elapsed wall time and simulated time can differ on a slow device. The transition table adds 110,592 bytes and a stationary table adds 12,288 bytes. The previous path remains in memory through travel and is released when the endpoint is installed.
 
-Motion Lab supports smooth dry friction T tanh(ω / 0.05) and aggregate drag kω|ω| on rotating shafts. Both coefficients default to zero. The torque of an offset external force during travel uses interpolation between the two endpoint studies. Omit leg reactions under a nonzero external force. Contact, individual bearing reactions, aerodynamic lift and hardware calibration remain open.
+Motion Lab uses the shared [drive balance](../lib/physics/mechanism.ts) and RK4 step. Bearing friction holds a stationary shaft when the absolute net torque is at or below its limit. Sliding friction opposes rotation at the same magnitude. At a velocity reversal, the step locates rest by bisection, checks contact on the incoming leg and tests for breakaway again. Aggregate drag is kω|ω|. Both coefficients default to zero.
+
+The [STEP audit](linkage/audit.ts) checks the inferred occurrence order, moving path and reference before each sweep. Candidate joints connect occurrences in both directions. Only a connected path within the moving set can transmit drive. Unrelated occurrences are reported and held. A detected rotor with an unmatched grip on the driven hub blocks the sweep. Within a proposed rigid rotor group, component boxes must touch within 0.05 mm per axis along a path. The box check can rule out a clear gap. Overlap and matching bores alone cannot establish a sound joint. Recompute the assembly after changing geometry.
+
+The torque of an offset external force during travel uses interpolation between the two endpoint studies. Omit leg reactions under a nonzero external force. Contact, individual bearing reactions, aerodynamic lift and hardware calibration remain open.
 
 [Analytic tests](../../tests/travel.test.ts) compare a translating and rotating rigid body with a sinusoidal lift against independent force and torque equations, check flow limits and signs, and reject an impossible intermediate setting.
 
@@ -413,6 +417,36 @@ The [tests](../../tests/recovery125.test.ts) exercise missed events, generation 
 
 Browser storage has no atomic cross-tab compare-and-swap. The generation guard detects observed changes and cannot exclude simultaneous writes between validation and storage. Keep a download for important projects. Test real session interruption, background suspension, eviction and offline behavior independently.
 
+## Wheel drive and constraints
+
+The source SDK exposes [mechanism.ts](mechanism.ts). Use `auditDrive` for
+directed reachability. Use `compileDrive` to reduce a single-input tree
+of fixed, ratio, slide, crank-pin and captive cam constraints to one coordinate.
+Provide a rotational inertia in kg·m² or a translating mass in kg for each
+moving element. The shaft needs positive inertia. Unreachable elements are
+reported at assembly time, held at their declared rest position and excluded
+from reflected loads. A second driver or competing parents are unsupported.
+The existing spatial STEP solver supplies its own closure and mass data.
+
+- `sample(q)` evaluates the transmission at input angle q in radians.
+  `reflect(q,loads)` sums inertia times squared local derivatives and positive
+  resistance times their absolute values. Translation uses metres.
+- `sweep(from,to)` checks travel and supplied signed surface gaps, then bisects
+  the first sampled penetration to its clear side. The caller bounds the
+  sweep and sampling interval. Shorter contacts may be missed. The pen uses
+  an inelastic stop. Motion Lab also has a separate Rapier contact map with
+  impact, restitution and release.
+- `driveBalance` resolves torque, gravity, changing inertia and dry friction.
+  `stepCoordinate` integrates a supplied acceleration law. `motorArc` uses
+  work and kinetic energy to find elapsed time through an angular interval,
+  subject to a speed governor. If the motor cannot cross the interval it
+  stalls at the last accepted position, within one angular increment.
+
+[Analytic and fault checks](../../tests/wheel-drive.test.ts) cover signed ratios,
+power balance, surface contact, parked islands and a locked wheel. Run
+`node --import tsx tests/rotor-step.mjs <dist>` with the pinned external
+OCCT distribution to check the complete Kestrel example.
+
 ## Filament and stitch study
 
 Load the source SDK with `await loadStitchStudy()`. The solvers have no renderer
@@ -430,7 +464,21 @@ Neither solver assumes the topology of a stitch.
 `createPressTest(mode, overrides)` is the guided two-needle example. A step
 advances the same thread inventory through a finite 12-pair swatch. Use
 `sim.state`, `sim.settings` and `sim.step()`. A terminal sample is stable. The
-default 1.2 s cycle has 360 internal steps independent of frame cadence.
+default speed ceiling is one turn per 1.2 s. The solver attempts 360 angular
+increments per turn. Read `state.drive.dt` for actual elapsed seconds in a
+step, `state.drive.angleRad` for the wheel and `state.drive.disconnected`
+for parked branches. Reducing torque can slow or stall the wheel. Only the
+wheel receives driving work. The reel turns under thread tension.
+
+The spindle carries a crank of radius 4.4 mm and a 13.4 mm connecting rod,
+plus two coaxial face cams. Their profiles encode the proposed stroke
+schedule. The roller and rocker geometry projects that lift onto a vertical
+crosshead. The pin in its horizontal slot drives an inclined needle. The
+model treats auxiliary cams for the keeper, jaws and feet as ideal constraints.
+Their detailed transmission hardware and backlash remain open. The drive
+reflects moving mass, guide resistance, fabric forces and positive yarn work.
+Contact force and yarn load are explicit, lagged by one angular increment.
+Peak torque is sensitive to angular resolution and unmeasured cam details.
 The initial clamp anchors the tail one pitch behind A. A carries the same
 thread through its captive eye on every stroke. B closes around a bight,
 the fork enters and spreads, and B releases it. A reload counts after that
@@ -451,6 +499,8 @@ the variable spring reserve. Unused thread on the reel excludes the preload.
 | Keeper | 0.85 N assumed capacity, minimum 0.025 N tension during transfer, maximum 0.25 mm slack at transfer and 0.6 mm on return |
 | Feed | 3 N clamp, friction 0.4, 0.30 N resistance and 12 g moving load |
 | Drive | 18 N through 4 mm at 64% efficiency gives a 46.08 mJ work budget |
+| Wheel | 1.25 × 10⁻⁶ kg·m², 45 mN·m peak torque limit, 0.18 mN·m bearing resistance |
+| Fold | 2 × 10⁻⁹ N·m² bending rigidity, 0.091 mm bend radius, 0.60 mm wedge, 0.90 N spreader limit |
 
 The [implicit Euler step](../lib/physics/response.ts) models a damped
 translator with inelastic stops. Needle drag bends the local patch down on
@@ -466,18 +516,25 @@ keeper by 86.5%. These distances, thresholds and timing are estimates.
 The sliding coordinate interpolates guide shapes. The contact tests use
 the solver path before display smoothing.
 
-The jaw check uses twice the face friction limit of one pad against the
-two-leg tension bound. Feed demand includes inertia, swatch resistance and
+The jaw can capture only after both punctures and a finite strand crossing.
+The magnitude of the sum of both tangent tension vectors is checked against
+two pad friction limits. Slip stops the stroke. A pinned sine mode estimates
+the free loop opening from bending energy and tension. A tapered guide must
+enter it and supply the calculated spreading force. The keeper retains a
+conservative two-tension bound. Feed demand includes inertia, swatch resistance and
 the upper bound of three loaded legs. Positive thread work, penetration,
-withdrawal and feed drag consume the stroke budget. This energy check cannot
-verify instantaneous cam force, peak torque or mechanical losses. The
+withdrawal, added bend energy, bearing and feed drag consume the stroke budget.
+The motor and output work estimates are compared against the same available
+energy. Verify losses and torque with instruments before sizing a drive. The
 `original` preset applies the measured unpadded seat to the same guided model.
 Lack of a friction pinch does not exclude trapping at the narrow nose.
 
 `createStitchScene(parts, data)` is specific to the bundled GLB. Sample into
 a separate clip surface. The pose buffer and all generated geometry are reused.
-The input document remains unchanged. The model prescribes the arm motion,
-blade relief, alternating feet, hole shapes and guide contacts. It does not solve frictional entanglement or fabric failure.
+The study uses rest meshes, constrained poses and generated hardware. The
+original keyframes are unused and the imported document remains unchanged.
+Blade relief, hole shapes, cam laws and guide paths are assumed. This model
+does not solve free thread entanglement or fabric tearing.
 The jaw and keeper checks cover selected surfaces at sampled times. They
 do not establish full assembly clearance, pad pressure, seam locking or
 wear. Measure tip forces, pull-out load, spool drag and foot traction on

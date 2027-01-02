@@ -1,6 +1,7 @@
 import {Matrix4 as M,Quaternion,Vector3 as V} from 'three'
 import type {Tensor} from '../physics'
 import type {TessellatedPart} from '../kernel'
+import {checkDrive} from './audit'
 import {point,type MechanismPlan,type Frame} from './constraints'
 import {sub} from './features'
 
@@ -95,9 +96,12 @@ function loads(parts:readonly TessellatedPart[],plan:MechanismPlan,bodies:Body[]
  return reactions(plan,[...bodies,...lower],from??plan.controls.strokes)
 }
 export function sweep(parts:readonly TessellatedPart[],plan:MechanismPlan,relativeDensities?:readonly number[],from?:Strokes){
+ const isolated=checkDrive(parts,plan)
  const bodies=plan.members.map(i=>body(parts[i],i,relativeDensities?relativeDensities[i]:1))
  const {rows,...range}=trajectory(plan,bodies)
- const {driver,members,anchored,followers,rods,label,notes}=plan
+ const {driver,members,anchored,followers,rods,label}=plan
+ const notes=plan.notes.slice()
+ if(isolated.length)notes.unshift('No inferred connection to part '+isolated.map(i=>i+1).join(', ')+'. Held outside the drive.')
  const stride=members.length*7,cols=8+followers.length+6*members.length
  const transforms=new Float32Array(rows.length*stride),values=new Float64Array(rows.length*cols)
  rows.forEach((r,i)=>{transforms.set(r.motion,stride*i);values.set([...r.values.slice(0,8),...r.angles,...r.values.slice(8)],cols*i)})

@@ -70,3 +70,5 @@ export function mechanismPose(m:Mechanism,commands:Record<string,number>,pairs:P
  })
  return {revision:m.revision,poses,clearance:pairs.length?solidClearance(surfaceQuery(parts,pairs)):[]}
 }
+
+export * from '../lib/physics/mechanism'

@@ -14,14 +14,19 @@
   let test=$state.raw(initial), s=$state.raw(initial.state)
   let p=$derived(test.settings), thread=$derived(s.thread)
   let slow=$state(false)
-  let running=$state(false), view=$state<Viewpoint>('Needles'), problem=$state('')
+  let running=$state(false), view=$state<Viewpoint>('Drive'), problem=$state('')
   let peakFeed=$state(0), chart=$state(''), goal=$state(0), cut=$state(true)
   let raf=0, last=0, fraction=0, seriesStep=0, history:number[]=[]
   let end=$derived(!!s.failure || s.completed===maxPresses)
   let label=$derived(s.phase===1?'Reloaded':s.phase===0?'Ready':pressPhase(s.phase))
   const mm=(m:number)=>(m*1000).toFixed(1)
   const force=(n:number)=>n.toFixed(2)+' N'
+  const issue:Partial<Record<Experiment,string>>={
+    cutA:'A parked · B driven',cutB:'B parked · A driven',locked:'No rotation or needle travel',
+    jam:'A hit its travel limit at 6 mm',noGuide:'Insufficient force to open the loop'}
   function reason() {
+    if(issue[s.mode])return issue[s.mode]
+    if(s.failure==='Wheel stalled')return (s.drive.loadNm*1000).toFixed(1)+' mN·m load exceeds '+(p.torqueNm*1000)+' mN·m drive'
     if(s.mode==='snag') return 'Sliding drag kept the previous loop from closing'
     if(s.mode==='original') return '0.024 mm clearance at the seat · No friction grip'
     if(thread.slip) return force(thread.loadN)+' required · '+force(thread.gripN)+' grip'
@@ -32,8 +37,7 @@
     return captureMargin(p,s.pose.flex[0]).toFixed(3)+' mm pickup margin · Check alignment'
   }
   function pause() {
-    running=false
-    cancelAnimationFrame(raf)
+    running=false;cancelAnimationFrame(raf)
   }
   function fail(error:unknown) {
     pause()
@@ -53,9 +57,10 @@
     draw()
     frameView()
   }
-  function advance(n:number) {
-    for(let i=0;i<n;i++){
+  function advance() {
+    for(let i=0;i<60 && fraction>0;i++){
       const next=test.step()
+      fraction-=next.drive.dt
       peakFeed=Math.max(peakFeed,next.feedLoadN)
       if(++seriesStep%3===0) history.push(next.thread.tensionN)
       if(next.failure || next.completed>=goal){pause();break}
@@ -80,17 +85,15 @@
   }
   function followSeam() {
     if(view==='Seam' && s.phase>=.87) frameView()
-    if(!running && !s.failure && view==='Needles' && s.completed>=6) camera('Seam')
+    if(!running && !s.failure && ['Drive','Needles'].includes(view) && s.completed>=6) camera('Seam')
   }
   function tick(now:number) {
     if(!running) return
     const dt=now-last
     if(dt>=(surface.backend==='CPU'?30:15)){
-      fraction+=Math.min(dt,120)*p.steps*(slow ? .25 : 1)/(p.periodS*1000)
-      const n=Math.floor(fraction)
-      fraction-=n
+      fraction+=Math.min(dt,120)*(slow ? .25 : 1)/1000
       last=now
-      try {advance(n)} catch(e) {fail(e)}
+      try {advance()} catch(e) {fail(e)}
     }
     if(running) raf=requestAnimationFrame(tick)
   }
@@ -112,7 +115,7 @@
     camera(view)
   }
   function choose(mode:Experiment) {
-    view='Needles'
+    view=['cutA','cutB','locked','stall','jam','revised'].includes(mode)?'Drive':'Needles'
     cut=true
     reset(mode)
     play(6)
@@ -124,13 +127,12 @@
   function continuous() {
     if(running) return pause()
     if(end) reset()
-    if(view==='Seam' && s.completed>=6) camera('Needles')
+    if(view==='Seam' && s.completed>=6) camera('Drive')
     play(goal>s.completed ? goal : s.completed+6)
   }
   onMount(()=>{
     dialog.showModal()
-    const focused=document.activeElement
-    if(focused instanceof HTMLElement) focused.blur()
+    if(document.activeElement instanceof HTMLElement) document.activeElement.blur()
     const hide=()=>{if(document.hidden) pause()}
     document.addEventListener('visibilitychange',hide)
     try {
@@ -139,7 +141,7 @@
       if(!surface.presentClip) throw Error('Animation unavailable')
       surface.load(scene.parts)
       surface.lightCloseup?.([0,0,-.005],.018)
-      camera('Needles')
+      camera('Drive')
       if(!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(6)
     } catch(e) {fail(e)}
     return ()=>{
@@ -177,7 +179,8 @@
       <b>{s.failure || label}</b>
       {#if s.failure}<span>{reason()}</span>
       {:else}<span>Press {s.cycle+1} · {Math.round(s.phase*100)}%</span>
-        {#if s.phase>0 && s.phase<.55}
+        {#if view==='Drive'}<span>Wheel {Math.round(s.phase*360)}° · {(s.drive.torqueNm*1000).toFixed(1)} mN·m</span>
+        {:else if s.phase>0 && s.phase<.55}
           <span>Cloth {s.pose.flex.reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b)<0?'lift':'dip'} {Math.max(...s.pose.flex.map(Math.abs)).toFixed(2)} mm</span>
         {/if}
       {/if}
@@ -203,7 +206,7 @@
       <div class="cases">
         <button class="border" onclick={()=>options(false)}>Test failures</button>
         {#if s.mode!=='revised'}<button onclick={()=>choose('revised')}>Try revised</button>
-        {:else}<span>Estimated loads · Guided loop</span>{/if}
+        {:else}<span>Wheel drive · Estimates</span>{/if}
       </div>
       <div class="controls">
         <button class="border" onclick={()=>reset()} aria-label="Reset">↺</button>
@@ -262,7 +265,7 @@
     .caseName {top:58px;left:10px}
     .cut {top:58px;right:10px}
     .views {top:8px}
-    .views button {padding:7px clamp(4px,1.8vw,11px)}
+    .views button {padding:7px clamp(3px,1.25vw,10px)}
     .rack {gap:9px;padding:11px 13px max(12px,env(safe-area-inset-bottom))}
     .metrics b {font-size:18px}
     .plot {padding:7px 10px}
@@ -277,7 +280,7 @@
     .metrics span,.cases span {font-size:12px}
     .cases span {max-width:125px}
     .controls button {padding:8px;font-size:14px}
-    .views button {padding:4px;font-size:12px}
+    .views button {padding:4px 3px;font-size:12px}
   }
   @media(max-height:510px) and (min-width:610px) {
     dialog[open] {grid-template-columns:minmax(0,1fr) 315px;grid-template-rows:auto minmax(0,1fr)}

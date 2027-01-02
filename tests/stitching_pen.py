@@ -36,7 +36,7 @@ def check(browser, origin, width, height, backend, reduced=False):
     page.goto(origin + "/?app=kerfmesh.viewer")
     expect(footer).to_contain_text("6 / 6 parts")
     assert ASSET not in requests, "The ordinary viewer downloaded the pen"
-    page.goto(origin + "/?demo=stitching-pen")
+    page.goto(origin + "/?demo=stitching-pen&study=clip")
     expect(footer).to_contain_text("65 / 65 parts", timeout=30000)
     expect(clock).to_be_enabled(timeout=30000)
     expect(dialog.locator(".backend")).to_have_text(backend)

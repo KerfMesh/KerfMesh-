@@ -1,3 +1,4 @@
+import {connectionMap} from './audit'
 import {actuate,tripod,type Tripod,type Strokes} from './actuators'
 import {Vector3 as V} from 'three'
 import {pose,type Rotor} from './spatial'
@@ -102,7 +103,9 @@ function fit(items:Item[],joints:Joint[],ring:number,plate:Line,anchor:number):M
  if(offsets.length)notes.push(offsets.length+' insert bores aligned in preview only (max '+(Math.max(...offsets.map(x=>x.error))*180/Math.PI).toFixed(2)+'°).')
  const {a,b,e,seats}=s
  const rotor={n:items.length,axis,plate:pivot,rotors,loops,s:{a,b,e,seats,arm:{id:s.arm.id},wrist:{id:s.wrist.id}}}
- const base:MechanismPlan={driver:motor.x.id,axis,members:ids,followers:loops.map(l=>l.upper.mount),rods:loops.map(l=>l.rod),
+ const rigid=[s.seats,...loops.flatMap(l=>[l.grip,l.hub])]
+ const connections=connectionMap(items,joints,rigid,loops.flatMap(l=>l.hub))
+ const base:MechanismPlan={connections,driver:motor.x.id,axis,members:ids,followers:loops.map(l=>l.upper.mount),rods:loops.map(l=>l.rod),
   label:'Swashplate · '+tilt.toFixed(2)+'° · '+loops.length+' links',anchored:anchor,notes,
   solve:q=>pose(rotor,q)}
  const rig=tripod(items,joints,axis,pivot.p,members(items,anchor),ids)

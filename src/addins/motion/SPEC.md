@@ -10,7 +10,9 @@ Choose **Try rotor** or open `?app=kerfmesh.motion&sample=rotor`. [Kestrel](../.
 
 Press **Run** and **Follow driver** to see grip pitch relative to the rotating head. The preset uses the same registered stroke fields to request +3, −2 and +2 mm. At 90° of mast angle the four local pitch changes should go from +1.3°, +6.1°, −1.3°, −6.1° to −1.7°, +4.7°, +1.8°, −4.7°. Zero returns to the original 3° tilt. Actuator and drive settings are illustrative. No measured performance, mechanical clearance throughout travel or airworthiness is implied.
 
-Run the packaged Motion Lab browser test with `KM_ROTOR=1` for the sample and moving reset, along with the existing four-bar test.
+To check breakaway on the sample, set **Bearing friction** to 1 N·m with the initial example drive, reset and press **Run**. The shaft stays at 0° and the study reports a stall. Return friction to zero to resume. A missing pitch link on a recognized hub blocks the sweep. A definite gap between grouped components also blocks the sweep when no alternate moving connection exists. The inferred joints and grouping still need inspection.
+
+Run the packaged Motion Lab browser test with `KM_ROTOR=1` for the sample, stall and moving reset, along with the existing four-bar test. Run `node --import tsx tests/rotor-step.mjs "$KM_OCCT"` for the [STEP check](../../../tests/rotor-step.mjs) of the mast drive, missing links, missing blade bolts, step convergence, contact and release. The pinned OCCT files stay outside the repository.
 
 ## Contact and loads
 
