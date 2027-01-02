@@ -1,6 +1,6 @@
 # KerfMesh roadmap
 
-- [x] E16 · Use the [K3D icon](tests/brand.test.mjs) on the website, mobile shortcut and Duct Planner plugin.
+- [x] E16 · Use the [K3D icon](tests/brand.test.mjs) on the website, [viewer and drawing toolbar](src/workspace/AppBar.svelte), mobile shortcut and Duct Planner plugin.
 
 - [x] P0 · E9 · Use a [single wheel input](tests/wheel-drive.test.ts), connected transmission, torque limits, contact and [guided fold checks](tests/stitch-fold.test.ts). Test [STEP rotor disconnection and stall](tests/rotor-step.mjs).
 - [ ] E9 · Check full swept solid clearance, develop the auxiliary cam hardware and validate loop locking and drive loads with measured cloth and prototype data.

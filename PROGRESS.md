@@ -2,6 +2,11 @@
 
 ## Main branch
 
+### Viewer toolbar · 2 January 2027
+
+- The 3D Viewer and 2D Drawing [toolbar](src/workspace/AppBar.svelte) now uses the homepage's [K3D artwork](src/brand.ts). On phones the chip stays visible when the wordmark collapses. The paths ship inline for offline use.
+- Added a [stitching pen regression check](tests/stitching_pen.py). Verified the mark visually on both workspaces and checked the pen header at 320, 390, 690 and 1024 CSS pixels in Chromium. Passed 25 focused Node tests, both builds and SDK smoke checks.
+
 ### K3D icon · 2 January 2027
 
 - Adapted the owner's turquoise braces and six-pin chip into the [engraved K3D artwork](brand/KerfMesh-K3D.png). The [plugin logo](plugins/kerfmesh-duct-planner/assets/logo.svg) and mobile touch icon retain the engraving. The [favicon](public/favicon.svg) and inline marks use higher contrast at small sizes. The homepage, account pages and isolated duct preview require no new script or remote asset.

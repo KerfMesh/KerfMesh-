@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { k3dArtwork } from '../brand'
   import type { Navigation } from './navigation'
   let { navigation }: { navigation: Navigation } = $props()
 </script>
 
 <strong>
-  <svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" role="img" aria-label="KerfMesh">
-    <path d="M1 5h6v22H1zM10 15 20 5h10L18 17l11 10h-9L10 17z"/>
-    <path d="M20 17 31 6v8l-7 7z" opacity=".5"/>
+  <svg width="35" height="32" viewBox="1 5 30 22" role="img" aria-label="KerfMesh">
+    <title>KerfMesh K3D</title>
+    {@html k3dArtwork}
   </svg>
   <span aria-hidden="true">KerfMesh</span>
 </strong>
@@ -30,8 +31,8 @@
   .apps { font-size:16px; padding:7px; gap:4px }
   .apps span {font-size:13px}
   @media(max-width:1000px){.apps span{display:none}}
-  @media(max-width:600px){strong{display:none}.apps{padding:3px}.switcher button{padding-inline:6px}}
-  strong { font: 650 21px/1 system-ui,sans-serif; letter-spacing: -.95px; gap: 9px; }
+  @media(max-width:600px){.apps{padding:3px}}
+  strong { flex: none; font: 650 21px/1 system-ui,sans-serif; letter-spacing: -.95px; gap: 9px; }
   .switcher { display: flex; gap: 2px; background: #0d0e10; border: 1px solid #323438;
     border-radius: 10px; padding: 3px; margin-left: 22px; }
   .switcher button { min-height: 32px; padding: 6px 13px; gap: 4px; color: #afb1b6; background: transparent; font-size: 13px; font-weight: 550; }
@@ -47,12 +48,12 @@
   }
   @media (max-width: 640px) {
     strong span, .switcher svg { display: none; }
-    strong svg { width: 26px; }
+    strong svg { width: 28px; }
     .switcher { margin-left: 2px; }
-    .switcher button { padding-inline: 10px; }
+    .switcher button { padding-inline: 7px; }
   }
   @media (max-width: 355px) {
-    strong { display: none; }
-    .switcher button { padding-inline: 7px; }
+    strong svg { width: 24px; }
+    .switcher button { padding-inline: 5px; }
   }
 </style>
