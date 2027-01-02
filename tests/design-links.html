@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Run beside a hosted build on a test origin. Never opens a share provider. -->
+<meta charset="utf-8">
+<title>Customer design links</title>
+<style>body{font:16px system-ui}iframe{border:0}output{white-space:pre-line;display:block}</style>
+<output>Guest review</output>
+<iframe width="390" height="840" title="Guest session"></iframe>
+<script type="module">
+ const frame=document.querySelector('iframe'),report=document.querySelector('output')
+ const log=s=>report.textContent+='\n'+s
+ const doc=()=>frame.contentDocument
+ const get=selector=>doc()?.querySelector(selector)
+ const button=name=>[...doc().querySelectorAll('button')].find(b=>b.textContent.trim()===name)
+ const assert=(test,label)=>{if(!test)throw Error(label)}
+ async function wait(probe,label){
+  for(let i=0;i<400;i++){
+   const value=probe()
+   if(value)return value
+   await new Promise(resolve=>setTimeout(resolve,50))
+  }
+  throw Error(label)
+ }
+ async function link(app,priced){
+  frame.src='/?app=kerfmesh.'+app+(app==='duct'?'&site=shop':'')
+  if(app==='interior')(await wait(()=>button('Budget'),'Budget')).click()
+  const share=await wait(()=>button('Share 3D design'),'Share control')
+  share.click()
+  const action=await wait(()=>priced?get('.km-share button.primary'):button('Design only'),'Quote option')
+  const amount=action.textContent.split('· ').pop()
+  action.click()
+  const preview=await wait(()=>get('.km-share .actions a'),'Preview URL')
+  const wa=new URL(get('.km-share a.primary').href)
+  assert(wa.host==='wa.me'&&wa.searchParams.get('text').endsWith('\n'+preview.href),'WhatsApp URL')
+  assert(get('.km-share').scrollWidth<=get('.km-share').clientWidth+1,'Sharing controls overflow')
+  return {amount,url:preview.href}
+ }
+ async function review(app,priced,width){
+  frame.width=width
+  const {url,amount}=await link(app,priced)
+  frame.src=url
+  await wait(()=>get('#review canvas')&&get('#review canvas').width>300,'Model render')
+  assert(get('.brand').textContent==='Designed with KerfMesh'&&get('.brand').getAttribute('href')==='/','Credit')
+  assert(!get('input,select,.study,.inspector'),'Editor controls exposed')
+  assert(priced?get('.amount')?.textContent===amount:!get('article'),'Public amount')
+  assert(get('html').scrollWidth<=width+1,'Viewer overflow')
+  const view=button(app==='duct'?'Top':'Plan')
+  view.click()
+  await wait(()=>view.getAttribute('aria-pressed')==='true','Change view')
+  get('[aria-label="Zoom in"]').click()
+  if(app==='interior')await wait(()=>button('125%'),'Zoom')
+  get('[aria-label="Reset view"]').click()
+  log('Pass · '+app+' · '+width+' px · '+amount+' · '+url.length+' characters')
+ }
+ try{
+  await review('duct',true,390)
+  await review('interior',true,320)
+  await review('duct',false,1280)
+  await review('interior',false,980)
+  frame.src='/share/#v1.bad'
+  await wait(()=>get('h1')?.textContent==='Unable to open design','Invalid link')
+  log('Pass · damaged link rejected')
+ }catch(error){log('Failed · '+error.message)}
+</script>

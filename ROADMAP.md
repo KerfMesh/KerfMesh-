@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] E13 / E28 / E34 · Share [read-only 3D designs and optional customer quotations](tests/design-links.html) from both planners by WhatsApp or link. Guests can view and print without signing in.
+
 - [x] E13 / E16 · Place the Duct run and By length estimates below settings on wide screens. [Keep the drawing first on phones](tests/duct-layout.html).
 
 - [x] E13 / E16 / E28 · Use [direct number entry and inline arrows](tests/quantity.py) across KerfMesh, both planners and all 15 public calculator pages. Keep the cursor, unit conversion, handoff and undo. [Right-align values and shorten numeric fields](tests/field_layout.py) across screen sizes.

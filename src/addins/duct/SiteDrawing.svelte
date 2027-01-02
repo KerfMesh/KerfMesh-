@@ -1,4 +1,5 @@
 <script lang="ts">
+ import ShareDesign from '../../sdk/ui/ShareDesign.svelte'
  import type {PlanLayer} from './plan-calibration'
  import ShopLoader from './ShopLoader.svelte'
  import Quote from './Quote.svelte'
@@ -144,6 +145,7 @@
  {#if !editing&&original.parts.length&&view!=='Place in camera'}
   <button onclick={()=>{draft=undefined;editor='fabrication'}}>Fabrication &amp; cutting</button>
   <Quote {studio} v={original.v} site={original} {set}/>
+  {#key doc}<ShareDesign build={async()=> (await import('./share')).ductSnapshot(doc)}/>{/key}
  {/if}
  {#if !editing&&original.fan}
   <p>{original.v.blower} · {original.fan.cut.surface} · {+original.fan.outdoor.toFixed(3)} m beyond exit · inlet at {original.fan.port[1]} m</p>

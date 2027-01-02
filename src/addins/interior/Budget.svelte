@@ -1,4 +1,5 @@
 <script lang="ts">
+ import ShareDesign from '../../sdk/ui/ShareDesign.svelte'
  import {requestSave,type Studio} from '../../sdk/studio'
  import type {Snippet} from 'svelte'
  import {product} from './stock'
@@ -54,6 +55,9 @@
      <h2>{money(total.total)}</h2>
      <p>{total.variance===null?'Missing prices':money(Math.abs(total.variance))+(total.variance<0?' over budget':' remaining')}</p>
           {#if total.missing.length}<p role="alert">Missing rates for {total.missing.join(', ')}. Totals are incomplete.</p>{/if}
+     {#key doc}
+      <ShareDesign disabled={draft} build={async()=> (await import('./share')).roomSnapshot(doc)}/>
+     {/key}
      <div class="eyebrow">Budget settings</div>
      {@render editor('Budget')}
      <button class="wide" aria-expanded={rates} onclick={()=>rates=!rates}>Edit rates {rates?'−':'+'}</button>

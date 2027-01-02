@@ -14,9 +14,14 @@ function landing(){
  return '<div id="app">'+guard+'<style id="landing-style">'+css+'</style>'+homepage+'</div>'
 }
 
-export default defineConfig(async ({mode,command}) => ({
+// Keep the read-only app graph separate. A second HTML entry in the editor build
+// fragments the renderer and increases initial transfers on every editor launch.
+export default defineConfig(async ({mode,command}) => mode==='review'?{
+  plugins:[svelte()],publicDir:false,worker:{format:'iife'},
+  build:{outDir:'hosted',emptyOutDir:false,assetsDir:'share/assets',target:'es2022',rollupOptions:{input:'share/index.html'}}
+}:({
   plugins: [svelte(),mode==='hosted'||command==='serve'?{name:'studio-entry',transformIndexHtml:{
-    order:'pre' as const,handler:(html:string)=>html.replace('/src/main.ts','/src/portal.ts').replace(/<title>[\s\S]*?<\/title>/,readFileSync('site/metadata.html','utf8'))
+    order:'pre' as const,handler:(html:string,ctx)=>ctx.path==='/share/index.html'?html:html.replace('/src/main.ts','/src/portal.ts').replace(/<title>[\s\S]*?<\/title>/,readFileSync('site/metadata.html','utf8'))
       .replace('<div id="app"></div>',landing)
   }}:viteSingleFile()],
   build:mode==='hosted'?{outDir:'hosted',target:'es2022'}:{},

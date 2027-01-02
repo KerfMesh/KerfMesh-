@@ -19,7 +19,7 @@ type Controls={
  thumbnail:(kind:string,url:string,expired?:string)=>void
  fail:()=>void
 }
-export function viewport(canvas:HTMLCanvasElement,ui:Controls){
+export function viewport(canvas:HTMLCanvasElement,ui:Controls,thumbnails=true){
  const worker=new Worker(new URL('./render.worker.ts',import.meta.url),{type:'module'})
  const ctx=canvas.getContext('2d')!
  const controller=new AbortController(),signal=controller.signal
@@ -50,7 +50,7 @@ export function viewport(canvas:HTMLCanvasElement,ui:Controls){
   send()
  }
  // Generate a bounded set of catalogue images from the actual add-in meshes at idle.
- const pending=Object.keys(presets) as Kind[]
+ const pending=thumbnails?Object.keys(presets) as Kind[]:[]
  const requested=new Set(pending),recent:Kind[]=[]
  function requestTile(kind:Kind):undefined{
   if(requested.has(kind)||!active||signal.aborted)return

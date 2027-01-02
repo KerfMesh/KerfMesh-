@@ -110,7 +110,9 @@ function fanVisible(id:string,v:Changes){
 }
 function quoteField(id:string,task:Changes[string]){
  const quoting=task==='Site drawing'||task==='By length'
- if(Object.hasOwn(quoteDefaults,id))return quoting
+ if(id==='quoteBusiness')return true
+ if(id==='marginPct')return task!=='Estimate'
+ if(id==='taxPct')return true
  if(quoting&&['fabrication','freight','taxPct'].includes(id))return true
 }
 function display(id:string,v:Changes){

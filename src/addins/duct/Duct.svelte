@@ -1,4 +1,5 @@
 <script lang="ts">
+ import ShareDesign from '../../sdk/ui/ShareDesign.svelte'
  import {onDestroy,untrack} from 'svelte'
  import type {PlanLayer} from './plan-calibration'
  import ShopLoader from './ShopLoader.svelte'
@@ -91,6 +92,9 @@
    {/await}
   {/if}
   {const isRun=$derived(doc.values.task==='Duct run'||doc.values.task==='By length')}
+  {#if shown&&doc.values.task!=='Site drawing'&&!(doc.values.task==='Estimate'&&doc.values.selection==='No run'&&doc.values.addHood==='No'&&doc.values.addReducer==='No')}
+   {#key doc}<ShareDesign build={async()=> (await import('./share')).ductSnapshot(doc)}/>{/key}
+  {/if}
   {#if doc.values.task==='Estimate'}
    <Job v={doc.values as V} {set}/>
   {:else if doc.values.task==='Site drawing'}

@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Interactive customer links · 2 January 2027
+
+- From Duct Planner, finish the route or select a component. From Interior Designer, open Budget. Choose **Share 3D design**, then **Design only** or **Include quotation** when pricing is complete. Use Preview, Copy link or Share on WhatsApp. The recipient can rotate and zoom, print an included quotation and follow **Designed with KerfMesh** home.
+- The [shared reader](src/share.ts) loads just the selected rendering adapter. [Duct](src/addins/duct/share.ts) and [Interior](src/addins/interior/share.ts) export geometry and optional customer amounts in paise. Exclude account data, camera images, supplier rates, margin fields and raw documents. Design-only snapshots also omit the business and quotation.
+- [Version 1](src/sdk/design-link.ts) compresses a bounded snapshot into the URL fragment using browser streams. Anyone with the complete link can view, copy or alter it. It cannot be revoked, and later edits require a fresh link. Confirm unsigned prices with the sender. No server storage, account or additional dependency is required. Existing save rules still apply.
+- [Automated checks](tests/design-link.test.ts) cover geometry, privacy, tax and damaged links. Serve the [browser fixture](tests/design-links.html) alongside the hosted build for local QA only. Quoted and design-only views passed at 320, 390, 980 and 1280 px, including view changes, zoom, the WhatsApp URL and brand link. No live message was sent. Standalone and hosted builds passed, with 29,206 bytes for Interior entry and 76,769 bytes for initial JS compressed.
+
 ### Compact number fields · 2 January 2027
 
 - Right-align numeric values and use an 8 px corner radius across KerfMesh, both planners, public calculators and offline panel examples. [Shared styles](src/sdk/ui/quantity.css) use 90% of each field’s original height. A 44 px input becomes 39.6 px and a 46 px input becomes 41.4 px. Keep field widths, type sizes, unit conversions, cursor steps and calculator logic unchanged.
