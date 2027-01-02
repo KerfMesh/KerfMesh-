@@ -81,17 +81,18 @@ export function command(inputs:Inputs,profile:AgentVocabulary,text:string,actor=
  const allowed=scope(profile,aliases)
  const direct=profile.parse?.(text,id=>inputs.read(id))
  if(direct)return reviewed(inputs,direct,fields,allowed,actor)
- const edits:Changes={}
- const line=profile.expand?.(text)??text
- for(const part of line.split(/\s+and\s+|;|\n/i)){
+ const expanded=profile.expand?.(text)??text
+ const {edits,line}=profile.compile?.(expanded,id=>inputs.read(id))??{edits:{} as Changes,line:expanded}
+ for(const part of line.split(/\s+and\s+|;|\n/i).filter(Boolean)){
   const parsed=interpret(part,profile,aliases,fields)
   if(Object.keys(parsed).some(k=>Object.hasOwn(edits,k)))throw Error('Specify each input just once.')
   Object.assign(edits,parsed)
  }
- const changes=profile.prepare?.(edits,id=>inputs.read(id))??edits
+ const changes=profile.prepare?.(edits,id=>inputs.read(id),text)??edits
  return reviewed(inputs,changes,fields,allowed,actor)
 }
 function reviewed(inputs:Inputs,changes:Changes,fields:Map<string,Field>,allowed:Set<string>,actor:string){
+ if(Object.keys(changes).length>32)throw Error('Review up to 32 settings at once. Split the request into smaller steps.')
  const p=inputs.propose(changes)
  const rows=inputs.preview(p)
  if(!rows.length||rows.some(r=>!allowed.has(r.field.id)))throw Error('This field is outside the active tool.')

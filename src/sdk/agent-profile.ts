@@ -12,6 +12,7 @@ export interface AgentVocabulary {
  objects?:string[]
  expand?:(text:string)=>string
  derivedFields?:string[]
- prepare?:(edits:Changes,read:(id:string)=>Value)=>Changes
+ compile?:(line:string,read:(id:string)=>Value)=>{line:string;edits:Changes}
+ prepare?:(edits:Changes,read:(id:string)=>Value,text:string)=>Changes
 }
 export type AgentLoader=()=>Promise<{default:AgentVocabulary}>

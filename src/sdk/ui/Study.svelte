@@ -80,6 +80,7 @@
    revision:()=>snap.revision,locate,undo:()=>step(-1),redo:()=>step(1),
    summary:changes=>{
     const before=config.calculate(doc),after=config.calculate({...doc,values:{...doc.values,...changes}})
+    if(Object.keys(changes).length)config.review?.(doc,after)
     const previous=new Map(before.summary)
     const rows:[string,string][]=after.summary.map(([label,value])=>[label,previous.has(label)?previous.get(label)+' → '+value:value])
     for(const message of after.warnings)rows.push(['Check',message])

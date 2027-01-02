@@ -1,3 +1,4 @@
+import {feature,type Feature} from './concept-features'
 import {BoxGeometry,CylinderGeometry,SphereGeometry,ExtrudeGeometry,Path,Shape,type BufferGeometry} from 'three'
 import type {Part} from './document'
 
@@ -21,6 +22,31 @@ export function describePart(text:string):Description{
  const at=match[4]?values(match[4],match[5],3,true):[0,0,0]
  if((kind==='tube'||kind==='flange')&&size[0]-size[1]<.2)throw Error('Allow at least 0.1 mm radial wall thickness.')
  return {kind,size,at,axis:match[6]||'y'}
+}
+function operation(text:string){
+ const suffix=text.trim().toLowerCase().match(/(?: at (.+?)\s*(mm|cm|m|in|ft))?(?: axis ([xyz]))?$/)
+ const base=feature(text.trim().slice(0,suffix?.index))
+ if(!base||!suffix?.[0])return base??describePart(text)
+ const at=suffix[1]?values(suffix[1],suffix[2],3,true):[0,0,0]
+ const axis=suffix[3]??'y'
+ const placed:Feature={...base,notes:[...base.notes,['Local Y axis / offset',axis.toUpperCase()+' · '+at.join(' ')+' mm']],
+  make(){
+   const pieces=base.make()
+   for(const {mesh} of pieces){
+    if(axis==='x')mesh.rotateZ(-Math.PI/2)
+    if(axis==='z')mesh.rotateX(Math.PI/2)
+    mesh.translate(at[0],at[1],at[2])
+   }
+   return pieces
+  }}
+ return placed
+}
+export function operations(descriptions:string[]){
+ if(!descriptions.length||descriptions.length>8)throw Error('Use one to eight operations.')
+ const specs=descriptions.map(operation)
+ const count=specs.reduce((n,d)=>n+(d.kind==='feature'?d.count:1),0)
+ if(count>64)throw Error('Limit this design to 64 generated parts.')
+ return {specs,count}
 }
 function annular(kind:string,outer:number,bore:number,length:number){
  const outline=new Shape()
@@ -48,27 +74,50 @@ function geometry({kind,size:[a,b,c]}:Description):BufferGeometry{
   default:return annular(kind,a,b,c)
  }
 }
+// Tessellation can emit zero-area caps where a polygon and a hole have
+// collinear vertices. Cull these after Float32 rounding, before OBJ export.
+function triangles(p:Float32Array){
+ let end=0
+ for(let i=0;i<p.length;i+=9){
+  const ax=p[i+3]-p[i],ay=p[i+4]-p[i+1],az=p[i+5]-p[i+2]
+  const bx=p[i+6]-p[i],by=p[i+7]-p[i+1],bz=p[i+8]-p[i+2]
+  if(ay*bz===az*by&&az*bx===ax*bz&&ax*by===ay*bx)continue
+  if(end!==i)p.copyWithin(end,i,i+9)
+  end+=9
+ }
+ if(!end)throw Error('Geometry below mesh precision.')
+ return end===p.length?p:p.slice(0,end)
+}
 // Render metres. Match the OBJ reader's part IDs and store that same triangle
 // stream as the source for normal .km saves. Never run model-generated code.
 export function concept(descriptions:string[]){
- if(!descriptions.length||descriptions.length>8)throw Error('Use one to eight shapes.')
+ const {specs}=operations(descriptions)
  const rows:string[]=[]
  let serial=0
- const parts=descriptions.map((text,i):Part=>{
-  const d=describePart(text),g=geometry(d),name=d.kind+' '+(i+1)
+ const parts:Part[]=[]
+ for(const [index,d] of specs.entries()){
+  if(d.kind==='feature'){
+   for(const item of d.make())write(item.name+' · '+(index+1),item.mesh,item.shade)
+   continue
+  }
+  const g=geometry(d),name=d.kind+' '+(index+1)
   if(d.axis==='x')g.rotateZ(-Math.PI/2)
   if(d.axis==='z')g.rotateX(Math.PI/2)
-  g.translate(d.at[0],d.at[1],d.at[2]).scale(.001,.001,.001)
+  write(name,g.translate(d.at[0],d.at[1],d.at[2]))
+ }
+ function write(name:string,g:BufferGeometry,shade=0x999999){
+  g.scale(.001,.001,.001)
   const mesh=g.index?g.toNonIndexed():g
-  const positions=Float32Array.from(mesh.getAttribute('position').array)
+  const positions=triangles(Float32Array.from(mesh.getAttribute('position').array))
   mesh.dispose()
   if(g!==mesh)g.dispose()
+  if(serial+positions.length/3>270000)throw Error('Reduce the part count or tooth count to fit the mesh budget.')
   rows.push('o '+name)
   for(let k=0;k<positions.length;k+=3){
    rows.push('v '+positions[k]+' '+positions[k+1]+' '+positions[k+2])
    if(++serial%3===0)rows.push('f '+(serial-2)+' '+(serial-1)+' '+serial)
   }
-  return {id:String(i+1),name,positions,shade:0x999999,lift:0}
- })
+  parts.push({id:String(parts.length+1),name,positions,shade,lift:0})
+ }
  return {parts,source:new File([rows.join('\n')],'Concept.obj',{type:'text/plain'})}
 }

@@ -55,14 +55,33 @@ func (p *phone) translate(ctx context.Context, in request) (string, error) {
 	if !ok {
 		return "", invalid
 	}
+	if exact := direct(in); exact != "" {
+		if utf8.RuneCountInString(exact) > 200 || strings.ContainsAny(exact, "{}<>\x00") {
+			return "", invalid
+		}
+		return exact, nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	format := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"command"}, "properties": map[string]any{"command": map[string]any{"type": "string", "maxLength": 200}}}
+	system := "Translate a design request into JSON with one command string, up to 200 characters total. Separate multiple commands with semicolons. Use ONLY supported syntax. Return an empty command for unrelated or unsupported work. No explanations, tools or code. " + instruction
+	plan := formFor(in)
+	if plan != nil {
+		system = "Extract measurements into JSON for a KerfMesh design. Output string values without units. Fill " + strings.Join(plan.fields, ", ") + ". Copy each number exactly once from the user's description in the correct slot. Keep original order unless labelled otherwise."
+		format = plan.schema()
+	} else {
+		for _, pair := range complexTools[in.App] {
+			if strings.Contains(strings.ToLower(in.Prompt), pair[0]) {
+				system = "Translate the requested features to JSON with one command string. Preserve every value. Never invent dimensions. Separate operations by semicolons. " + advanced[in.App]
+				break
+			}
+		}
+	}
 	body := map[string]any{
 		"model": model, "stream": false, "format": format, "keep_alive": -1,
 		"options": map[string]any{"temperature": 0, "num_ctx": 2048, "num_predict": 160, "num_thread": 3},
 		"messages": []map[string]string{
-			{"role": "system", "content": "Translate a design request into JSON with one command string, up to 200 characters total. Separate multiple commands with semicolons. Use ONLY supported syntax. Return an empty command for unrelated or unsupported work. No explanations, tools or code. " + instruction},
+			{"role": "system", "content": system},
 			{"role": "user", "content": in.Prompt},
 		},
 	}
@@ -73,12 +92,24 @@ func (p *phone) translate(ctx context.Context, in request) (string, error) {
 	}
 	err := p.exchange(ctx, p.local+"chat", body, &output)
 	var result struct{ Command string }
-	if err != nil || !output.Done || output.DoneReason == "length" || json.Unmarshal([]byte(output.Message.Content), &result) != nil {
+	if err != nil || !output.Done || output.DoneReason == "length" {
+		return "", invalid
+	}
+	if plan != nil {
+		result.Command, err = plan.render(output.Message.Content)
+		if err != nil {
+			return "", invalid
+		}
+	} else if json.Unmarshal([]byte(output.Message.Content), &result) != nil {
 		return "", invalid
 	}
 	s := strings.TrimSpace(result.Command)
 	if s == "" || s == "NONE" || utf8.RuneCountInString(s) > 200 || strings.ContainsAny(s, "{}<>\x00") {
 		return "", invalid
 	}
-	return canonical(in.App, s), nil
+	s = canonical(in.App, s)
+	if !retained(in, s) || utf8.RuneCountInString(s) > 200 {
+		return "", invalid
+	}
+	return s, nil
 }

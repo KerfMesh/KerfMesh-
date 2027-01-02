@@ -175,7 +175,17 @@ function migrate(values:Changes,from:number){
  if(from>=3&&!tasks.includes(String(values.task)))throw Error('Invalid legacy mode.')
  return {...added,...extras,...blowerDefaults,...quoteDefaults,...networkDefaults,...airDefaults,...shopDefaults,...values}
 }
-export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,modeField:'task',version:12,
+export const spec:StudySpec={manifest,sections,defaults,calculate,visible:display,
+ review(doc,after){
+  const site=after.details as import('./site-plan').Site
+  if(site?.v?.task!=='Site drawing')return
+  if(site.issues.length)throw Error(site.issues[0])
+  if(!doc.values.legCount)return
+  const old=siteReport({...doc,values:{...doc.values,task:'Site drawing'}}).details as import('./site-plan').Site
+  const profiles=new Map([...site.parts,...site.branches].map(p=>[p.id,p.p.label]))
+  for(const p of [...old.parts,...old.branches])if(doc.values['lock'+p.id]==='On'&&profiles.get(p.id)!==p.p.label)
+   throw Error(p.id+' size is locked. Keep its original size.')
+ },modeField:'task',version:12,
  select(id,value,values){
   return transitionKeys.has(id)?choose(id,value,values):selectSize(id,value,values)
  },

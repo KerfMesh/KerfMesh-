@@ -7,6 +7,7 @@ export type Metric=[string,string]
 export type Report={summary:Metric[];warnings:string[];rows:(number|string)[][];details:unknown}
 export type StudySpec={
  manifest:Manifest;sections:Section[];defaults:Changes;calculate:(doc:StudyDoc)=>Report
+ review?:(before:StudyDoc,after:Report)=>void
  presets:Record<string,Changes>
  modeField?:string
  select?:(id:string,choice:string,values:Changes)=>Changes

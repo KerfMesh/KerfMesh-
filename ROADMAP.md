@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] E22 / E13 / E28 · Generate [editable concept groups, branch networks and furniture arrangements](tests/advanced-agent.test.ts) through a reviewed assistant operation.
+- [ ] E22 · Carry editable feature history into saved projects and add exact solid operations with persistent CAD references.
+
 - [x] E22 / E28 · Add an [owner-operated Go and Ollama server](tools/phone/README.md), reviewed 3D concepts and furniture placement alongside Duct Planner and Motion Lab commands.
 - [ ] E22 · Verify pairing and sustained use on a physical Android phone, including idle suspension, network recovery, latency and memory use. Expand supported geometry only with validation and undo coverage.
 

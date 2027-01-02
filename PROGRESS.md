@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Compound agent operations · 2 January 2027
+
+- [Viewer operations](src/sdk/concept-features.ts) generate mating spur gear and shaft geometry, bolted couplings, grid and circular hole patterns, stepped shafts, custom extrusions, linear repeats and revolved profiles. Up to 64 concept mesh parts are selectable. The original sample and imported-project protection remain in place.
+- [Duct Planner](src/addins/duct/agent-network.ts) handles measured extensions, T and Y takeoffs, sizes, flow, fitting rates and endpoint equipment. [Interior Designer](src/addins/interior/agent-layout.ts) checks grouped layouts as one reversible action. The [Android Go worker](tools/phone/README.md) accepts the command examples and uses structured requests with Ollama.
+- [Tests](tests/advanced-agent.test.ts) cover actual geometry, OBJ reimport, rollback, locks, collisions and pricing. Phone hardware testing, arbitrary solid editing, load qualification and manufacturing tolerances remain open.
+
 ### Android Ollama server and design review · 2 January 2027
 
 - The [Go phone worker](tools/phone/README.md) loads Qwen locally and polls the site over HTTPS. The [one-job relay](site/phone.mjs) uses migration 0010, owner pairing, expiring encrypted requests, signed-in caller isolation and existing daily caps. The device receives the prompt and workspace ID. It has no file or command execution tools. Local commands remain available when disconnected.
