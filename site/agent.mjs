@@ -1,8 +1,10 @@
+import {phoneUser,phoneStatus} from './phone.mjs'
 // Only called by the authenticated Sites dispatcher. No client-selected URLs,
 // document snapshots, names, project files, API keys or conversation history.
 const agentLimit=10,siteLimit=150
 const cloudModel='@cf/openai/gpt-oss-20b'
 const agentSyntax={
+ 'kerfmesh.viewer':'Use box 100 x 50 x 20 mm, cylinder 30 x 100 mm, sphere 80 mm, tube 60 x 40 x 50 mm, or flange 180 x 60 x 15 mm. Add optional center at X Y Z mm. Up to eight shapes separated by semicolons.',
  'kerfmesh.motion':'Commands for Motion Lab. Use drive in N·m for torque or N for axial force. Keep the requested unit. Force X, force Y, force Z in N. Density in kg/m³. Examples: "gravity off", "gravity -y", "drive 2 N·m", "force y -5 N", "collective 4 degrees".',
  'kerfmesh.duct':'Diameter, duct width, duct height, gauge, seam, hood length, hood depth and hood height in mm. Length and spacing in m. Airflow in m³/h. Waste in %. Examples: "length 8 m and diameter 250 mm", "rectangular duct 400 x 250 mm", "hood 2700 x 1200 x 450 mm", "round duct", "site drawing".',
  'kerfmesh.interior':'Room width, room depth, room height, door width, window width and sill height in m. Budget, delivery, installation and labor in INR. Discount, waste, contingency and tax in %. Examples: "room 6 x 5 m", "budget 150000", "rotate sofa 180 degrees", "sofa finish Linen", "show openings".'
@@ -58,13 +60,13 @@ export async function agentRequest(request,env,id,json){
  const actor=id?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(day+'|'+id))),
   n=>n.toString(16).padStart(2,'0')).join(''):''
  if(request.method==='GET'){
+  const phone=await phoneStatus(db).catch(()=>({state:'Offline'}))
+  if(phone.state==='Ready')providers.unshift('Ollama')
   const row=id&&providers.length?await db.prepare('SELECT calls FROM agent_usage WHERE day_utc=? AND actor=?').bind(day,actor).first():null
-  return json({providers,limit:agentLimit,remaining:agentLimit-(row?.calls??0),signedIn:!!id})
+  return json({providers,phone:id?phone:{state:phone.state},limit:agentLimit,remaining:agentLimit-(row?.calls??0),signedIn:!!id})
  }
  if(!id)return json({error:'Sign in to use cloud commands.'},401)
- let input
- try{input=await agentBody(request)}catch{return json({error:'Invalid command.'},400)}
- if(!providers.includes(input.provider))return json({error:'Provider unavailable. Try a local command.'},503)
+ async function reserve(){
  // One atomic statement across every instance, add-in and provider. Reserve
  // before sending, since an upstream timeout can still consume inference.
  const reserved=await db.prepare(
@@ -73,6 +75,13 @@ export async function agentRequest(request,env,id,json){
  ).bind(day,actor,day,siteLimit,agentLimit).first()
  if(!reserved)return json({error:'Daily cloud allowance reached. Local commands are still available.'},429)
  if(reserved.calls===1)await db.prepare('DELETE FROM agent_usage WHERE day_utc < ?').bind(day).run()
+ }
+ if(new URL(request.url).pathname==='/api/agent/phone')return phoneUser(request,db,id,reserve,json)
+ let input
+ try{input=await agentBody(request)}catch{return json({error:'Invalid command.'},400)}
+ if(!providers.includes(input.provider))return json({error:'Provider unavailable. Try a local command.'},503)
+ const denied=await reserve()
+ if(denied)return denied
  try{
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(18000)])
   const raw=await agentInterpret(env,input,signal)

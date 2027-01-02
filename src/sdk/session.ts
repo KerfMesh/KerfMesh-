@@ -67,6 +67,18 @@ export class DocumentSession {
     return true
   }
 
+  /** Synchronous, already generated geometry must never preempt an import. */
+  replaceReady(model:MeshDocument,prepare:()=>void){
+    if(this.closed||this.notifying||this.pending)throw Error('Document unavailable')
+    const assembly=checked(model)
+    prepare()
+    this.model=model
+    this.assembly=assembly
+    this.generation++
+    this.revision=0
+    this.publish('replace')
+  }
+
   /** Read and prepare a candidate. Only the newest valid job may publish. */
   async replace(load: Loader, prepare: (parts: Part[]) => void): Promise<boolean> {
     if (this.closed || this.notifying) return false

@@ -79,6 +79,8 @@ export function command(inputs:Inputs,profile:AgentVocabulary,text:string,actor=
  const fields=new Map(list.map(f=>[f.id,f]))
  const aliases=vocabulary(profile,list)
  const allowed=scope(profile,aliases)
+ const direct=profile.parse?.(text,id=>inputs.read(id))
+ if(direct)return reviewed(inputs,direct,fields,allowed,actor)
  const edits:Changes={}
  const line=profile.expand?.(text)??text
  for(const part of line.split(/\s+and\s+|;|\n/i)){

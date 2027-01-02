@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] E22 / E28 · Add an [owner-operated Go and Ollama server](tools/phone/README.md), reviewed 3D concepts and furniture placement alongside Duct Planner and Motion Lab commands.
+- [ ] E22 · Verify pairing and sustained use on a physical Android phone, including idle suspension, network recovery, latency and memory use. Expand supported geometry only with validation and undo coverage.
+
 - [x] E13 / E28 / E34 · Share [read-only 3D designs and optional customer quotations](tests/design-links.html) from both planners by WhatsApp or link. Guests can view and print without signing in.
 
 - [x] E13 / E16 · Place the Duct run and By length estimates below settings on wide screens. [Keep the drawing first on phones](tests/duct-layout.html).

@@ -45,7 +45,8 @@
   const session=suite.sessions.get(suite.active)
   return session?.studio.inputs
  })
- const canAsk=$derived(!!bound&&bound.schema().fields.length>0)
+ const canAsk=$derived(!!bound&&bound.schema().fields.length>0&&
+  (suite.active!=='kerfmesh.viewer'||bound.schema().document==='concept'))
  $effect(()=>{
   if(requested&&ask&&canAsk&&suite.active===launch.get('app')&&!suite.busy&&!suite.page){
    requested=false

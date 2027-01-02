@@ -106,7 +106,7 @@ export function dashboard(data,headers,settings){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Owner analytics | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d3"><style>${analyticsCSS}</style>
 <header><div><div><strong><img src="/k3d.webp?v=k3d3" width="33" height="25" alt=""> KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
-<main><div class="flex" style="margin:18px 0"><nav aria-label="Owner tools"><a aria-current="page" href="/analytics">Overview</a><a href="/analytics/users">Users &amp; activity →</a></nav></div><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
+<main><div class="flex" style="margin:18px 0"><nav aria-label="Owner tools"><a aria-current="page" href="/analytics">Overview</a><a href="/analytics/users">Users &amp; activity →</a><a href="/analytics/phone">Phone server</a></nav></div><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
 <nav aria-label="Reporting period">${[7,30,90].map(n=>`<a href="/analytics?days=${n}" ${n===days.length?'aria-current="page"':''}>${n} days</a>`).join('')}</nav></div>
 <div class="cards">${card('Page hits',number(hits),number(days.at(-1).hits)+' today')}${card('Registered users',number(users),'All time')}${card('New signups',number(joins),number(days.at(-1).joins)+' today')}${card('Signup conversion',ratio(joins,hits),'Signups per 100 hits')}</div>
 <div class="plots"><section><h2>Daily hits</h2><p>Peak of ${number(peak)} · ${number(Math.round(hits/days.length))} daily average</p>

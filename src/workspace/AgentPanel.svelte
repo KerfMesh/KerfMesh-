@@ -7,6 +7,7 @@
  import {command,promptBinding} from './agent'
  import {advise,appliedPlan,journal,clearJournal,record,type Answer,type Plan} from './agent-insights'
  import {deviceReady,translateOnDevice} from './device-agent'
+ import type {Phone} from './phone-agent'
  import './assistant.css'
 
  let {inputs,profile,app,name,dark,close}:{
@@ -19,7 +20,7 @@
  let entries=$state.raw(untrack(()=>journal(inputs)))
  let focus=$state(untrack(()=>entries[0]?.focus))
  const ideas=$derived(mode==='Agent'?profile.ideas??profile.examples:profile.examples)
- type Status={providers:string[];remaining:number;limit:number;signedIn:boolean}
+ type Status={phone?:Phone;providers:string[];remaining:number;limit:number;signedIn:boolean}
  let status=$state.raw<Status>()
  const life=new AbortController()
  const field=promptBinding(()=>!life.signal.aborted)
@@ -72,20 +73,28 @@
   if(!response.ok)throw Error(result.error||'Service unavailable. Use a local example.')
   return result.command
  }
+ async function translate(provider:string,signal:AbortSignal){
+  if(provider==='Ollama'){
+   const {askPhone}=await import('./phone-agent')
+   signal.throwIfAborted()
+   return askPhone(status?.phone?.publicKey,app,prompt,signal)
+  }
+  return provider==='Device'?translateOnDevice(profile,prompt,signal):cloud(provider,signal)
+ }
  async function remote(provider:string){
   change(prompt)
   const controller=job=new AbortController()
   busy=true
   try{
    const scope=inputs.propose({})
-   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(22000)])
-   const text=provider==='Device'?await translateOnDevice(profile,prompt,signal):await cloud(provider,signal)
+   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(provider==='Ollama'?120000:22000)])
+   const text=await translate(provider,signal)
    signal.throwIfAborted()
    inputs.preview(scope)
    source=provider
    preview=command(inputs,profile,text,provider)
    feed.scrollTop=0
-  }catch(e){if(!controller.signal.aborted)notice=(e as Error).message}
+  }catch(e){if(!controller.signal.aborted)notice=(e as Error).name==='TimeoutError'?'Request timed out. Try a local command.':(e as Error).message}
   finally{if(job===controller){busy=false;job=undefined;void refresh()}}
  }
  function apply(){
@@ -145,7 +154,7 @@
     <h4>Calculated results</h4>
     {@render report(preview.compare)}
    {/if}
-   <p>Check the values before applying. Use Undo in {name} to reverse the edit.</p>
+   <p>Check dimensions and assumptions before applying. {profile.reviewNote??'Use Undo in '+name+' to reverse the edit.'}</p>
   {:else if answer}
    <small>From this design</small><h3>{answer.title}</h3>
    {@render report(answer.lines)}
@@ -183,13 +192,17 @@
       {#if device}<button disabled={busy||!prompt.trim()} onclick={()=>remote('Device')}><Icon name="device"/>On-device AI</button>{/if}
       {#if status?.providers.length}
        {#if status.signedIn}
+        {#if status.providers.includes('Ollama')}<small>Ask Ollama sends this request and app name to the owner’s phone. Leave out confidential details. Allow up to two minutes.</small>{/if}
         {#each status.providers as provider}
          <button disabled={busy||!prompt.trim()||!status.remaining} onclick={()=>remote(provider)}><Icon name="cloud"/>Ask {provider}</button>
         {/each}
         <small>{status.remaining} of {status.limit} left today. Only your request and app type go to the selected provider.</small>
-       {:else}<a href="/account" target="_blank" rel="noopener">Continue with Google for cloud AI</a>{/if}
+       {:else}<a href="/account" target="_blank" rel="noopener">Continue with Google for AI</a>{/if}
       {/if}
      </div>
+    {/if}
+    {#if mode==='Agent'&&status?.phone&&['Busy','Offline'].includes(status.phone.state)}
+     <div class="pair"><small>Ollama · {status.phone.state}</small><button disabled={busy} onclick={refresh}>Refresh</button></div>
     {/if}
     {#if profile.dictation&&!busy}<Dictate text={prompt} {change}/>{/if}
     <form onsubmit={e=>{e.preventDefault();if(!busy&&prompt.trim())local()}}>

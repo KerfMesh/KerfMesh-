@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Android Ollama server and design review · 2 January 2027
+
+- The [Go phone worker](tools/phone/README.md) loads Qwen locally and polls the site over HTTPS. The [one-job relay](site/phone.mjs) uses migration 0010, owner pairing, expiring encrypted requests, signed-in caller isolation and existing daily caps. The device receives the prompt and workspace ID. It has no file or command execution tools. Local commands remain available when disconnected.
+- The [Viewer](src/viewer/agent.ts) can propose up to eight positioned concept meshes, protect loaded projects and undo changes. [Interior Designer](src/addins/interior/agent-placement.ts) checks proposed furniture placement. The agent also uses existing Duct Planner routes and Motion Lab study commands. All proposed changes need local review and approval.
+- [Relay tests](tests/phone-relay.test.mjs) and [design tests](tests/phone-agent.test.ts) cover review, isolation and validation. Tested Ollama on Linux with one example per workspace and built the ARM64 Android binary. Physical phone installation, pairing, performance and longevity remain to be verified. Treat generated designs as drafts.
+
 ### Transparent K3D icon · 2 January 2027
 
 - Removed the navy background from the [header mark](public/k3d.webp), touch icon, [favicon](public/favicon.svg) and plugin logo. The chip keeps its engraving and the same display sizes. The spaces around the braces and pins show the page underneath.

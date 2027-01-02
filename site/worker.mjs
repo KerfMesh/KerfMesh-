@@ -2,6 +2,7 @@ import {ductPage} from './duct-pages.mjs'
 import {ductMcp} from './mcp.mjs'
 import {recordAcquisition} from './acquisition.mjs'
 import {ductSync} from './duct-sync.mjs'
+import {phoneWorker,phoneAdmin} from './phone.mjs'
 import {agentRequest} from './agent.mjs'
 import {peopleFilter,peopleReport,observe,managePerson,recordUserApp,sitePerson} from './people.mjs'
 import {directory} from './directory.mjs'
@@ -52,6 +53,7 @@ const privacy=`<p>Share 3D design creates a copy inside a link. It includes dime
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
  <p>The ChatGPT duct preview processes dimensions and route choices as a temporary calculation. KerfMesh does not save these requests to its database or link them to your account. Preview and editor links contain the measurements. Anyone with a link can see them. Your chat remains subject to your ChatGPT settings.</p>
+ <p>Selecting Ask Ollama sends only your typed request and the app name to a phone operated by the KerfMesh owner. The phone processes this text in readable form. Do not send private or confidential material. The relay holds a single encrypted request or response. It expires after 115 seconds and is cleared on retrieval, cancellation, revocation or the next phone poll after expiry. If the phone disconnects, expired encrypted data can remain until reconnection or revocation. The relay checks sign-in and daily limits. No model runs automatically.</p>
  <p>Local assistant commands stay on your device. History keeps up to 20 answers and applied edits for the open design in memory. Clear it in the assistant or reload. Choosing a cloud provider sends your command and the active app type for interpretation. Do not include personal or confidential details. KerfMesh stores daily counts under a daily account hash and clears older counts when the next day’s first cloud request runs. The allowance resets at midnight UTC.</p>\n <p>Projects and camera data stay on your device during local editing and saving. Signing up does not create a cloud backup. Enabling Duct Planner sync stores that drawing, room geometry, private prices and quote revisions under your account on the server. A copy remains in this browser after sign-out for offline use. Use a private device and clear the local copy before sharing it. Clearing a device copy leaves the synced project in your account. Sign in to save a project. Guest editing is available without signing in.</p>
  <p><a href="/account">Manage sign-in</a></p>`
 function identity(request){
@@ -78,14 +80,16 @@ function ownerIdentity(request,env){
 }
 async function analytics(request,env){
  const url=new URL(request.url)
- const setup=url.pathname==='/analytics/google'||url.pathname==='/analytics/users/manage'
+ const phone=url.pathname.startsWith('/analytics/phone')
+ const setup=phone?url.pathname!=='/analytics/phone':url.pathname==='/analytics/google'||url.pathname==='/analytics/users/manage'
  if(request.method!==(setup?'POST':'GET'))return json({error:'Method not allowed'},405)
- const returnTo=url.pathname.startsWith('/analytics/users')?'%2Fanalytics%2Fusers':'%2Fanalytics'
+ const returnTo=phone?'%2Fanalytics%2Fphone':url.pathname.startsWith('/analytics/users')?'%2Fanalytics%2Fusers':'%2Fanalytics'
  if(!identity(request))return page('Owner access','<p>Sign in with the site owner account to view analytics.</p><a class="primary" href="/signin-with-chatgpt?return_to='+returnTo+'" target="_top">Owner sign-in</a>',401)
  if(!isOwner(request,env))return page('Access denied','<p>Only the site owner can view analytics.</p>',403)
  try{
   const ownerId=identity(request)
   if(setup&&request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin'},403)
+  if(phone)return await phoneAdmin(env.DB,url.pathname,page)
   if(url.pathname.startsWith('/analytics/users')){
    const filter=peopleFilter(url)
    const index=Math.max(1,Math.min(1000000,Math.trunc(Number(url.searchParams.get('page')))||1))
@@ -151,7 +155,10 @@ export default {
     return await ductSync(request,env.DB,id,json)
    }catch{return json({},503)}
   }
-  if(path==='/api/agent'){
+  if(path==='/api/phone'){
+   try{return await phoneWorker(request,env.DB,json)}catch{return json({},503)}
+  }
+  if(path==='/api/agent'||path==='/api/agent/phone'){
    if(!read&&method!=='POST')return json({error:'Method not allowed'},405)
    if(!read&&(h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1'))return json({error:'Invalid origin'},403)
    try{
@@ -162,7 +169,7 @@ export default {
    }catch{return json({error:'Assistant unavailable.'},503)}
   }
   if(path==='/privacy'&&read)return page('Privacy',privacy)
-  if(['/analytics','/analytics/google','/analytics/users','/analytics/users/manage','/analytics/users.xlsx'].includes(path))return analytics(request,env)
+  if(['/analytics','/analytics/phone','/analytics/phone/pair','/analytics/phone/revoke','/analytics/google','/analytics/users','/analytics/users/manage','/analytics/users.xlsx'].includes(path))return analytics(request,env)
   if(!['/google','/account','/api/visit','/api/session','/api/save-check','/api/join','/api/open-app','/api/presence','/api/google','/api/google/logout'].includes(path)){
    if(env.ASSETS&&(read||method==='HEAD'))return env.ASSETS.fetch(request)
    return json({error:'Not found'},404)

@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {insertions,withPlacement as change} from './agent-placement'
  import * as panels from './panels'
  import type {Snippet} from 'svelte'
  import {additional} from './collection/size'
@@ -11,7 +12,7 @@
  import {scanChanges} from './scan-changes'
  import type {DraftRoom,Palette} from './reconstruct'
  import type {Observation} from '../../sdk/capture'
- import {fits,clearance,emptyRoom,quantities,hasDoor,measurable,fields,sample,validate,make,change,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
+ import {fits,clearance,emptyRoom,quantities,hasDoor,measurable,fields,sample,validate,make,read,decode,serialize,items,clear,quote,type Design,type Kind,type Item} from './design'
  import type {Review} from './pricing'
  import {download,money,precision} from './format'
  import type {Pose} from './scene'
@@ -188,10 +189,11 @@
      if(busyEdit||scanning||measuring)throw Error('Finish the active edit before using the assistant.')
      const copy=structuredClone(doc);change(copy,v)
      const area=quantities(copy),cost=quote(copy).total
-     return [['Floor area',precision(area.floor)+' m²'],['Wall area',precision(area.wall)+' m²'],
+     const additions=copy.parts.slice(doc.parts.length).map(p=>[p.kind+' · left / back',precision(p.x)+' / '+precision(p.z)+' m'] as [string,string])
+     return [...additions,['Floor area',precision(area.floor)+' m²'],['Wall area',precision(area.wall)+' m²'],
       ['Room estimate',money(cost)],['Target budget',money(copy.budget*100)],
       ...(cost===null?[]:[['Budget balance',money(copy.budget*100-cost)] as [string,string]])]
-    },revision:()=>revision,fields:()=>fields(doc),read:id=>read(doc,id),
+    },revision:()=>revision,fields:()=>[...fields(doc),...insertions],read:id=>id.startsWith('@place')?'None':read(doc,id),
     validate:v=>{
      if(scanCommit)return
      const copy=structuredClone(doc);change(copy,v,observation);validate(copy)

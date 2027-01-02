@@ -16,9 +16,9 @@ const suite=new Suite(root)
 const common={version:'0.4.2',publisher:'KerfMesh',sdk:1,category:'Core',builtin:true,grants:['inputs'] as const}
 suite.add({meta:{...common,id:'kerfmesh.viewer',name:'Viewer',description:'Inspect meshes and STEP assemblies.',mode:'3d'},
   async mount({target,navigation}){
-    const [{default:Viewer},{createViewer,read,sample,openStep}]=await Promise.all([import('./viewer/App.svelte'),import('./sdk')])
+    const [{default:Viewer},{createViewer,read,sample,openStep},{bindConcept}]=await Promise.all([import('./viewer/App.svelte'),import('./sdk'),import('./viewer/agent')])
     const services={createViewer,read,sample,openStep:window.isSecureContext?openStep:undefined}
-    const instance=mount(Viewer,{target,props:{navigation,services}})
+    const instance=mount(Viewer,{target,props:{navigation,services,bindConcept}})
     return ()=>unmount(instance)
   }})
 suite.add({meta:{...common,id:'kerfmesh.drawing',name:'Drawing',description:'Inspect the dimensioned plate.',mode:'2d'},
@@ -33,6 +33,7 @@ const alternates=import.meta.glob<Entry>('./addins/*/entry.ts',{query:'?retry'})
 const manifests=import.meta.glob<Manifest>('./addins/*/manifest.ts',{eager:true,import:'default'})
 const vocabularies=import.meta.glob<{default:import('./sdk/studio').AgentVocabulary}>('./addins/*/agent.ts')
 const agents=new Map<string,AgentLoader>()
+agents.set('kerfmesh.viewer',()=>import('./viewer/agent'))
 for(const [path,meta] of Object.entries(manifests)) {
   const vocabulary=vocabularies[path.replace('/manifest.ts','/agent.ts')]
   if(vocabulary)agents.set(meta.id,vocabulary)

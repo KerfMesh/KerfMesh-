@@ -33,7 +33,8 @@
   import ThemeButton from '../workspace/ThemeButton.svelte'
   import AppBar from '../workspace/AppBar.svelte'
   import type { Navigation } from '../workspace/navigation'
-  let { navigation, services }: {
+  let { navigation, services, bindConcept }: {
+    bindConcept?:typeof import('./agent').bindConcept
     navigation: Navigation
     services: ViewerServices<HTMLCanvasElement, File>
   } = $props()
@@ -49,13 +50,11 @@
     layout = next
     if (commit) saved = saveLayout(next)
   }
-  let mass = $state<ReturnType<typeof AssemblyMass>>()
-  let properties: ReturnType<typeof CadPropertiesPanel>
+  let mass = $state<ReturnType<typeof AssemblyMass>>(), properties: ReturnType<typeof CadPropertiesPanel>
   let model = $state.raw<BRepSession>()
   let saveDialog: ReturnType<typeof SaveProject>
   let source = $state.raw<File>(), showcase = $state(false)
-  let sourceScale = $state(1)
-  let sourceColors = $state(true)
+  let sourceScale = $state(1), sourceColors = $state(true)
   let companions = $state.raw<File[]>([])
   let guide:ReturnType<typeof ImportGuide>
   let issue = $state.raw<{name:string;reason:string}>()
@@ -287,6 +286,15 @@
     }
     if (example === 'vise') void open(viseFile(),0.001)
   }
+  function startConcept(){
+    const host=navigation.studio
+    if(!host||!bindConcept)return
+    host.bind(bindConcept(session,initial,()=>available()&&!preview&&!study&&!savedCount,(next,file)=>{
+      viewer.load(next.parts)
+      source=file;sourceScale=1;companions=[];projectRows=[];issue=undefined
+    },host.changed))
+    host.changed()
+  }
   onMount(() => {
     session.subscribe(({ type, snapshot }) => {
       doc = snapshot
@@ -305,7 +313,7 @@
       viewer.load(doc.parts)
       backend = viewer.backend
       ready = true
-      sync()
+      startConcept();sync()
       const params = new URLSearchParams(location.search)
       const example = params.get('demo')
       if (!example && params.get('guide')==='formats') void guide.show()
@@ -460,11 +468,12 @@
         sourceScale = scale
         model = candidate
         navigation.studio?.bind(candidate ? propertiesBinding(candidate,crypto.randomUUID(),()=>mass?.show()) :
-          {document:'mesh',fields:()=>[],read:()=>'',commit(){},revision:()=>0,undo(){},redo(){},locate(){}})
+          {document:'mesh',fields:()=>[],read:()=>'',commit(){},revision:()=>0,undo(){},redo(){},locate(){}});navigation.studio?.changed()
         previewWarning = candidate?.previewWarning
         cad = !!candidate
         candidate = undefined
       })
+      if(loaded&&doc.sample)startConcept()
       if(loaded&&savedView)resume(savedView)
       if (loaded && kind === 'gears') {
         viewer.fit([0.12, 0.65, 1])
@@ -523,17 +532,8 @@
 </script>
 
 {#snippet icon(d: string)}
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.65"
-    stroke-linejoin="round"
-    stroke-linecap="round"
-    aria-hidden="true"><path {d} /></svg
-  >
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path {d} /></svg>
 {/snippet}
 <svelte:window onkeydown={(e) => {
   if (!navigation.active || e.key !== 'Escape' || document.querySelector('dialog[open]')) return
