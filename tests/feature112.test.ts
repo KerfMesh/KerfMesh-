@@ -44,7 +44,9 @@ test('static pages, parent links, launch URLs, metadata and sitemap agree',()=>{
    assert.ok(html.includes('<title>'+data.name+' | KerfMesh</title>'))
    assert.equal(html.match(/<h1>/g)?.length,1)
    assert.match(html,/<svg /)
-   assert.doesNotMatch(html,/noindex|<script src/i)
+   assert.doesNotMatch(html,/noindex/i)
+   assert.deepEqual(html.match(/<script\b[^>]*\bsrc=[^>]*>/gi)??[],
+    i?['<script type="module" src="/src/addins/duct/calculator-page.ts">']:[])
    assert.equal(html.split('href="/'+launch.replace('&','&amp;')+'"').length,3)
    assert.ok(read(hub+'/index.html').includes('href="/'+slug+'/"'))
    assert.ok(html.includes('href="/'+hub+'/"'))

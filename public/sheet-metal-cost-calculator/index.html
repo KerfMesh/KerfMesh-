@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheet Metal Cost Calculator | KerfMesh</title>
-<meta name="description" content="Price straight duct sheet by square metre or kilogram. Set the metal rate, thickness and extra stock percentage to compare material costs in rupees.">
+<meta name="description" content="Estimate duct sheet cost in rupees by area or weight, including extra stock.">
 <link rel="canonical" href="https://kerfmesh.com/sheet-metal-cost-calculator/">
 <meta property="og:title" content="Sheet Metal Cost Calculator | KerfMesh">
-<meta property="og:description" content="Price straight duct sheet by square metre or kilogram. Set the metal rate, thickness and extra stock percentage to compare material costs in rupees.">
+<meta property="og:description" content="Estimate duct sheet cost in rupees by area or weight, including extra stock.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kerfmesh.com/sheet-metal-cost-calculator/">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/planner-guide.css">
+<link rel="stylesheet" href="/duct-quick.css">
+<script type="module" src="/src/addins/duct/calculator-page.ts"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Sheet Metal Cost Calculator",
   "url": "https://kerfmesh.com/sheet-metal-cost-calculator/",
-  "description": "Price straight duct sheet by square metre or kilogram. Set the metal rate, thickness and extra stock percentage to compare material costs in rupees.",
+  "description": "Estimate duct sheet cost in rupees by area or weight, including extra stock.",
   "isPartOf": {
     "@type": "WebSite",
     "name": "KerfMesh",
@@ -63,11 +65,11 @@
 <body>
 <header><a class="brand" href="/">KerfMesh</a><nav aria-label="Planner guides"><a href="/duct-planner/">Duct Planner</a><a href="#tools">More tools</a></nav></header>
 <main>
-<section class="hero">
+<section class="hero" data-quick="sheet-cost">
 <div>
 <small>KerfMesh / Duct Planner</small>
 <h1>Sheet Metal Cost Calculator</h1>
-<p>Price straight duct sheet by square metre or kilogram. Set the metal rate, thickness and extra stock percentage to compare material costs in rupees.</p>
+<p>Estimate duct sheet cost in rupees by area or weight, including extra stock.</p>
 <a class="cta" href="/?app=kerfmesh.duct&amp;feature=sheet-cost">Calculate sheet cost <span aria-hidden="true">↗</span></a>
 </div>
 <figure>
@@ -81,7 +83,7 @@
 </section>
 <article id="example">
 <div><small>Getting started</small><h2>How do I use a supplier rate?</h2>
-<ol><li>Rates opens with Per m² selected. Enter your rate and the percentage of extra stock.</li>
+<ol><li>Enter a rate per square metre or kilogram and the percentage of extra stock.</li>
 <li>Choose Per kg if the quote is weight-based. Check density in Rates and thickness in Section.</li>
 <li>Update the duct dimensions and run length. Review Sheet, Mass and Estimate together.</li></ol></div>
 <aside><small>Worked example</small><h2>Cost with 10% extra stock</h2>

@@ -22,7 +22,9 @@ guides.forEach((slug,i)=>test(slug+' contains a static example and links to its 
  assert.ok(html.includes('rel="canonical" href="'+data.url+'"'))
  assert.ok(html.includes('<title>'+data.name+' | KerfMesh</title>'))
  assert.equal(html.match(/<h1>/g).length,1)
- assert.doesNotMatch(html,/noindex|<script src/i)
+ assert.doesNotMatch(html,/noindex/i)
+  assert.deepEqual(html.match(/<script\b[^>]*\bsrc=[^>]*>/gi)??[],
+   !i?['<script type="module" src="/src/addins/duct/calculator-page.ts">']:[])
  assert.ok(html.includes(i?'60 cm on each side':'6.50 m²'))
  assert.ok(html.includes('href="/'+guides[1-i]+'"'))
  const app='?app=kerfmesh.'+(i?'interior':'duct&site=start')

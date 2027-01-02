@@ -24,7 +24,7 @@ export function section(name:string,...items:([string,string,string,number,numbe
  })
  return {name,fields}
 }
-export function registry(spec:StudySpec,id:string){
+export function registry(spec:Pick<StudySpec,'sections'|'manifest'>,id:string){
  return spec.sections.flatMap(s=>s.fields.map(f=>({...f,target:id,path:[spec.manifest.name,...f.path]})))
 }
 function numericValue(f:Field,v:unknown){
@@ -33,7 +33,7 @@ function numericValue(f:Field,v:unknown){
 function textValue(v:unknown){
  return typeof v==='string'&&v.trim()&&v.length<=160&&!/[\x00-\x1f\x7f]/.test(v)
 }
-function check(f:Field,v:unknown){
+export function checkStudyField(f:Field,v:unknown){
  if(f.type==='text'){
   if(textValue(v))return
  }else if(f.type==='choice'){
@@ -50,7 +50,7 @@ export function studyAdapter(spec:StudySpec):DocumentAdapter<StudyDoc,Edit>{
    // paths and targets to registry() when a consumer requests descriptors.
    const count=spec.sections.reduce((n,s)=>n+s.fields.length,0)
    if(!doc.values||Object.keys(doc.values).length!==count)throw Error('Incomplete parameters.')
-   for(const section of spec.sections)for(const f of section.fields)check(f,doc.values[f.id])
+   for(const section of spec.sections)for(const f of section.fields)checkStudyField(f,doc.values[f.id])
    if(doc.room){
     if(!spec.importRoom)throw Error('Unexpected room link.')
     readSpace(JSON.stringify(doc.room))

@@ -86,10 +86,10 @@ const duct=[
  },
  {
   key:'sizing',slug:'duct-sizing-calculator',title:'Duct Sizing Calculator',action:'Check a duct size',
-  description:'Compare duct diameter, airflow and air speed. Enter demand in m³/h, set a speed target in m/s and review a round duct size suggested by KerfMesh.',
+  description:'Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.',
   caption:'Air speed for two round duct diameters at the same airflow',
   question:'How do I compare diameters?',
-  steps:['The Air settings open with a demand of 750 m³/h and a speed target of 5 m/s. Change both to your project inputs.','In Section, set a round duct diameter. Read the speed and pressure loss for the sample route.','Under Airflow at demand, apply the suggested diameter to compare results. For rectangular duct, adjust width and height directly.'],
+  steps:['Enter airflow and a speed target here. Duct Planner shows the same demand in m³/h under Air.','In Section, set a round duct diameter. Read the speed and pressure loss for the sample route.','Under Airflow at demand, apply the suggested diameter to compare results. For rectangular duct, adjust width and height directly.'],
   heading:'Why is the initial speed high?',
   example:'At 750 m³/h the flow is about 0.2083 m³/s. Divide this by the cross-sectional area of a 200 mm round duct to get 6.63 m/s. The example deliberately starts above its 5 m/s target.',
   note:'The first listed round size meeting that target is 250 mm. Its area is about 0.0491 m², bringing the calculated speed to 4.24 m/s.',
@@ -108,10 +108,10 @@ const duct=[
  },
  {
   key:'sheet-cost',slug:'sheet-metal-cost-calculator',title:'Sheet Metal Cost Calculator',action:'Calculate sheet cost',
-  description:'Price straight duct sheet by square metre or kilogram. Set the metal rate, thickness and extra stock percentage to compare material costs in rupees.',
+  description:'Estimate duct sheet cost in rupees by area or weight, including extra stock.',
   caption:'Material cost for 6.50 m² of sheet with 10% extra stock',
   question:'How do I use a supplier rate?',
-  steps:['Rates opens with Per m² selected. Enter your rate and the percentage of extra stock.','Choose Per kg if the quote is weight-based. Check density in Rates and thickness in Section.','Update the duct dimensions and run length. Review Sheet, Mass and Estimate together.'],
+  steps:['Enter a rate per square metre or kilogram and the percentage of extra stock.','Choose Per kg if the quote is weight-based. Check density in Rates and thickness in Section.','Update the duct dimensions and run length. Review Sheet, Mass and Estimate together.'],
   heading:'Cost with 10% extra stock',
   example:'The 5 m rectangular section requires 6.50 m² before waste. Adding 10% gives 7.15 m² for pricing. At ₹800 per m², the sheet costs ₹5,720.',
   note:'When buying by weight, use sheet area × thickness in metres × density in kg/m³. The example uses 0.8 mm steel at 7,850 kg/m³.',
@@ -119,7 +119,7 @@ const duct=[
  },
  {
   key:'estimate',slug:'ductwork-estimation-software',title:'Ductwork Estimation Software',action:'Estimate a ductwork job',
-  description:'Build a ductwork estimate with purchased round pipe, square or rectangular sheet, an adapter and optional canopy. Review quantities and charges in INR.',
+  description:'Price round pipe, square duct, an adapter and labour in rupees. Add a canopy in Duct Planner.',
   caption:'A five-metre mixed run including one adapter',
   question:'How do I estimate a mixed run?',
   steps:['Open Scope with Pipe + sheet selected. Choose whether the job includes a canopy or rectangular fitting.','In Mixed run, enter the two spans, fitting takeouts and adapter price. Set the pipe and metal rates.','Check each quantity, then add labour, freight or other applicable charges and review the estimate.'],
@@ -139,6 +139,8 @@ ${catalog[app].filter(p=>p!==skip).map(p=>`<a href="/${p.slug}/">${p.title} <spa
 </div>
 </section>`
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const calculator=`<link rel="stylesheet" href="/duct-quick.css">
+<script type="module" src="/src/addins/duct/calculator-page.ts"></script>`
 function render(app,p){
  const {name,path}=apps[app]
  const other=apps[app==='duct'?'interior':'duct']
@@ -162,7 +164,7 @@ function render(app,p){
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="/planner-guide.css">
+<link rel="stylesheet" href="/planner-guide.css">${app==='duct'?'\n'+calculator:''}
 <script type="application/ld+json">
 ${JSON.stringify(schema,null,2).replaceAll('<','\\u003c')}
 </script>
@@ -170,7 +172,7 @@ ${JSON.stringify(schema,null,2).replaceAll('<','\\u003c')}
 <body>
 <header><a class="brand" href="/">KerfMesh</a><nav aria-label="Planner guides"><a href="/${path}/">${name}</a><a href="#tools">More tools</a></nav></header>
 <main>
-<section class="hero">
+<section class="hero"${app==='duct'?' data-quick="'+p.key+'"':''}>
 <div>
 <small>KerfMesh / ${name}</small>
 <h1>${escapeText(p.title)}</h1>

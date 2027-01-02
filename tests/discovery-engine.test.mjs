@@ -18,7 +18,8 @@ test('canonical pages use the public domain and expose distinct titles, descript
   if(path!=='/')assert.equal(html.match(/<h1>/g).length,1)
   for(const [,asset] of html.matchAll(/(?:src|href)="(\/[^?#"]+?)"/g)){
    if(['/sdk-v1/','/privacy','/account'].includes(asset))continue
-   assert.ok(existsSync('public'+asset),asset)
+   const source=asset==='/src/addins/duct/calculator-page.ts'?asset.slice(1):'public'+asset
+   assert.ok(existsSync(source),asset)
   }
  }
  assert.equal(titles.size,18)

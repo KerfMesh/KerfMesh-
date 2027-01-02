@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] E13 and E16 · Calculate on public duct guides and transfer validated inputs to a fresh study. [Guest calculators](src/addins/duct/SPEC.md#guest-calculators).
+
 - [x] E16 · Publish static homepage content, an interactive 3D engine explainer and four linked technical guides on the canonical domain. [Discovery checks](tests/discovery-engine.test.mjs).
 
 - [x] E3 and E9 · [Needle contact, loop drag and pickup tracking](src/viewer/SPEC.md#stitch-physics) with moving weave, support hardware and a second-press stall.

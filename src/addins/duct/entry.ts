@@ -17,7 +17,7 @@ export function activate(target:HTMLElement,studio:Studio,text?:string){
    return ()=>{target.textContent=''}
   }
  }
- const instance=mount(Workspace,{target,props:{studio,local,offerGuide:text===undefined,...startDuctWorkspace(location.search,text)}})
+ const instance=mount(Workspace,{target,props:{studio,local,offerGuide:text===undefined,...startDuctWorkspace(location.search,text,location.hash)}})
  return ()=>unmount(instance)
 }
 export function openProject(target:HTMLElement,studio:Studio,project:LocalProject){

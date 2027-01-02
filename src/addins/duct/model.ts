@@ -1,3 +1,5 @@
+import {legacy,straight,suggestDiameter,lengthFields,airFields} from './run-base'
+export {sizes,straight} from './run-base'
 import {shopDefaults,shopSections,shopVisible} from './fabrication-fields'
 export {shopDefaults} from './fabrication-fields'
 import {airDefaults,airSections,airVisible,checkCoefficients} from './air-fields'
@@ -21,9 +23,6 @@ import type {Changes} from '../../sdk/studio'
 import {transitionFields,transitionDefaults,transitionKeys,transitionVisible,transitionReport,choose} from './transition'
 import {jobKeys,jobSections,jobDefaults,jobReport,jobVisible} from './job'
 import manifest from './manifest'
-const legacy={width:6,depth:4,height:3,fromX:.5,fromZ:2,toX:5.5,toZ:2,level:2.45,diameter:250,gap:75,
- beam:'On',beamX:3,beamZ:2,beamW:.4,beamD:2,drop:.65,flow:750,darcy:.02,rho:1.2,elbow:.35,terminal:1,
- target:5,fanPa:200,free:1250,gauge:.8,seam:25,spacing:1.8,metal:110,elbowRate:500,supportRate:300}
 const v2={...legacy,...added}
 const measured={task:'Duct run',straightLength:5,...hoodDefaults}
 const v3={...v2,...measured}
@@ -40,18 +39,15 @@ const v9={...v8,...quoteDefaults}
 const v10={...v9,...networkDefaults}
 const v11={...v10,...airDefaults}
 const defaults={...v11,...shopDefaults}
-export const sizes=[100,125,150,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800]
 export type V=typeof defaults
 const sections=[section('Design',['task','Design',['Duct run','Site drawing','By length','Hood sheets','Transition','Estimate']]),...siteSections,blowerFields,selectionFields,...jobSections,quoteFields,...networkSections,...airSections,...shopSections,
- section('Length',['straightLength','Measured length','m',.001,1000]),profileFields,priceFields,...transitionFields,...hoodSections,
+ lengthFields,profileFields,priceFields,...transitionFields,...hoodSections,
  section('Route',['fromX','Inlet X','m',0,30],['fromZ','Inlet Z','m',0,30],['toX','Outlet X','m',0,30],
   ['toZ','Outlet Z','m',0,30],['level','Centre height','m',.1,10],['spacing','Max spacing','m',.5,5],['gap','Clearance','mm',0,500]),
  section('Room',['width','Width','m',2,30],['depth','Depth','m',2,30],['height','Height','m',2,10],
   ['beam','Overhead beam',['On','Off']],['beamX','Centre X','m',0,30],['beamZ','Centre Z','m',0,30],
   ['beamW','Beam width','m',.05,10],['beamD','Beam depth','m',.05,10],['drop','Drop','m',.05,5]),
- section('Air',['flow','Demand','m³/h',1,20000],['target','Speed target','m/s',.1,30],['rho','Air density','kg/m³',.5,2],
-  ['darcy','Darcy factor','',.001,.2],['elbow','Elbow K','',0,10],['terminal','Terminal K','',0,100],
-  ['fanPa','Fan shutoff','Pa',0,10000],['free','Free flow','m³/h',0,50000])]
+ airFields]
 function blockers(v:V,room:StudyDoc['room']){
  const items:Obstruction[]=[...(room?.obstacles??[])]
  if(room){
@@ -85,7 +81,7 @@ export function run(doc:StudyDoc){
  const massKg=segments.reduce((a,s)=>a+s.massKg,0),supports=segments.flatMap(s=>s.supports)
  const air={lengthM:route.lengthM,diameterM:profile.hydraulicM,areaM2:profile.areaM2,bends:route.bends,flowM3s:v.flow/3600,density:v.rho,darcy:v.darcy,elbowK:v.elbow,endK:v.terminal}
  const loss=airLoss(air),fan=fanPoint(air,v.fanPa,v.free/3600)
- const suggested=profile.round?sizes.find(d=>v.flow/3600/(Math.PI*(d/2000)**2)<=v.target):undefined
+ const suggested=profile.round?suggestDiameter(v.flow,v.target):undefined
  const supportsClear=route.resolved&&segments.every(s=>s.resolved)
  const extra=segments.reduce((total,s)=>total+s.extra,0)
  const steelN=supports.reduce((total,p)=>total+p.steelN,0)
@@ -141,11 +137,6 @@ function designFields(id:string,v:Changes){
  if(id==='straightLength')return v.task==='By length'
  if(v.task==='By length'&&(!straightIds.has(id)||['elbowRate','supportRate'].includes(id)))return false
  return !hoodKeys.has(id)&&visible(id,v)
-}
-export function straight(v:V){
- const profile=crossSection(v),lengthM=v.straightLength
- return {profile,v,route:{lengthM},sheetM2:profile.blankMm/1000*lengthM,massKg:profile.kgM*lengthM,
-  cost:pricing(v,profile,lengthM,0,0)}
 }
 function straightReport(v:V):Report{
  const r=straight(v),p=r.profile

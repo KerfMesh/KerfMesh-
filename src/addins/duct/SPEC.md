@@ -1,4 +1,15 @@
-# Duct Planner 0.23.0
+# Duct Planner 0.24.0
+
+## Guest calculators
+
+Start on the [Duct Planner guide](https://kerfmesh.com/duct-planner/) or a linked tool. Type dimensions or rates to update the result. **Reset** brings back the worked example. **Continue in Duct Planner** opens a new editable study with those inputs. The main guide also offers a separate blank site drawing.
+
+- **Area** shows the developed blank, straight sheet area and steel mass. **Sheet cost** uses the same profile and prices the stock with the selected allowance, by area or weight.
+- **Sizing** checks round duct speed and the first stocked diameter meeting the target. Changing CFM to m³/h preserves demand. The editor opens in metric units with the measured diameter. Apply a suggested diameter separately.
+- **Hood** uses automatic top and opening dimensions for the chosen rim and rise. **Estimate** starts with round pipe, square duct and one adapter. Enter labour and delivery as separate charges. Review other allowances in the editor.
+
+No account or storage is needed to calculate. The planner link carries visible inputs, including any prices, in its URL fragment. This stays out of the HTTP request but can be seen in browser history and shared links. Avoid sharing private rates. Incorrect or incomplete fragments fall back to the feature example. Saved files and offline or site launches take priority. Saving and syncing still use the normal account checks.
+
 
 ## Quote revisions and offline sync
 

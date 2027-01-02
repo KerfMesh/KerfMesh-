@@ -6,11 +6,12 @@ function valid(c:AirCase){
   throw Error('Invalid airflow inputs.')
 }
 /** Incompressible, fixed Darcy friction factor and loss coefficients. */
+export function airSpeed(flowM3s:number,areaM2:number){return flowM3s/areaM2}
 export function airLoss(c:AirCase){
  valid(c)
  const area=c.areaM2??(Math.PI*c.diameterM**2/4)
  if(!Number.isFinite(area)||area<=0)throw Error('Invalid free area.')
- const speedMps=c.flowM3s/area
+ const speedMps=airSpeed(c.flowM3s,area)
  const dynamicPa=c.density*speedMps**2/2
  const straightPa=dynamicPa*c.darcy*c.lengthM/c.diameterM,fittingsPa=dynamicPa*(c.bends*c.elbowK+c.endK)
  const totalPa=straightPa+fittingsPa

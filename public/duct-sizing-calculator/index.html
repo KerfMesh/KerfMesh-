@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Duct Sizing Calculator | KerfMesh</title>
-<meta name="description" content="Compare duct diameter, airflow and air speed. Enter demand in m³/h, set a speed target in m/s and review a round duct size suggested by KerfMesh.">
+<meta name="description" content="Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.">
 <link rel="canonical" href="https://kerfmesh.com/duct-sizing-calculator/">
 <meta property="og:title" content="Duct Sizing Calculator | KerfMesh">
-<meta property="og:description" content="Compare duct diameter, airflow and air speed. Enter demand in m³/h, set a speed target in m/s and review a round duct size suggested by KerfMesh.">
+<meta property="og:description" content="Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kerfmesh.com/duct-sizing-calculator/">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/planner-guide.css">
+<link rel="stylesheet" href="/duct-quick.css">
+<script type="module" src="/src/addins/duct/calculator-page.ts"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Duct Sizing Calculator",
   "url": "https://kerfmesh.com/duct-sizing-calculator/",
-  "description": "Compare duct diameter, airflow and air speed. Enter demand in m³/h, set a speed target in m/s and review a round duct size suggested by KerfMesh.",
+  "description": "Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.",
   "isPartOf": {
     "@type": "WebSite",
     "name": "KerfMesh",
@@ -63,11 +65,11 @@
 <body>
 <header><a class="brand" href="/">KerfMesh</a><nav aria-label="Planner guides"><a href="/duct-planner/">Duct Planner</a><a href="#tools">More tools</a></nav></header>
 <main>
-<section class="hero">
+<section class="hero" data-quick="sizing">
 <div>
 <small>KerfMesh / Duct Planner</small>
 <h1>Duct Sizing Calculator</h1>
-<p>Compare duct diameter, airflow and air speed. Enter demand in m³/h, set a speed target in m/s and review a round duct size suggested by KerfMesh.</p>
+<p>Enter airflow in CFM or m³/h to compare air speed and suggested round duct size.</p>
 <a class="cta" href="/?app=kerfmesh.duct&amp;feature=sizing">Check a duct size <span aria-hidden="true">↗</span></a>
 </div>
 <figure>
@@ -81,7 +83,7 @@
 </section>
 <article id="example">
 <div><small>Getting started</small><h2>How do I compare diameters?</h2>
-<ol><li>The Air settings open with a demand of 750 m³/h and a speed target of 5 m/s. Change both to your project inputs.</li>
+<ol><li>Enter airflow and a speed target here. Duct Planner shows the same demand in m³/h under Air.</li>
 <li>In Section, set a round duct diameter. Read the speed and pressure loss for the sample route.</li>
 <li>Under Airflow at demand, apply the suggested diameter to compare results. For rectangular duct, adjust width and height directly.</li></ol></div>
 <aside><small>Worked example</small><h2>Why is the initial speed high?</h2>

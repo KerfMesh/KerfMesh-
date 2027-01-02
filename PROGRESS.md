@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Duct Planner 0.24.0 · 2 January 2027
+
+- Six public pages now offer five [guest calculators](src/addins/duct/SPEC.md#guest-calculators). The main guide and area guide share one calculator. The other four cover sizing, sheet cost, canopy panels and mixed estimates.
+- The standalone module reuses registered fields and planner calculations. Its production build enforces one script under 12 KiB gzip. The handoff uses a validated fragment with visible numbers and choices only. Existing drawings and sign-in rules for saving are unchanged.
+- [Round-trip checks](tests/duct-quick.test.ts) cover pricing, airflow conversion, field bounds, malformed links and saved-project precedence. [Guest browser tests](tests/duct_quick.py) exercise mobile and desktop guides, reset, validation, fallback and transfer into the editor. Physical phone checks remain open.
+
 ### Search visibility and 3D platform · 2 January 2027
 
 - Retain both Google verification tags for the original host and the kerfmesh.com URL-prefix property.
