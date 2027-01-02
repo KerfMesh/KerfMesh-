@@ -6,7 +6,7 @@ header,footer{padding:1.15rem 0;border-bottom:1px solid var(--rule);font-size:.9
 footer{border-top:1px solid var(--rule);border-bottom:0;margin:2.5rem 0 1rem}
 a{color:inherit;text-underline-offset:.28em;text-decoration-thickness:1px}
 a:hover{color:var(--accent)}
-.brand:before{content:"";width:1.452em;aspect-ratio:47/36;border-radius:15%;background:url(/k3d.webp) center/contain no-repeat}
+.brand:before{content:"";width:1.452em;aspect-ratio:47/36;border-radius:15%;background:url(/k3d.webp?v=k3d3) center/contain no-repeat}
 .brand{display:inline-flex;align-items:center;gap:8px;font-size:1.35rem;letter-spacing:-.06em;font-weight:800;text-decoration:none}
 .hero,article{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:clamp(2rem,6vw,5rem) 0}
 .hero{border-bottom:1px solid var(--rule)}

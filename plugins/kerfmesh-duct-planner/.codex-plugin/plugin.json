@@ -1,6 +1,6 @@
 {
   "name": "kerfmesh-duct-planner",
-  "version": "0.27.1",
+  "version": "0.27.2",
   "description": "Preview a measured HVAC duct route in 3D and open the same layout in KerfMesh.",
   "homepage": "https://kerfmesh.com/duct-planner/",
   "author": {

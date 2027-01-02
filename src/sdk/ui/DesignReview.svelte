@@ -6,7 +6,7 @@
  const editor=$derived('/?app=kerfmesh.'+snapshot.app)
 </script>
 <header>
- <a href="/" class="brand"><img alt="" width="38" height="38" src="/k3d.webp"/>Designed with KerfMesh</a>
+ <a href="/" class="brand"><img alt="" width="38" height="38" src="/k3d.webp?v=k3d3"/>Designed with KerfMesh</a>
  <a class="start" href={editor}>Start a design</a>
 </header>
 <div class="page">

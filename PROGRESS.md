@@ -2,6 +2,11 @@
 
 ## Main branch
 
+### Transparent K3D icon · 2 January 2027
+
+- Removed the navy background from the [header mark](public/k3d.webp), touch icon, [favicon](public/favicon.svg) and plugin logo. The chip keeps its engraving and the same display sizes. The spaces around the braces and pins show the page underneath.
+- Refreshed browser icon URLs and the embedded Duct Planner preview. Older v2 and v3 resource links remain valid. The [brand tests](tests/brand.test.mjs) cover transparent image formats and the shared SVG.
+
 ### Interactive customer links · 2 January 2027
 
 - From Duct Planner, finish the route or select a component. From Interior Designer, open Budget. Choose **Share 3D design**, then **Design only** or **Include quotation** when pricing is complete. Use Preview, Copy link or Share on WhatsApp. The recipient can rotate and zoom, print an included quotation and follow **Designed with KerfMesh** home.

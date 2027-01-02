@@ -1,7 +1,7 @@
 import {icon} from './icons'
 import {engine} from './engine'
 import {workspaces} from './workspaces'
-const logo=`<a class="logo" href="/" aria-label="KerfMesh home"><img src="/k3d.webp" width="39" height="30" alt="">KerfMesh</a>`
+const logo=`<a class="logo" href="/" aria-label="KerfMesh home"><img src="/k3d.webp?v=k3d3" width="39" height="30" alt="">KerfMesh</a>`
 const choices=workspaces.map(w=>`<a href="${w.url}">${icon(w.id)} ${w.title}${icon('launch',16)}</a>`).join('')
 const nav=`<a href="#workspaces">Workspaces</a><a href="#engine">3D engine</a><a href="#guides">Guides</a><button data-features>Features</button><a href="#assistant">${icon('spark',17)}AI Assistant</a>`
 export const homepage=`

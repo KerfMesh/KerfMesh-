@@ -17,8 +17,8 @@ assert.ok(JSON.parse(readFileSync('.openai/hosting.json')).capabilities.includes
 assert.ok((await rpc('server/discover')).supportedVersions.includes('2026-07-28'))
 const [tool]=(await rpc('tools/list')).tools
 const uri=tool._meta.ui.resourceUri
-assert.equal(uri,'ui://widget/kerfmesh-duct-v3.html')
-assert.equal(tool.icons[0].src,'https://kerfmesh.com/apple-touch-icon.png?v=k3d2')
+assert.equal(uri,'ui://widget/kerfmesh-duct-v4.html')
+assert.equal(tool.icons[0].src,'https://kerfmesh.com/apple-touch-icon.png?v=k3d3')
 const [resource]=(await rpc('resources/read',{uri})).contents
 assert.equal(resource.mimeType,'text/html;profile=mcp-app')
 for(const tag of ['ui/initialize','ui/notifications/tool-result','ui/open-link','Open in KerfMesh','<canvas'])
@@ -26,7 +26,7 @@ for(const tag of ['ui/initialize','ui/notifications/tool-result','ui/open-link',
 assert.doesNotMatch(resource.text,/<script[^>]*\ssrc=/i)
 const mark=readFileSync('dist/client/k3d.webp').toString('base64')
 assert.ok(resource.text.includes('src="data:image/webp;base64,'+mark+'"'))
-assert.ok(!resource.text.includes('src="/k3d.webp"'))
+assert.ok(!resource.text.includes('src="/k3d.webp'))
 const input={segments:[{direction:'Right',lengthM:8},{direction:'Front',lengthM:4},{direction:'Left',lengthM:3}],
  widthMm:600,heightMm:400,roofHeightM:4,airflowM3h:3600}
 const {structuredContent:r}=await rpc('tools/call',{name:tool.name,arguments:input})

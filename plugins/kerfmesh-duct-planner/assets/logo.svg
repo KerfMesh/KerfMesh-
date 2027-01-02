@@ -11,7 +11,6 @@
 <g id="pins"><rect x="51" y="25.8" width="5" height="14.7" rx="2.2" fill="url(#edges)"/><rect x="51.36" y="26.2" width="4.28" height="14" rx="1.9" fill="url(#contacts)"/><rect x="61.5" y="25.8" width="5" height="14.7" rx="2.2" fill="url(#edges)"/><rect x="61.86" y="26.2" width="4.28" height="14" rx="1.9" fill="url(#contacts)"/><rect x="72" y="25.8" width="5" height="14.7" rx="2.2" fill="url(#edges)"/><rect x="72.36" y="26.2" width="4.28" height="14" rx="1.9" fill="url(#contacts)"/></g>
 </defs>
 <g transform="translate(-2.4 -2.4) scale(.4125)">
-<rect width="128" height="128" fill="#000622"/>
 <g fill="#01fcfd"><path d="M40.8 26.4H33C25.9 26.4 20.45 31.9 20.45 39V53Q20.45 55.6 18.35 57.8L12.1 64L18.35 70.2Q20.45 72.4 20.45 75V89C20.45 96.1 25.9 101.6 33 101.6H40.8V94.4H36C31.75 94.4 28.55 91.2 28.55 87V74C28.55 69.6 26.15 66.65 22.45 64C26.15 61.35 28.55 58.4 28.55 54V41C28.55 36.8 31.75 33.6 36 33.6H40.8Z"/><path transform="translate(128 0) scale(-1 1)" d="M40.8 26.4H33C25.9 26.4 20.45 31.9 20.45 39V53Q20.45 55.6 18.35 57.8L12.1 64L18.35 70.2Q20.45 72.4 20.45 75V89C20.45 96.1 25.9 101.6 33 101.6H40.8V94.4H36C31.75 94.4 28.55 91.2 28.55 87V74C28.55 69.6 26.15 66.65 22.45 64C26.15 61.35 28.55 58.4 28.55 54V41C28.55 36.8 31.75 33.6 36 33.6H40.8Z"/></g>
 <use href="#pins"/><use href="#pins" transform="translate(0 128) scale(1 -1)"/>
 <rect x="37.8" y="38.2" width="52.4" height="52.3" rx="6.9" fill="#020813" opacity=".42"/>

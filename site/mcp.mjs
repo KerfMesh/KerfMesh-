@@ -2,10 +2,10 @@
 // a DB, provider credentials, cookies for identity, or an asset-fetch capability.
 const mcpVersion='2026-07-28'
 const mcpLegacy=['2025-11-25','2025-06-18','2025-03-26']
-const mcpIcons=[{src:'https://kerfmesh.com/apple-touch-icon.png?v=k3d2',mimeType:'image/png',sizes:['180x180']}]
-const mcpInfo={icons:mcpIcons,name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.27.1'}
+const mcpIcons=[{src:'https://kerfmesh.com/apple-touch-icon.png?v=k3d3',mimeType:'image/png',sizes:['180x180']}]
+const mcpInfo={icons:mcpIcons,name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.27.2'}
 const mcpCapabilities={tools:{},resources:{},extensions:{'io.modelcontextprotocol/ui':{}}}
-const mcpResource={icons:mcpIcons,uri:'ui://widget/kerfmesh-duct-v3.html',name:'Interactive duct layout',
+const mcpResource={icons:mcpIcons,uri:'ui://widget/kerfmesh-duct-v4.html',name:'Interactive duct layout',
  mimeType:'text/html;profile=mcp-app',description:'Orbit the route, inspect dimensions and open a new editable KerfMesh study.'}
 const mcpMeta={ui:{domain:'https://kerfmesh.com',prefersBorder:true,
  csp:{connectDomains:[],resourceDomains:[],frameDomains:[],redirectDomains:['https://kerfmesh.com']}},
@@ -62,7 +62,7 @@ function mcpDispatch(id,method,params,plugin,guest){
   case 'resources/templates/list':return ok({resourceTemplates:[]})
   case 'resources/list':return ok({resources:[{...mcpResource,_meta:mcpMeta}]})
   case 'resources/read':
-   if(params.uri!==mcpResource.uri&&params.uri!=='ui://widget/kerfmesh-duct-v2.html')return mcpError(id,-32002,'Unknown resource')
+   if(params.uri!==mcpResource.uri&&!['ui://widget/kerfmesh-duct-v2.html','ui://widget/kerfmesh-duct-v3.html'].includes(params.uri))return mcpError(id,-32002,'Unknown resource')
    return ok({contents:[{uri:params.uri,mimeType:mcpResource.mimeType,text:plugin.html,_meta:mcpMeta}]})
   case 'tools/list':return ok({tools:[mcpDefinition(plugin,guest)]})
   case 'tools/call':

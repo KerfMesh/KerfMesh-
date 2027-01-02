@@ -23,7 +23,7 @@ const go=path=>new Response(null,{status:303,headers:{...accountHeaders,Location
 function page(title,content,status=200){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d2">
+<title>${title} | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d3">
 <style>
 *{box-sizing:border-box}body{background:#f3f4f5;color:#191b1e;display:grid;place-items:center;min-height:100dvh;margin:0;padding:16px;font:16px/1.5 system-ui}
 main{background:white;width:min(100%,450px);border-radius:22px;padding:clamp(22px,6vw,38px);box-shadow:0 12px 50px #1111}
@@ -31,7 +31,7 @@ strong{display:flex;gap:8px;align-items:center;font-size:21px;letter-spacing:-.0
 p,small{color:#52555a}small{display:block;margin-top:14px;font-size:14px}a{color:inherit}
 .primary{display:block;background:#191b1e;color:white;text-align:center;border:0;border-radius:12px;padding:14px;width:100%;font:600 16px system-ui;cursor:pointer;margin-top:24px;text-decoration:none}
 footer{border-top:1px solid #dedfe1;margin-top:28px;padding-top:19px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-</style><main><strong><img src="/k3d.webp" width="33" height="25" style="border-radius:15%" alt="">KerfMesh</strong><h1>${title}</h1>${content}
+</style><main><strong><img src="/k3d.webp?v=k3d3" width="33" height="25" style="border-radius:15%" alt="">KerfMesh</strong><h1>${title}</h1>${content}
 <footer><a href="/">Open KerfMesh</a><a href="/privacy">Privacy</a></footer></main></html>`,
  {status,headers:{...accountHeaders,'Content-Type':'text/html; charset=utf-8',
  'Referrer-Policy':'strict-origin-when-cross-origin'}})

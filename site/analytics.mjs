@@ -104,8 +104,8 @@ export function dashboard(data,headers,settings){
  const registrations=data.recent.map(r=>`<tr><td>${r.joined}</td><td>${r.provider}</td></tr>`).join('')
  const rows=days.slice().reverse().map(d=>`<tr><td>${d.key}</td><td>${number(d.hits)}</td><td>${number(d.browsers)}</td><td>${number(d.guestHits)}</td><td>${number(d.blocked)}</td><td>${number(d.joins)}</td><td>${ratio(d.joins,d.hits)}</td><td>${number(d.opens)}</td></tr>`).join('')
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Owner analytics | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d2"><style>${analyticsCSS}</style>
-<header><div><div><strong><img src="/k3d.webp" width="33" height="25" alt=""> KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
+<title>Owner analytics | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d3"><style>${analyticsCSS}</style>
+<header><div><div><strong><img src="/k3d.webp?v=k3d3" width="33" height="25" alt=""> KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
 <main><div class="flex" style="margin:18px 0"><nav aria-label="Owner tools"><a aria-current="page" href="/analytics">Overview</a><a href="/analytics/users">Users &amp; activity →</a></nav></div><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
 <nav aria-label="Reporting period">${[7,30,90].map(n=>`<a href="/analytics?days=${n}" ${n===days.length?'aria-current="page"':''}>${n} days</a>`).join('')}</nav></div>
 <div class="cards">${card('Page hits',number(hits),number(days.at(-1).hits)+' today')}${card('Registered users',number(users),'All time')}${card('New signups',number(joins),number(days.at(-1).joins)+' today')}${card('Signup conversion',ratio(joins,hits),'Signups per 100 hits')}</div>
