@@ -95,7 +95,7 @@
 </script>
 <div bind:this={workspace} class={["study",{modes:!!mode}]}>
  <header data-km-toolbar>
-  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><Icon name="Apps" size={16}/> Apps</button>
+  <button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><i class="km-k3d" aria-hidden="true"></i><span class="appsLabel">Apps</span></button>
   {#if help}<div class="guided"><strong>{name}</strong>{@render help(doc,reveal,shown)}</div>{:else}<strong>{name}</strong>{/if}
   <div class="studyActions">
   <button class="action" onclick={()=>host.open('Inputs')}><Icon name="Inputs" size={16}/>Inputs</button>
@@ -216,6 +216,7 @@
   .modes input,.modes select{font-size:16px;max-width:56%}.modes input[type=number]{max-width:96px}
  }
  @media(max-width:540px){
+  .modes .appsLabel{display:none}
   .modes header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
   .modes header strong{grid-column:2/4;text-align:center;margin:0}
   .modes header button{justify-content:center}

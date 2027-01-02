@@ -38,10 +38,10 @@ def check(browser, origin, width, height, backend, reduced=False):
     assert ASSET not in requests, "The ordinary viewer downloaded the pen"
     page.goto(origin + "/?demo=stitching-pen&study=clip")
     expect(footer).to_contain_text("65 / 65 parts", timeout=30000)
-    brand = page.locator("header[data-km-toolbar] strong svg[aria-label='KerfMesh']")
+    brand = page.locator("header[data-km-toolbar] strong .km-k3d[aria-label='KerfMesh']")
     expect(brand).to_be_visible()
-    expect(brand.locator("title")).to_have_text("KerfMesh K3D")
-    expect(brand.locator('path[fill="#041124"]')).to_have_count(1)
+    expect(brand).to_have_attribute("title", "KerfMesh K3D")
+    expect(brand).to_have_css("background-image", re.compile(r"k3d-.*webp|data:image/webp"))
     expect(clock).to_be_enabled(timeout=30000)
     expect(dialog.locator(".backend")).to_have_text(backend)
     canvas = dialog.locator("canvas")

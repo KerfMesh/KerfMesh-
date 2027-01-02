@@ -4,6 +4,7 @@ header,main,footer{width:min(1120px,89%);margin:auto}
 a{display:inline-flex;align-items:center;gap:10px;color:#89bbff;font-size:15px;text-decoration:none;font-weight:600;min-height:44px}
 a:hover{text-decoration:underline}
 header{display:flex;justify-content:space-between;align-items:center;height:76px;border-bottom:1px solid #24354b}
+header img{width:39.6px;height:auto;border-radius:15%}
 header a:first-child{font-size:22px;color:white;letter-spacing:-1px}
 section{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%;padding:70px 0}
 section img{width:100%;aspect-ratio:1.1;object-fit:contain;background:radial-gradient(ellipse,#203f68,transparent 70%)}

@@ -16,14 +16,14 @@ const accountHeaders={
  'Referrer-Policy':'no-referrer',
  'X-Content-Type-Options':'nosniff',
  'X-Robots-Tag':'noindex, nofollow',
- 'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+ 'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 }
 const json=(data,status=200)=>Response.json(data,{status,headers:accountHeaders})
 const go=path=>new Response(null,{status:303,headers:{...accountHeaders,Location:path}})
 function page(title,content,status=200){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} | KerfMesh</title>
+<title>${title} | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d2">
 <style>
 *{box-sizing:border-box}body{background:#f3f4f5;color:#191b1e;display:grid;place-items:center;min-height:100dvh;margin:0;padding:16px;font:16px/1.5 system-ui}
 main{background:white;width:min(100%,450px);border-radius:22px;padding:clamp(22px,6vw,38px);box-shadow:0 12px 50px #1111}
@@ -31,14 +31,7 @@ strong{display:flex;gap:8px;align-items:center;font-size:21px;letter-spacing:-.0
 p,small{color:#52555a}small{display:block;margin-top:14px;font-size:14px}a{color:inherit}
 .primary{display:block;background:#191b1e;color:white;text-align:center;border:0;border-radius:12px;padding:14px;width:100%;font:600 16px system-ui;cursor:pointer;margin-top:24px;text-decoration:none}
 footer{border-top:1px solid #dedfe1;margin-top:28px;padding-top:19px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-</style><main><strong><svg width="30" height="27" viewBox="1 5 30 22" aria-hidden="true">
-<g fill="#007e81"><path d="M10 6.1H8Q4.125 6.1 4.125 10V13Q4.125 14 2.17 16Q4.125 18 4.125 19V22Q4.125 25.9 8 25.9H10V23.9H8Q6.375 23.9 6.375 22V18.8Q6.375 17.2 4.85 16Q6.375 14.8 6.375 13.2V10Q6.375 8.1 8 8.1H10Z"/>
-<path transform="translate(32 0) scale(-1 1)" d="M10 6.1H8Q4.125 6.1 4.125 10V13Q4.125 14 2.17 16Q4.125 18 4.125 19V22Q4.125 25.9 8 25.9H10V23.9H8Q6.375 23.9 6.375 22V18.8Q6.375 17.2 4.85 16Q6.375 14.8 6.375 13.2V10Q6.375 8.1 8 8.1H10Z"/></g>
-<path fill="#576a80" d="M11 6h2v20h-2zm4 0h2v20h-2zm4 0h2v20h-2z"/>
-<rect x="8" y="8.5" width="16" height="15" rx="2" fill="#a5b5c8"/>
-<path fill="#dae5f3" d="M8 13v-2.5q0-2 2-2h12q1 0 1.6.8H10q-1.2 0-1.2 1.2z"/>
-<path fill="#041124" transform="translate(9 13) scale(.325 .35) translate(-43.4 -54.4)" d="M43.4 54.4H47.8V61L52.8 54.4H58L51.9 62.2 58.2 71.5H52.8L48.8 65.6 47.8 66.9V71.5H43.4Z M58.5 59.5 C58.8 56.1 61.2 54.1 64.7 54.1C68.6 54.1 70.7 56 70.7 58.9Q70.7 61.6 68.2 62.6Q71.1 63.5 71.1 66.5C71.1 69.9 68.3 71.8 64.6 71.8C60.6 71.8 58.2 69.8 58.1 66.2H62.2Q62.5 68.2 64.6 68.2Q66.8 68.2 66.8 66.4Q66.8 64.55 64.1 64.55H62.6V61.15H64.2Q66.5 61.15 66.5 59.4Q66.5 57.7 64.6 57.7Q62.9 57.7 62.5 59.5Z M72.6 54.4H78.5C83.4 54.4 86.1 57.6 86.1 63C86.1 68.2 83.4 71.5 78.5 71.5H72.6Z M76.9 58.2V67.7H78.2C80.6 67.7 81.7 66.4 81.7 63C81.7 59.6 80.6 58.2 78.2 58.2Z"/>
-</svg>KerfMesh</strong><h1>${title}</h1>${content}
+</style><main><strong><img src="/k3d.webp" width="33" height="25" style="border-radius:15%" alt="">KerfMesh</strong><h1>${title}</h1>${content}
 <footer><a href="/">Open KerfMesh</a><a href="/privacy">Privacy</a></footer></main></html>`,
  {status,headers:{...accountHeaders,'Content-Type':'text/html; charset=utf-8',
  'Referrer-Policy':'strict-origin-when-cross-origin'}})

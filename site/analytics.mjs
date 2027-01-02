@@ -77,7 +77,7 @@ export const analyticsCSS=`
 *{box-sizing:border-box}body{font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#202521;background:#f5f6f5;margin:0}
 main,header>div{max-width:1200px;margin:auto;padding:0 4vw}header{background:white;border-bottom:1px solid #dfe3e1}
 header>div,.flex,nav,.row,.ticks{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header>div{height:68px}header strong{font-size:21px;letter-spacing:-1px}header span{font-size:12px;background:#eef1ef;padding:5px 10px;border-radius:8px;margin-left:10px;color:#3b514a}
+header>div{height:68px}header strong img{vertical-align:middle;border-radius:15%;margin-right:4px}header strong{font-size:21px;letter-spacing:-1px}header span{font-size:12px;background:#eef1ef;padding:5px 10px;border-radius:8px;margin-left:10px;color:#3b514a}
 a{color:inherit;text-underline-offset:4px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,38px);letter-spacing:-.05em}h2{font-size:18px;letter-spacing:-.03em}
 p,small,.ticks,summary,th{color:#53615d}small,.ticks,th{font-size:12px}main{padding-bottom:56px}.flex{margin:32px 0 22px;flex-wrap:wrap}
 nav{background:white;padding:4px;border-radius:12px;border:1px solid #dfe3e1;gap:2px}nav a{padding:10px 14px;text-decoration:none;font-weight:550;border-radius:9px}
@@ -104,8 +104,8 @@ export function dashboard(data,headers,settings){
  const registrations=data.recent.map(r=>`<tr><td>${r.joined}</td><td>${r.provider}</td></tr>`).join('')
  const rows=days.slice().reverse().map(d=>`<tr><td>${d.key}</td><td>${number(d.hits)}</td><td>${number(d.browsers)}</td><td>${number(d.guestHits)}</td><td>${number(d.blocked)}</td><td>${number(d.joins)}</td><td>${ratio(d.joins,d.hits)}</td><td>${number(d.opens)}</td></tr>`).join('')
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Owner analytics | KerfMesh</title><style>${analyticsCSS}</style>
-<header><div><div><strong>KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
+<title>Owner analytics | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d2"><style>${analyticsCSS}</style>
+<header><div><div><strong><img src="/k3d.webp" width="33" height="25" alt=""> KerfMesh</strong><span>Owner only</span></div><a href="/">Open workspace ↗</a></div></header>
 <main><div class="flex" style="margin:18px 0"><nav aria-label="Owner tools"><a aria-current="page" href="/analytics">Overview</a><a href="/analytics/users">Users &amp; activity →</a></nav></div><div class="flex"><div><h1>Site analytics</h1><p>${label(start)} – ${label(end)} ${end.slice(0,4)} · IST · Includes today</p></div>
 <nav aria-label="Reporting period">${[7,30,90].map(n=>`<a href="/analytics?days=${n}" ${n===days.length?'aria-current="page"':''}>${n} days</a>`).join('')}</nav></div>
 <div class="cards">${card('Page hits',number(hits),number(days.at(-1).hits)+' today')}${card('Registered users',number(users),'All time')}${card('New signups',number(joins),number(days.at(-1).joins)+' today')}${card('Signup conversion',ratio(joins,hits),'Signups per 100 hits')}</div>

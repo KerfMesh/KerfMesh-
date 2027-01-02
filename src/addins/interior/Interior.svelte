@@ -508,7 +508,7 @@
   {/await}
  {/if}
  <div class="topline" data-km-toolbar>
-  <button class="brand" aria-label="Apps and add-ins" onclick={()=>panel('Apps')}><Icon name="mesh" size={25}/> <span>KerfMesh</span></button>
+  <button class="brand" aria-label="Apps and add-ins" onclick={()=>panel('Apps')}><i class="km-k3d" aria-hidden="true"></i> <span>KerfMesh</span></button>
   <div class="name">Interior Designer</div>
   <button aria-label="Undo design" disabled={!canUndo} onclick={()=>step(-1)}><Icon name="undo"/></button>
   <button aria-label="Redo design" disabled={!canRedo} onclick={()=>step(1)}><Icon name="redo"/></button>

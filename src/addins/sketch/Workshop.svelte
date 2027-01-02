@@ -75,7 +75,7 @@
 </script>
 <svelte:window onkeydown={keys}/>
 <div class="workshop" role="main">
- <header data-km-toolbar><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}>▦ Apps</button>
+ <header data-km-toolbar><button aria-label="Apps and add-ins" onclick={()=>host.open('Apps')}><i class="km-k3d" aria-hidden="true"></i> Apps</button>
  <strong>Sketch Workshop</strong>
  <button onclick={()=>host.open('Inputs')}>Inputs</button>
  <button onclick={()=>step(-1)}>Undo</button><button onclick={()=>step(1)}>Redo</button>

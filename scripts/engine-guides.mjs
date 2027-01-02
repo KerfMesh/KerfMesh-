@@ -51,7 +51,7 @@ ${preview(image,safe(alt))}
 <meta property="og:url" content="${url}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 </head><body>
-<header><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">KerfMesh</a><a href="/#guides">More guides ↗</a></header>
+<header><a href="/"><img src="/k3d.webp" width="40" height="31" alt="">KerfMesh</a><a href="/#guides">More guides ↗</a></header>
 <main><section><div><small>KerfMesh / ${slug.replaceAll('-',' ')}</small>
 <h1>${h1}</h1><p>${description}</p><a class="cta" href="${safe(link)}">${cta} →</a></div>
 <img src="/showcase/${asset}.webp" alt="${alt}"></section>

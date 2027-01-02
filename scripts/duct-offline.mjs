@@ -13,6 +13,7 @@ function visit(name){
 }
 for(const f of files){
  if(/^(studio|Duct|SiteDrawing|QuotePanel|JobDesk|ShopPanel|NetworkPanel|AirPanel|BalanceReview|FanReview|Orbit|Recovery|Hub|AgentPanel|save-invite|PanelHost|duct-store)-/.test(f)||f.endsWith('.css'))visit(f)
+ if(/^k3d-.*\.webp$/.test(f))visit(f)
  if(f.startsWith('entry-')&&f.endsWith('.js')&&readFileSync('hosted/assets/'+f,'utf8').includes('Duct-'))visit(f)
 }
 visit(app)

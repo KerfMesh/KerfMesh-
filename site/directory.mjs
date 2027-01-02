@@ -72,8 +72,8 @@ export function directory(data,headers,saved){
  const exports=files<=1?'':'<details class="downloads" id="export"><summary>Download Excel files · 1,000 users per file</summary>'+
   Array.from({length:files},(_,i)=>`<a href="${downloadPath(filter,i+1)}">${i*1000+1}–${Math.min(s.matches,(i+1)*1000)}</a>`).join('')+'</details>'
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>Users and activity | KerfMesh</title><style>${analyticsCSS}${directoryStyle}</style>
- <header><div><div><strong>KerfMesh</strong><span>Owner only</span></div><a href="/analytics">← Analytics</a></div></header>
+ <title>Users and activity | KerfMesh</title><link rel="icon" href="/favicon.svg?v=k3d2"><style>${analyticsCSS}${directoryStyle}</style>
+ <header><div><div><strong><img src="/k3d.webp" width="33" height="25" alt=""> KerfMesh</strong><span>Owner only</span></div><a href="/analytics">← Analytics</a></div></header>
  <main><div class="topbar"><div><h1>Users &amp; activity</h1><p>Sign-ins and optional registrations · Times in IST</p></div>
  <div class="actions"><a class="button" href="${userPath(filter,page)}">Refresh</a>
  <a class="button solid" href="${files>1?'#export':downloadPath(filter,1)}">Export Excel ↓</a></div></div>

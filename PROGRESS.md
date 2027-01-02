@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### K3D across workspaces · 2 January 2027
+
+- Restored the [approved engraving](brand/KerfMesh-K3D.png) in all 13 workspaces, public guides, sign-in, owner pages and the ChatGPT preview. Replaced theme-dependent colors and enlarged existing header marks by 10%. New add-in launchers use the same 30.8 px chip as the mobile viewer and retain their Apps action.
+- [Header image](public/k3d.webp) is a lossless 188 × 144 WebP from the 1094 × 840 region starting at (80, 207). The touch icon uses the centered 1140 px square. The [plugin and browser SVG](public/favicon.svg) keeps its vector engraving and scales about the center. The [56-second walkthrough](public/duct-plugin/duct-walkthrough.mp4) carries the new chip in all seven sections. The [MCP resource](site/mcp.mjs) uses a new URL and still serves prior v2 links.
+- 118 focused tests, both distributions and SDK checks passed. Interior entry 29,148 bytes gzip. The [self-contained preview](site/check-mcp.mjs) is 73,782 bytes gzip against 96 KiB. Chromium checked image decoding, width and header overflow for 22 cases at 320, 390 and 1280 CSS pixels, including the 13 apps, three themes, offline viewer, stitching pen, widget and three guides. Physical phones and native ChatGPT UI remain unverified.
+
 ### Interior Designer 0.31.0 · Guest calculators · 2 January 2027
 
 - The [room guide](https://kerfmesh.com/interior-designer/) and six feature pages now offer live plans, wardrobe elevation, clearances or an INR breakdown before launching the editor. The [handoff](src/addins/interior/quick-plan.ts) reuses room fields, placement checks and catalogue bounds. The [preview](src/addins/interior/quick-preview.ts) uses the editor's wall quantities and budget. Links include only the selected tool and its bounded numeric inputs. Plain examples and existing projects still open independently.
@@ -10,7 +16,7 @@
 
 ### Viewer toolbar · 2 January 2027
 
-- The 3D Viewer and 2D Drawing [toolbar](src/workspace/AppBar.svelte) now uses the homepage's [K3D artwork](src/brand.ts). On phones the chip stays visible when the wordmark collapses. The paths ship inline for offline use.
+- The 3D Viewer and 2D Drawing [toolbar](src/workspace/AppBar.svelte) now uses the homepage's [K3D artwork](public/k3d.webp). On phones the chip stays visible when the wordmark collapses. The paths ship inline for offline use.
 - Added a [stitching pen regression check](tests/stitching_pen.py). Verified the mark visually on both workspaces and checked the pen header at 320, 390, 690 and 1024 CSS pixels in Chromium. Passed 25 focused Node tests, both builds and SDK smoke checks.
 
 ### K3D icon · 2 January 2027

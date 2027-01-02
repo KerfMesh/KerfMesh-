@@ -1,6 +1,6 @@
 {
   "name": "kerfmesh-duct-planner",
-  "version": "0.27.0",
+  "version": "0.27.1",
   "description": "Preview a measured HVAC duct route in 3D and open the same layout in KerfMesh.",
   "homepage": "https://kerfmesh.com/duct-planner/",
   "author": {
@@ -35,7 +35,7 @@
       "Preview a 400 mm round duct right 2 m, front 1 m and down 1 m at 750 m³/h.",
       "Preview a straight duct running right 5 m. Show your assumptions."
     ],
-    "brandColor": "#030B20",
+    "brandColor": "#000622",
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg"
   },

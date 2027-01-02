@@ -162,7 +162,7 @@
 </script>
 <div class="motion-lab">
  <div class="ml-bar" data-km-toolbar>
-  <button onclick={()=>studio.open('Apps')} aria-label="Apps and add-ins"><Icon name="Apps"/></button>
+  <button onclick={()=>studio.open('Apps')} aria-label="Apps and add-ins"><i class="km-k3d" aria-hidden="true"></i></button>
   <strong>Motion Lab</strong><span class="ml-file">{name}</span>
   {#if busy}<button onclick={clear}>Cancel</button>{:else}
    <button disabled={!study} aria-label="Inputs" onclick={()=>studio.open('Inputs')}><Icon name="Inputs"/></button>

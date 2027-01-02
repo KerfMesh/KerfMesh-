@@ -2,7 +2,7 @@
 
 - [x] P0 · E16 / E28 · Offer [interactive room, furniture and budget calculators](tests/interior-quick.test.ts) on all seven Interior Designer guides. [Carry inputs into editable guest designs](tests/interior_quick.py) on mobile and desktop.
 
-- [x] E16 · Use the [K3D icon](tests/brand.test.mjs) on the website, [viewer and drawing toolbar](src/workspace/AppBar.svelte), mobile shortcut and Duct Planner plugin.
+- [x] E16 · Show the [approved K3D icon](tests/brand.test.mjs) at 110% in the website and [viewer and drawing toolbar](src/workspace/AppBar.svelte). Use the same artwork in all 11 add-ins, offline, on mobile and in the [Duct Planner plugin](site/check-mcp.mjs).
 
 - [x] P0 · E9 · Use a [single wheel input](tests/wheel-drive.test.ts), connected transmission, torque limits, contact and [guided fold checks](tests/stitch-fold.test.ts). Test [STEP rotor disconnection and stall](tests/rotor-step.mjs).
 - [ ] E9 · Check full swept solid clearance, develop the auxiliary cam hardware and validate loop locking and drive loads with measured cloth and prototype data.

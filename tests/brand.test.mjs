@@ -1,44 +1,73 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {homepage} from '../src/platform-home/markup.ts'
 import worker from '../site/worker.mjs'
 
 const read=path=>readFileSync(path,'utf8')
 const plugin='plugins/kerfmesh-duct-planner/'
 const favicon=read('public/favicon.svg')
-const shape=svg=>svg.match(/<path (?:id="letter"|fill="#041124")[^>]* d="([^"]+)"/)?.[1]
 
-test('the plugin and browser use the same self-contained K3D engraving',()=>{
+test('the plugin, composer and browser share the enlarged self-contained K3D engraving',()=>{
  const listing=JSON.parse(read(plugin+'.codex-plugin/plugin.json')).interface
  const logo=read(plugin+listing.logo)
  assert.equal(listing.logo,listing.composerIcon)
+ assert.equal(logo,favicon)
  assert.match(logo,/viewBox="0 0 48 48"/)
- assert.ok(shape(logo))
- assert.equal(shape(logo),shape(favicon))
- for(const svg of [logo,favicon]){
-  assert.match(svg,/aria-label="KerfMesh K3D"/)
-  assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b|href="(?!#)/i)
-  for(const [,id] of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g))assert.ok(svg.includes('id="'+id+'"'),id)
- }
+ assert.match(logo,/aria-label="KerfMesh K3D"/)
+ assert.match(logo,/translate\(-2.4 -2.4\) scale\(\.4125\)/)
+ for(const part of ['#01fcfd','url(#metal)','url(#bevel)','url(#engraving)','url(#well)'])assert.ok(logo.includes(part))
+ assert.doesNotMatch(logo,/<(?:script|image|foreignObject)\b|href="(?!#)/i)
+ for(const [,id] of logo.matchAll(/(?:href="#|url\(#)([\w-]+)/g))assert.ok(logo.includes('id="'+id+'"'),id)
  const head=read('site/metadata.html')
- assert.match(head,/rel="icon"[^>]+href="\/favicon.svg"/)
- assert.match(head,/rel="apple-touch-icon"[^>]+href="\/apple-touch-icon.png"/)
+ assert.match(head,/rel="apple-touch-icon"[^>]+href="\/apple-touch-icon.png\?v=k3d2"/)
  const png=readFileSync('public/apple-touch-icon.png')
  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[180,180])
 })
 
-test('both home links, account pages and isolated duct preview retain accessible, inline marks',async()=>{
+test('all public pages request the new favicon and use the approved chip across themes',()=>{
+ const pages=[...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)]
+ for(const [,url] of pages){
+  const path=new URL(url).pathname
+  const html=path==='/'?read('site/metadata.html'):read('public'+path+'index.html')
+  assert.match(html,/rel="icon"[^>]+href="\/favicon.svg\?v=k3d2"/)
+  if(path!=='/'&&!html.includes('src="/k3d.webp"')){
+   assert.match(html,/class="brand"/)
+   assert.match(html,/planner-guide.css/)
+  }
+ }
+ assert.match(read('public/planner-guide.css'),/\.brand:before[^}]*k3d\.webp/)
+ assert.equal(homepage.match(/aria-label="KerfMesh home"><img src="\/k3d.webp"/g)?.length,2)
+ const css=read('src/platform-home/home.css')
+ for(const old of [35,27,22,26])assert.ok(css.includes('.logo img{'+(old===35?'flex:none;':'')+'width:'+(old*1.1).toFixed(1)+'px'))
+ assert.doesNotMatch(css,/--km-(braces|pins)|\.logo[^{}]*\{[^}]*filter:/)
+})
+
+test('the offline toolbar and every registered add-in show K3D and retain an accessible launcher',()=>{
+ const toolbar=read('src/workspace/AppBar.svelte')
+ assert.match(toolbar,/class="km-k3d" role="img" aria-label="KerfMesh" title="KerfMesh K3D"/)
+ for(const old of [35,28,24])assert.ok(toolbar.includes('strong .km-k3d { width: '+(old*1.1).toFixed(1)+'px'))
+ assert.match(read('src/workspace/studio.css'),/\.km-k3d\s*\{[^}]*k3d\.webp/)
+ const shared=read('src/sdk/ui/Study.svelte')
+ for(const dir of readdirSync('src/addins')){
+  const root='src/addins/'+dir+'/'
+  const source=readdirSync(root).filter(file=>file.endsWith('.svelte')).map(file=>read(root+file)).join('\n')
+  const header=source.includes('Study.svelte')?shared:source
+  assert.match(header,/<button .*?aria-label="Apps and add-ins".*?<i class="km-k3d" aria-hidden="true">/,dir)
+ }
+})
+
+test('privacy and the inline duct resource use the same lossless crop without tinting',async()=>{
+ const mark=readFileSync('public/k3d.webp')
+ assert.equal(mark.toString('ascii',8,16),'WEBPVP8L')
+ assert.ok(mark.length<20*1024)
  const response=await worker.fetch(new Request('https://example.org/privacy'),{})
  assert.equal(response.status,200)
+ assert.match(response.headers.get('Content-Security-Policy'),/img-src 'self';/)
  const privacy=await response.text()
+ assert.match(privacy,/<img src="\/k3d.webp" width="33"/)
  const widget=read('src/addins/duct/chat-preview.html')
- const home=[...homepage.matchAll(/<a class="logo" href="\/" aria-label="KerfMesh home">([\s\S]*?)<\/a>/g)]
- assert.equal(home.length,2)
- for(const html of [home[0][1],home[1][1],privacy,widget]){
-  const svg=html.match(/(<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>)KerfMesh/)?.[1]
-  assert.ok(svg)
-  assert.equal(shape(svg),shape(favicon))
-  assert.doesNotMatch(svg,/<(?:image|script|use)\b/)
- }
+ assert.match(widget,/<img src="\/k3d.webp"/)
+ assert.match(widget,/\.name img\{width:26\.4px/)
+ assert.doesNotMatch(widget,/--km-(braces|pins)/)
 })

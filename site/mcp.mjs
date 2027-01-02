@@ -2,9 +2,10 @@
 // a DB, provider credentials, cookies for identity, or an asset-fetch capability.
 const mcpVersion='2026-07-28'
 const mcpLegacy=['2025-11-25','2025-06-18','2025-03-26']
-const mcpInfo={name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.27.0'}
+const mcpIcons=[{src:'https://kerfmesh.com/apple-touch-icon.png?v=k3d2',mimeType:'image/png',sizes:['180x180']}]
+const mcpInfo={icons:mcpIcons,name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.27.1'}
 const mcpCapabilities={tools:{},resources:{},extensions:{'io.modelcontextprotocol/ui':{}}}
-const mcpResource={uri:'ui://widget/kerfmesh-duct-v2.html',name:'Interactive duct layout',
+const mcpResource={icons:mcpIcons,uri:'ui://widget/kerfmesh-duct-v3.html',name:'Interactive duct layout',
  mimeType:'text/html;profile=mcp-app',description:'Orbit the route, inspect dimensions and open a new editable KerfMesh study.'}
 const mcpMeta={ui:{domain:'https://kerfmesh.com',prefersBorder:true,
  csp:{connectDomains:[],resourceDomains:[],frameDomains:[],redirectDomains:['https://kerfmesh.com']}},
@@ -12,7 +13,7 @@ const mcpMeta={ui:{domain:'https://kerfmesh.com',prefersBorder:true,
 const mcpName='preview_duct_route'
 function mcpDefinition({inputSchema,outputSchema},guest){
  const auth=guest?{securitySchemes:[{type:'noauth'}]}:{}
- return {name:mcpName,title:'Preview a 3D duct route',
+ return {icons:mcpIcons,name:mcpName,title:'Preview a 3D duct route',
   description:'Create a preliminary 3D Duct Planner layout from measured indoor spans, with an optional rooftop blower connection. Returns centreline length, air speed and a link to edit a fresh draft. Ask for missing span lengths. Defaults to a 400 × 250 mm rectangular section, 750 m³/h and an estimated room. No saving or equipment certification.',
   inputSchema,outputSchema,...auth,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true},
   _meta:{...auth,ui:{resourceUri:mcpResource.uri},'openai/outputTemplate':mcpResource.uri,
@@ -61,8 +62,8 @@ function mcpDispatch(id,method,params,plugin,guest){
   case 'resources/templates/list':return ok({resourceTemplates:[]})
   case 'resources/list':return ok({resources:[{...mcpResource,_meta:mcpMeta}]})
   case 'resources/read':
-   if(params.uri!==mcpResource.uri)return mcpError(id,-32002,'Unknown resource')
-   return ok({contents:[{uri:mcpResource.uri,mimeType:mcpResource.mimeType,text:plugin.html,_meta:mcpMeta}]})
+   if(params.uri!==mcpResource.uri&&params.uri!=='ui://widget/kerfmesh-duct-v2.html')return mcpError(id,-32002,'Unknown resource')
+   return ok({contents:[{uri:params.uri,mimeType:mcpResource.mimeType,text:plugin.html,_meta:mcpMeta}]})
   case 'tools/list':return ok({tools:[mcpDefinition(plugin,guest)]})
   case 'tools/call':
    if(params.name!==mcpName)return mcpError(id,-32602,'Unknown tool')

@@ -41,7 +41,15 @@ test('discover, initialize, notifications and resource linkage',async()=>{
  assert.equal(tools[0].name,name)
  assert.equal(tools[0].annotations.readOnlyHint,true)
  assert.deepEqual(tools[0].inputSchema,inputSchema)
- const {uri}= (await invoke('resources/list')).result.resources[0]
+ const {uri,icons}= (await invoke('resources/list')).result.resources[0]
+ assert.deepEqual(icons,[{src:'https://kerfmesh.com/apple-touch-icon.png?v=k3d2',mimeType:'image/png',sizes:['180x180']}])
+ assert.deepEqual(result.serverInfo.icons,icons)
+ assert.deepEqual(tools[0].icons,icons)
+ assert.equal(uri,'ui://widget/kerfmesh-duct-v3.html')
+ const old='ui://widget/kerfmesh-duct-v2.html'
+ const [previous]=(await invoke('resources/read',{uri:old})).result.contents
+ assert.equal(previous.uri,old)
+ assert.equal(previous.text,plugin.html)
  assert.equal(tools[0]._meta.ui.resourceUri,uri)
  const [resource]=(await invoke('resources/read',{uri})).result.contents
  assert.equal(resource.mimeType,'text/html;profile=mcp-app')

@@ -1,6 +1,3 @@
-header .brand{display:inline-flex;align-items:center;gap:8px}
-header .brand:before{content:"";width:1.32em;height:1.32em;background:url(/favicon.svg) center/contain no-repeat}
-@media(max-width:359px){header .brand:before{display:none}}
 .interactive{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px 6%;padding:clamp(22px,4vw,56px) 0}
 .interactive h1{font-size:clamp(2.2rem,4.1vw,3.55rem);margin:.2em 0;text-wrap:balance}
 .interactive p{margin:0;font-size:.95rem;line-height:1.42}

@@ -1,14 +1,10 @@
 <script lang="ts">
-  import { k3dArtwork } from '../brand'
   import type { Navigation } from './navigation'
   let { navigation }: { navigation: Navigation } = $props()
 </script>
 
 <strong>
-  <svg width="35" height="32" viewBox="1 5 30 22" role="img" aria-label="KerfMesh">
-    <title>KerfMesh K3D</title>
-    {@html k3dArtwork}
-  </svg>
+  <i class="km-k3d" role="img" aria-label="KerfMesh" title="KerfMesh K3D"></i>
   <span aria-hidden="true">KerfMesh</span>
 </strong>
 <div class="switcher" role="group" aria-label="Applications">
@@ -32,6 +28,7 @@
   .apps span {font-size:13px}
   @media(max-width:1000px){.apps span{display:none}}
   @media(max-width:600px){.apps{padding:3px}}
+  strong .km-k3d { width: 38.5px; }
   strong { flex: none; font: 650 21px/1 system-ui,sans-serif; letter-spacing: -.95px; gap: 9px; }
   .switcher { display: flex; gap: 2px; background: #0d0e10; border: 1px solid #323438;
     border-radius: 10px; padding: 3px; margin-left: 22px; }
@@ -48,12 +45,12 @@
   }
   @media (max-width: 640px) {
     strong span, .switcher svg { display: none; }
-    strong svg { width: 28px; }
+    strong .km-k3d { width: 30.8px; }
     .switcher { margin-left: 2px; }
     .switcher button { padding-inline: 7px; }
   }
   @media (max-width: 355px) {
-    strong svg { width: 24px; }
+    strong .km-k3d { width: 26.4px; }
     .switcher button { padding-inline: 5px; }
   }
 </style>

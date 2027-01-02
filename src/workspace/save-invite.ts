@@ -5,7 +5,7 @@ export function invite(save:()=>void,signal:AbortSignal,status:typeof session,au
  const box=document.createElement('dialog')
  box.className='km-invite'
  box.setAttribute('aria-labelledby','km-invite-title')
- box.innerHTML=`<header><strong>KerfMesh</strong><button type="button" aria-label="Cancel save">×</button></header>
+ box.innerHTML=`<header><strong><i class="km-k3d" aria-hidden="true"></i>KerfMesh</strong><button type="button" aria-label="Cancel save">×</button></header>
  <h2 id="km-invite-title">Sign in to save</h2>
  <p role="status"></p>
  <a href="/account" rel="noopener noreferrer" target="_blank">Continue with Google <span aria-hidden="true">↗</span></a>
