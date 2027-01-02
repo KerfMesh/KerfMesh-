@@ -4,6 +4,9 @@
   display: inline-block;
   flex: none;
   vertical-align: middle;
+  /* The viewer also uses <i> for fixed-height toolbar dividers. */
+  height: auto;
+  border: 0;
   width: 30.8px;
   aspect-ratio: 47 / 36;
   border-radius: 15%;

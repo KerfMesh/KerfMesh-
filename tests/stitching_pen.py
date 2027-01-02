@@ -42,6 +42,9 @@ def check(browser, origin, width, height, backend, reduced=False):
     expect(brand).to_be_visible()
     expect(brand).to_have_attribute("title", "KerfMesh K3D")
     expect(brand).to_have_css("background-image", re.compile(r"k3d-.*webp|data:image/webp"))
+    rect = brand.bounding_box()
+    assert abs(rect["height"] - rect["width"] * 36 / 47) < 0.1, rect
+    expect(brand).to_have_css("border-right-width", "0px")
     expect(clock).to_be_enabled(timeout=30000)
     expect(dialog.locator(".backend")).to_have_text(backend)
     canvas = dialog.locator("canvas")

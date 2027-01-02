@@ -47,7 +47,11 @@ test('the offline toolbar and every registered add-in show K3D and retain an acc
  const toolbar=read('src/workspace/AppBar.svelte')
  assert.match(toolbar,/class="km-k3d" role="img" aria-label="KerfMesh" title="KerfMesh K3D"/)
  for(const old of [35,28,24])assert.ok(toolbar.includes('strong .km-k3d { width: '+(old*1.1).toFixed(1)+'px'))
- assert.match(read('src/workspace/studio.css'),/\.km-k3d\s*\{[^}]*k3d\.webp/)
+ const mark=read('src/workspace/studio.css').match(/\.km-k3d\s*\{([^}]*)\}/)?.[1]
+ assert.match(mark,/k3d\.webp/)
+ assert.match(mark,/height:\s*auto;/)
+ assert.match(mark,/border:\s*0;/)
+ assert.match(mark,/aspect-ratio:\s*47\s*\/\s*36;/)
  const shared=read('src/sdk/ui/Study.svelte')
  for(const dir of readdirSync('src/addins')){
   const root='src/addins/'+dir+'/'
