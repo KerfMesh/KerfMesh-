@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Duct Planner 0.27.0 · P0 mobile preview and directory preparation · 2 January 2027
+
+- The installed private ChatGPT tool returned all five [example layouts](tests/fixtures/duct-review.json). A browser test host exercised 320, 390 and 590 pixel cards and the editable rooftop handoff. Native phone rendering and staged prompt selection still require confirmation.
+- Added [mobile coverage](tests/duct-mobile.test.mjs) for preloaded and late results, duplicate deliveries, host failures and framing. The route stays interactive with either the standard MCP Apps bridge or ChatGPT compatibility events.
+- Added one anonymous read-only guest route for the [distribution package](plugins/kerfmesh-duct-planner/README.md). The package includes review cases and links to a rendered walkthrough, support and data handling pages. No directory submission, domain verification or publisher agreement was made.
+
 ### Public guide navigation and search visibility · 2 January 2027
 
 - The homepage links to all 19 other canonical pages in its static main content. Two native disclosure controls group room and duct tools. Calculator and technical examples link to related tasks without launching an editor.

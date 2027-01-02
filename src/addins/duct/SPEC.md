@@ -1,4 +1,4 @@
-# Duct Planner 0.26.0
+# Duct Planner 0.27.0
 
 ## ChatGPT route preview
 
@@ -6,7 +6,7 @@ The [read-only integration](../../../site/README.md#chatgpt-duct-planner-preview
 
 Use a diameter or both rectangular dimensions in millimetres. Defaults are 400 × 250 mm and 750 m³/h. The run is centred in a clear room, 150 mm below the ceiling at its highest horizontal segment. Missing room dimensions are estimated. The example is preliminary. Check obstructions, opening, fan duty and attachment requirements separately.
 
-The widget accepts only validated input from its parent. It rebuilds the editor link, never following a supplied URL. Rotation, top view, reset and zoom change the camera only. A versioned fragment carries inputs without project, account or price data. Existing files, site links and offline copies take precedence. No automatic save. The standalone renderer has a 96 KiB gzip budget and ships separately from the normal workspace.
+The widget validates results from MCP Apps notifications and ChatGPT compatibility events. Mobile controls use at least 44 CSS pixels. Reset fits the duct and supports to the available viewport. If the host supplies no route, the card points to the preview link in the reply. It rebuilds the editor link, never following a supplied URL. Rotation, top view, reset and zoom change the camera only. A versioned fragment carries inputs without project, account or price data. Existing files, site links and offline copies take precedence. No automatic save. The standalone renderer has a 96 KiB gzip budget and ships separately from the normal workspace.
 
 ## Guest calculators
 

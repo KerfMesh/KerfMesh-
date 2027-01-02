@@ -1,7 +1,8 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {ductMcp} from '../site/mcp.mjs'
-import {inputSchema,preview} from '../src/addins/duct/chat-tool.ts'
+import {inputSchema,outputSchema,preview} from '../src/addins/duct/chat-tool.ts'
 import {readPlan,chatPlan} from '../src/addins/duct/chat-plan.ts'
 import {startDuctWorkspace} from '../src/addins/duct/feature-start.ts'
 import {siteMesh} from '../src/addins/duct/site-mesh.ts'
@@ -12,7 +13,7 @@ import {saveStudy} from '../src/sdk/studies.ts'
 const segment=(direction,lengthM)=>({direction,lengthM})
 const job={segments:[segment('Right',8),segment('Front',4),segment('Left',3)],widthMm:600,heightMm:400,
  airflowM3h:3600,roofHeightM:4}
-const plugin={preview,inputSchema,html:'<p>resource</p>'}
+const plugin={preview,inputSchema,outputSchema,html:'<p>resource</p>'}
 const name='preview_duct_route',version='2026-07-28'
 const rpc=(method,params={})=>({jsonrpc:'2.0',method,params,id:42})
 const request=(body,extra={},method='POST')=>ductMcp(new Request('https://kerfmesh.com/mcp',{
@@ -128,4 +129,49 @@ test('malformed, saved, offline and other starts cannot overwrite a study',()=>{
  }
  for(const query of [url.search+'&offline=1',url.search+'&site=start',url.search.replace('duct&','interior&')])
   assert.notEqual(startDuctWorkspace(query,undefined,url.hash).data.values.legCount,3)
+})
+test('guest discovery is limited to one read-only calculator with the same output contract',async()=>{
+ const call=async(method,params={})=>{
+  const req=new Request('https://kerfmesh.com/api/duct-mcp',{method:'POST',
+   headers:{'content-type':'application/json'},body:JSON.stringify(rpc(method,params))})
+  const response=await ductMcp(req,plugin)
+  assert.equal(response.headers.has('set-cookie'),false)
+  return response.json()
+ }
+ const {tools}=(await call('tools/list')).result
+ const [tool]=tools
+ assert.equal(tools.length,1)
+ assert.deepEqual(tool.securitySchemes,[{type:'noauth'}])
+ assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes)
+ assert.equal((await invoke('tools/list')).result.tools[0].securitySchemes,undefined)
+ assert.deepEqual(tool.outputSchema,outputSchema)
+ assert.equal(tool.annotations.openWorldHint,false)
+ const {result}=await call('tools/call',{name,arguments:job})
+ assert.deepEqual(Object.keys(result.structuredContent).sort(),[...outputSchema.required].sort())
+ assert.match(result.content[0].text,/15 m indoors · 18.1 m with blower/)
+ assert.equal((await call('tools/call',{name:'save',arguments:job})).error.code,-32602)
+})
+
+test('all five submission examples match the tool, widget input and a fresh editor drawing',async()=>{
+ const read=file=>JSON.parse(readFileSync(new URL(file,import.meta.url),'utf8'))
+ const manifest=read('../plugins/kerfmesh-duct-planner/.codex-plugin/plugin.json')
+ const cases=manifest.extensions['com.openai'].review.test_cases
+ const fixtures=read('./fixtures/duct-review.json')
+ assert.equal(manifest.version,(await invoke('server/discover')).result.serverInfo.version)
+ assert.equal(cases.negative.length,3)
+ assert.equal(cases.positive.length,5)
+ assert.equal(fixtures.length,5)
+ for(const [i,{input,expected}] of fixtures.entries()){
+  const c=cases.positive[i]
+  const {result}=await invoke('tools/call',{name:c.tools_triggered,arguments:input})
+  const out=result.structuredContent
+  for(const [k,v] of Object.entries(expected))assert.equal(out[k],v,c.description+' / '+k)
+  assert.deepEqual(out.input,input)
+  const link=new URL(out.plannerUrl)
+  const study=startDuctWorkspace(link.search,undefined,link.hash).data
+  const s=drawing(study)
+  assert.equal(s.length,expected.totalM)
+  assert.equal(s.bends,expected.bends)
+  assert.deepEqual(siteMesh(s,false).data,siteMesh(chatPlan(out.input).site,false).data)
+ }
 })

@@ -1,3 +1,4 @@
+import {ductPage} from './duct-pages.mjs'
 import {ductMcp} from './mcp.mjs'
 import {recordAcquisition} from './acquisition.mjs'
 import {ductSync} from './duct-sync.mjs'
@@ -107,10 +108,17 @@ async function analytics(request,env){
 }
 export default {
  async fetch(request,env){
-  if(new URL(request.url).pathname==='/mcp')return ductMcp(request)
+  const route=new URL(request.url).pathname
+  if(route==='/mcp'||route==='/api/duct-mcp')return ductMcp(request)
   const {pathname:path,origin}=new URL(request.url)
   const method=request.method,h=request.headers
   const read=method==='GET'
+  if(read&&path.startsWith('/duct-plugin/')){
+   const info=ductPage(path,page)
+   if(info)return info
+  }
+  if(read&&path==='/.well-known/openai-apps-challenge'&&env.KERFMESH_OPENAI_CHALLENGE)
+   return new Response(env.KERFMESH_OPENAI_CHALLENGE,{headers:{'Content-Type':'text/plain','Cache-Control':'no-store'}})
   if((path==='/'||path==='/index.html')&&(read||method==='HEAD')){
    return new Response(read?shell:null,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}})

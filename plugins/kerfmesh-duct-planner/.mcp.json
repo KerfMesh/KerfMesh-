@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "kerfmesh-duct": {
+      "url": "https://kerfmesh.com/api/duct-mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}

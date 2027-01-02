@@ -1,0 +1,129 @@
+[
+  {
+    "input": {
+      "segments": [
+        {
+          "direction": "Right",
+          "lengthM": 8
+        },
+        {
+          "direction": "Front",
+          "lengthM": 4
+        },
+        {
+          "direction": "Left",
+          "lengthM": 3
+        }
+      ],
+      "widthMm": 600,
+      "heightMm": 400,
+      "airflowM3h": 3600,
+      "roofHeightM": 4
+    },
+    "expected": {
+      "indoorM": 15,
+      "totalM": 18.1,
+      "bends": 4,
+      "section": "600 × 400 mm",
+      "speedMps": 4.17
+    }
+  },
+  {
+    "input": {
+      "segments": [
+        {
+          "direction": "Right",
+          "lengthM": 2
+        },
+        {
+          "direction": "Front",
+          "lengthM": 1
+        },
+        {
+          "direction": "Down",
+          "lengthM": 1
+        }
+      ],
+      "diameterMm": 400,
+      "airflowM3h": 750
+    },
+    "expected": {
+      "indoorM": 4,
+      "totalM": 4,
+      "bends": 2,
+      "section": "Ø400 mm",
+      "speedMps": 1.66
+    }
+  },
+  {
+    "input": {
+      "segments": [
+        {
+          "direction": "Right",
+          "lengthM": 5
+        }
+      ]
+    },
+    "expected": {
+      "indoorM": 5,
+      "totalM": 5,
+      "bends": 0,
+      "section": "400 × 250 mm",
+      "speedMps": 2.08
+    }
+  },
+  {
+    "input": {
+      "segments": [
+        {
+          "direction": "Back",
+          "lengthM": 2
+        },
+        {
+          "direction": "Left",
+          "lengthM": 3
+        }
+      ],
+      "roomWidthM": 7,
+      "roomHeightM": 3,
+      "roomDepthM": 5,
+      "widthMm": 500,
+      "heightMm": 300,
+      "airflowM3h": 1620
+    },
+    "expected": {
+      "indoorM": 5,
+      "totalM": 5,
+      "bends": 1,
+      "section": "500 × 300 mm",
+      "speedMps": 3
+    }
+  },
+  {
+    "input": {
+      "segments": [
+        {
+          "direction": "Left",
+          "lengthM": 2
+        },
+        {
+          "direction": "Up",
+          "lengthM": 0.5
+        },
+        {
+          "direction": "Left",
+          "lengthM": 1
+        }
+      ],
+      "diameterMm": 250,
+      "airflowM3h": 900
+    },
+    "expected": {
+      "indoorM": 3.5,
+      "totalM": 3.5,
+      "bends": 2,
+      "section": "Ø250 mm",
+      "speedMps": 5.09
+    }
+  }
+]

@@ -1,20 +1,21 @@
-// Stateless Streamable HTTP. The host controls access. This path never receives
+// Stateless Streamable HTTP. The public endpoint only exposes the calculator. This path never receives
 // a DB, provider credentials, cookies for identity, or an asset-fetch capability.
 const mcpVersion='2026-07-28'
 const mcpLegacy=['2025-11-25','2025-06-18','2025-03-26']
-const mcpInfo={name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.26.0'}
+const mcpInfo={name:'kerfmesh-duct',title:'KerfMesh Duct Planner',version:'0.27.0'}
 const mcpCapabilities={tools:{},resources:{},extensions:{'io.modelcontextprotocol/ui':{}}}
-const mcpResource={uri:'ui://widget/kerfmesh-duct-v1.html',name:'Interactive duct layout',
+const mcpResource={uri:'ui://widget/kerfmesh-duct-v2.html',name:'Interactive duct layout',
  mimeType:'text/html;profile=mcp-app',description:'Orbit the route, inspect dimensions and open a new editable KerfMesh study.'}
 const mcpMeta={ui:{domain:'https://kerfmesh.com',prefersBorder:true,
  csp:{connectDomains:[],resourceDomains:[],frameDomains:[],redirectDomains:['https://kerfmesh.com']}},
  'openai/widgetCSP':{connect_domains:[],resource_domains:[],redirect_domains:['https://kerfmesh.com']}}
 const mcpName='preview_duct_route'
-function mcpDefinition(inputSchema){
+function mcpDefinition({inputSchema,outputSchema},guest){
+ const auth=guest?{securitySchemes:[{type:'noauth'}]}:{}
  return {name:mcpName,title:'Preview a 3D duct route',
   description:'Create a preliminary 3D Duct Planner layout from measured indoor spans, with an optional rooftop blower connection. Returns centreline length, air speed and a link to edit a fresh draft. Ask for missing span lengths. Defaults to a 400 × 250 mm rectangular section, 750 m³/h and an estimated room. No saving or equipment certification.',
-  inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true},
-  _meta:{ui:{resourceUri:mcpResource.uri},'openai/outputTemplate':mcpResource.uri,
+  inputSchema,outputSchema,...auth,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true},
+  _meta:{...auth,ui:{resourceUri:mcpResource.uri},'openai/outputTemplate':mcpResource.uri,
    'openai/toolInvocation/invoking':'Checking the duct route…','openai/toolInvocation/invoked':'Duct preview ready'}}
 }
 const mcpHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}
@@ -50,7 +51,7 @@ function mcpCheck(h,id,method,params){
  if(version&&version!==mcpVersion&&!mcpLegacy.includes(version))
   return mcpError(id,-32022,'Unsupported protocol version',400,{requested:version,supported:[mcpVersion,...mcpLegacy]})
 }
-function mcpDispatch(id,method,params,plugin){
+function mcpDispatch(id,method,params,plugin,guest){
  const ok=result=>Response.json({jsonrpc:'2.0',id,result},{headers:mcpHeaders})
  switch(method){
   case 'server/discover':return ok({supportedVersions:[mcpVersion],capabilities:mcpCapabilities,serverInfo:mcpInfo})
@@ -62,7 +63,7 @@ function mcpDispatch(id,method,params,plugin){
   case 'resources/read':
    if(params.uri!==mcpResource.uri)return mcpError(id,-32002,'Unknown resource')
    return ok({contents:[{uri:mcpResource.uri,mimeType:mcpResource.mimeType,text:plugin.html,_meta:mcpMeta}]})
-  case 'tools/list':return ok({tools:[mcpDefinition(plugin.inputSchema)]})
+  case 'tools/list':return ok({tools:[mcpDefinition(plugin,guest)]})
   case 'tools/call':
    if(params.name!==mcpName)return mcpError(id,-32602,'Unknown tool')
    try{return ok(plugin.preview(params.arguments))}
@@ -93,5 +94,5 @@ export async function ductMcp(request,plugin=mcpBundle){
  const error=mcpCheck(h,id,method,params)
  if(error)return error
  if(!plugin)return mcpError(id,-32603,'Duct preview unavailable',503)
- return mcpDispatch(id,method,params,plugin)
+ return mcpDispatch(id,method,params,plugin,new URL(request.url).pathname==='/api/duct-mcp')
 }

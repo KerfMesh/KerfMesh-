@@ -1,5 +1,7 @@
+import {connectPreview} from './chat-host'
 // Same mesh, on-demand GPU/CPU rendering and touch gestures as Site drawing.
-import {orbit,type Vec} from '../../sdk/spatial'
+import {focus,fitZoom} from './chat-camera'
+import {orbit} from '../../sdk/spatial'
 import {viewPointers,type ViewPose} from '../../sdk/view-gestures'
 import {siteMesh} from './site-mesh'
 import {chatPlan,readPlan} from './chat-plan'
@@ -9,19 +11,12 @@ const el=(id:string)=>document.getElementById(id)!
 const label=(id:string,text:string)=>{el(id).textContent=text}
 const canvas=document.querySelector('canvas')!
 const link=el('open') as HTMLAnchorElement
-const embedded=parent!==window
+const embedded=parent!==window||'openai' in window
 const example={segments:[{direction:'Right',lengthM:8},{direction:'Front',lengthM:4},
  {direction:'Left',lengthM:3}],widthMm:600,heightMm:400,roofHeightM:4,airflowM3h:3600}
 
-function focus(data:Float32Array){
- const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity]
- for(let i=0;i<data.length;i+=7)for(let j=0;j<3;j++){
-  min[j]=Math.min(min[j],data[i+j]);max[j]=Math.max(max[j],data[i+j])
- }
- const center=min.map((a,i)=>(a+max[i])/2) as Vec
- return {data,center,radius:Math.hypot(...max.map((a,i)=>a-center[i]))}
-}
-const initial={x:0,y:.025,yaw:.51,pitch:.49,roll:0,zoom:1}
+const initial={x:0,y:0,yaw:.51,pitch:.49,roll:0,zoom:1}
+let autoFit=true
 let pose={...initial},model:ReturnType<typeof focus>|undefined
 let painter:ReturnType<typeof orbit>|undefined,frame=0
 function paint(){
@@ -29,12 +24,14 @@ function paint(){
  if(!model||!canvas.clientWidth||!canvas.clientHeight||document.hidden)return
  try{
   painter??=orbit(canvas)
+  if(autoFit)pose.zoom=fitZoom(model,pose.yaw,pose.pitch,canvas.clientWidth/canvas.clientHeight)
   const {x,y,yaw,pitch,zoom}=pose
   painter.render(model.data,model.center,model.radius,yaw,pitch,zoom,x,y)
  }catch{label('hint','3D unavailable. Use the route details below.')}
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
 function set(next:ViewPose){
+ autoFit=false
  pose=next
  const top=next.pitch===Math.PI/2
  el('top').setAttribute('aria-pressed',String(top))
@@ -45,6 +42,7 @@ const pointers=viewPointers(()=>pose,set,()=>({mode:'orbit'}))
 function reset(top=false){
  pointers.clear()
  set(top?{...initial,yaw:0,pitch:Math.PI/2}:{...initial})
+ autoFit=true
 }
 function zoom(factor:number){set({...pose,zoom:Math.max(.35,Math.min(3,pose.zoom*factor))})}
 canvas.onpointerdown=e=>pointers.down(e as PointerEvent & {currentTarget:HTMLElement})
@@ -115,54 +113,8 @@ function standalone(){
  else invalid()
 }
 
-// MCP Apps host bridge. Accept data only from the parent and reconstruct the
-// launch URL locally. Neither the origin nor the link comes from a tool result.
-let ready=false,target='*',nextId=10
-function send(method:string,params:object,id?:number){
- parent.postMessage({jsonrpc:'2.0',method,params,...(id===undefined?{}:{id})},target)
-}
-function reportSize(){
- if(ready)send('ui/notifications/size-changed',{height:document.body.offsetHeight})
-}
-const sizeObserver=new ResizeObserver(reportSize)
-function receive(result:{isError?:boolean;structuredContent?:{input:unknown}}){
- try{
-  if(result.isError)return invalid()
-  show(chatPlan(result.structuredContent?.input))
- }catch{invalid()}
-}
-function message(e:MessageEvent){
- const msg=e.data
- if(e.source!==parent||msg?.jsonrpc!=='2.0'||(target!=='*'&&target!==e.origin))return
- handleMessage(msg,e.origin)
-}
-function handleMessage(msg:MessageEvent['data'],origin:string){
- if(msg.id===1&&msg.result&&!ready){
-  ready=true
-  if(origin!=='null')target=origin
-  send('ui/notifications/initialized',{})
-  sizeObserver.observe(document.body)
- }else if(msg.method==='ui/notifications/tool-result')receive(msg.params)
- else if(msg.method==='ui/resource-teardown'){
-  dispose();sizeObserver.disconnect()
-  window.removeEventListener('message',message)
-  parent.postMessage({jsonrpc:'2.0',id:msg.id,result:{}},target)
- }else if(msg.id===nextId)openResponse(msg)
-}
-function openResponse(msg:MessageEvent['data']){
- if(!msg.error&&!msg.result?.isError)return
- ready=false
- label('hint','Use Open in KerfMesh again to open a new tab.')
-}
 if(embedded){
- window.addEventListener('message',message)
- link.onclick=e=>{
-  if(!ready)return
-  e.preventDefault()
-  send('ui/open-link',{url:link.href},++nextId)
- }
- send('ui/initialize',{appInfo:{name:'KerfMesh Duct Planner',version:'0.26.0'},
-  appCapabilities:{},protocolVersion:'2026-01-26'},1)
+ connectPreview(window,link,{show:input=>show(chatPlan(input)),invalid,dispose,notice:text=>label('status',text)})
 }else{
  standalone()
  window.addEventListener('hashchange',standalone)

@@ -4,7 +4,8 @@
 - [ ] Recheck URL Inspection after Google processes the updated sitemap. Track coverage separately from [search-to-app conversion](site/README.md#owner-analytics).
 
 - [x] P0 · E13 / E22 · [Preview a measured duct route from ChatGPT](site/README.md#chatgpt-duct-planner-preview) and open a fresh editable 3D drawing.
-- [ ] Verify the connected widget on physical phones, validate additional field examples and prepare a separate public directory review.
+- [x] P0 · E13 / E22 · [Mobile host compatibility](tests/duct-mobile.test.mjs), five connected route examples and the [public review package](plugins/kerfmesh-duct-planner/README.md).
+- [ ] Verify inline rendering and tool selection in staged Android, iOS and desktop chats. Validate field measurements separately. Complete publisher and domain checks, review and release.
 
 - [x] P0 · E13 and E16 · Add guest kitchen exhaust airflow and blower selection with [validated planner handoff](tests/duct-quick.test.ts).
 - [x] P0 · E1 and E16 · Measure [search landings and first successful app opens](site/README.md#owner-analytics) across the 20 public pages. Review referral coverage as real traffic accumulates.

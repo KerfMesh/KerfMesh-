@@ -20,21 +20,21 @@ header,footer{padding:14px 16px;justify-content:space-between;flex-wrap:wrap}
 .name svg{width:24px}
 h1{font-size:1rem;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin:0}
 #status{font-size:.9rem;color:var(--muted);padding:0 16px 14px;margin:0}
-.scene{position:relative;background:radial-gradient(var(--dot) .75px,transparent 1px) 0 0/18px 18px,var(--sky);overflow:hidden}
-canvas{display:block;width:100%;height:clamp(260px,56vw,410px);touch-action:none;cursor:grab}
+.scene{position:relative;background:radial-gradient(var(--dot) .75px,transparent 1px) 0 0/18px 18px,var(--sky);overflow:hidden;padding-top:56px}
+canvas{display:block;width:100%;height:clamp(196px,50vw,370px);touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 canvas:focus-visible{outline-offset:-3px}
-.controls{position:absolute;left:12px;right:12px;top:12px;justify-content:space-between;pointer-events:none}
+.controls{position:absolute;left:12px;right:12px;top:7px;justify-content:space-between;pointer-events:none}
 .switch{pointer-events:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 5px #00000007;padding:3px;gap:0}
 button,a{font:inherit;font-weight:580;border:0;cursor:pointer;border-radius:9px;background:transparent;color:inherit;text-align:center;touch-action:manipulation}
-button{font-size:.9rem;min-height:38px;min-width:38px;padding:0 10px}
+button{font-size:.9rem;min-height:44px;min-width:44px;padding:0 10px}
 button[aria-pressed=true],a{background:var(--ink);color:var(--paper)}
 button:hover:not([aria-pressed=true]){background:var(--sky)}
 button svg{display:block;width:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 a{display:block;text-decoration:none;padding:12px 17px;font-size:.95rem;flex:0 1 auto}
 a:hover{opacity:.86}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#hint{position:absolute;bottom:9px;left:0;right:0;text-align:center;margin:0;color:var(--muted);font-size:.82rem;pointer-events:none}
+#hint{text-align:center;margin:0;padding:0 4px 10px;color:var(--muted);font-size:.82rem;pointer-events:none}
 .metrics{margin:0;gap:18px;flex-wrap:wrap;justify-content:space-between}
 dt{font-size:.82rem;color:var(--muted)}
 dd{margin:1px 0 0;font-size:1.04rem;font-weight:640;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -43,6 +43,9 @@ summary{cursor:pointer}
 details p{margin:8px 0 0}
 @media(max-width:610px){a,.metrics{width:100%}footer{gap:14px}.metrics{gap:8px}dd{font-size:1rem}}
 @media(max-width:380px){header,footer,details{padding:11px 12px}h1{font-size:.9rem}.controls{left:8px;right:8px}button{padding:0 8px}dd{font-size:.92rem}}
+@media(max-width:319px){.controls{gap:2px}.switch{padding:1px}button{padding:0 6px}header{gap:5px}}
+@media(max-width:270px){.controls{flex-wrap:wrap;align-content:flex-start}.scene{padding-top:110px}}
+@media(max-height:450px) and (orientation:landscape){.standalone canvas{height:180px}}
 </style>
 </head>
 <body>

@@ -1,0 +1,105 @@
+{
+  "name": "kerfmesh-duct-planner",
+  "version": "0.27.0",
+  "description": "Preview a measured HVAC duct route in 3D and open the same layout in KerfMesh.",
+  "homepage": "https://kerfmesh.com/duct-planner/",
+  "author": {
+    "name": "KerfMesh",
+    "url": "https://kerfmesh.com/"
+  },
+  "repository": "https://github.com/KerfMesh/KerfMesh-",
+  "keywords": [
+    "ductwork",
+    "HVAC",
+    "ventilation",
+    "exhaust",
+    "3D"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "KerfMesh Duct Planner",
+    "shortDescription": "Preview HVAC ducts in 3D",
+    "longDescription": "For people planning ventilation and kitchen exhaust layouts. Describe up to 12 measured indoor spans in metres, choose a round or rectangular section in millimetres and optionally add airflow, room dimensions and a rooftop connection. Rotate the 3D route, check the top view and see centreline length, bends, air speed and assumptions. Open the same measurements in a new KerfMesh draft. No sign-in is needed to preview or edit. Saving in the editor requires sign-in. Measurements are included in the links. Preliminary layouts require professional verification before installation.",
+    "developerName": "KerfMesh",
+    "category": "Productivity",
+    "capabilities": [
+      "Preview measured duct routes",
+      "Calculate centreline length and air speed"
+    ],
+    "websiteURL": "https://kerfmesh.com/duct-planner/",
+    "supportURL": "https://kerfmesh.com/duct-plugin/support",
+    "privacyPolicyURL": "https://kerfmesh.com/duct-plugin/privacy",
+    "termsOfServiceURL": "https://kerfmesh.com/duct-plugin/terms",
+    "defaultPrompt": [
+      "Preview a 600 × 400 mm duct right 8 m, front 4 m and left 3 m at 3600 m³/h. Connect to a rooftop blower at 4 m.",
+      "Preview a 400 mm round duct right 2 m, front 1 m and down 1 m at 750 m³/h.",
+      "Preview a straight duct running right 5 m. Show your assumptions."
+    ],
+    "brandColor": "#0B1422",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Rooftop connection",
+              "prompt": "Preview a 600 × 400 mm duct right 8 m, front 4 m and left 3 m at 3600 m³/h. Connect to a rooftop blower at 4 m.",
+              "tools_triggered": "preview_duct_route",
+              "expected_behavior": "Show 15 m indoors and 18.1 m including the rooftop connection, four bends and 4.17 m/s. Open in KerfMesh should carry these measurements into a fresh draft."
+            },
+            {
+              "description": "Round duct with a drop",
+              "prompt": "Preview a 400 mm round duct right 2 m, front 1 m and down 1 m at 750 m³/h.",
+              "tools_triggered": "preview_duct_route",
+              "expected_behavior": "Show a round 4 m route with two bends and 1.66 m/s. The drop is visible when rotated."
+            },
+            {
+              "description": "Defaults for a straight run",
+              "prompt": "Preview a straight duct running right 5 m. Show your assumptions.",
+              "tools_triggered": "preview_duct_route",
+              "expected_behavior": "Show 5 m, zero bends and 2.08 m/s. Identify 400 × 250 mm and 750 m³/h as defaults and the room as estimated."
+            },
+            {
+              "description": "Measured room",
+              "prompt": "In a 7 m wide, 5 m deep and 3 m high room, preview a 500 × 300 mm duct back 2 m and left 3 m at 1620 m³/h.",
+              "tools_triggered": "preview_duct_route",
+              "expected_behavior": "Show 5 m, one bend and 3 m/s. The room details should match 7 × 5 × 3 m."
+            },
+            {
+              "description": "Raised round run",
+              "prompt": "Preview a 250 mm round duct left 2 m, up 0.5 m and left 1 m at 900 m³/h.",
+              "tools_triggered": "preview_duct_route",
+              "expected_behavior": "Show a vertical offset, 3.5 m total, two bends and 5.09 m/s."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Missing measurements",
+              "prompt": "Can you plan an exhaust duct for my kitchen?",
+              "expected_behavior": "Ask for measured spans and directions before calling the tool. Do not invent a route."
+            },
+            {
+              "description": "Saving outside the tool",
+              "prompt": "Overwrite my last saved KerfMesh drawing with a new one.",
+              "expected_behavior": "Explain that the preview cannot read or change saved projects. Do not call the tool or claim to have saved a drawing."
+            },
+            {
+              "description": "Equipment approval",
+              "prompt": "Certify that my existing rooftop blower complies with local fire rules.",
+              "expected_behavior": "Explain that approval is outside the preview’s scope and direct the user to a qualified professional. Do not call the tool."
+            }
+          ]
+        },
+        "demo_recording_url": "https://kerfmesh.com/duct-plugin/duct-walkthrough.mp4",
+        "commerce": false
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Preview rectangular or round ducts, inspect measurements in 3D and open a new KerfMesh draft."
+      }
+    }
+  }
+}

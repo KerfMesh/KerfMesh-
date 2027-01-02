@@ -2,7 +2,10 @@
 
 - [x] P0 · [ChatGPT 3D route preview](SPEC.md#chatgpt-route-preview) with an editable site drawing handoff.
 
-**2 January 2027 · 0.26.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
+- [x] [Mobile result handling](../../../tests/duct-mobile.test.mjs) and [review package](../../../plugins/kerfmesh-duct-planner/README.md).
+- [ ] Check native Android and iOS with the staged connection before release.
+
+**2 January 2027 · 0.27.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
 
 Numbers identify the original proposals. Delivery follows dependencies. The D numbers refer to the [platform roadmap](../../../ROADMAP.md#duct-planner). This sequence brings the single-run part of D09 and D10 forward. It leaves their full manufacturing and revision requirements open.
 
