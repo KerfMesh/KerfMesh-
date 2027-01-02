@@ -19,7 +19,7 @@
  import Job from './Job.svelte'
  import Transition from './Transition.svelte'
  import Straight from './Straight.svelte'
- import {spec,run,type V} from './model'
+ import {spec,type run,type straight,type V} from './model'
  let floor=$state.raw<PlanLayer>()
  let shop=$state(false)
  function replaceFloor(next?:PlanLayer){
@@ -55,7 +55,26 @@
    return true
   }}/>
  {/snippet}
- {#snippet children(doc,set,revision,shown)}
+ {#snippet sidebar(doc,set,details)}
+  {#if doc.values.task==='Duct run'}
+   {const r=$derived(details as ReturnType<typeof run>)}
+   {const v=$derived(r.v)}
+   <Takeoff result={r}/>
+   <section>
+    <b>Airflow at demand</b>
+    <p>Straight {r.loss.straightPa.toFixed(2)} Pa · fittings and terminal {r.loss.fittingsPa.toFixed(2)} Pa</p>
+    {#if r.fan}<p>Example fan curve intersects at {(r.fan.flowM3s*3600).toFixed(1)} m³/h and {r.fan.pressurePa.toFixed(1)} Pa.</p>{/if}
+    {#if !r.profile.round}
+     <p>Clear area {r.profile.areaM2.toFixed(4)} m² · hydraulic diameter {(r.profile.hydraulicM*1000).toFixed(1)} mm. Check elbow coefficients for this profile.</p>
+    {:else if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
+    {:else}<p>No candidate diameter meets this speed target.</p>{/if}
+   </section>
+   <References result={r}/>
+  {:else if doc.values.task==='By length'}
+   <Takeoff result={details as ReturnType<typeof straight>}/>
+  {/if}
+ {/snippet}
+ {#snippet children(doc,set,revision,shown,details)}
   {#if shown}
    {#if basis&&doc.values.task==='Duct run'}
     <p class="basis">From calculator · {basis.detail} · {+basis.flow.toFixed(3)} m³/h. Check the sample route and fan separately.</p>
@@ -123,9 +142,9 @@
   {:else if doc.values.task==='Hood sheets'}
    <HoodSketch v={doc.values as V}/>
   {:else if doc.values.task==='By length'}
-   <Straight v={doc.values as V}/>
+   <Straight result={details as ReturnType<typeof straight>}/>
   {:else}
-  {const r=$derived(run(doc))}
+  {const r=$derived(details as ReturnType<typeof run>)}
   {const v=$derived(r.v)}
   {const route=$derived(r.route)}
   {const points=$derived(route.points.map(([x,,z])=>x+','+z).join(' '))}
@@ -164,17 +183,7 @@
    </div>
    <p>{route.resolved?'Clear candidate':'Unresolved'} · {v.level} m centre height · dots mark {r.supports.length} support positions · shaded clearance band. Tap to place on a 50 mm grid or use Route coordinates.</p>
   </section>
-  <Takeoff result={r}/>
-  <section>
-   <b>Airflow at demand</b>
-   <p>Straight {r.loss.straightPa.toFixed(2)} Pa · fittings and terminal {r.loss.fittingsPa.toFixed(2)} Pa</p>
-   {#if r.fan}<p>Example fan curve intersects at {(r.fan.flowM3s*3600).toFixed(1)} m³/h and {r.fan.pressurePa.toFixed(1)} Pa.</p>{/if}
-   {#if !r.profile.round}
-    <p>Clear area {r.profile.areaM2.toFixed(4)} m² · hydraulic diameter {(r.profile.hydraulicM*1000).toFixed(1)} mm. Check elbow coefficients for this profile.</p>
-   {:else if r.suggested}<button disabled={v.diameter===r.suggested} onclick={()=>set({diameter:r.suggested!})}>Use speed-based Ø{r.suggested} mm</button>
-   {:else}<p>No candidate diameter meets this speed target.</p>{/if}
-  </section>
-  <section>
+  <section class="supports">
    <b>Ceiling supports · {r.supportsClear?'Candidate':'Unresolved'}</b>
    <p>{r.supports.length} drops · {r.steelN.toFixed(1)} N straight material weight. Each drop takes an equal length of its section. Check fittings, hanger sizes and ceiling capacity separately.</p>
    <button disabled={!r.supportsClear} onclick={()=>exportSchedule(r)}>Export support schedule</button>
@@ -184,7 +193,6 @@
    </details>
    <p>{r.assumptions} Elbow prices exclude straight blanks. Verify bends, attachment points, load limits and all field dimensions separately.</p>
   </section>
-  <References result={r}/>
   {/if}
   {/if}
  {/snippet}
@@ -200,6 +208,7 @@
  .spans{display:flex;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums}
  .spans strong{font:600 13px system-ui}.spans span{white-space:nowrap;background:#edf3f3;color:#213f42;padding:6px 9px;border-radius:5px;font-size:13px}
  @media(max-width:800px){
+  .supports{order:1}
   .preview,.plan{padding:8px 10px}.views{gap:5px}.preview b{display:none}
   .views button{font-size:13px;padding:6px 7px;min-height:44px;flex:auto}
   .plan svg{height:auto;min-height:175px;max-height:45vh;margin:6px 0}

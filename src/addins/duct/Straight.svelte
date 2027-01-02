@@ -1,13 +1,12 @@
 <script lang="ts">
- import {straight,type V} from './model'
- import Takeoff from './Takeoff.svelte'
+ import type {straight} from './model'
  import Draft from './Draft.svelte'
- let {v}:{v:V}=$props()
- const r=$derived(straight(v)),p=$derived(r.profile)
+ let {result}:{result:ReturnType<typeof straight>}=$props()
+ const v=$derived(result.v),p=$derived(result.profile)
  const folds=$derived(p.round?[]:[p.width,p.width+p.height,2*p.width+p.height])
  const lines=$derived(v.seam?[...folds,p.perimeterMm]:folds)
 </script>
-<section>
+<section aria-label="Straight length sketch">
  <b>2D sketch · one straight length</b>
  <p>Enter the measured length. Check the saved cross-section and supplier rates under Section and Rates.</p>
  {#if p.pipe}
@@ -19,7 +18,6 @@
  {/if}
  <p>Excludes elbows, supports and room checks. Use Duct run for routing.</p>
 </section>
-<Takeoff result={r}/>
 <style>
  section{display:block;background:white;border-radius:12px;padding:16px}p{font:13px/1.5 system-ui;color:#49585b}
 </style>

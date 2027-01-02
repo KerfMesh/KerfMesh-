@@ -57,7 +57,7 @@
  <p class="note">Set dimensions in Section and prices in Rates. Material names are labels. Verify density or pipe mass and supplier rates. Quantities use centreline lengths. Installation defaults to ₹0/m. Tax excluded.</p>
 </section>
 <style>
- section{display:block;min-width:0;padding:16px;background:white;border-radius:12px;color:#1c2024}
+ section{display:block;container-type:inline-size;min-width:0;padding:16px;background:white;border-radius:12px;color:#1c2024}
  .head{display:flex;gap:16px;align-items:center;overflow-wrap:anywhere}
  svg{width:clamp(78px,22%,130px);height:auto;flex:none}
  h3{font:600 19px/1.3 system-ui;margin:5px 0}
@@ -67,5 +67,15 @@
  b{text-align:right}.total{font-weight:600;color:#214e4d}
  button{background:white;color:inherit;font:inherit;cursor:pointer;border:1px solid #bbc5c5;border-radius:7px;padding:10px}
  button:hover{background:#eef4f3}.note{margin-top:10px}
- @media(max-width:620px){.lines div{grid-template-columns:1fr auto}.lines small{grid-row:2}.head{gap:10px}h3{font-size:16px}}
+ @container(max-width:540px){
+  .head{display:grid;grid-template-columns:64px minmax(0,1fr);gap:3px 12px}
+  .head div{display:contents}
+  svg{width:100%;grid-row:1 / 3}
+  h3{font-size:16px;margin:0}
+  .head p{grid-column:1/-1;margin:0}
+  .lines div{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;overflow-wrap:anywhere}
+  .lines small{grid-row:2;grid-column:1/-1}
+  .lines b{max-width:14ch}
+  button{width:100%;min-height:44px}
+ }
 </style>

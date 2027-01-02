@@ -2,7 +2,7 @@
  import type {run} from './model'
  let {result}:{result:ReturnType<typeof run>}=$props()
 </script>
-<section>
+<section aria-label="Local exhaust references">
  <h3>Local exhaust references</h3>
  <p>Compare only the applicable room and operating schedule. These checks use illustrative fan data. They cannot establish code compliance.</p>
  {#each result.rules as rule}
@@ -32,7 +32,8 @@
  </details>
 </section>
 <style>
- section{background:white;border-radius:12px;padding:16px;min-width:0}
+ section{display:block;overflow-wrap:anywhere;background:white;border-radius:12px;padding:16px;min-width:0}
+ @media(max-width:800px){section{order:1}}
  h3{margin:0}p{color:#444d54;line-height:1.5;margin:6px 0}
  summary{cursor:pointer;padding:12px 0;font-weight:600}
  div,details{border-top:1px solid #ddd;padding:6px 0}

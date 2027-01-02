@@ -2,6 +2,12 @@
 
 ## Main branch
 
+### Duct Planner · Drawing and estimate layout · 2 January 2027
+
+- Duct run and By length show the estimate directly below the settings above 800 CSS pixels. Airflow and local exhaust references follow the Duct run estimate. Smaller screens retain the drawing before the estimate, with collapsible settings. The narrow estimate pairs prices with their items and shows the quantity and rate underneath.
+- The [shared study view](src/sdk/ui/Study.svelte) passes its calculated result to both columns. The plan and sketch reuse that result without repeating the routing or takeoff calculation. No new dependencies or resize handlers.
+- Both builds, SDK checks and 94 focused tests passed. [Browser checks](tests/duct-layout.html) covered widths of 320, 390, 620, 800, 801, 980, 1280 and 1440 CSS pixels in Chromium, including profile and diameter edits, undo, rates, references and switching modes. Physical phone testing remains open.
+
 ### Unit capsules and precise number entry · 2 January 2027
 
 - Tap the unit at the right of a number to change the entry unit or step the whole and decimal parts separately. Adjust by 1, 10, 100 or 1000, or by 0.1, 0.01 or 0.001 where the field permits. [The editor](src/sdk/ui/adjust.ts) shows the converted value before Apply. Changing the entry unit by itself makes no project edit.

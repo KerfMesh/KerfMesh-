@@ -6,9 +6,10 @@
  import {DocumentService} from '../documents'
  import {studyAdapter,registry,saveStudy,tableCSV,type StudyDoc,type StudySpec} from '../studies'
  import {readSpace} from '../room-exchange'
- let {studio,spec,data,children,initialSection,help}:{
+ let {studio,spec,data,children,initialSection,help,sidebar}:{
+  sidebar?:Snippet<[StudyDoc,(c:Changes)=>void,unknown]>
   help?:Snippet<[StudyDoc,(choice:string,section?:string,exports?:boolean)=>boolean,boolean]>
-  initialSection?:string;studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean]>}=$props()
+  initialSection?:string;studio:Studio;spec:StudySpec;data:StudyDoc;children:Snippet<[StudyDoc,(c:Changes)=>void,number,boolean,unknown]>}=$props()
  const host=untrack(()=>studio),config=untrack(()=>spec)
  const model=studyAdapter(config),service=new DocumentService().register(model)
  const owner=service.create(untrack(()=>data)),view=owner.attach(true)
@@ -131,13 +132,14 @@
   <div class="results">
    <div class="numbers" aria-live="polite">{#each report.summary as [label,value]}<div><small>{label}</small><b>{value}</b></div>{/each}</div>
    {#each report.warnings as warning}<p class="notice">{warning}</p>{/each}
-   {@render children(doc,set,snap.revision,shown)}
+   {@render children(doc,set,snap.revision,shown,report.details)}
    <div class="sheet">
     <table><thead><tr>{#each report.rows[0] as title}<th>{title}</th>{/each}</tr></thead>
      <tbody>{#each report.rows.slice(1) as row}<tr>{#each row as n}<td>{typeof n==='number'?+n.toFixed(3):n}</td>{/each}</tr>{/each}</tbody>
     </table>
    </div>
   </div>
+  <div class="sidebar">
   <div class={["controls",{expanded}]} role="region" aria-label="Parameters">
    {#if mode}
     <button class="mobile edit" aria-expanded={expanded} onclick={()=>expanded=!expanded}>
@@ -164,6 +166,8 @@
    <p>Changes apply on Enter or when you leave a field. Use Inputs to review several edits together.</p>
    </div>
   </div>
+  {@render sidebar?.(doc,set,report.details)}
+  </div>
  </div>
 </div>
 <style>
@@ -183,7 +187,7 @@
  button,input,select{padding:8px 10px;border-radius:7px;border:1px solid #858a9066;color:inherit;background:transparent;font:inherit}
  button{cursor:pointer;min-height:36px}button:hover:enabled{border-color:currentColor;background-color:#8882}button[aria-pressed=true]:hover:enabled{background:#31353b}
  .desk{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:14px;max-width:1500px;margin:auto;padding:16px}
- .results{min-width:0;display:grid;grid-template-columns:100%;gap:12px}
+ .results,.sidebar{min-width:0;display:grid;grid-template-columns:100%;gap:12px;align-content:start}
  .numbers,.controls,.sheet{background:white;border:1px solid #dfe1e4;border-radius:12px;padding:14px}
  .controls{align-self:start}
  .parameter{font-size:13px;justify-content:space-between;flex-wrap:nowrap;margin:16px 0}
@@ -200,7 +204,7 @@
  .sheet{overflow:auto;max-height:340px}
  table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}
  td,th{border-bottom:1px solid #eee;padding:8px}
- @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results{display:contents}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}}
+ @media(max-width:800px){.desk{grid-template-columns:100%;padding:8px}.controls{grid-row:2}.numbers{justify-content:space-between}b{font-size:17px}.results,.sidebar{display:contents}.sheet{order:2}.numbers{grid-row:1}.notice{grid-row:auto}button,input,select{min-height:44px}header,.rail{padding:8px}}
  .extras,.controlBody,.studyActions{display:contents}.mobile{display:none}
  @media(max-width:800px){
   .modes .mobile{display:flex;align-items:center;justify-content:center}

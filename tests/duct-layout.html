@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- Serve this fixture next to the hosted build's index.html on a local test origin. -->
+<meta charset="utf-8">
+<title>Duct run layout checks</title>
+<style>
+ body{font:14px system-ui;margin:8px}output{display:block;margin-bottom:6px}
+ iframe{border:0;display:block;}
+</style>
+<output>Checking Duct Planner…</output>
+<nav></nav>
+<iframe title="Duct run" width="980" height="1840"></iframe>
+<script type="module">
+ const frame=document.querySelector('iframe'),status=document.querySelector('output')
+ const sizes=[320,390,620,800,801,980,1280,1440]
+ const cost='[aria-label="Duct quantities and cost"]'
+ const references='[aria-label="Local exhaust references"]'
+ const get=selector=>frame.contentDocument.querySelector(selector)
+ const rect=selector=>get(selector).getBoundingClientRect()
+ function check(valid,label){
+  if(!valid)throw Error(frame.width+' px · '+label)
+ }
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+ async function resize(width){
+  frame.width=width
+  frame.height=width===980?1840:900
+  await paint()
+ }
+ function layout(width){
+  const card=rect(cost),plan=rect('.plan'),controls=rect('[aria-label="Parameters"]')
+  const air=get(cost).nextElementSibling.getBoundingClientRect()
+  check(frame.contentDocument.querySelectorAll(cost).length===1,'single estimate')
+  for(const el of [get('.study'),get(cost),get(references),...get(cost).querySelectorAll('.lines div, .head, .lines b')]){
+   check(el.scrollWidth<=el.clientWidth+1,'horizontal overflow in '+el.className)
+  }
+  check(air.top>card.bottom&&air.top-card.bottom<=14,'airflow follows cost')
+  if(width>800){
+   check(rect(references).top>air.bottom&&rect(references).left===card.left,'references under airflow')
+   check(card.left>plan.right&&Math.abs(card.left-controls.left)<1&&Math.abs(card.width-controls.width)<1,'column alignment')
+   check(card.top>controls.bottom&&card.top-controls.bottom<=14,'space after parameters')
+  }else{
+   check(controls.bottom<=plan.top&&card.top>plan.bottom&&card.top-plan.bottom<=10,'phone drawing before estimate')
+   check(air.bottom<=rect('.supports').top&&rect('.supports').bottom<=rect(references).top,'supports then references')
+   check(rect(references).bottom<=rect('.sheet').top,'schedule last')
+  }
+ }
+ async function press(selector,label){
+  const target=label?[...get(selector).querySelectorAll('button')].find(button=>button.textContent.trim()===label):get(selector)
+  check(target,'missing '+(label||selector))
+  target.click()
+  await paint()
+ }
+ async function test(){
+  for(let tries=0;!get(cost)&&tries<300;tries++)await paint()
+  check(get(cost),'planner opened')
+  const total=()=>get(cost+' .total b').textContent
+  const initial=total()
+  for(const width of sizes){
+   status.textContent='Checking '+width+' px…'
+   await resize(width)
+   layout(width)
+   await press('button[aria-label="Increase Diameter"]')
+   check(total()!==initial,'recalculated total')
+   await press('.studyActions','Undo')
+   check(total()===initial,'undo restores estimate')
+   await press('.shapes','Rectangle')
+   check(get(cost+' h3').textContent.includes('Rectangular'),'profile updates')
+   layout(width)
+   await press('.studyActions','Undo')
+   check(total()===initial,'profile undo')
+  }
+  await resize(980)
+  await press('.tabs','Rates')
+  layout(980)
+  await press('.tabs','Section')
+  await press(references+' summary')
+  check(get(references+' details').open,'reference expansion')
+  layout(980)
+  await press(references+' summary')
+  await press('.rail','By length')
+  check(get('.sidebar '+cost)&&!get(references)&&total()!==initial,'straight takeoff only')
+  for(const width of [390,980]){
+   await resize(width)
+   const sketch=rect('[aria-label="Straight length sketch"]')
+   check(width>800?rect(cost).left>sketch.right:rect(cost).top>sketch.bottom,'straight estimate placement')
+  }
+  await press('.rail','Duct run')
+  layout(980)
+  status.textContent='Passed at '+sizes.join(', ')+' px. Rates, By length, profile changes, recalculation and undo passed.'
+ }
+ for(const width of sizes){
+  const button=document.createElement('button')
+  button.textContent=width
+  button.onclick=()=>resize(width)
+  document.querySelector('nav').append(button)
+ }
+ frame.src='./index.html?app=kerfmesh.duct&feature='
+ test().catch(error=>{status.textContent='Failed · '+error.message;throw error})
+</script>
