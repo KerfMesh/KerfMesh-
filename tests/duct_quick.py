@@ -48,6 +48,16 @@ def check(browser, width):
         link = card.locator('.cta')
         result = card.locator('output strong')
         expect(result).to_be_visible()
+        figure = page.locator('.hero.live figure')
+        svg = figure.get_by_role('img')
+        expect(svg).to_be_visible()
+        assert svg.get_attribute('aria-label')
+        expect(figure).to_contain_text('Live')
+        if width<600:
+            assert figure.bounding_box()['y'] < card.bounding_box()['y']
+        def drawing():
+            return figure.locator('svg').evaluate('el => el.outerHTML')
+        original = drawing()
         fits()
         scripts = [s for s in loads if s.endswith('.js')]
         assert len(scripts)==1 and 'calculator-page-' in scripts[0], scripts
@@ -66,19 +76,38 @@ def check(browser, width):
         if name=='flow':
             field('airUnit').select_option('CFM')
             expect(result).to_have_text('6.63 m/s')
+        if name in ('metal','pipeMetres'):
+            option = field('waste' if name=='metal' else 'fabrication')
+            expect(option).to_be_hidden()
+            card.locator('summary').tap()
+            saved = option.input_value()
+            option.fill('25')
+            expect(svg).to_contain_text('25% extra' if name=='metal' else '₹25.00')
+            assert drawing()!=original
+            option.fill(saved)
+            expect(svg).to_be_visible()
+            assert drawing()==original
+            card.locator('summary').tap()
         if name=='metal':
             field('rateBasis').select_option('Per kg')
             expect(field('areaRate')).to_be_hidden()
         if name=='staticPa':
             field(name).fill('1000')
             expect(result).to_have_text('No match')
+            expect(svg).not_to_contain_text('Operating')
             field(name).fill('100')
             expect(result).to_have_text('STXD 10 · 1600 rpm')
         before = result.inner_text()
         field(name).fill('')
         expect(link).to_have_attribute('aria-disabled','true')
+        expect(figure).to_contain_text('Paused')
+        expect(svg).to_have_count(0)
         assert link.get_attribute('href') is None
         field(name).fill(value)
+        expect(figure).to_contain_text('Live')
+        expect(svg).to_be_visible()
+        if name!='metal':
+            assert drawing()!=original,slug
         expect(result).not_to_have_text(before)
         expect(result).to_have_text(expected)
         if name=='flow':
@@ -129,6 +158,7 @@ def check(browser, width):
     expect(page.locator('.quick output')).to_contain_text('between')
     page.get_by_role('button',name='Reset').tap()
     expect(page.locator('.quick output strong')).to_have_text('6.500 m²')
+    expect(page.locator('.hero.live figure').get_by_role('img')).to_contain_text('1300 mm blank')
     assert not errors,errors
     page.close()
 

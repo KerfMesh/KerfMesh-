@@ -4,11 +4,12 @@ import {checkStudyField} from '../../sdk/studies'
 import type {Field,Changes} from '../../sdk/studio'
 import {displayFlow,toMetric} from './run-base'
 import {activeField,quickEdit,quickFields,quickHash,tools} from './quick-inputs'
-import {initialValues,reading} from './quick-result'
+import {builtGuide,initialValues,preview} from './quick-result'
 
+const hasFlowUnit=!builtGuide||builtGuide==='sizing'||builtGuide==='blower'
 const labels:Record<string,string>={
  straightLength:'Length',ductWidth:'Width / side',seam:'Seam',flow:'Airflow',airUnit:'Flow unit',
- rho:'Air density',hoodLength:'Hood length',hoodRise:'Rise',hoodStyle:'Shape',hoodRate:'Sheet rate',pipeMetres:'Pipe length',sheetMetres:'Sheet length',
+ rateBasis:'Rate basis',rho:'Air density',hoodLength:'Hood length',hoodRise:'Rise',hoodStyle:'Shape',hoodRate:'Sheet rate',pipeMetres:'Pipe length',sheetMetres:'Sheet length',
  pipeRate:'Pipe rate',areaRate:'Sheet rate',metal:'Metal rate',adapterPrice:'Adapter',fabrication:'Labour'
 }
 const headings:Record<string,string>={area:'Sheet & weight',sizing:'Round duct',hood:'Canopy sheets',
@@ -82,54 +83,106 @@ function problem(controls:Control[],values:Changes){
   }
  }
 }
-function calculator(key:string,prefill=false){
+const intro:Record<string,string>={
+ area:'Check the sheet area and weight for a straight duct run.',
+ hood:'Set the rim and rise to see the outlet and sheet cost.',
+ sizing:'Compare your duct with the first stock size that meets your speed target.',
+ exhaust:'Calculate airflow from hood length and your specified extraction rate.',
+ blower:'Compare your airflow and pressure with three S&P fan curves.',
+ 'sheet-cost':'Price a straight duct by area or weight, including extra stock.',
+ estimate:'Price pipe, square duct and an adapter. Add labour and delivery if needed.'
+}
+
+function drawing(){
+ const figure=element('figure'),title=element('small'),diagram=element('div'),caption=element('figcaption')
+ const heading=element('div'),state=element('span','Live')
+ heading.append(title,state)
+ figure.append(heading,diagram,caption)
+ let shown=''
+ function draw(view?:ReturnType<typeof preview>){
+  figure.classList.toggle('paused',!view)
+  state.textContent=view?'Live':'Paused'
+  caption.textContent=view?.note??'Check your inputs to update the preview.'
+  diagram.setAttribute('aria-hidden',String(!view))
+  if(!view)return
+  title.textContent=view.title
+  if(view.art===shown)return
+  shown=view.art
+  diagram.innerHTML=shown
+  const svg=diagram.querySelector('svg')!
+  const readings=Array.from(svg.querySelectorAll('text'),node=>node.textContent).join(', ')
+  svg.setAttribute('aria-label',view.title+' · '+readings)
+ }
+ return {figure,draw}
+}
+
+function arrange(card:HTMLElement,key:string,controls:Control[]){
+ const grid=element('div'),secondary=element('div')
+ const ids=key==='sheet-cost'?['gauge','seam','density','waste']:['fabrication','freight']
+ grid.className=secondary.className='quick-fields'
+ for(const {label,f} of controls)(ids.includes(f.id)?secondary:grid).append(label)
+ card.append(grid)
+ if(!secondary.childElementCount)return
+ const details=element('details')
+ const title=key==='estimate'?'Labour and delivery':'Thickness, seam and stock'
+ details.append(element('summary',title),secondary)
+ card.append(details)
+}
+
+function calculator(key:string,view:ReturnType<typeof drawing>,prefill=false){
+ const guide=builtGuide??key
  const initial=initialValues(key)
  const fields=quickFields(key)
- if(prefill)prefillDemand(initial,fields)
+ if(guide==='blower'&&prefill)prefillDemand(initial,fields)
  const controls=fields.map(f=>control(f,String(initial[f.id]),key))
- const metric=flowInput(controls)
- const card=element('section'),grid=element('div'),head=element('div')
+ const metric=hasFlowUnit?flowInput(controls):undefined
+ const card=element('section'),head=element('div')
  card.className='quick'
  card.setAttribute('aria-label',headings[key]+' calculator')
  const reset=element('button','Reset')
  reset.type='button'
  head.append(element('small',headings[key]),reset)
- grid.append(...controls.map(c=>c.label))
+ card.append(head)
+ arrange(card,key,controls)
  const result=element('output')
  result.setAttribute('aria-live','polite')
  result.setAttribute('aria-atomic','true')
- const link=element('a','Continue in Duct Planner →')
+ const link=element('a','Continue in Duct Planner')
  link.className='cta'
  const hint=element('p','No login needed. The link includes your inputs.')
- const compare=element('a','Check blower options →')
+ const compare=element('a','Check blower options')
  compare.className='compare'
- card.append(head,grid,result,link,hint)
- if(key==='exhaust')card.append(compare)
+ card.append(result,link,hint)
+ if(guide==='exhaust')card.append(compare)
  function update(){
   const values=collect(key,controls,metric)
   const error=problem(controls,values)??flowProblem(key,values)
   if(error){
+   view.draw()
    result.textContent=error
    result.classList.add('error')
    compare.hidden=true
+   compare.removeAttribute('href')
    link.removeAttribute('href')
    link.setAttribute('aria-disabled','true')
    return
   }
   const edit=quickEdit(key,fields,values)
-  const [title,value,detail]=reading(key,{...initial,...edit.changes})
+  const next=preview(key,{...initial,...edit.changes})
+  const [title,value,detail]=next.summary
+  view.draw(next)
   result.classList.remove('error')
   result.replaceChildren(element('span',title),element('strong',value),element('span',detail))
   link.href='/?app=kerfmesh.duct&feature='+key+quickHash(key,edit)
   link.removeAttribute('aria-disabled')
-  if(key==='exhaust'){
+  if(guide==='exhaust'){
    compare.hidden=false
    compare.href='/blower-selection-calculator/#flow='+exhaustFlow(values)
   }
  }
  card.oninput=update
  reset.onclick=()=>{
-  const next=calculator(key)
+  const next=calculator(key,view)
   card.replaceWith(next)
   next.querySelector('button')!.focus()
  }
@@ -148,14 +201,19 @@ function prefillDemand(initial:Changes,fields:Field[]){
 }
 
 const hero=document.querySelector<HTMLElement>('[data-quick]')
-const key=hero?.dataset.quick
+const key=builtGuide??hero?.dataset.quick
 if(hero&&key&&tools.has(key)){
- const card=calculator(key,key==='blower')
+ const view=drawing()
+ const card=calculator(key,view,key==='blower')
  const original=hero.querySelector<HTMLAnchorElement>('.cta')!
- if(original.search.includes('feature='))original.hidden=true
- else original.textContent='Start a site drawing →'
- const figure=hero.querySelector('figure')!
- figure.prepend(element('small','Worked example'))
- hero.append(card)
+ hero.querySelector('p')!.textContent=intro[key]
+ hero.querySelector('figure')!.replaceWith(view.figure)
+ if(original.search.includes('feature='))original.remove()
+ else{
+  original.className='compare'
+  original.textContent='Start a blank site drawing'
+  hero.append(original)
+ }
+ hero.querySelector('figure')!.after(card)
  hero.classList.add('live')
 }

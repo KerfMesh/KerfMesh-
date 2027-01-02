@@ -1,5 +1,7 @@
 # KerfMesh roadmap
 
+- [x] P0 · E13 / E16 · Show [live drawings and charts](tests/duct-previews.test.ts) on all eight Duct Planner guides. [Check phone layouts and guest handoff](tests/duct_quick.py) with a separate download budget for the calculator.
+
 - [x] P0 · E16 / E28 · Offer [interactive room, furniture and budget calculators](tests/interior-quick.test.ts) on all seven Interior Designer guides. [Carry inputs into editable guest designs](tests/interior_quick.py) on mobile and desktop.
 
 - [x] E16 · Show the [approved K3D icon](tests/brand.test.mjs) at 110% in the website and [viewer and drawing toolbar](src/workspace/AppBar.svelte). Use the same artwork in all 11 add-ins, offline, on mobile and in the [Duct Planner plugin](site/check-mcp.mjs).

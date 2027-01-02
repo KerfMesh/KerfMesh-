@@ -46,6 +46,10 @@ def check(browser,width):
         expect(page.locator('link[rel="canonical"]')).to_have_attribute('href','https://kerfmesh.com/'+path)
         fits()
         expect(page.locator('h1')).to_be_visible()
+        if page.locator('[data-interior]').count():
+            expect(page.locator('.interactive output strong')).to_be_visible()
+        if page.locator('[data-quick]').count():
+            expect(page.locator('.live figure svg[role="img"]')).to_be_visible()
     page.goto(ORIGIN+'/?app=kerfmesh.duct&site=start')
     expect(page.locator('[data-km-compact]')).to_be_visible(timeout=12000)
     expect(page.locator('#landing-style,#engine')).to_have_count(0)

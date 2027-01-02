@@ -1,4 +1,4 @@
-# Duct Planner 0.27.0
+# Duct Planner 0.27.1
 
 ## ChatGPT route preview
 
@@ -10,7 +10,11 @@ The widget validates results from MCP Apps notifications and ChatGPT compatibili
 
 ## Guest calculators
 
-Start on the [Duct Planner guide](https://kerfmesh.com/duct-planner/) or a linked tool. Type dimensions or rates to update the result. **Reset** brings back the worked example. **Continue in Duct Planner** opens a new editable study with those inputs. The main guide also offers a separate blank site drawing.
+Start on the [Duct Planner guide](https://kerfmesh.com/duct-planner/) or a linked tool. Edit dimensions or rates to update the preview and result together. **Reset** brings back the worked example. **Continue in Duct Planner** opens a new editable study with those inputs. The main guide also offers a separate blank site drawing.
+
+The [live previews](quick-result.ts) use the same study results as the displayed numbers. The duct illustration uses separate scales for length and section. The flat blank shows the fold positions and one seam. Orange marks extra stock. The blower plot marks the requested duty and, when a model qualifies, its operating point. Use the drawings as visual aids only. Open the planner for fabrication details.
+
+Expand **Thickness, seam and stock** for sheet allowances or **Labour and delivery** for extra charges. An invalid input pauses the drawing and disables the handoff. Reset restores both. Each [built page](../../../scripts/build-calculators.mjs) loads one calculator module with an 11 KiB gzip budget including the calculator stylesheet. The worked example remains usable with scripts disabled.
 
 - **[Kitchen exhaust airflow](https://kerfmesh.com/kitchen-exhaust-airflow-calculator/)** multiplies hood length in metres by a specified linear exhaust rate in L/s per metre. The default 250 is illustrative. Use the listed hood and project requirements. **Check blower options** carries the resulting demand to the next calculator. Both tools restrict flow to the planner range.
 - **[Blower selection](https://kerfmesh.com/blower-selection-calculator/)** reuses the [fan comparison](#balance-velocity-and-fan-curves) at the specified total static pressure and density. It reports the least surplus qualifying model or no match. Confirm suitability and current data with the supplier. The fresh run uses the calculated airflow and applicable hood length or air density. The original linear rate or pressure remains a read-only reference during this session. Route pressure and the example fan are independent. No blower is automatically fitted, no loss is counted twice and the file schema is unchanged.

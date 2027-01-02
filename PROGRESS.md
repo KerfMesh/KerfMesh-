@@ -2,6 +2,13 @@
 
 ## Main branch
 
+### Duct Planner 0.27.1 · Live landing pages · 2 January 2027
+
+- All eight [Duct Planner guides](https://kerfmesh.com/duct-planner/) now render live SVG previews from [existing study results](src/addins/duct/quick-result.ts). Compare entered and suggested diameters, inspect the developed sheet, check the hood opening or follow the requested duty on [three fan curves](https://kerfmesh.com/blower-selection-calculator/). The drawings are illustrative. Supplier data and study formulas are unchanged.
+- Phone layouts place the drawing above the inputs. Expand stock settings or charges as needed. Invalid entries pause the drawing and disable the link. The existing URL fragment keeps guest inputs local during handoff.
+- [One script per calculator](scripts/build-calculators.mjs) uses 6,552–9,089 bytes gzip, previously 9,964. The 1,957-byte compressed stylesheet brings the largest combined total to 11,046 bytes, under the new 11 KiB guard. No extra dependencies, viewer, WebAssembly or animation loop.
+- 105 focused tests passed, including [preview checks](tests/duct-previews.test.ts). Both builds, SDK smoke tests and [guest browser flows](tests/duct_quick.py) passed at 320, 390 and 1280 CSS pixels. [Landing checks](tests/landing.py) cover script startup on all Duct Planner and Interior Designer guides.
+
 ### K3D across workspaces · 2 January 2027
 
 - Restored the [approved engraving](brand/KerfMesh-K3D.png) in all 13 workspaces, public guides, sign-in, owner pages and the ChatGPT preview. Replaced theme-dependent colors and enlarged existing header marks by 10%. New add-in launchers use the same 30.8 px chip as the mobile viewer and retain their Apps action.

@@ -5,7 +5,7 @@
 - [x] [Mobile result handling](../../../tests/duct-mobile.test.mjs) and [review package](../../../plugins/kerfmesh-duct-planner/README.md).
 - [ ] Check native Android and iOS with the staged connection before release.
 
-**2 January 2027 · 0.27.0** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
+**2 January 2027 · 0.27.1** — Start with a contractor who needs a price during a site visit. Let them enter a measured length or reuse an existing drawing. Keep the next action close to the drawing, with supplier details collapsed. Leave advanced design tools out of the initial mobile view.
 
 Numbers identify the original proposals. Delivery follows dependencies. The D numbers refer to the [platform roadmap](../../../ROADMAP.md#duct-planner). This sequence brings the single-run part of D09 and D10 forward. It leaves their full manufacturing and revision requirements open.
 
@@ -15,7 +15,7 @@ Numbers identify the original proposals. Delivery follows dependencies. The D nu
 |---|---|---|---|
 | 1 | Automatic quote from a drawing | **Available for the trunk and outlets.** Reconcile a committed shop drawing to ₹10,452.31 at the sample rates. Exclude previews and block incomplete prices. Check the ₹6,853.60 mixed-size example against the [independent arithmetic](../../../tests/duct-network-price.test.ts). | D09, D10 |
 | 2 | Business-branded PDF and WhatsApp sharing | **First release.** Business name, scope, quantities, exclusions and totals on one A4 page. Check the phone share sheet with WhatsApp on real devices. Keep download available. Add logo and expiry later. | D10, account save checks |
-| 6 | Quick price without drawing | **Available.** Start with [guest calculators](SPEC.md#guest-calculators) and continue with the same inputs. By length accepts sheet or pipe. Verify a 5 m rectangular example at ₹8,437 with 20% margin and 18% tax. | D09, section calculation |
+| 6 | Quick price without drawing | **Available.** Check the [live preview](SPEC.md#guest-calculators) on any of the eight public guides and continue with the same inputs. By length accepts sheet or pipe. Verify a 5 m rectangular example at ₹8,437 with 20% margin and 18% tax. | D09, section calculation |
 | 7 | Supplier rates and private gross margin | **Project rates available.** Reopen the project, change a rate and confirm the customer PDF omits costs and margin. Next add named, dated supplier rate cards with explicit review before replacing project rates. | D09, COST-01 |
 | 8 | Automatic fittings and accessories | **Current geometry covered.** Reconcile elbows, supports, hood panels and selected outdoor items once. Include tees, wyes and transitions with separate fitting rates. | D02, D04, D09 |
 | 3 | T and Y branches | **Available.** Attach up to eight straight outlets to horizontal spans. Parent IDs and measured attachment points preserve trunk length once. Nested branches remain open. | D03, D04 |
