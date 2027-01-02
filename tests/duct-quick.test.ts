@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {registry,saveStudy} from '../src/sdk/studies'
 import type {Changes} from '../src/sdk/studio'
+import {dutyInputs} from '../src/addins/duct/quick-air'
 import {spec} from '../src/addins/duct/model'
 import {displayFlow,toMetric} from '../src/addins/duct/run-base'
 import {startDuctWorkspace} from '../src/addins/duct/feature-start'
@@ -38,7 +39,7 @@ for(const [key,patch,metric] of cases)test(key+' matches the planner for '+JSON.
  assert.equal(reading(key,values)[1].replaceAll(',',''),value)
 })
 test('scoped controls use planner field IDs, bounds and units, never free text',()=>{
- const source=registry(spec,'test')
+ const source=registry({...spec,sections:[...spec.sections,dutyInputs]},'test')
  for(const key of tools.keys()){
   const fields=quickFields(key)
   for(const f of fields){
@@ -75,7 +76,7 @@ test('sizing reports out-of-range stock and mixed estimates keep missing prices 
  assert.match(reading('sizing',{...initialValues('sizing'),flow:20000,target:1})[2],/No stocked/)
  assert.equal(reading('estimate',{...initialValues('estimate'),pipeRate:0})[1],'Incomplete')
 })
-test('only the six duct pages opt into the lightweight calculator',()=>{
+test('only the eight duct pages opt into the lightweight calculator',()=>{
  const sitemap=readFileSync('public/sitemap.xml','utf8')
  let count=0
  for(const [,url] of sitemap.matchAll(/<loc>(.*?)<\/loc>/g)){
@@ -89,5 +90,38 @@ test('only the six duct pages opt into the lightweight calculator',()=>{
   assert.ok(html.includes(path==='/duct-planner/'?'site=start':'feature='+key))
   count++
  }
- assert.equal(count,6)
+ assert.equal(count,8)
+})
+test('kitchen length times specified linear rate supplies the run demand, never a saved rate',()=>{
+ const {values,hash}=handoff('exhaust',{hoodLength:2500,exhaustRate:200})
+ assert.deepEqual(reading('exhaust',values),['Exhaust airflow','1800 m³/h','1059.4 CFM · 500.0 L/s'])
+ const {data,initialSection,basis}=startDuctWorkspace(query('exhaust'),undefined,hash)
+ assert.equal(initialSection,'Air')
+ assert.equal(data.values.flow,1800)
+ assert.equal(data.values.hoodLength,2500)
+ assert.match(basis!.detail,/200 L\/s/)
+ assert.doesNotMatch(saveStudy(spec,data),/exhaustRate|staticPa/)
+ assert.throws(()=>handoff('exhaust',{hoodLength:12000,exhaustRate:500}),/Planner range/)
+ assert.throws(()=>handoff('exhaust',{hoodLength:300,exhaustRate:.1}),/Planner range/)
+ assert.equal(readQuickEdit('exhaust',hash.replace('exhaustRate=200','exhaustRate=0')),undefined)
+})
+test('blower uses the published curves, respects units, density and pressure without adding losses twice',()=>{
+ const base=initialValues('blower')
+ assert.equal(reading('blower',base)[1],'STXD 10 · 1600 rpm')
+ assert.match(reading('blower',base)[2],/1879.9 m³\/h.*1854.0 m³\/h at 106.1 Pa/)
+ assert.equal(reading('blower',{...base,rho:.5})[1],'No match')
+ assert.equal(reading('blower',{...base,staticPa:1000})[1],'No match')
+ assert.equal(reading('blower',{...base,flow:20000})[1],'No match')
+ const {values,hash}=handoff('blower',{airUnit:'CFM',flow:2000,staticPa:120,rho:1.15})
+ assert.equal(reading('blower',values)[1],'STXD 12 · 1500 rpm')
+ assert.match(reading('blower',values)[2],/CFM at 120 Pa/)
+ const {data,basis}=startDuctWorkspace(query('blower'),undefined,hash)
+ assert.equal(data.values.flow,2000)
+ assert.equal(data.values.rho,1.15)
+ assert.equal(data.values.airUnit,'CFM')
+ assert.match(basis!.detail,/120 Pa static/)
+ assert.equal(data.values.additionalPa,0)
+ assert.doesNotMatch(saveStudy(spec,data),/exhaustRate|staticPa/)
+ assert.equal(readQuickEdit('blower',hash+'&staticPa=10'),undefined)
+ assert.throws(()=>handoff('blower',{staticPa:-10}))
 })

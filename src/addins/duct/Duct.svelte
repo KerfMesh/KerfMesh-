@@ -28,7 +28,7 @@
  }
  onDestroy(()=>replaceFloor())
  let ticket=$state.raw<{panel:Tool;done:()=>void}>()
- let {studio,data,initialSection,offerGuide,local=""}:{local?:string;offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
+ let {studio,data,initialSection,offerGuide,basis,local=""}:{basis?:{flow:number;detail:string};local?:string;offerGuide:boolean;studio:Studio;data:StudyDoc;initialSection?:string}=$props()
  let desk=$state(new URLSearchParams(location.search).get('revisions')==='1')
  let loaded=$state(untrack(()=>desk))
  let end=$state('Inspect'),view=$state('2D')
@@ -57,6 +57,9 @@
  {/snippet}
  {#snippet children(doc,set,revision,shown)}
   {#if shown}
+   {#if basis&&doc.values.task==='Duct run'}
+    <p class="basis">From calculator · {basis.detail} · {+basis.flow.toFixed(3)} m³/h. Check the sample route and fan separately.</p>
+   {/if}
    <button class="jobs" aria-expanded={desk} onclick={()=>{loaded=true;desk=!desk}}>Quote revisions &amp; offline sync {desk?'−':'+'}</button>
   {/if}
   {#if loaded||local}
@@ -187,6 +190,7 @@
  {/snippet}
 </Study>
 <style>
+ .basis{margin:0;padding:10px 12px;background:#e6f3ed;color:#144d42;font:13px/1.45 system-ui;border-radius:10px}
  .jobs{min-height:44px;font:600 14px system-ui;background:#edf5f4;color:#16483f}
  .fabricate{min-height:44px;font-weight:600}
  .quick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}

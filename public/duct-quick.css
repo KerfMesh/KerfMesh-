@@ -38,3 +38,4 @@
  .quick output{margin:.75rem 0;padding:.6rem .8rem}
  .quick .cta{font-size:.9rem}
 }
+.quick .compare:not([hidden]){display:block;text-align:center;font-size:.91rem;line-height:44px;color:var(--accent)}

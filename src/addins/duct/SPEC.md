@@ -1,9 +1,11 @@
-# Duct Planner 0.24.0
+# Duct Planner 0.25.0
 
 ## Guest calculators
 
 Start on the [Duct Planner guide](https://kerfmesh.com/duct-planner/) or a linked tool. Type dimensions or rates to update the result. **Reset** brings back the worked example. **Continue in Duct Planner** opens a new editable study with those inputs. The main guide also offers a separate blank site drawing.
 
+- **[Kitchen exhaust airflow](https://kerfmesh.com/kitchen-exhaust-airflow-calculator/)** multiplies hood length in metres by a specified linear exhaust rate in L/s per metre. The default 250 is illustrative. Use the listed hood and project requirements. **Check blower options** carries the resulting demand to the next calculator. Both tools restrict flow to the planner range.
+- **[Blower selection](https://kerfmesh.com/blower-selection-calculator/)** reuses the [fan comparison](#balance-velocity-and-fan-curves) at the specified total static pressure and density. It reports the least surplus qualifying model or no match. Confirm suitability and current data with the supplier. The fresh run uses the calculated airflow and applicable hood length or air density. The original linear rate or pressure remains a read-only reference during this session. Route pressure and the example fan are independent. No blower is automatically fitted, no loss is counted twice and the file schema is unchanged.
 - **Area** shows the developed blank, straight sheet area and steel mass. **Sheet cost** uses the same profile and prices the stock with the selected allowance, by area or weight.
 - **Sizing** checks round duct speed and the first stocked diameter meeting the target. Changing CFM to m³/h preserves demand. The editor opens in metric units with the measured diameter. Apply a suggested diameter separately.
 - **Hood** uses automatic top and opening dimensions for the chosen rim and rise. **Estimate** starts with round pipe, square duct and one adapter. Enter labour and delivery as separate charges. Review other allowances in the editor.

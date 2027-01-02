@@ -36,6 +36,8 @@ export const workspaces:Workspace[]=[
    ['Duct routing','Lay out pipe runs, elbows and supports. Inspect the 3D route and review the cutting list.'],
    ['Site drawing','Start an empty drawing and add pipe runs and bends.','/?app=kerfmesh.duct&site=start'],
    ['Shop example','Inspect a worked route with a column, hood and grill table.','/?app=kerfmesh.duct&site=shop'],
+   ['Kitchen exhaust airflow','Calculate demand from hood length and a specified rate.','/kitchen-exhaust-airflow-calculator/'],
+   ['Blower selection','Compare three published curves at your design pressure.','/blower-selection-calculator/'],
    ['Airflow and sizing','Compare air speed and losses across duct profiles.','sizing'],
    ['Airflow balance','Review branch losses, velocity and blower curves.','/?app=kerfmesh.duct&site=balance'],
    ['Shop drawings','Compare sheet layouts and export DXF patterns.','/?app=kerfmesh.duct&site=fabrication'],

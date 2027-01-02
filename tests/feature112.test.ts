@@ -18,6 +18,8 @@ const interior=[
  ['kitchen-design-planner','kitchen','Kitchen island']
 ]
 const duct=[
+ ['kitchen-exhaust-airflow-calculator','exhaust','Duct run','Air','5.05 m/s'],
+ ['blower-selection-calculator','blower','Duct run','Air','5.05 m/s'],
  ['duct-area-calculator','area','By length','Section','6.500 m²'],
  ['duct-sizing-calculator','sizing','Duct run','Air','6.63 m/s'],
  ['exhaust-hood-designer','hood','Hood sheets','Hood','4.998 m²'],
@@ -54,8 +56,8 @@ test('static pages, parent links, launch URLs, metadata and sitemap agree',()=>{
    descriptions.add(data.description)
   }
  }
- assert.equal(names.size,11)
- assert.equal(descriptions.size,11)
+ assert.equal(names.size,13)
+ assert.equal(descriptions.size,13)
 })
 for(const [slug,key,expected] of interior)test(slug+' opens the intended view or selection',async()=>{
  const launch=await interiorStart(key)

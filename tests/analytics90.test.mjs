@@ -231,3 +231,44 @@ test('only the managed owner can use platform sign-in, including legacy members 
  assert.equal((await post('/api/save-check',owner)).status,401)
  assert.equal((await post('/api/agent',owner)).status,401)
 })
+
+test('search conversions use allowlisted anonymous counters, separate from page loads, users and application activity',async()=>{
+ const {sql,post,call,env}=fixture()
+ const path='/api/acquisition'
+ const event={'X-KerfMesh-Page':'kitchen-exhaust-airflow-calculator','X-KerfMesh-Source':'google'}
+ const app={'X-KerfMesh-App':'kerfmesh.duct'}
+ assert.equal((await call(path,event)).status,403)
+ assert.equal((await call(path,{...event,origin},'POST')).status,403)
+ assert.equal((await post(path,{...event,origin:'https://other.test'})).status,403)
+ for(const extra of [{'X-KerfMesh-Source':'https://google.com?q=private'},{'X-KerfMesh-Page':'/index.html?amount=100'},
+  {'X-KerfMesh-Page':'constructor'},{'X-KerfMesh-App':'kerfmesh.duct.instance1'}])
+  assert.equal((await post(path,{...event,...extra})).status,400)
+ assert.equal((await post(path,event,'private')).status,400)
+ for(const extra of [{},user,app,{'X-KerfMesh-Source':'direct'},{...app,'X-KerfMesh-Source':'direct'}]){
+  const r=await post(path,{...event,...extra})
+  assert.equal(r.status,200)
+  assert.equal(r.headers.get('Set-Cookie'),null)
+  assert.deepEqual(await r.json(),{})
+ }
+ sql.exec("INSERT INTO acquisition VALUES('2000-01-01','google','home','',95)")
+ const reportData=await report(env.DB,'7')
+ const {visits,opens,pages,destinations,sources}=reportData.acquisition
+ assert.deepEqual([visits,opens,reportData.hits,reportData.opens,reportData.users],[2,1,0,0,0])
+ assert.deepEqual(pages,[['Kitchen exhaust airflow',{visits:2,opens:1}]])
+ assert.deepEqual(destinations,[['Duct Planner',1]])
+ assert.equal(sources.length,2)
+ assert.equal((await call('/analytics',user)).status,403)
+ const html=await (await call('/analytics',owner)).text()
+ assert.match(html,/Search to app · 50.00%/)
+ assert.match(html,/Duct Planner 1/)
+ assert.doesNotMatch(html,/reader@example|q=private|site-owner/)
+ assert.match(await (await call('/privacy')).text(),/30 minutes/)
+})
+test('legacy analytics stay available while the acquisition migration is pending',async()=>{
+ const {sql,call,post}=fixture()
+ sql.exec('DROP TABLE acquisition')
+ assert.equal((await post('/api/acquisition',{'X-KerfMesh-Page':'home','X-KerfMesh-Source':'direct'})).status,503)
+ const response=await call('/analytics',owner)
+ assert.ok(response.ok)
+ assert.match(await response.text(),/Conversion data unavailable/)
+})

@@ -1,3 +1,4 @@
+import {recordAcquisition} from './acquisition.mjs'
 import {ductSync} from './duct-sync.mjs'
 import {agentRequest} from './agent.mjs'
 import {peopleFilter,peopleReport,observe,managePerson,recordUserApp,sitePerson} from './people.mjs'
@@ -42,7 +43,8 @@ function account(member,google,owner,blocked){
  return page('Join KerfMesh',`<p>You’re signed in and can save to your device. Joining KerfMesh is optional. Joining records your signup date. The owner can see your sign-in details and app activity. Projects stay on your device unless you enable sync.</p>
  <form method="post" action="/api/join"><button class="primary">Create KerfMesh account</button></form>`+logout)
 }
-const privacy=`<p>KerfMesh counts workspace page loads and application opens by day in India. Guest page loads and blocked save attempts are counted separately. A first-party cookie holds only today’s date until midnight in India to estimate guest browsers. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
+const privacy=`<p>To measure how visitors reach our apps, we count public landing pages, broad referral sources such as Google, and first successful app opens. This tab can retain the page label, source category and entry time in session storage for attribution within 30 minutes. We send only categories, with a day adjustment around midnight. The totals exclude account details, full referring URLs, search terms, calculator inputs and guest identifiers.</p>
+ <p>KerfMesh counts workspace page loads and application opens by day in India. Guest page loads and blocked save attempts are counted separately. A first-party cookie holds only today’s date until midnight in India to estimate guest browsers. The counter contains no visitor IDs, search terms, IP addresses or project content.</p>
  <p>Sign in to KerfMesh with Google. Google sign-in keeps a short-lived Google ID token in a secure, HTTP-only cookie until sign-out or expiry. Previous accounts from other providers remain separate. Only the site owner can use the hosting provider’s sign-in. Joining is optional and adds a registration date.</p>
  <p>When signed in, even without joining, your site-specific ID, name and email when provided, plan and access status are available to the site owner for account support and administration. We record the last 20 observed sign-in times and a running count. A secure session cookie helps distinguish a new sign-in from a page reload.</p>
  <p>For product analytics we record per-account app opens and the last app and time seen. A focused workspace periodically reports its app while signed in. The owner can export account and usage details to Excel. These records exclude camera data, designs, project names, passwords and search terms.</p>
@@ -109,6 +111,12 @@ export default {
   if((path==='/'||path==='/index.html')&&(read||method==='HEAD')){
    return new Response(read?shell:null,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache',
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}})
+  }
+  if(path==='/api/acquisition'){
+   if(method!=='POST'||h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1')return json({},403)
+   if(request.body)return json({},400)
+   try{return json({},await recordAcquisition(env.DB,h,applications)?200:400)}
+   catch{return json({},503)}
   }
   if(path==='/api/duct-sync'){
    if(method!=='POST'||h.get('Origin')!==origin||h.get('X-KerfMesh')!=='1')return json({},403)

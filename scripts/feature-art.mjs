@@ -58,6 +58,8 @@ const art={
   path('M69 144h144m-133-6l-11 6 11 6m122-12l11 6 -11 6')+
   text(141,132,'Ø200',20)+text(341,103,'6.63 m/s',26)+text(341,128,'at Ø200 mm',16)+
   text(341,183,'4.24 m/s',26,mint)+text(341,209,'at Ø250 mm',16,mint)+text(240,284,'750 m³/h airflow',21,mint),
+ exhaust:()=>ledger([['Hood length','2.00 m'],['Example rate','250 L/s per m'],['Airflow','500 L/s']],'1,800 m³/h','Kitchen exhaust'),
+ blower:()=>ledger([['Design flow','1,800 m³/h'],['Static pressure','100 Pa'],['Air density','1.2 kg/m³']],'1,854 m³/h','Operating point · 106 Pa'),
  hood:()=>path('M53 227L122 119H337L402 227Z',sea)+path('M337 119L388 91L449 195L402 227Z',dark)+
   path('M122 119L175 91H388L337 119Z',soft)+path('M220 111l20-11h45l-20 11Z',dark)+
   path('M53 227v12h349l47-32v-12M402 227v12')+dim(53,276,349,'2,700 mm rim')+

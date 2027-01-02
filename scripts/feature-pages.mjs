@@ -74,6 +74,28 @@ const interior=[
 ]
 const duct=[
  {
+  key:'exhaust',slug:'kitchen-exhaust-airflow-calculator',title:'Kitchen Exhaust Airflow Calculator',action:'Open the airflow example',
+  description:'Calculate kitchen exhaust airflow in m³/h, CFM and L/s from hood length. Replace the sample rate with the value specified for your hood.',
+  caption:'Example airflow for a 2 m kitchen hood',
+  question:'How much air should my hood extract?',
+  steps:['Measure the length along the hood face in millimetres.','Use the exhaust rate per metre from your project specification. Check the hood listing, appliance duty and local requirements with your designer.','Check blower options at this airflow or continue in Duct Planner to size a route and estimate its pressure loss.'],
+  heading:'From hood length to airflow',
+  example:'Divide 2,000 mm by 1,000 to get 2 m. At an illustrative 250 litres per second per metre, the total is 500 L/s. Multiply by 3.6 for 1,800 m³/h, or about 1,059 CFM.',
+  note:'This method needs a linear exhaust rate. If your hood specifies a total airflow, use that value directly in the blower calculator.',
+  tip:'The example rate is for arithmetic only. Confirm capture, replacement air and fire requirements before installation.'
+ },
+ {
+  key:'blower',slug:'blower-selection-calculator',title:'Blower Selection Calculator',action:'Open the blower example',
+  description:'Compare airflow and static pressure against three S&P fan curves. Check the closest match and estimated operating point before planning a duct route.',
+  caption:'Example operating point on the STXD 10 curve at 1,600 rpm',
+  question:'Which blower meets my airflow?',
+  steps:['Enter design airflow in m³/h or CFM and the total static pressure the fan must overcome in Pa. Include fittings, filters and discharge losses once.','Check air density. The calculator compares airflow at that pressure and checks motor capacity at the estimated operating point.','Continue in Duct Planner with the same airflow and density. The design pressure is shown for reference while the planner calculates losses for your route.'],
+  heading:'Check the operating point',
+  example:'For 1,800 m³/h at 100 Pa and 1.2 kg/m³, the STXD 10 at 1,600 rpm delivers about 1,880 m³/h at 100 Pa. With resistance proportional to flow squared, the curves intersect near 1,854 m³/h at 106 Pa.',
+  note:'The closest match has the least surplus flow at the requested pressure. No match means none of the three curves qualifies within its published range.',
+  tip:'For preliminary comparison only. Confirm current performance, electrical supply and suitability for grease or heat with the supplier before specifying a fan.'
+ },
+ {
   key:'area',slug:'duct-area-calculator',title:'Duct Area Calculator',action:'Calculate duct area',
   description:'Calculate sheet area in m² for a straight rectangular, square or round duct. See the unrolled blank and how seam allowance changes the material quantity.',
   caption:'Four faces of a rectangular duct laid flat with no seam allowance',
@@ -188,7 +210,7 @@ ${diagram(p.key,escapeText(p.caption))}
 <div><small>Getting started</small><h2>${escapeText(p.question)}</h2>
 <ol>${p.steps.map(s=>'<li>'+escapeText(s)+'</li>').join('\n')}</ol></div>
 <aside><small>Worked example</small><h2>${escapeText(p.heading)}</h2>
-<p>${escapeText(p.example)}</p><p>${escapeText(p.note)}</p></aside>
+<p>${escapeText(p.example)}</p><p>${escapeText(p.note)}</p>${p.key==='blower'?'<a href="https://www.solerpalau-usa.com/documents/Catalog/cat-stxd-stxde.pdf">S&amp;P STXD catalogue · March 2022, pp. 11–12 (PDF)</a>':''}</aside>
 </article>
 <p>${escapeText(p.tip)}</p>
 <a class="again" href="/${escapeText(target)}">Open this example in ${name} →</a>

@@ -94,10 +94,13 @@ function signalPresence(){
 export function openedApp(app:string,previous:string,current:string){
  if(!hosted||previous===current)return
  activeApp=app
- const send=()=>void fetch('/api/open-app',{
-  method:'POST',mode:'same-origin',cache:'no-store',credentials:'same-origin',
-  headers:{'X-KerfMesh':'1','X-KerfMesh-App':app},referrerPolicy:'origin',keepalive:true
- }).catch(()=>{})
+ const send=()=>{
+  if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('km-app-open',{detail:app}))
+  void fetch('/api/open-app',{
+   method:'POST',mode:'same-origin',cache:'no-store',credentials:'same-origin',
+   headers:{'X-KerfMesh':'1','X-KerfMesh-App':app},referrerPolicy:'origin',keepalive:true
+  }).catch(()=>{})
+ }
  if('prerendering' in document&&document.prerendering)document.addEventListener('prerenderingchange',send,{once:true})
  else send()
 }

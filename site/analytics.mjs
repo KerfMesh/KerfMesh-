@@ -1,3 +1,4 @@
+import {acquisitionReport} from './acquisition.mjs'
 export const applications=new Map(Object.entries({
  'kerfmesh.motion':'Motion Lab','kerfmesh.interior':'Interior Designer','kerfmesh.viewer':'Viewer','kerfmesh.drawing':'Drawing',
  'kerfmesh.home':'Home Designer','kerfmesh.assembly':'Assembly Lab','kerfmesh.beam':'Beam Lab',
@@ -56,8 +57,21 @@ export async function report(db,range,instant=Date.now()){
   apps.set(name,(apps.get(name)??0)+row.opens)
  }
  const sum=key=>days.reduce((a,d)=>a+d[key],0)
- return {days,start,end,recent:recent.results,users:totals.results[0].users,hits:sum('hits'),guestHits:sum('guestHits'),blocked:sum('blocked'),joins:sum('joins'),opens:sum('opens'),
+ const acquisition=await acquisitionReport(db,start,end,applications).catch(()=>null)
+ return {days,start,end,acquisition,recent:recent.results,users:totals.results[0].users,hits:sum('hits'),guestHits:sum('guestHits'),blocked:sum('blocked'),joins:sum('joins'),opens:sum('opens'),
   ranked:[...apps].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+}
+function conversionPanel(data){
+ if(!data)return '<section><h2>Search to app</h2><p>Conversion data unavailable.</p></section>'
+ const {visits,opens,sources,pages,destinations}=data
+ const table=(title,rows)=>`<div class="scroll"><table class="conversion"><thead><tr><th>${title}</th><th>Landings</th><th>Opens</th><th>Rate</th></tr></thead>
+ <tbody>${rows.map(([name,r])=>`<tr><td>${name}</td><td>${number(r.visits)}</td><td>${number(r.opens)}</td><td>${ratio(r.opens,r.visits)}</td></tr>`).join('')}</tbody></table></div>`
+ return `<section style="margin-bottom:14px"><h2>Search to app · ${ratio(opens,visits)}</h2>
+ <p>Search landings · ${number(visits)} &nbsp; First app opens · ${number(opens)}</p><p>First successful launch in the same tab within 30 minutes of landing.</p>
+ ${destinations.length?'<p>'+destinations.map(([name,count])=>name+' '+number(count)).join(' · ')+'</p>':''}
+ ${pages.length?table('Search landing page',pages):'<p>No search referrals recorded for this period.</p>'}
+ ${sources.length?'<details><summary>Compare all sources</summary>'+table('Source',sources)+'</details>':''}
+ <p class="note">Estimated from browser referrers on public pages. Missing referrers count as direct or unknown. Storage restrictions and blocked requests can affect the rate. Landings are separate from workspace hits.</p></section>`
 }
 export const analyticsCSS=`
 *{box-sizing:border-box}body{font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#202521;background:#f5f6f5;margin:0}
@@ -79,6 +93,7 @@ details{margin-top:14px}summary{font-weight:600;cursor:pointer}table{width:100%;
 td,th{border-bottom:1px solid #e6ebe8;padding:10px}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto;max-height:370px}th{position:sticky;top:0;background:white}
 .note{font-size:13px;margin:20px 2px}.empty{padding:40px 0;font-size:15px}code{overflow-wrap:anywhere}.setup{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.setup input,.setup button{padding:12px 14px;border:1px solid #c3cfca;border-radius:9px;font:inherit}.setup input{flex:1;min-width:170px}.setup button{color:white;background:#192522;cursor:pointer}footer{margin-top:20px;display:flex;gap:18px;flex-wrap:wrap}
 @media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.plots{grid-template-columns:1fr}.cards,.plots{gap:10px}article,section,details{padding:15px}.flex{margin:20px 0 14px}article p{font-size:13px}}
+@media(max-width:600px){.conversion :is(th,td){padding:8px 4px;font-size:12px}.conversion :is(th,td):first-child{white-space:normal;overflow-wrap:anywhere}}
 @media(max-width:390px){header span{display:none}article{padding:11px}nav a{padding:9px 12px}article strong{font-size:22px}}`
 export function dashboard(data,headers,settings){
  const {days,start,end,users,hits,joins,opens,ranked}=data
@@ -97,6 +112,7 @@ export function dashboard(data,headers,settings){
 <div class="plots"><section><h2>Daily hits</h2><p>Peak of ${number(peak)} · ${number(Math.round(hits/days.length))} daily average</p>
 <div class="bars" role="img" aria-label="Hits per day. Exact values in daily breakdown.">${chart}</div><div class="ticks"><span>${label(start)}</span><span>${label(days[Math.floor(days.length/2)].key)}</span><span>${label(end)}</span></div></section>
 <section><h2>Most used applications</h2><p>${number(opens)} opens · Share of all opens</p><div class="rank">${list||'<p class="empty">No application opens recorded in this period.</p>'}</div></section></div>
+${conversionPanel(data.acquisition)}
 <section><h2>Guest activity</h2>
 <p>Estimated browsers per day. The same browser can count again tomorrow or after clearing cookies.</p>
 <div class="cards">${card('Guest browsers',number(days.at(-1).browsers),'Today · IST')}${card('Guest hits',number(data.guestHits),'Selected period')}${card('Guest share',ratio(data.guestHits,hits),'Of all page hits')}${card('Blocked saves',number(data.blocked),'Guest attempts')}</div>

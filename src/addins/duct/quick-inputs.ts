@@ -1,3 +1,4 @@
+import {dutyInputs,flowProblem} from './quick-air'
 // Each calculator exposes a subset of one existing Duct Planner study.
 // Keep hidden dimensions, document metadata and arbitrary URL keys out of the handoff.
 import {checkStudyField,registry,section,type Edit} from '../../sdk/studies'
@@ -18,6 +19,10 @@ export const tools=new Map<string,Tool>([
   ids:[...sheet,'waste','rateBasis','areaRate','metal','density']}],
  ['sizing',{section:'Air',values:{task:'Duct run',profile:'Round sheet',beam:'Off',diameter:200,flow:750,target:5},
   ids:['flow','airUnit','diameter','target']}],
+ ['exhaust',{section:'Air',values:{task:'Duct run',profile:'Round sheet',beam:'Off',diameter:355,hoodLength:2000},
+  ids:['hoodLength','exhaustRate']}],
+ ['blower',{section:'Air',values:{task:'Duct run',profile:'Round sheet',beam:'Off',diameter:355,flow:1800},
+  ids:['flow','airUnit','staticPa','rho']}],
  ['hood',{section:'Hood',values:{task:'Hood sheets'},
   ids:['hoodStyle','hoodRise','hoodLength','hoodDepth','hoodRate','hoodWaste']}],
  ['estimate',{section:'Scope',values:{...example,task:'Estimate'},
@@ -25,7 +30,7 @@ export const tools=new Map<string,Tool>([
 ])
 
 export function quickFields(key:string){
- const sections=[lengthFields,profileFields,priceFields,airFields,section('Air',unitField),...hoodSections,...jobSections]
+ const sections=[dutyInputs,lengthFields,profileFields,priceFields,airFields,section('Air',unitField),...hoodSections,...jobSections]
  const fields=registry({manifest,sections},'duct-quick-'+key)
  return tools.get(key)!.ids.map(id=>{
   const f=fields.find(f=>f.id===id)!
@@ -41,6 +46,8 @@ export function activeField(key:string,id:string,values:Changes){
 export function quickEdit(key:string,fields:Field[],changes:Changes):Extract<Edit,{changes:Changes}>{
  const active=fields.filter(f=>activeField(key,f.id,changes))
  for(const f of active)checkStudyField(f,changes[f.id])
+ const issue=flowProblem(key,changes)
+ if(issue)throw Error(issue)
  if(active.length!==Object.keys(changes).length)throw Error('Unexpected calculator input.')
  return {changes}
 }

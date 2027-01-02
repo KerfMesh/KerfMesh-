@@ -1,5 +1,8 @@
 # KerfMesh roadmap
 
+- [x] P0 · E13 and E16 · Add guest kitchen exhaust airflow and blower selection with [validated planner handoff](tests/duct-quick.test.ts).
+- [x] P0 · E1 and E16 · Measure [search landings and first successful app opens](site/README.md#owner-analytics) across the 20 public pages. Review referral coverage as real traffic accumulates.
+
 - [x] E13 and E16 · Calculate on public duct guides and transfer validated inputs to a fresh study. [Guest calculators](src/addins/duct/SPEC.md#guest-calculators).
 
 - [x] E16 · Publish static homepage content, an interactive 3D engine explainer and four linked technical guides on the canonical domain. [Discovery checks](tests/discovery-engine.test.mjs).

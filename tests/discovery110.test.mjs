@@ -8,7 +8,7 @@ const guides=['duct-planner/','interior-designer/']
 
 test('the public sitemap includes both guides and excludes account, analytics and query variants',()=>{
  const urls=[...read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
- assert.equal(urls.length,18)
+ assert.equal(urls.length,20)
  assert.deepEqual(urls.slice(0,3),[base,...guides.map(p=>base+p)])
  const robots=read('public/robots.txt')
  assert.match(robots,/User-agent: \*\s+Allow: \/\s/)

@@ -1,4 +1,4 @@
-import {toMetric} from './air-fields'
+import {toMetric} from './run-base'
 import {ratings} from './selection'
 
 type Rating=typeof ratings[number]

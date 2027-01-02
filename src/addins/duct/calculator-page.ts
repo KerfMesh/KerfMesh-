@@ -1,3 +1,5 @@
+import {exhaustFlow,flowProblem} from './quick-air'
+import {checkStudyField} from '../../sdk/studies'
 // Standalone progressive enhancement. No studio, login, persistence or network requests.
 import type {Field,Changes} from '../../sdk/studio'
 import {displayFlow,toMetric} from './run-base'
@@ -6,11 +8,11 @@ import {initialValues,reading} from './quick-result'
 
 const labels:Record<string,string>={
  straightLength:'Length',ductWidth:'Width / side',seam:'Seam',flow:'Airflow',airUnit:'Flow unit',
- hoodRise:'Rise',hoodStyle:'Shape',hoodRate:'Sheet rate',pipeMetres:'Pipe length',sheetMetres:'Sheet length',
+ rho:'Air density',hoodLength:'Hood length',hoodRise:'Rise',hoodStyle:'Shape',hoodRate:'Sheet rate',pipeMetres:'Pipe length',sheetMetres:'Sheet length',
  pipeRate:'Pipe rate',areaRate:'Sheet rate',metal:'Metal rate',adapterPrice:'Adapter',fabrication:'Labour'
 }
 const headings:Record<string,string>={area:'Sheet & weight',sizing:'Round duct',hood:'Canopy sheets',
- 'sheet-cost':'Material estimate',estimate:'Pipe + square duct'}
+ exhaust:'Hood airflow',blower:'Blower duty','sheet-cost':'Material estimate',estimate:'Pipe + square duct'}
 function element<K extends keyof HTMLElementTagNameMap>(tag:K,text=''){
  const el=document.createElement(tag)
  el.textContent=text
@@ -80,9 +82,10 @@ function problem(controls:Control[],values:Changes){
   }
  }
 }
-function calculator(key:string){
+function calculator(key:string,prefill=false){
  const initial=initialValues(key)
  const fields=quickFields(key)
+ if(prefill)prefillDemand(initial,fields)
  const controls=fields.map(f=>control(f,String(initial[f.id]),key))
  const metric=flowInput(controls)
  const card=element('section'),grid=element('div'),head=element('div')
@@ -98,13 +101,17 @@ function calculator(key:string){
  const link=element('a','Continue in Duct Planner →')
  link.className='cta'
  const hint=element('p','No login needed. The link includes your inputs.')
+ const compare=element('a','Check blower options →')
+ compare.className='compare'
  card.append(head,grid,result,link,hint)
+ if(key==='exhaust')card.append(compare)
  function update(){
   const values=collect(key,controls,metric)
-  const error=problem(controls,values)
+  const error=problem(controls,values)??flowProblem(key,values)
   if(error){
    result.textContent=error
    result.classList.add('error')
+   compare.hidden=true
    link.removeAttribute('href')
    link.setAttribute('aria-disabled','true')
    return
@@ -115,6 +122,10 @@ function calculator(key:string){
   result.replaceChildren(element('span',title),element('strong',value),element('span',detail))
   link.href='/?app=kerfmesh.duct&feature='+key+quickHash(key,edit)
   link.removeAttribute('aria-disabled')
+  if(key==='exhaust'){
+   compare.hidden=false
+   compare.href='/blower-selection-calculator/#flow='+exhaustFlow(values)
+  }
  }
  card.oninput=update
  reset.onclick=()=>{
@@ -126,10 +137,20 @@ function calculator(key:string){
  return card
 }
 
+function prefillDemand(initial:Changes,fields:Field[]){
+ const params=new URLSearchParams(location.hash.slice(1))
+ if(params.size!==1||!params.has('flow'))return
+ const flow=Number(params.get('flow'))
+ try{
+  checkStudyField(fields.find(f=>f.id==='flow')!,flow)
+  initial.flow=flow
+ }catch{/* An invalid incoming flow leaves the worked example intact. */}
+}
+
 const hero=document.querySelector<HTMLElement>('[data-quick]')
 const key=hero?.dataset.quick
 if(hero&&key&&tools.has(key)){
- const card=calculator(key)
+ const card=calculator(key,key==='blower')
  const original=hero.querySelector<HTMLAnchorElement>('.cta')!
  if(original.search.includes('feature='))original.hidden=true
  else original.textContent='Start a site drawing →'

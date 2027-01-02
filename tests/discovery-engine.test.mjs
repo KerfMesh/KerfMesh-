@@ -22,6 +22,6 @@ test('canonical pages use the public domain and expose distinct titles, descript
    assert.ok(existsSync(source),asset)
   }
  }
- assert.equal(titles.size,18)
- assert.equal(summaries.size,18)
+ assert.equal(titles.size,20)
+ assert.equal(summaries.size,20)
 })

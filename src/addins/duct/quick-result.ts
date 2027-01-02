@@ -1,6 +1,8 @@
+import {compareFans} from './fan-curves'
+import {dutyDefaults,exhaustFlow} from './quick-air'
 import {airSpeed} from '../../sdk/airflow'
 import type {Changes} from '../../sdk/studio'
-import {legacy,straight,suggestDiameter} from './run-base'
+import {displayFlow,legacy,straight,suggestDiameter} from './run-base'
 import {added,crossSection} from './section'
 import {canopy,hoodDefaults} from './hood'
 import {job,jobDefaults} from './job'
@@ -11,10 +13,15 @@ const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'})
 const money=(paise:number)=>rupees.format(paise/100)
 const area=(n:number)=>n.toFixed(3)+' m²'
 export function initialValues(key:string):Changes{
- return {...legacy,...added,...hoodDefaults,...jobDefaults,airUnit:'m³/h',...tools.get(key)!.values}
+ return {...dutyDefaults,...legacy,...added,...hoodDefaults,...jobDefaults,airUnit:'m³/h',...tools.get(key)!.values}
 }
 export function reading(key:string,values:Changes){
  const v=values as V
+ if(key==='exhaust'){
+  const q=exhaustFlow(values)
+  return ['Exhaust airflow',+q.toFixed(3)+' m³/h',displayFlow(q,'CFM').toFixed(1)+' CFM · '+(q/3.6).toFixed(1)+' L/s']
+ }
+ if(key==='blower')return blowerResult(values)
  if(key==='sizing'){
   const speed=airSpeed(v.flow/3600,crossSection(v).areaM2)
   const size=suggestDiameter(v.flow,v.target)
@@ -34,4 +41,18 @@ export function reading(key:string,values:Changes){
  if(key==='sheet-cost')return ['Sheet cost',money(r.cost.total!),
   area(r.cost.rows[0].bill!)+' to buy · '+r.massKg.toFixed(2)+' kg before extra stock']
  return ['Sheet area',area(r.sheetM2),r.profile.blankMm.toFixed(1)+' mm blank · '+r.massKg.toFixed(2)+' kg steel']
+}
+
+function blowerResult(v:Changes){
+ const pa=Number(v.staticPa),unit=String(v.airUnit)
+ const {suggested:fan,rows}=compareFans(Number(v.flow),pa,Number(v.rho))
+ const format=(n:number)=>displayFlow(n,unit).toFixed(1)+' '+unit
+ if(!fan){
+  const reason=rows.every(r=>r.status==='outside')?'Outside published curves':
+   'Insufficient flow or motor capacity'
+  return ['Three S&P curves','No match',reason+'. Review a wider supplier range.']
+ }
+ const point=fan.operating!
+ return ['Closest S&P match',fan.name,
+  format(fan.available!)+' at '+pa+' Pa · Operating point '+format(point.flow)+' at '+point.pa.toFixed(1)+' Pa']
 }

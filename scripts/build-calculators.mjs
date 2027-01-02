@@ -25,5 +25,5 @@ for(const file of globSync('*/index.html',{cwd:dir})){
  writeFileSync(path,html.replace('/'+input,'/'+asset.fileName))
  count++
 }
-assert.equal(count,6)
+assert.equal(count,8)
 console.log('Built',count,'interactive guides ·',bytes,'bytes gzip')
